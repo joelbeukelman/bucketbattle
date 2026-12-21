@@ -26,6 +26,9 @@ importers:
 
   apps/game:
     dependencies:
+      '@bb/characters':
+        specifier: workspace:*
+        version: link:../../packages/characters
       '@bb/engine':
         specifier: workspace:*
         version: link:../../packages/engine

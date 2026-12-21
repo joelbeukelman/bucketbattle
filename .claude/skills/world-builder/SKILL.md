@@ -15,7 +15,8 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Render repeated things with `InstancedMesh` (one per tile/prop kind per chunk).
 - Generated variation must be **seeded and deterministic** — same seed, same block.
 - 3D and map both use `createMapProjection()` from `packages/world`; never duplicate projection math.
-- Encounters (`EncounterDef`) live in world data and reference a `MusicianDef` by ID.
+- Encounters (`EncounterDef`) live in world data and reference a `MusicianDef` by ID
+  (`assets/data/musicians/*.json`), which names the character the game builds there.
 
 ## Where the code lives
 - Schema: `packages/schema/src/world.ts` (`WorldDef`, `BlockDef`, `LotDef`, `WorldPoint`…)

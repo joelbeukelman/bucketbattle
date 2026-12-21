@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { CharacterDef } from '@bb/schema';
+import { CharacterDef, MusicianDef } from '@bb/schema';
 import * as THREE from 'three';
-import { applyPose, buildCharacter } from '../src';
+import { applyPose, buildCharacter, computeDims } from '../src';
+import { stickSize } from '../src/drumming';
 
 const dir = 'assets/data/characters';
 const defs = readdirSync(dir)
@@ -53,5 +54,32 @@ describe('buildCharacter', () => {
     for (let t = 0; t < 5; t += 0.1) applyPose(rig, 'drum', t);
     applyPose(rig, 'drum', 0);
     expect(rig.Hips.position.y).toBeCloseTo(y0);
+  });
+
+  // Metal's two floor buckets are too low for a tall standing drummer: sticks aim at them but stop short.
+  const cases = defs.flatMap((d) => (['hero', 'map'] as const).map((r) => [d.id, r, d] as const));
+  it.each(cases.filter(([id, r]) => !(id === '02-metal' && r === 'hero')))('%s (%s) lands both sticks on the drum', (_, r, d) => {
+    const { rig, root } = buildCharacter(d, r, 'drum');
+    const { reach } = stickSize(computeDims(CharacterDef.parse(d), r));
+    root.updateMatrixWorld(true);
+    // The drum is the only non-skinned mesh; the stick tip must touch something just below it.
+    const drum = root.children.filter((o) => o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh));
+    for (const side of ['LeftHand', 'RightHand'] as const) {
+      const tip = rig[side].localToWorld(new THREE.Vector3(0, -reach, 0));
+      const ray = new THREE.Raycaster(tip.clone().setY(tip.y + 0.02), new THREE.Vector3(0, -1, 0), 0, 0.04);
+      expect(ray.intersectObjects(drum).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('musician data', () => {
+  it('links every encounter to a character that exists', () => {
+    const mdir = 'assets/data/musicians';
+    const musicians = readdirSync(mdir).map((f) => MusicianDef.parse(JSON.parse(readFileSync(`${mdir}/${f}`, 'utf8'))));
+    const world = JSON.parse(readFileSync('assets/data/worlds/level-01.json', 'utf8'));
+    for (const e of world.encounters) {
+      const m = musicians.find((x) => x.id === e.musicianId);
+      expect(defs.map((d) => d.id)).toContain(m?.characterId);
+    }
   });
 });

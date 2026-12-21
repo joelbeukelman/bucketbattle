@@ -3,6 +3,7 @@ import type { CharacterDef } from '@bb/schema';
 import type { Dims, Pose, Rig } from '../rig';
 import { add, box, cyl, mat, rng, shade, torus } from '../geometry';
 import { eyeLayout } from './body';
+import { stickSize, type Strikes } from '../drumming';
 
 const chestLocal = (d: Dims, y: number) => y - (d.hipY + d.torsoLen * 0.6);
 const PATCH_COLORS = ['#d94a4a', '#3aa6a6', '#e6c84a', '#ece8df', '#8a5cc2', '#4f7d3a', '#e07b2e'];
@@ -75,11 +76,12 @@ function bucket(parent: THREE.Object3D, d: Dims, color: string, x: number, y: nu
 
 /**
  * Instruments sit on the ground beside the character in A-pose / idle (sheet-style), and in
- * front at playing height for the drum pose. Sticks appear in the hands only when playing.
+ * front at playing height for the drum pose. Sticks appear in the hands only when playing;
+ * returns where they should land (see solveDrumming).
  */
-export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THREE.Object3D, pose: Pose) {
+export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THREE.Object3D, pose: Pose): Strikes | null {
   const ins = def.instrument;
-  if (ins.kind === 'none') return;
+  if (ins.kind === 'none') return null;
   const playing = pose === 'drum';
   const g = new THREE.Group();
   g.name = 'instrument';
@@ -87,6 +89,9 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
   const side = d.torsoW * 1.6 + d.H * 0.1;
   const rim = mat(ins.color2 ?? '#c8c8c8', 'metal');
   const headSkin = mat('#efe9dc');
+  /** Playing surface relative to the instrument group: height, and each stick's distance from centre. */
+  let top = 0;
+  let spread = 0;
 
   const drum = (r: number, h: number, y: number) => {
     add(g, cyl(r, r, h, { anchor: 'bottom', segments: 12 }), mat(ins.color, 'gloss'), [0, y, 0]);
@@ -102,36 +107,44 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
     const r = d.H * (ins.kind === 'snare' ? 0.085 : 0.1);
     const h = d.H * (ins.kind === 'snare' ? 0.055 : 0.085);
     if (playing) {
-      g.position.set(0, d.hipY - h * 0.5, d.torsoD * 0.9 + r);
-      drum(r, h, 0);
+      // Slung low and a little forward, so the elbows can hang and the sticks angle down onto it.
+      g.position.set(0, d.hipY - h * 0.5 - d.H * 0.09, d.torsoD * 0.9 + r + d.H * 0.07);
     } else {
       g.position.set(side, 0, 0.05);
-      drum(r, h, 0);
     }
+    drum(r, h, 0);
+    top = h * 1.02;
+    spread = r * 0.3;
   } else if (ins.kind === 'bucket-stack' || ins.kind === 'double-bucket') {
     if (playing) g.position.set(0, 0, d.torsoD + d.H * 0.13);
     else g.position.set(side, 0, 0.05);
     if (ins.kind === 'bucket-stack') {
       const h1 = bucket(g, d, ins.color, 0, 0, 0, 1.1);
       bucket(g, d, ins.color2 ?? shade(ins.color, 0.2), d.H * 0.2, 0, -d.H * 0.04, 0.85);
-      bucket(g, d, ins.color2 ?? shade(ins.color, 0.2), 0, h1, 0, 0.8);
+      top = h1 + bucket(g, d, ins.color2 ?? shade(ins.color, 0.2), 0, h1, 0, 0.8);
+      spread = d.H * 0.025;
       add(g, cyl(d.H * 0.08, d.H * 0.08, d.H * 0.01, { segments: 10 }), mat('#d8c27a', 'metal'), [-d.H * 0.17, d.H * 0.25, 0], [0.2, 0, 0.1]);
       add(g, cyl(d.H * 0.005, d.H * 0.005, d.H * 0.25, { anchor: 'bottom', segments: 5 }), mat('#666666', 'metal'), [-d.H * 0.17, 0, 0]);
     } else {
-      bucket(g, d, ins.color, -d.H * 0.1, 0, 0);
+      top = bucket(g, d, ins.color, -d.H * 0.1, 0, 0);
+      spread = d.H * 0.1;
       bucket(g, d, ins.color2 ?? ins.color, d.H * 0.1, 0, 0);
     }
   } else if (ins.kind === 'practice-pad') {
-    const y = playing ? d.hipY : d.H * 0.32;
-    g.position.set(playing ? 0 : side, 0, playing ? d.torsoD + d.H * 0.06 : 0.05);
+    const y = playing ? d.hipY - d.H * 0.07 : d.H * 0.32;
+    g.position.set(playing ? 0 : side, 0, playing ? d.torsoD + d.H * 0.14 : 0.05);
     add(g, cyl(d.H * 0.006, d.H * 0.01, y, { anchor: 'bottom', segments: 5 }), mat('#333333', 'metal'));
     add(g, cyl(d.H * 0.055, d.H * 0.055, d.H * 0.014, { anchor: 'bottom', segments: 10 }), mat(ins.color), [0, y, 0]);
     add(g, cyl(d.H * 0.045, d.H * 0.045, d.H * 0.006, { anchor: 'bottom', segments: 10 }), mat(ins.color2 ?? '#2a2a2a'), [0, y + d.H * 0.014, 0]);
+    top = y + d.H * 0.02;
+    spread = d.H * 0.02;
   }
 
-  if (playing) {
-    for (const s of ['Left', 'Right'] as const) {
-      add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, d.H * 0.24, { anchor: 'bottom', segments: 5 }), mat('#d9b47c'), [0, -d.hand * 0.6, d.armR], [1.35, 0, 0]);
-    }
+  if (!playing) return null;
+  const { start, length } = stickSize(d);
+  for (const s of ['Left', 'Right'] as const) {
+    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: 5 }), mat('#d9b47c'), [0, -start, 0]);
   }
+  const at = (x: number) => new THREE.Vector3(x, top, 0).add(g.position);
+  return { Left: at(spread), Right: at(-spread) };
 }

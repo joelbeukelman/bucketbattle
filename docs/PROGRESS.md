@@ -6,14 +6,24 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
-3. Export: skinned GLB per character (GLTFExporter + real SkinnedMesh bound to the Mixamo-named pivots), then drop the busker model into the game at the bucket corner.
+3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
 4. Marching turnaround (user) → crop → match the model.
-5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
+5. Musician readability in the city (W2): the busker is small on a phone at the default zoom. Options: closer default camera, or scale up map models/buckets (C6).
+6. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-21 — Session 5: busker in the game
+- The grey-box busker is replaced by the studio's map-rendition model, drumming, built from `00-busker.json` at load (ADR-0002).
+  New `MusicianDef` (`packages/schema/src/musician.ts`, `assets/data/musicians/`) links `EncounterDef.musicianId` → character; battle fields come later.
+- Busker now faces the street (0°) instead of away from the camera (225°).
+- Drumming pose: `packages/characters/src/drumming.ts` solves the arms per character so the stick tips land on the drum, both renditions, test-enforced.
+  Snares and practice pad hang lower and further forward so elbows can drop.
+- Known gap: battle-size Metal can't reach the two floor buckets standing up; sticks aim at them but stop short. Needs a seat, crouch or raised buckets.
+- Perf: 21 draw calls desktop / 15 phone, ~24k triangles. `pnpm shots` gained a `busker-close` scene.
 
 ## 2026-12-21 — Session 4b: 3D code review fixes (art-threejs / art-r3f)
 - Characters: new `packages/characters/src/consolidate.ts` merges ~100 part meshes into one SkinnedMesh per finish on

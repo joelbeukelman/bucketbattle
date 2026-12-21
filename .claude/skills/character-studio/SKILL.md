@@ -33,6 +33,8 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
   bound to Mixamo-named `THREE.Bone`s, plus a static mesh for a ground-standing instrument. Result: 4–6 draw calls
   per character (test-enforced ≤ 8). `mat()` returns throwaway colour carriers; never cache or render them. Anything
   added to the model after `consolidate()` won't be merged. `buildCharacter().rig` holds the bones; `applyPose` moves them.
+- **Drumming:** `drumming.ts` solves arm angles from where the drum is. A new instrument sets `top` and `spread` in
+  `buildInstrument` (playing surface height, stick distance from centre); don't hand-tune arm rotations.
 - Data: `assets/data/characters/<id>.json` (one per character). Tests: `packages/characters/test/`.
 - Studio app: `apps/studio` (`pnpm studio` → :5174). Dev "Save to repo" writes the JSON via `/__studio/save`.
 - Live link (Artifact): https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe

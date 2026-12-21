@@ -63,7 +63,7 @@
       "musicianId": "musician.busker.bucket",
       "label": "Bucket Busker",
       "position": { "block": [1, 1], "offset": [1.5, 28.5] },
-      "facing": 225,
+      "facing": 0,
       "radius": 5,
       "levelRequired": 0
     }

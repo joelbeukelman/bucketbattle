@@ -32,6 +32,15 @@ for (const [name, viewport] of Object.entries(viewports)) {
   await settle(page);
   await page.screenshot({ path: `${out}/busker-${name}.png` });
 
+  // Closest zoom with the player off to the side, to judge the musician model itself.
+  await page.evaluate(([x, z]) => (window as any).__bb.teleport(x + 2, z - 1), busker);
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
+  await settle(page);
+  await page.screenshot({ path: `${out}/busker-close-${name}.png` });
+  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 303); // back to the default 110 m
+  await settle(page, 300);
+
   // Behind a row of shops (north sidewalk of the busker's block): the cutaway (W11) must reveal the player.
   await page.evaluate(([x, z]) => (window as any).__bb.teleport(x - 1.5 + 27, z - 28.5 + 1.5), busker);
   await settle(page);

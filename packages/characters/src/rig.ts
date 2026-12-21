@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterDef, Rendition } from '@bb/schema';
+import type { DrumKeys } from './drumming';
 
 /** Every measurement the part builders need, derived once from body params + rendition. */
 export interface Dims {
@@ -133,7 +134,8 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     rig[b].position.copy(rig[b].userData.rest as THREE.Vector3);
   }
   const breathe = Math.sin(t * 2) * 0.015;
-  rig.Spine2.rotation.x = breathe;
+  // Drumming keeps the chest still so the solved stick tips stay on the drum.
+  if (pose !== 'drum') rig.Spine2.rotation.x = breathe;
   if (pose === 'apose') {
     rig.LeftArm.rotation.z = Math.PI / 4;
     rig.RightArm.rotation.z = -Math.PI / 4;
@@ -150,12 +152,14 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     const beat = t * Math.PI * 1.67;
     const l = Math.max(0, Math.sin(beat));
     const r = Math.max(0, Math.sin(beat + Math.PI));
-    rig.LeftArm.rotation.set(-0.5, 0, 0.25);
-    rig.RightArm.rotation.set(-0.5, 0, -0.25);
-    rig.LeftForeArm.rotation.set(-1.0 - l * 0.45, 0, -0.35);
-    rig.RightForeArm.rotation.set(-1.0 - r * 0.45, 0, 0.35);
-    rig.LeftHand.rotation.x = -l * 0.4;
-    rig.RightHand.rotation.x = -r * 0.4;
+    for (const [side, lift] of [['Left', l], ['Right', r]] as const) {
+      for (const part of ['Arm', 'ForeArm', 'Hand'] as const) {
+        const bone = rig[`${side}${part}`];
+        // Solved per character by solveDrumming(); absent when there is no instrument.
+        const keys = bone.userData.drum as DrumKeys | undefined;
+        if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, lift);
+      }
+    }
     rig.Hips.position.y += Math.abs(Math.sin(beat)) * 0.005;
     rig.Head.rotation.x = Math.sin(beat * 2) * 0.04;
   }

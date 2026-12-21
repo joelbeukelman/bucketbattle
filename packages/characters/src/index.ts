@@ -5,6 +5,7 @@ import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
 import { buildAccessories, buildInstrument } from './parts/props';
 import { consolidate } from './consolidate';
+import { solveDrumming } from './drumming';
 import { beginBuildScope, endBuildScope } from './geometry';
 
 export { applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
@@ -39,9 +40,10 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   buildSocks(def, d, rig);
   buildShoes(def, d, rig);
   buildAccessories(def, d, rig);
-  buildInstrument(def, d, rig, root, pose);
+  const strikes = buildInstrument(def, d, rig, root, pose);
   const textured = endBuildScope();
   const { rig: bones } = consolidate(root, rig);
+  if (strikes) solveDrumming(bones, d, strikes);
   applyPose(bones, pose, 0);
 
   let triangles = 0;
