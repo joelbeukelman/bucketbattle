@@ -21,7 +21,7 @@ and are simplified per REF-004 (map). Names are placeholders. Once
 | 6 | **K-pop** | white headband, messy curls, 90s colorblock jacket, backpack, hi-tops | teal / pink / yellow | sticks + practice pad, choreographed stick tricks | tight, quantized pop patterns with call-and-response breaks |
 
 ## The Kid (player)
-_Proposed 2026-12-21 by Claude, not yet reviewed by the user. Data: `07-kid.json`, `role: "player"`._
+_Designed by Claude, approved by the user (2026-12-21). Data: `07-kid.json`, `role: "player"`._
 
 The youngest and smallest in the cast, on the way to school with music in their head and no drum yet.
 - **Pencils in the afro**: the silhouette hook (C1). They tap on everything; the pencils are their first pair of sticks.

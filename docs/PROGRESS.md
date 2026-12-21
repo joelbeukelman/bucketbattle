@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
-3. The Kid (player): first design is in; get the user's reactions, a name, and a concept turnaround if they want one.
+3. The Kid (player): look approved by the user. Still open: a name.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
@@ -16,7 +16,7 @@ See `docs/ARCHITECTURE.md` §9.
 ---
 
 ## 2026-12-21 — Session 8: the kid
-- The player is a designed character, **The Kid** (`07-kid.json`; reasons in ROSTER). Claude's proposal; the user asked for a design without a brief.
+- The player is a designed character, **The Kid** (`07-kid.json`; reasons in ROSTER). Claude's proposal, made without a brief; the user approved it ("Keep this kid").
 - `CharacterDef.role` (`musician` | `player`), `face.mouth` (frown to smile). New parts: afro, raglan tee, headphones, pencils.
 - Walk cycle (`addStride`): the game drives it by distance covered so feet keep pace with the ground; also a studio pose and a GLB clip.
 - The capsule is gone: game, playtest and the map editor's start marker all draw the kid. Everyone in the city now shares one 2× scale.
