@@ -74,6 +74,18 @@ function bucket(parent: THREE.Object3D, d: Dims, color: string, x: number, y: nu
   return h;
 }
 
+/** Round metal stand: a plate for the bucket, a brace ring and four legs. */
+function bucketStand(parent: THREE.Object3D, d: Dims, x: number, height: number) {
+  const steel = mat('#9a9da3', 'metal');
+  const r = d.H * 0.078;
+  add(parent, cyl(r * 1.15, r * 1.15, d.H * 0.012, { anchor: 'top', segments: 10 }), steel, [x, height, 0]);
+  add(parent, torus(r, d.H * 0.005, { radial: 4, tubular: 10 }), steel, [x, height * 0.35, 0], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4 + 0.125) * Math.PI * 2;
+    add(parent, cyl(d.H * 0.007, d.H * 0.007, height, { anchor: 'bottom', segments: 5 }), steel, [x + Math.sin(a) * r, 0, Math.cos(a) * r]);
+  }
+}
+
 /**
  * Instruments sit on the ground beside the character in A-pose / idle (sheet-style), and in
  * front at playing height for the drum pose. Sticks appear in the hands only when playing;
@@ -126,9 +138,12 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
       add(g, cyl(d.H * 0.08, d.H * 0.08, d.H * 0.01, { segments: 10 }), mat('#d8c27a', 'metal'), [-d.H * 0.17, d.H * 0.25, 0], [0.2, 0, 0.1]);
       add(g, cyl(d.H * 0.005, d.H * 0.005, d.H * 0.25, { anchor: 'bottom', segments: 5 }), mat('#666666', 'metal'), [-d.H * 0.17, 0, 0]);
     } else {
-      top = bucket(g, d, ins.color, -d.H * 0.1, 0, 0);
+      // On low stands, rigged like a double-bass kit, so a tall standing drummer can reach.
+      const lift = d.hipY * 0.4;
+      for (const sx of [-1, 1]) bucketStand(g, d, sx * d.H * 0.1, lift);
+      top = lift + bucket(g, d, ins.color, -d.H * 0.1, lift, 0);
       spread = d.H * 0.1;
-      bucket(g, d, ins.color2 ?? ins.color, d.H * 0.1, 0, 0);
+      bucket(g, d, ins.color2 ?? ins.color, d.H * 0.1, lift, 0);
     }
   } else if (ins.kind === 'practice-pad') {
     const y = playing ? d.hipY - d.H * 0.07 : d.H * 0.32;

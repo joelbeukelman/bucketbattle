@@ -66,6 +66,10 @@
   "reference": "docs/references/images/char-02-metal-front.jpg",
   "history": [
     {
+      "date": "2026-12-21",
+      "note": "Fix Metal's buckets: raised on low metal stands so the sticks reach them."
+    },
+    {
       "date": "2026-10-29",
       "note": "First studio model, matched to the front crop of the accepted turnaround."
     }

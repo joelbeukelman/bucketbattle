@@ -56,9 +56,8 @@ describe('buildCharacter', () => {
     expect(rig.Hips.position.y).toBeCloseTo(y0);
   });
 
-  // Metal's two floor buckets are too low for a tall standing drummer: sticks aim at them but stop short.
   const cases = defs.flatMap((d) => (['hero', 'map'] as const).map((r) => [d.id, r, d] as const));
-  it.each(cases.filter(([id, r]) => !(id === '02-metal' && r === 'hero')))('%s (%s) lands both sticks on the drum', (_, r, d) => {
+  it.each(cases)('%s (%s) lands both sticks on the drum', (_, r, d) => {
     const { rig, root } = buildCharacter(d, r, 'drum');
     const { reach } = stickSize(computeDims(CharacterDef.parse(d), r));
     root.updateMatrixWorld(true);

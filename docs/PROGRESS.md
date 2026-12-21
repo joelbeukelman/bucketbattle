@@ -22,7 +22,7 @@ See `docs/ARCHITECTURE.md` §9.
 - Drumming pose: `packages/characters/src/drumming.ts` solves the arms per character so the stick tips land on the drum, both renditions, test-enforced.
   Snares and practice pad hang lower and further forward so elbows can drop.
 - User decision: camera 30% closer (default 110 → 77 m, closest 60 → 42 m) and musicians at 2× in the city (W2; 1.4× was tried first, still too small); player at 1.6× to match, collision radius follows. Data stays in real metres; the scale is applied in `Encounters.tsx`.
-- Known gap: battle-size Metal can't reach the two floor buckets standing up; sticks aim at them but stop short. Needs a seat, crouch or raised buckets.
+- Metal's two buckets sit on low metal stands (`double-bucket`), so the sticks reach at battle size; matches the brief's "rigged as a double-bass kit".
 - Perf: 21 draw calls desktop / 15 phone, ~24k triangles. `pnpm shots` gained a `busker-close` scene.
 
 ## 2026-12-21 — Session 4b: 3D code review fixes (art-threejs / art-r3f)
