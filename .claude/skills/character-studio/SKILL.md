@@ -38,6 +38,9 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
   added to the model after `consolidate()` won't be merged. `buildCharacter().rig` holds the bones; `applyPose` moves them.
 - **Drumming:** `drumming.ts` solves arm angles from where the drum is. A new instrument sets `top` and `spread` in
   `buildInstrument` (playing surface height, stick distance from centre); don't hand-tune arm rotations.
+- **Street version (`!d.hero`)** must stay ≤ 2k triangles including drum and sticks (test). Skip what clothes hide, leave out hidden caps,
+  use `decal()` for face features and badges.
+- GLB export: `src/export.ts`, `pnpm glb [id…]` → `dist/glb/` (not committed).
 - Data: `assets/data/characters/<id>.json` (one per character). Tests: `packages/characters/test/`.
 - Studio app: `apps/studio` (`pnpm studio` → :5174), pages in `src/{hub,characters,maps,environments,play}`, links like
   `#characters-01-rap`. Drafts, undo and saving are shared by every editor (`src/shared/docs.ts`, `DocActions.tsx`). Dev "Save to repo"

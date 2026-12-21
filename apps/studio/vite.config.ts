@@ -45,5 +45,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), saveData()],
   server: { host: true, port: 5174 },
+  // Loaded on demand; found late, it would make the dev server reload the page on the first export.
+  optimizeDeps: { include: ['@bb/characters > three/examples/jsm/exporters/GLTFExporter.js'] },
   build: { chunkSizeWarningLimit: 2000 },
 });

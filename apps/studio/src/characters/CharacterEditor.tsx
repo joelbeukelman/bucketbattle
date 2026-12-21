@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Pose } from '@bb/characters';
+import type { CharacterDef, Rendition } from '@bb/schema';
 import { Segmented, Select } from '@bb/ui';
 import { Editor } from '../shared/Editor';
 import { DocActions } from '../shared/DocActions';
@@ -24,6 +25,15 @@ function Stats() {
       {s.triangles.toLocaleString()} triangles, {s.height.toFixed(2)} m
     </span>
   );
+}
+
+/** Local studio only: the hosted page can't start downloads. */
+async function download(def: CharacterDef, rendition: Rendition) {
+  const { exportGlb } = await import('@bb/characters/export');
+  const url = URL.createObjectURL(new Blob([await exportGlb(def, rendition)], { type: 'model/gltf-binary' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${def.id}-${rendition}.glb` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export function CharacterEditor({ id }: { id: string }) {
@@ -75,6 +85,20 @@ export function CharacterEditor({ id }: { id: string }) {
             )}
             <Select label="Lit by" value={light} options={envs.map((e) => [e.id, e.name] as const)} onChange={(light) => set({ light })} />
           </div>
+          {import.meta.env.DEV && (
+            <div className="note-block">
+              <h2>3D file</h2>
+              <p>A GLB for Blender or another engine, with the skeleton and the idle and drumming loops.</p>
+              <div className="rowwrap">
+                <button className="btn small" onClick={() => void download(def, 'hero')}>
+                  Battle version
+                </button>
+                <button className="btn small" onClick={() => void download(def, 'map')}>
+                  Street version
+                </button>
+              </div>
+            </div>
+          )}
           <div className="note-block">
             <h2>Ask for changes</h2>
             <p>

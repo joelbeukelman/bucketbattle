@@ -38,7 +38,7 @@ Studio (a stopgap between Blender and asset generation), now a hub with map and 
    isn't covered by `VISUAL_PRINCIPLES.md`, propose an addition — don't improvise silently.
 
 ## Run
-`pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots).
+`pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots) · `pnpm glb` (export characters).
 Built so far: grey-box level 1 (`packages/play`, shared by game and studio); studio hub with characters, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
 Character change requests follow the loop in `.claude/skills/character-studio/SKILL.md`.
 

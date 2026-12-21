@@ -5,8 +5,8 @@ Maintained by the `log-progress` skill.
 
 ## Next up
 1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-2. Map rendition: get under 2k tris; pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
-3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
+2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
+3. Player character: still a grey-box capsule, needs a design brief from the user.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
@@ -23,6 +23,10 @@ See `docs/ARCHITECTURE.md` §9.
 - `checkWorld()`: unreachable people, overlapping lots, repeated neighbours. A musician file for every character, so all seven can be placed.
 - Studio chrome rebuilt after the bklmn binary kit in `packages/ui` (U5). That repo is private and this one is public: nothing was copied, the look was re-authored.
 - Data files rewritten once in the format "Save to repo" writes, so later diffs stay small.
+- Street versions: about 4 heads tall like REF-004 (were 3), **1.7–1.95k triangles** (were 2.7–3.4k); the 2k budget is now test-enforced.
+  Only visible skin is modelled; eyes, mouth and badges are flat decals (`decal()`), profiles lose near-straight points (`simplify()`).
+- GLB export: `pnpm glb [id…]` or the buttons in the local studio. Skinned, vertex colours, `idle` and `drum` loops; a test loads it back.
+  The hosted page can't start downloads, so the buttons are hidden there.
 - Checked in a browser, dev and production builds: drag, undo, add a musician, save, discard, and the whole playtest flow. Not tried on a real phone.
 
 ## 2026-12-21 — Session 6: character fidelity pass

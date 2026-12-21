@@ -134,13 +134,17 @@ export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, TH
 
 export type Pose = 'apose' | 'idle' | 'drum';
 
+/** Seconds after which each animated pose repeats exactly. */
+export const IDLE_LOOP = (Math.PI * 2) / 0.7;
+export const DRUM_LOOP = 2 / 1.67;
+
 /** Pose the pivots. `t` (seconds) animates idle breathing and the drum loop. */
 export function applyPose(rig: Rig, pose: Pose, t = 0) {
   for (const b of BONES) {
     rig[b].rotation.set(0, 0, 0);
     rig[b].position.copy(rig[b].userData.rest as THREE.Vector3);
   }
-  const breathe = Math.sin(t * 2) * 0.015;
+  const breathe = Math.sin(t * 2.1) * 0.015;
   // Drumming keeps the chest still so the solved stick tips stay on the drum.
   if (pose !== 'drum') rig.Spine2.rotation.x = breathe;
   if (pose === 'apose') {
