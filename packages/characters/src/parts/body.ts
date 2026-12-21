@@ -5,10 +5,10 @@ import { add, box, cyl, disc, loft, lump, mat, mix, noise, plate, ringAt, rng, s
 
 /** Head profile in units of head height / width / depth, chin to crown. The face is the flat +Z side. */
 const HEAD: [y: number, rx: number, rz: number, z: number, n: number][] = [
-  [0.0, 0.17, 0.14, 0.19, 2.6],
-  [0.07, 0.3, 0.25, 0.13, 2.6],
-  [0.17, 0.405, 0.36, 0.07, 2.5],
-  [0.3, 0.46, 0.44, 0.02, 2.5],
+  [0.0, 0.21, 0.27, 0.1, 2.6],
+  [0.07, 0.32, 0.35, 0.05, 2.6],
+  [0.17, 0.41, 0.41, 0.025, 2.5],
+  [0.3, 0.465, 0.455, 0.005, 2.5],
   [0.45, 0.5, 0.485, 0, 2.6],
   [0.62, 0.5, 0.5, -0.01, 2.6],
   [0.78, 0.465, 0.48, -0.02, 2.5],
@@ -27,7 +27,7 @@ export function faceZ(d: Dims, y: number) {
 /** Eye layout shared by the face, lids and sunglasses. */
 export function eyeLayout(d: Dims) {
   const r = d.headH * 0.14;
-  return { r, y: d.headH * 0.485, x: d.headW * 0.235, z: faceZ(d, 0.485) - r * 0.42 };
+  return { r, y: d.headH * 0.46, x: d.headW * 0.235, z: faceZ(d, 0.46) - r * 0.42 };
 }
 
 type Bones = [THREE.Object3D, number, number][];
@@ -65,7 +65,7 @@ function limb(bones: Bones, profile: Profile, material: THREE.Material, d: Dims,
   });
   const mid = bones[0]![2] / total;
   if (d.hero && t0 < mid && t1 > mid) {
-    const r = at(mid) * 0.98;
+    const r = at(mid) * 0.93;
     add(bones[1]![0], lump(r, r, r, { detail: d.hero ? 1 : 0 }), o.joint ?? material);
   }
 }
@@ -81,7 +81,7 @@ export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
     legCover(rig, d, side, [[0, d.legR * 1.2], [0.45, d.legR * 0.98], [0.52, d.legR * 1.08], [0.66, d.legR * 1.1], [1, d.legR * 0.82]], skin);
     buildHand(rig[`${side}Hand`], d, skin, side === 'Left' ? -1 : 1, grip);
   }
-  add(rig.Neck, cyl(R * 1.25, R * 1.6, d.neckLen + d.headH * 0.22, { anchor: 'bottom', segments: d.hero ? 8 : 6 }), skin, [0, -R * 1.5, 0]);
+  add(rig.Neck, cyl(R * 1.12, R * 1.4, d.neckLen + d.headH * 0.3, { anchor: 'bottom', segments: d.hero ? 8 : 6 }), skin, [0, -R * 1.5, 0]);
 }
 
 /** Palm facing the body, thumb forward. Fingers hang loose, or fold into a fist round the stick. */
@@ -127,11 +127,22 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     loft(headRings(d), {
       segments: seg,
       jitter: 0.025,
+      // Jawline climbs from the chin back to the neck, as in the side views.
+      shape: (p) => {
+        const v = p.y / h;
+        if (v < 0.36) p.y += h * 0.24 * THREE.MathUtils.clamp(0.32 - p.z / dd, 0, 1) * (1 - v / 0.36);
+      },
       seed: def.id.charCodeAt(1),
       paint: ({ a, y }) => {
         const v = y / h;
         const back = Math.abs(a);
-        if (covered) {
+        if (def.hair.kind === 'twists') {
+          // Skin fade under the cap with a sideburn in front of the ear.
+          const fade = mix(hair, def.skin, 0.3);
+          if (v > 0.78) return hair;
+          if (back > 1.75 && v > 0.16) return v < 0.3 ? mix(hair, def.skin, 0.55) : fade;
+          if (back > 1.3 && v > 0.36) return fade;
+        } else if (covered) {
           // Hairline: round the back and temples, with a short fade above the neck and a sideburn.
           if (v > 0.8 || (back > 1.9 && v > 0.36) || (back > 1.35 && back < 1.9 && v > 0.52)) return hair;
           if (back > 1.9 && v > 0.22) return mix(hair, def.skin, 0.45);
@@ -146,22 +157,28 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     'skull',
   );
 
-  // Ears: a rim with a sunken, warmer bowl, turned to face forward like the sheets.
+  // Ears: a blocky cup on a short stalk, sunken warmer bowl, angled so front and side both see in.
   const e = d.earScale;
-  const [ex, ey] = [h * 0.11 * e, h * 0.13 * e];
+  const [ex, ey] = [h * 0.105 * e, h * 0.13 * e];
   for (const sx of [1, -1]) {
     const ear = loft(
       [
-        { y: -h * 0.03, rx: ex * 0.6, rz: ey * 0.6 },
-        { y: h * 0.02, rx: ex, rz: ey, n: 2.4 },
-        { y: h * 0.055, rx: ex * 0.92, rz: ey * 0.93, n: 2.4 },
-        { y: h * 0.05, rx: ex * 0.64, rz: ey * 0.68, n: 2.4 },
-        { y: h * 0.012, rx: ex * 0.42, rz: ey * 0.46 },
+        { y: -h * 0.12, rx: ex * 0.5, rz: ey * 0.5, x: -sx * ex * 0.5 },
+        { y: -h * 0.02, rx: ex * 0.95, rz: ey * 0.95, n: 3 },
+        { y: h * 0.05, rx: ex, rz: ey, n: 3 },
+        { y: h * 0.056, rx: ex * 0.7, rz: ey * 0.72, n: 2.6 },
+        { y: -h * 0.005, rx: ex * 0.4, rz: ey * 0.45 },
       ],
-      { segments: hero ? 10 : 6, capBottom: hero, paint: ({ row }) => (row === 3 ? mix(warm, '#2a100a', 0.18) : row === 2 ? warm : def.skin) },
+      {
+        segments: 8,
+        capBottom: false,
+        // Lobe end is narrower than the top.
+        shape: (p) => void (p.x *= 1 - (p.z / ey) * 0.16),
+        paint: ({ row }) => (row === 3 ? mix(warm, '#2a100a', 0.16) : row === 2 ? mix(def.skin, warm, 0.6) : def.skin),
+      },
     );
     ear.rotateX(Math.PI / 2);
-    add(head, ear, skin, [sx * (w * 0.485 + ex * 0.7), h * 0.4, -dd * 0.06], [0, sx * 0.42, sx * -0.1]);
+    add(head, ear, skin, [sx * (w * 0.47 + ex * 0.72), h * 0.35, -dd * 0.05], [0, sx * 0.62, sx * -0.06]);
   }
 
   // Eyes: skin socket, white cut flat by the lid, a big pupil tucked under it.
@@ -186,37 +203,42 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
       put(plate(lid, r * 0.5, 0.86, r * 0.7), mat(shade(def.skin, -0.025)), 0, 0, 0);
       if (hero) put(box(r * 2 * Math.sqrt(Math.max(0.1, 1 - cut * cut)) * 1.04, r * 0.09, r * 0.2), mat('#1c1210'), 0, cut * r * 0.97, r * 0.44);
     }
-    const brow: [number, number][] = [[-r * 1.15, -r * 0.24], [r * 1.05, -r * 0.2], [r * 1.22, r * 0.05], [r * 0.95, r * 0.28], [-r * 1.1, r * 0.28]];
-    put(plate(sx > 0 ? brow : brow.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.36, 0.86, r * 0.6), mat(def.face.brows), 0, r * 1.22, r * 0.3, sx * 0.07);
+    const brow: [number, number][] = [[-r * 1.12, -r * 0.24], [r * 0.95, -r * 0.2], [r * 1.08, r * 0.05], [r * 0.86, r * 0.28], [-r * 1.06, r * 0.28]];
+    put(plate(sx > 0 ? brow : brow.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.36, 0.86, r * 0.6), mat(def.face.brows), 0, r * (0.68 + 0.5 * Math.max(0, cut)), r * 0.3, sx * 0.07);
   }
 
-  // Nose: narrow bridge, broad flat tip, slightly warmer.
-  const nz = faceZ(d, 0.34);
+  // Nose: narrow bridge into a wide flat wedge, warmer at the tip, dark nostrils underneath.
+  const nz = faceZ(d, 0.32);
+  const nostril = mix(warm, '#2a100a', 0.55);
   add(
     head,
     loft(
       [
-        { y: h * 0.285, rx: h * 0.05, rz: h * 0.035, z: nz + h * 0.01, n: 2.6 },
-        { y: h * 0.315, rx: h * 0.082, rz: h * 0.075, z: nz + h * 0.02, n: 2.8 },
-        { y: h * 0.355, rx: h * 0.062, rz: h * 0.078, z: nz + h * 0.018, n: 2.8 },
-        { y: h * 0.5, rx: h * 0.032, rz: h * 0.035, z: nz, n: 3 },
+        { y: h * 0.25, rx: h * 0.045, rz: h * 0.05, z: nz + h * 0.02, n: 3 },
+        { y: h * 0.285, rx: h * 0.09, rz: h * 0.1, z: nz + h * 0.03, n: 3 },
+        { y: h * 0.335, rx: h * 0.098, rz: h * 0.1, z: nz + h * 0.03, n: 3 },
+        { y: h * 0.365, rx: h * 0.06, rz: h * 0.075, z: nz + h * 0.012, n: 3 },
+        { y: h * 0.52, rx: h * 0.042, rz: h * 0.04, z: nz - h * 0.004, n: 3 },
       ],
-      { segments: hero ? 8 : 6, paint: ({ row }) => (row === 0 ? mix(warm, '#2a100a', 0.3) : row === 1 ? mix(def.skin, warm, 0.7) : def.skin) },
+      { segments: hero ? 8 : 6, capBottom: hero, paint: ({ row, v }) => (v === 0 ? nostril : row === 0 ? mix(def.skin, warm, 0.7) : row < 3 ? mix(def.skin, warm, 0.8) : def.skin) },
     ),
     skin,
   );
 
-  // Mouth: deadpan, corners turned down.
-  const my = 0.185;
-  const mz = faceZ(d, my);
-  const lipDark = mix(def.skin, '#1a0806', 0.72);
-  add(head, box(h * 0.15, h * 0.016, h * 0.03), mat(lipDark), [0, h * my, mz]);
-  for (const sx of [1, -1]) add(head, box(h * 0.075, h * 0.015, h * 0.03), mat(lipDark), [sx * h * 0.106, h * (my - 0.009), mz - h * 0.008], [0, sx * 0.25, sx * -0.26]);
-  if (hero) {
-    add(head, plate([[-h * 0.105, h * 0.001], [h * 0.105, h * 0.001], [h * 0.035, h * 0.024], [0, h * 0.019], [-h * 0.035, h * 0.024]], h * 0.014, 0.75), mat(mix(def.skin, warm, 0.3)), [0, h * (my + 0.004), mz - h * 0.002]);
-    add(head, plate([[-h * 0.055, h * 0.004], [-h * 0.035, -h * 0.032], [h * 0.035, -h * 0.032], [h * 0.055, h * 0.004]], h * 0.02, 0.75), mat(mix(def.skin, warm, 0.4)), [0, h * (my - 0.014), faceZ(d, my - 0.02) - h * 0.002], [0.25, 0, 0]);
-  }
-
+  // Mouth: one wide deadpan line, corners turned down.
+  const my = 0.15;
+  const lipDark = mix(def.skin, '#1a0806', 0.78);
+  const lip = (x0: number, y0: number, x1: number, y1: number) => {
+    const s = (x: number, y: number) => {
+      const r = ringAt(headRings(d), y * h);
+      return new THREE.Vector3(x * h, y * h, r.z + r.rz * (1 - Math.min(0.97, Math.abs(x * h) / r.rx) ** r.n) ** (1 / r.n));
+    };
+    const [a, b] = [s(x0, y0), s(x1, y1)];
+    const c = a.clone().add(b).multiplyScalar(0.5);
+    add(head, box(a.distanceTo(b) * 1.06, h * 0.017, h * 0.026), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
+  };
+  lip(-0.06, my + 0.004, 0.06, my + 0.004);
+  for (const sx of [1, -1]) sx > 0 ? lip(0.06, my + 0.004, 0.185, my - 0.03) : lip(-0.185, my - 0.03, -0.06, my + 0.004);
   if (def.face.beard) {
     const cz = dd * 0.2;
     add(head, loft([{ y: -h * 0.1, rx: w * 0.06, rz: dd * 0.05, z: cz + dd * 0.05 }, { y: -h * 0.03, rx: w * 0.16, rz: dd * 0.13, z: cz + dd * 0.02 }, { y: h * 0.06, rx: w * 0.24, rz: dd * 0.2, z: cz }, { y: h * 0.12, rx: w * 0.2, rz: dd * 0.24, z: cz - dd * 0.03 }], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
@@ -244,15 +266,29 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
   };
 
   if (kind === 'twists') {
-    // Short twists poking through the cap opening and hanging at the temples.
-    const beads = (x: number, y: number, z: number, n: number, dx: number, dy: number) => {
-      for (let i = 0; i < n; i++) add(head, lump(h * 0.026, h * 0.022, h * 0.026, { detail: 0, jitter: 0.3, seed: i }), tint(), [x + dx * i, y + dy * i, z], [i * 0.7, i, 0]);
+    // Chunky twists spilling through the cap opening, small ones along the cap edge at the sides.
+    const rope = (from: [number, number, number], to: [number, number, number], n: number, size: number, sag = 0) => {
+      for (let i = 0; i < n; i++) {
+        const t = n === 1 ? 0 : i / (n - 1);
+        const at = from.map((v, k) => v + (to[k]! - v) * t) as [number, number, number];
+        at[1] += Math.sin(t * Math.PI) * sag;
+        const s = size * (1 - t * 0.2);
+        add(head, lump(s, s * 0.8, s, { detail: hero && size > h * 0.035 ? 1 : 0, jitter: 0.25, seed: i }), tint(), at, [i * 0.8, i, i % 2 ? 0.5 : -0.5]);
+      }
     };
-    const fz = dd * 0.57;
-    beads(-w * 0.13, h * 0.96, fz * 0.9, hero ? 4 : 2, -h * 0.012, -h * 0.032);
-    beads(0, h * 0.97, fz * 0.92, hero ? 4 : 2, h * 0.004, -h * 0.034);
-    beads(w * 0.1, h * 0.96, fz * 0.9, hero ? 5 : 2, h * 0.028, -h * 0.026);
-    if (hero) for (const sx of [1, -1]) for (let k = 0; k < 3; k++) beads(sx * w * 0.5, h * (0.7 - k * 0.01), dd * (0.12 - k * 0.2), 3, 0, -h * 0.036);
+    const fz = dd * 0.53;
+    const n = hero ? 4 : 2;
+    rope([-w * 0.12, h * 1.0, fz * 0.9], [-w * 0.19, h * 0.83, fz * 1.04], n, h * 0.058);
+    rope([-w * 0.02, h * 1.0, fz * 0.92], [w * 0.0, h * 0.86, fz * 1.05], n, h * 0.046);
+    rope([w * 0.07, h * 0.99, fz * 0.9], [w * 0.28, h * 0.81, fz * 1.0], hero ? 6 : 2, h * 0.046, h * 0.03);
+    if (hero)
+      for (const sx of [1, -1])
+        for (let k = 0; k < 4; k++) {
+          const a = 1.5 + k * 0.42;
+          const [x, z] = [Math.sin(a) * w * 0.52 * sx, Math.cos(a) * dd * 0.53];
+          const y = 0.73 - k * 0.045;
+          rope([x, h * y, z], [x, h * (y - 0.09 - (k % 2) * 0.03), z], 3, h * 0.028);
+        }
   } else if (kind === 'long-straight') {
     // Sheets of straight hair: long down the back, shorter panels framing the face.
     const drop = h * 0.72 + d.torsoLen * (hero ? 0.72 : 0.6);

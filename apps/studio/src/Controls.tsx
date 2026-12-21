@@ -34,6 +34,7 @@ const BODY: [keyof CharacterDef['body'], string, number, number, number][] = [
   ['build', 'Limb thickness', 0.6, 1.6, 0.01],
   ['shoulders', 'Shoulder width', 0.7, 1.4, 0.01],
   ['legs', 'Leg length', 0.8, 1.25, 0.01],
+  ['neck', 'Neck length', 0.5, 2, 0.01],
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

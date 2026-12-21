@@ -31,6 +31,7 @@ export const CharacterDef = z.object({
     /** Leg share of height multiplier. */
     legs: z.number().min(0.8).max(1.25).default(1),
     earScale: z.number().min(0.5).max(1.8).default(1),
+    neck: z.number().min(0.5).max(2).default(1),
   }),
   skin: Hex,
   face: z
@@ -44,7 +45,7 @@ export const CharacterDef = z.object({
   hair: z.object({ kind: HairKind, color: Hex }),
   hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional() }),
   top: z.object({ kind: TopKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), under: Hex.optional() }),
-  bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional() }),
+  bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional(), /** Shorts length multiplier. */ length: z.number().min(0.5).max(1.4).default(1) }),
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
   shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional() }),
   accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional(), /** Chain thickness multiplier. */ size: z.number().min(0.3).max(2).default(1) })).default([]),

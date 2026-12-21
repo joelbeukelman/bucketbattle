@@ -8,24 +8,27 @@ import { stickSize, type Strikes } from '../drumming';
 const PATCH_COLORS = ['#d94a4a', '#3aa6a6', '#e6c84a', '#ece8df', '#8a5cc2', '#4f7d3a', '#e07b2e'];
 
 /** Curb chain: real interlocking links in battle size, a simple loop on the street. */
-function chain(d: Dims, rig: Rig, m: THREE.Material, o: { width: number; low: number; link: number }) {
-  const top = d.shoulderY + d.H * 0.014;
+function chain(d: Dims, rig: Rig, m: THREE.Material, o: { width: number; low: number; link: number; heavy?: boolean }) {
+  // The heavy curb chain sits up on the neck, above the hood; fine chains lie on the collar.
+  const top = d.shoulderY + d.H * (o.heavy && d.hero ? 0.03 : 0.014);
   const pts: THREE.Vector3[] = [new THREE.Vector3(0, chestLocal(d, top + d.H * 0.008), -d.torsoD * 0.42)];
-  const front: [number, number][] = [[-0.98, 0.0], [-1, 0.3], [-0.86, 0.68], [-0.45, 0.94], [0, 1], [0.45, 0.94], [0.86, 0.68], [1, 0.3], [0.98, 0.0]];
+  const front: [number, number][] = o.heavy ? [[-0.8, 0], [-1, 0.22], [-1, 0.6], [-0.72, 0.88], [0, 1], [0.72, 0.88], [1, 0.6], [1, 0.22], [0.8, 0]] : [[-0.98, 0.0], [-1, 0.3], [-0.86, 0.68], [-0.45, 0.94], [0, 1], [0.45, 0.94], [0.86, 0.68], [1, 0.3], [0.98, 0.0]];
   for (const [u, v] of front) {
     const { p, n } = onTorso(d, u * o.width, top - (top - o.low) * v);
-    pts.push(p.addScaledVector(n, o.link * 0.9 + (v < 0.35 ? d.H * 0.012 : 0)));
+    pts.push(p.addScaledVector(n, o.link * 0.9 + (v < 0.35 ? d.H * (o.heavy && d.hero ? 0.018 : 0.012) : 0)));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
   if (!d.hero) return void add(rig.Spine2, new THREE.TubeGeometry(curve, 18, o.link * 0.9, 4, true), m);
-  const n = Math.round(curve.getLength() / (o.link * 1.55));
+  const n = Math.round(curve.getLength() / (o.link * (o.heavy ? 1.75 : 1.55)));
   const at = new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0);
   for (let i = 0; i < n; i++) {
     curve.getPointAt(i / n, at);
-    const g = torus(o.link, o.link * 0.36, { radial: 4, tubular: 7 });
-    g.scale(1.25, 0.82, 1);
-    g.rotateX(i % 2 ? 0.75 : -0.75);
+    const g = torus(o.link, o.link * (o.heavy ? 0.36 : 0.36), { radial: o.heavy ? 5 : 4, tubular: 7 });
+    g.scale(1.25, o.heavy ? 1 : 0.82, 1);
+    // Curb links all lean the same way and overlap; fine chains alternate.
+    if (o.heavy) g.rotateZ(0.38);
+    g.rotateX(o.heavy ? 0.62 : i % 2 ? 0.75 : -0.75);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(X, curve.getTangentAt(i / n)));
     add(rig.Spine2, g, m, [at.x, at.y, at.z]);
   }
@@ -40,8 +43,8 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
     if (a.kind === 'chain') {
       // A pendant means the longer, finer chain; without one it's the heavy rope.
       const pendant = !!a.color2;
-      const low = d.shoulderY - d.torsoLen * (pendant ? 0.56 : 0.52);
-      chain(d, rig, m, { width: d.torsoW * (pendant ? 0.2 : 0.25), low, link: H * (pendant ? 0.0095 : 0.0145) * a.size });
+      const low = d.shoulderY - d.torsoLen * (pendant ? 0.56 : 0.43);
+      chain(d, rig, m, { heavy: !pendant, width: d.torsoW * (pendant ? 0.2 : 0.23), low, link: H * (pendant ? 0.0095 : 0.0135) * a.size });
       if (pendant) {
         stick(d, rig, plate(rect(H * 0.034 * a.size, H * 0.045 * a.size, 0.2), H * 0.016 * a.size), mat(a.color2!, 'metal'), 0, low - H * 0.026, { lift: 0.006 });
         if (hero) chain(d, rig, m, { width: d.torsoW * 0.15, low: d.shoulderY - d.torsoLen * 0.36, link: H * 0.0065 * a.size });

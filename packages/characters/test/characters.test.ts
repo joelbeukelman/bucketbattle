@@ -8,7 +8,7 @@ import { stickSize } from '../src/drumming';
 const dir = 'assets/data/characters';
 const defs = readdirSync(dir)
   .filter((f) => f.endsWith('.json'))
-  .map((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+  .map((f) => CharacterDef.parse(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))));
 
 describe('character data', () => {
   it('has all seven starter characters', () => expect(defs).toHaveLength(7));
@@ -30,7 +30,7 @@ describe('buildCharacter', () => {
   });
 
   it('is skinned to Mixamo-named bones', () => {
-    const { root } = buildCharacter(defs[0]);
+    const { root } = buildCharacter(defs[0]!);
     expect(root.getObjectByName('mixamorigLeftForeArm')).toBeInstanceOf(THREE.Bone);
     let skinned = 0;
     root.traverse((o) => {
@@ -43,13 +43,13 @@ describe('buildCharacter', () => {
   });
 
   it('spends detail on the battle rendition, not the street one', () => {
-    const rap = defs.find((d) => d.id === '01-rap');
+    const rap = defs.find((d) => d.id === '01-rap')!;
     const [hero, map] = [buildCharacter(rap), buildCharacter(rap, 'map')];
     expect(hero.triangles).toBeGreaterThan(map.triangles * 2);
   });
 
   it('poses do not drift over time', () => {
-    const { rig } = buildCharacter(defs[1], 'hero', 'drum');
+    const { rig } = buildCharacter(defs[1]!, 'hero', 'drum');
     const y0 = rig.Hips.position.y;
     for (let t = 0; t < 5; t += 0.1) applyPose(rig, 'drum', t);
     applyPose(rig, 'drum', 0);

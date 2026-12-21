@@ -48,7 +48,7 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
   const hipY = H * (hero ? 0.41 : 0.27) * b.legs;
   const torsoLen = H * (hero ? 0.29 : 0.2);
   const shoulderY = hipY + torsoLen;
-  const neckLen = H * (hero ? 0.05 : 0.025);
+  const neckLen = H * (hero ? 0.05 : 0.025) * b.neck;
   const headBase = shoulderY + neckLen;
   // Measured off the turnarounds: chin at ~3/4 of standing height, long torso, big shoes.
   const headH = H * (hero ? 0.235 : 0.42) * b.headScale;
@@ -66,7 +66,7 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     neckLen,
     headH,
     headW: headH * (hero ? 0.95 : 0.9),
-    headD: headH * 0.84,
+    headD: headH * (hero ? 0.88 : 0.84),
     shoulderX,
     hipX: shoulderX * (hero ? 0.64 : 0.5),
     upperArm: armLen * 0.48,

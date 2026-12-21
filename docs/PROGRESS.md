@@ -4,6 +4,9 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+0. After the current improvements to characters, map and environments: a **parent hub** above the Character Workshop (user ask, 2026-12-21).
+   From it, open characters, each map and each play environment to tweak independently, plus a jumping-off point to test the gameplay flow.
+   The whole studio UI (hub and editors) is to be based on the user's **bklmn binary UI kit** and its chrome (repo `joelbeukelman/bklmn.binary`, private; not read yet).
 1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Map rendition: get under 2k tris; pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
 3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
@@ -27,6 +30,8 @@ See `docs/ARCHITECTURE.md` §9.
 - Perf: hero 6–13k tris (budget 15k), 4–6 draw calls. Map ~2.7–3.4k tris: over the 2k target in ARCHITECTURE §7, as before
   this pass (~2.9k). Test now caps map at 3.5k.
 - Marching is matched to REF-005 only; it still has no turnaround.
+- Rap refined further against the turnaround (style anchor, C7): new hood, printed forearms (`patches()`), tall socks, blunt-toed shoes, curb chain.
+  Jaw, nose, ears, mouth and brows changed for all seven. New data: `body.neck`, `bottom.length`.
 
 ## 2026-12-21 — Session 5: busker in the game
 - The grey-box busker is replaced by the studio's map-rendition model, drumming, built from `00-busker.json` at load (ADR-0002).

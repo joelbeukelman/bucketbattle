@@ -4,13 +4,14 @@
   "genre": "Rap",
   "body": {
     "height": 1.55,
-    "headScale": 1.05,
+    "headScale": 0.95,
     "build": 0.9,
     "shoulders": 1.0,
     "legs": 1.0,
-    "earScale": 1.3
+    "earScale": 1.2,
+    "neck": 1.4
   },
-  "skin": "#935a3a",
+  "skin": "#b57c55",
   "face": {
     "lids": 0.45
   },
@@ -24,13 +25,14 @@
   },
   "top": {
     "kind": "hoodie",
-    "color": "#2f5466",
-    "color2": "#f0641e",
-    "color3": "#2f5466"
+    "color": "#34607a",
+    "color2": "#fb5a14",
+    "color3": "#2b5063"
   },
   "bottom": {
     "kind": "shorts",
-    "color": "#141414"
+    "color": "#141414",
+    "length": 0.72
   },
   "socks": {
     "kind": "tube",
@@ -39,14 +41,14 @@
   },
   "shoes": {
     "kind": "chunky-sneakers",
-    "color": "#3b3f45",
-    "color2": "#f2b51d",
+    "color": "#4a4b55",
+    "color2": "#fbb416",
     "sole": "#f0a51d"
   },
   "accessories": [
     {
       "kind": "chain",
-      "color": "#d4a52a"
+      "color": "#e0a51c"
     }
   ],
   "instrument": {
@@ -56,6 +58,10 @@
   },
   "reference": "docs/references/images/char-01-rap-front.jpg",
   "history": [
+    {
+      "date": "2026-12-21",
+      "note": "Refined against the turnaround: head, jaw, ears, neck, hoodie, printed cuffs, shorts, tall socks, chunky shoes, curb chain."
+    },
     {
       "date": "2026-12-21",
       "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."

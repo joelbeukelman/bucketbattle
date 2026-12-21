@@ -50,6 +50,9 @@ export interface Facet {
   y: number;
   /** 0-1 up the loft, by row. */
   v: number;
+  /** Centre of the facet, for painting panels by position. */
+  x: number;
+  z: number;
 }
 export interface LoftOpts {
   segments?: number;
@@ -126,7 +129,7 @@ export function loft(input: Ring[], o: LoftOpts = {}): THREE.BufferGeometry {
     for (let c = 0; c < cols.length - 1; c++) {
       const [bl, br, tl, tr] = [pts[r]![c]!, pts[r]![c + 1]!, pts[r + 1]![c]!, pts[r + 1]![c + 1]!];
       const mid = o.gap ? (cols[c]!.a + cols[c + 1]!.a) / 2 : (c / seg) * Math.PI * 2;
-      const f = { row: r, col: c, a: mid > Math.PI ? mid - Math.PI * 2 : mid, y: (rings[r]!.y + rings[r + 1]!.y) / 2, v: (r + 0.5) / last };
+      const f = { row: r, col: c, a: mid > Math.PI ? mid - Math.PI * 2 : mid, y: (rings[r]!.y + rings[r + 1]!.y) / 2, v: (r + 0.5) / last, x: (bl.x + br.x + tl.x + tr.x) / 4, z: (bl.z + br.z + tl.z + tr.z) / 4 };
       if ((r + c) % 2) {
         tri(bl, br, tr, f);
         tri(bl, tr, tl, f);
@@ -140,7 +143,7 @@ export function loft(input: Ring[], o: LoftOpts = {}): THREE.BufferGeometry {
     const ring = pts[row]!;
     const mid = ring.slice(0, -1).reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(ring.length - 1);
     for (let c = 0; c < ring.length - 1; c++) {
-      const f = { row: up ? last - 1 : 0, col: c, a: (c / seg) * Math.PI * 2, y: mid.y, v: up ? 1 : 0 };
+      const f = { row: up ? last - 1 : 0, col: c, a: (c / seg) * Math.PI * 2, y: mid.y, v: up ? 1 : 0, x: mid.x, z: mid.z };
       if (up) tri(ring[c]!, ring[c + 1]!, mid, f);
       else tri(ring[c + 1]!, ring[c]!, mid, f);
     }
@@ -196,6 +199,29 @@ export function disc(rx: number, ry: number, segments = 12, top = 1, bottom = -1
 export function rect(w: number, h: number, cut = 0.12): [number, number][] {
   const [x, y, c] = [w / 2, h / 2, Math.min(w, h) * cut];
   return [[-x + c, -y], [x - c, -y], [x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c]];
+}
+
+/** Irregular colour patches lying on a round sleeve or sock: `at(angle, y)` gives the cloth surface. */
+export function patches(at: (a: number, y: number) => THREE.Vector3, cells: { a: number; y: number; ra: number; ry: number; roll: number }[], seed = 1): THREE.BufferGeometry {
+  const pos: number[] = [];
+  cells.forEach((c, i) => {
+    const n = 4 + Math.floor(hash3(i, 1, 3, seed) * 2);
+    const ring = Array.from({ length: n }, (_, k) => {
+      const t = ((k + (hash3(i, k, 5, seed) - 0.5) * 0.5) / n) * Math.PI * 2;
+      const r = 0.8 + hash3(i, k, 9, seed) * 0.35;
+      const [u, v] = [Math.cos(t) * r, Math.sin(t) * r * 0.62];
+      return at(c.a + (u * Math.cos(c.roll) - v * Math.sin(c.roll)) * c.ra, c.y + (u * Math.sin(c.roll) + v * Math.cos(c.roll)) * c.ry);
+    });
+    const mid = at(c.a, c.y);
+    ring.forEach((p, k) => {
+      const q = ring[(k + 1) % n]!;
+      pos.push(p.x, p.y, p.z, q.x, q.y, q.z, mid.x, mid.y, mid.z);
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Flat strap through points: suspenders, sashes, zips. `out` gives the outward direction at each point. */
