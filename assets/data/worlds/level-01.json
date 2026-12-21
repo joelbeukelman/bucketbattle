@@ -12,49 +12,75 @@
   },
   "blocks": [
     [
-      { "theme": "towers", "seed": 101, "maxStories": 16 },
+      { "theme": "towers", "seed": 101, "maxStories": 16, "lots": [] },
       {
-        "theme": "school", "seed": 102,
+        "theme": "school",
+        "seed": 102,
         "lots": [
-          { "kind": "building", "rect": [0, 0, 7, 6], "stories": 4, "landmark": "school", "roofSign": "SCHOOL" },
+          {
+            "kind": "building",
+            "rect": [0, 0, 7, 6],
+            "stories": 4,
+            "landmark": "school",
+            "roofSign": "SCHOOL"
+          },
           { "kind": "open", "rect": [7, 0, 5, 6], "feature": "plaza" }
         ]
       },
       {
-        "theme": "skate", "seed": 103,
+        "theme": "skate",
+        "seed": 103,
         "lots": [
           { "kind": "open", "rect": [0, 0, 6, 6], "feature": "skate" },
           { "kind": "open", "rect": [6, 0, 6, 6], "feature": "court" }
         ]
       },
-      { "theme": "towers", "seed": 104, "maxStories": 14 }
+      { "theme": "towers", "seed": 104, "maxStories": 14, "lots": [] }
     ],
     [
-      { "theme": "apartments", "seed": 201, "maxStories": 6 },
+      { "theme": "apartments", "seed": 201, "maxStories": 6, "lots": [] },
       {
-        "theme": "shops", "seed": 202, "maxStories": 4,
+        "theme": "shops",
+        "seed": 202,
+        "maxStories": 4,
         "lots": [
-          { "kind": "building", "rect": [0, 3, 3, 3], "stories": 3, "landmark": "vinyl-shop", "roofSign": "VINYL" }
+          {
+            "kind": "building",
+            "rect": [0, 3, 3, 3],
+            "stories": 3,
+            "landmark": "vinyl-shop",
+            "roofSign": "VINYL"
+          }
         ]
       },
-      { "theme": "park", "seed": 203 },
+      { "theme": "park", "seed": 203, "lots": [] },
       {
-        "theme": "shops", "seed": 204, "maxStories": 4,
+        "theme": "shops",
+        "seed": 204,
+        "maxStories": 4,
         "lots": [
-          { "kind": "building", "rect": [9, 0, 3, 3], "stories": 2, "landmark": "music-store", "roofSign": "MUSIC" }
+          {
+            "kind": "building",
+            "rect": [9, 0, 3, 3],
+            "stories": 2,
+            "landmark": "music-store",
+            "roofSign": "MUSIC"
+          }
         ]
       }
     ],
     [
       {
-        "theme": "home", "seed": 301, "maxStories": 3,
+        "theme": "home",
+        "seed": 301,
+        "maxStories": 3,
         "lots": [
           { "kind": "building", "rect": [3, 3, 3, 3], "stories": 3, "landmark": "home", "roofSign": "HOME" }
         ]
       },
-      { "theme": "houses", "seed": 302, "maxStories": 3 },
-      { "theme": "garden", "seed": 303 },
-      { "theme": "apartments", "seed": 304, "maxStories": 6 }
+      { "theme": "houses", "seed": 302, "maxStories": 3, "lots": [] },
+      { "theme": "garden", "seed": 303, "lots": [] },
+      { "theme": "apartments", "seed": 304, "maxStories": 6, "lots": [] }
     ]
   ],
   "spawn": { "position": { "block": [2, 0], "offset": [21, 28.5] }, "facing": 180 },

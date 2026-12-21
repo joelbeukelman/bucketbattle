@@ -6,22 +6,15 @@
     "height": 1.55,
     "headScale": 1.05,
     "build": 0.85,
-    "shoulders": 1.0,
-    "legs": 1.0,
-    "earScale": 1.2
+    "shoulders": 1,
+    "legs": 1,
+    "earScale": 1.2,
+    "neck": 1
   },
   "skin": "#9a6542",
-  "face": {
-    "lids": 0.4
-  },
-  "hair": {
-    "kind": "dreads-up",
-    "color": "#3a2618"
-  },
-  "hat": {
-    "kind": "headband",
-    "color": "#f2efe8"
-  },
+  "face": { "brows": "#1d1a19", "lids": 0.4, "beard": false },
+  "hair": { "kind": "dreads-up", "color": "#3a2618" },
+  "hat": { "kind": "headband", "color": "#f2efe8" },
   "top": {
     "kind": "colorblock-jacket",
     "color": "#2a9d95",
@@ -29,16 +22,8 @@
     "color3": "#1f2a4a",
     "under": "#c2357a"
   },
-  "bottom": {
-    "kind": "shorts",
-    "color": "#4a5233"
-  },
-  "socks": {
-    "kind": "striped",
-    "color": "#2a9d95",
-    "color2": "#f0b030",
-    "color3": "#6a3a8a"
-  },
+  "bottom": { "kind": "shorts", "color": "#4a5233", "length": 1 },
+  "socks": { "kind": "striped", "color": "#2a9d95", "color2": "#f0b030", "color3": "#6a3a8a" },
   "shoes": {
     "kind": "chunky-sneakers",
     "color": "#e8502a",
@@ -46,18 +31,8 @@
     "sole": "#f4f1ea",
     "laces": "#d9b48a"
   },
-  "accessories": [
-    {
-      "kind": "backpack",
-      "color": "#1f2a4a",
-      "color2": "#f0a030"
-    }
-  ],
-  "instrument": {
-    "kind": "practice-pad",
-    "color": "#2a2a2a",
-    "color2": "#444444"
-  },
+  "accessories": [{ "kind": "backpack", "color": "#1f2a4a", "color2": "#f0a030", "size": 1 }],
+  "instrument": { "kind": "practice-pad", "color": "#2a2a2a", "color2": "#444444" },
   "reference": "docs/references/images/char-06-kpop-front.jpg",
   "history": [
     {

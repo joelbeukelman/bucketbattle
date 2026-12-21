@@ -11,7 +11,7 @@ import { useGame } from '../store';
  * The whole grey-box city, built from WorldLayout. Everything repeated is instanced, so draw
  * calls scale with the number of *kinds* of things, not their count (ARCHITECTURE §4.2).
  */
-export function City({ onGround }: { onGround?: (x: number, z: number) => void }) {
+export function City({ onGround }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void }) {
   const { layout, environment: { surfaces } } = usePlay();
   const setTarget = useGame((s) => s.setTarget);
   const [buildings, opens] = useMemo(() => {
@@ -30,11 +30,12 @@ export function City({ onGround }: { onGround?: (x: number, z: number) => void }
         position={[bounds.w / 2, 0, bounds.d / 2]}
         receiveShadow
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
+          if (onGround || e.button !== 0) return;
           e.stopPropagation();
-          if (onGround) onGround(e.point.x, e.point.z);
-          else setTarget([e.point.x, e.point.z]);
+          setTarget([e.point.x, e.point.z]);
         }}
+        // `delta` is how far the pointer travelled: ignore the end of an orbit drag.
+        onClick={(e) => onGround && e.delta < 5 && onGround(e.point.x, e.point.z, e.ray)}
       >
         <planeGeometry args={[bounds.w + 400, bounds.d + 400]} />
         <meshStandardMaterial color={surfaces.asphalt} roughness={0.95} />

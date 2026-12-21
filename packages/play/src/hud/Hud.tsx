@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
 import { MapView } from './MapView';
@@ -6,6 +6,14 @@ import { MapView } from './MapView';
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
 export function Hud() {
   const { encounters, world } = usePlay();
+  const root = useRef<HTMLDivElement>(null);
+  // Sized from the game's own box, not the window: the studio also runs it in a phone-sized frame.
+  const [box, setBox] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setBox({ w: e!.contentRect.width, h: e!.contentRect.height }));
+    ro.observe(root.current!);
+    return () => ro.disconnect();
+  }, []);
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
   const toast = useGame((s) => s.toast);
@@ -29,11 +37,11 @@ export function Hud() {
   }, [encounter]);
 
   return (
-    <div className="hud">
+    <div className="hud" ref={root}>
       <div className="hud-top">
         <div className="hud-chip">{world.name}</div>
         <div className="hud-minimap">
-          <MapView size={window.innerWidth < 500 ? 104 : 150} />
+          <MapView size={box.w < 500 ? 104 : 150} />
         </div>
       </div>
 
@@ -64,7 +72,7 @@ export function Hud() {
       {mapOpen && (
         <div className="hud-fullmap" onPointerDown={() => useGame.getState().toggleMap(false)}>
           <div className="hud-fullmap-card" onPointerDown={(e) => e.stopPropagation()}>
-            <MapView size={Math.min(window.innerWidth, window.innerHeight) - 64} full />
+            <MapView size={Math.max(120, Math.min(box.w, box.h) - 64)} full />
             <p>Tap the map to walk there · B / M to close</p>
           </div>
         </div>

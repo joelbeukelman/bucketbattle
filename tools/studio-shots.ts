@@ -1,33 +1,50 @@
 /**
- * Screenshot every character in the Character Workshop next to its concept image.
- * Usage: pnpm --filter @bb/studio dev   (other shell), then  pnpm studio:shots [id…]
- * Writes docs/progress/studio/<id>-<view>.png. Used by the visual-review / character-studio loop.
+ * Screenshot the studio for visual review.
+ * Usage: pnpm studio   (other shell), then  pnpm studio:shots [name…]
+ *   no names: hub, switcher, playtest, every map (plan + 3D), every environment, every character
+ *   names: only pages whose link contains one of them, e.g. `rap`, `maps`, `dusk`
+ * Writes docs/progress/studio/<page>[-<view>][-phone].png. Add PHONE=1 for 390×844.
  */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const url = process.env.STUDIO_URL ?? 'http://localhost:5174';
+const out = process.env.OUT ?? 'docs/progress/studio';
+const phone = !!process.env.PHONE;
 const only = process.argv.slice(2);
-const out = 'docs/progress/studio';
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 2 : 1 });
 page.on('pageerror', (e) => console.error('page error:', e.message));
+page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
 await page.goto(url);
-await page.waitForSelector('.chars button');
-const names = await page.$$eval('.chars button', (bs) => bs.map((b) => b.textContent?.trim() ?? ''));
-const ids = await page.evaluate(() => [...document.querySelectorAll('.chars button')].map((_, i) => i));
-for (const i of ids) {
-  await page.locator('.chars button').nth(i).click();
-  await page.waitForTimeout(900);
-  const name = names[i]!.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  if (only.length && !only.some((o) => name.includes(o))) continue;
-  await page.screenshot({ path: `${out}/${name}-hero.png` });
-  await page.getByRole('radio', { name: 'Both' }).click();
-  await page.waitForTimeout(700);
-  await page.locator('.stage').screenshot({ path: `${out}/${name}-both.png` });
-  await page.getByRole('radio', { name: 'Battle' }).click();
+await page.waitForSelector('.hub');
+
+// Every page is reachable from the hub, so its links are the list.
+const links = await page.$$eval('.hub a', (as) => [...new Set(as.map((a) => a.getAttribute('href')!.slice(1)))]);
+const pages = ['hub', ...links.filter((l) => /-/.test(l))].filter((p) => !only.length || only.some((o) => p.includes(o)));
+const shot = (name: string) => page.screenshot({ path: `${out}/${name}${phone ? '-phone' : ''}.png` });
+
+for (const name of pages) {
+  await page.evaluate((h) => void (location.hash = h), name);
+  await page.waitForTimeout(3000);
+  await shot(name);
+  if (name === 'hub') {
+    await page.keyboard.press('.');
+    await page.waitForTimeout(1200);
+    await shot('switcher');
+    await page.keyboard.press('Escape');
+  } else if (name.startsWith('maps-')) {
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.waitForTimeout(2500);
+    await shot(`${name}-3d`);
+  } else if (name.startsWith('characters-')) {
+    await page.getByRole('button', { name: 'Both', exact: true }).click();
+    await page.waitForTimeout(900);
+    await page.locator('.canvas-wrap').screenshot({ path: `${out}/${name}-both${phone ? '-phone' : ''}.png` });
+    await page.getByRole('button', { name: 'Battle', exact: true }).click();
+  }
 }
 await browser.close();
-console.log(`saved to ${out}`);
+console.log(`${pages.length} pages saved to ${out}`);

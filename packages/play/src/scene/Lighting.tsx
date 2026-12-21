@@ -18,9 +18,10 @@ const followPlayer = () => live.player;
 
 /**
  * W4: warm low key light with long shadows, cool sky fill. One 2048 shadow map that
- * follows the player (or whatever an editor looks at) (perf budget §7), so shadows stay crisp without covering the world.
+ * follows the player (or whatever an editor looks at), so shadows stay
+ * crisp without covering the world (perf budget §7). `haze` off is for editors that look from far away.
  */
-export function Lighting({ follow = followPlayer }: { follow?: () => { x: number; z: number } }) {
+export function Lighting({ follow = followPlayer, haze = true }: { follow?: () => { x: number; z: number }; haze?: boolean }) {
   const { light, atmosphere } = usePlay().environment;
   const sun = useRef<THREE.DirectionalLight>(null!);
   const offset = useMemo(() => sunOffset(light), [light]);
@@ -48,7 +49,7 @@ export function Lighting({ follow = followPlayer }: { follow?: () => { x: number
         shadow-camera-near={1}
         shadow-camera-far={200}
       />
-      <fog attach="fog" args={[atmosphere.color, atmosphere.fogNear, atmosphere.fogFar]} />
+      {haze && <fog attach="fog" args={[atmosphere.color, atmosphere.fogNear, atmosphere.fogFar]} />}
       <color attach="background" args={[atmosphere.color]} />
     </>
   );

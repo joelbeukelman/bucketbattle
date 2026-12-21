@@ -31,6 +31,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layo
   if (!labels) return;
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
   for (const lot of layout.blocks.flatMap((b) => b.lots)) {
     if (lot.kind !== 'building' || !lot.roofSign) continue;
     const [x, y] = proj.toMap(lot.rect.x + lot.rect.w / 2, lot.rect.z + lot.rect.d / 2);

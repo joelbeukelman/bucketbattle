@@ -1,0 +1,18 @@
+/* U1: the studio's tokens. Values follow the bklmn binary kit (monochrome, Geist + Geist Mono, hairlines). */
+:root {
+  --bg: #fff; --page: #f6f6f5; --fg: #0a0a0a; --mute: #6b6b6b;
+  --line: rgba(0,0,0,.09); --line2: rgba(0,0,0,.18); --hover: rgba(0,0,0,.045); --on: rgba(0,0,0,.08);
+  --ok: #1a7f37; --warn: #9a6700; --err: #c62828;
+  --font: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --display: "Geist", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --top: 56px; --pad: clamp(16px, 4vw, 40px); --ease: cubic-bezier(.2, .7, .1, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000; --page: #0a0a0a; --fg: #ededed; --mute: #8f8f8f;
+  --line: rgba(255,255,255,.1); --line2: rgba(255,255,255,.2); --hover: rgba(255,255,255,.06); --on: rgba(255,255,255,.12);
+  --ok: #3fb950; --warn: #d29922; --err: #ff6b6b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #000; --page: #0a0a0a; --fg: #ededed; --mute: #8f8f8f;
+  --line: rgba(255,255,255,.1); --line2: rgba(255,255,255,.2); --hover: rgba(255,255,255,.06); --on: rgba(255,255,255,.12);
+  --ok: #3fb950; --warn: #d29922; --err: #ff6b6b; color-scheme: dark; }

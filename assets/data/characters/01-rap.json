@@ -6,56 +6,21 @@
     "height": 1.55,
     "headScale": 0.95,
     "build": 0.9,
-    "shoulders": 1.0,
-    "legs": 1.0,
+    "shoulders": 1,
+    "legs": 1,
     "earScale": 1.2,
     "neck": 1.4
   },
   "skin": "#b57c55",
-  "face": {
-    "lids": 0.45
-  },
-  "hair": {
-    "kind": "twists",
-    "color": "#2a1c14"
-  },
-  "hat": {
-    "kind": "snapback-back",
-    "color": "#1c1f33"
-  },
-  "top": {
-    "kind": "hoodie",
-    "color": "#34607a",
-    "color2": "#fb5a14",
-    "color3": "#2b5063"
-  },
-  "bottom": {
-    "kind": "shorts",
-    "color": "#141414",
-    "length": 0.72
-  },
-  "socks": {
-    "kind": "tube",
-    "color": "#f2f0ea",
-    "color2": "#d23a2e"
-  },
-  "shoes": {
-    "kind": "chunky-sneakers",
-    "color": "#4a4b55",
-    "color2": "#fbb416",
-    "sole": "#f0a51d"
-  },
-  "accessories": [
-    {
-      "kind": "chain",
-      "color": "#e0a51c"
-    }
-  ],
-  "instrument": {
-    "kind": "snare",
-    "color": "#c0392b",
-    "color2": "#c8c8c8"
-  },
+  "face": { "brows": "#1d1a19", "lids": 0.45, "beard": false },
+  "hair": { "kind": "twists", "color": "#2a1c14" },
+  "hat": { "kind": "snapback-back", "color": "#1c1f33" },
+  "top": { "kind": "hoodie", "color": "#34607a", "color2": "#fb5a14", "color3": "#2b5063" },
+  "bottom": { "kind": "shorts", "color": "#141414", "length": 0.72 },
+  "socks": { "kind": "tube", "color": "#f2f0ea", "color2": "#d23a2e" },
+  "shoes": { "kind": "chunky-sneakers", "color": "#4a4b55", "color2": "#fbb416", "sole": "#f0a51d" },
+  "accessories": [{ "kind": "chain", "color": "#e0a51c", "size": 1 }],
+  "instrument": { "kind": "snare", "color": "#c0392b", "color2": "#c8c8c8" },
   "reference": "docs/references/images/char-01-rap-front.jpg",
   "history": [
     {
