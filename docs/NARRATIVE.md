@@ -26,6 +26,10 @@ playing against the city, other kids, and eventually the machine-made sound.
 - The middle school is the next landmark. The six school drummers
   (`docs/characters/ROSTER.md`) are the next set of opponents.
 
+## Level 2: the school yard
+- Picks up on the bucket corner and looks north: the school, its courts and the blocks around it, after school in golden light.
+- All six drummers are out, each in a place that suits them.
+
 ## Themes the visuals should carry (see W9)
 - **Handmade vs. machine-made.** Human music and its spaces feel warm,
   imperfect, saturated and hand-painted. AI-made content feels cool, uniform,

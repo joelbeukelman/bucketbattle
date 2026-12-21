@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WorldDef } from '@bb/schema';
 import level01 from '../../../assets/data/worlds/level-01.json';
+import level02 from '../../../assets/data/worlds/level-02.json';
 import { anchorPoint, checkWorld, layoutWorld, resolvePoint } from '../src';
 
 const world = WorldDef.parse(level01);
@@ -11,7 +12,19 @@ const edit = (fn: (w: WorldDef) => void) => {
 };
 
 describe('checkWorld', () => {
-  it('finds no problems in level 1', () => expect(checkWorld(world)).toEqual([]));
+  it.each([['1', level01], ['2', level02]])('finds no problems in level %s', (_, raw) => expect(checkWorld(WorldDef.parse(raw))).toEqual([]));
+
+  it('level 2 is level 1 moved a block north: the streets they share match, and it starts on the busker corner', () => {
+    const next = WorldDef.parse(level02);
+    expect(next.blocks.slice(1)).toEqual(world.blocks.slice(0, 2));
+    const [row, col] = (world.encounters[0]!.position as { block: [number, number] }).block;
+    expect(next.spawn.position).toEqual({ ...world.encounters[0]!.position, block: [row + 1, col] });
+  });
+
+  it('warns when a musician is behind a tree, seen from the camera', () => {
+    const tree = layoutWorld(world).trees[0]!;
+    expect(edit((w) => (w.encounters[0]!.position = [tree.x - 3, tree.z - 3])).map((i) => i.message)).toContain('Gallon is hidden by a tree (W2)');
+  });
 
   it('catches a start point inside a building or off the map', () => {
     expect(edit((w) => (w.spawn.position = { block: [2, 0], offset: [24, 20] }))[0]?.message).toMatch(/inside a building/);

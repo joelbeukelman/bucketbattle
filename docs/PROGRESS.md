@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
-3. A second map: the middle school, where the six drummers can stand.
+3. Level 2 map: user review of the layout and of the golden-hour light. Levels aren't chained yet: the game opens level 2 only with `?map=level-02`.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
@@ -14,6 +14,14 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-21 — Session 9: the school map
+- `level-02.json`, "The School Yard": level 1's streets moved one block north (a test keeps the shared blocks identical). Pocket starts on
+  Gallon's corner. Rudy is in the school plaza, Deuce at the skate park, Bap on the court, Casey in the garden, Dot in the park, Click outside the music store.
+- It plays in `env.courts.golden` (after school), which now belongs to this map. Still a first draft.
+- The edge arrow leads to the nearest musician not met yet (it only knew the first one). `checkWorld()` warns when a tree hides a musician.
+- `levelRequired` is 1 for all six and unused: the order to battle them in is a user decision.
+- Perf: 49 draw calls desktop / 33 phone, ~35k triangles.
 
 ## 2026-12-21 — Session 8: the kid
 - The player is a designed character, **The Kid** (`07-kid.json`; reasons in ROSTER). Claude's proposal, made without a brief; the user approved it ("Keep this kid").

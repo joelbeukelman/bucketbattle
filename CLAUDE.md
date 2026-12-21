@@ -39,7 +39,7 @@ Studio (a stopgap between Blender and asset generation), now a hub with map and 
 
 ## Run
 `pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots) · `pnpm glb` (export characters).
-Built so far: grey-box level 1 (`packages/play`, shared by game and studio); studio hub with characters, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
+Built so far: grey-box levels 1 and 2 (game opens 2 with `?map=level-02`; `packages/play`, shared by game and studio); studio hub with characters, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
 Character change requests follow the loop in `.claude/skills/character-studio/SKILL.md`.
 
 ## Session ritual

@@ -9,6 +9,8 @@ interface GameState {
   /** Tap-to-move destination (world x, z) or null. */
   target: [number, number] | null;
   nearbyEncounter: string | null;
+  /** Encounters walked up to in this run; the edge arrow moves on to the next one. */
+  met: Set<string>;
   mapOpen: boolean;
   discovered: Set<string>;
   toast: string | null;
@@ -26,13 +28,16 @@ export const useGame = create<GameState>((set, get) => ({
   },
   target: null,
   nearbyEncounter: null,
+  met: new Set(),
   mapOpen: false,
   discovered: new Set(),
   toast: null,
   setTarget: (target) => set({ target }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });
-    if (nearbyEncounter) get().reach('found-musician');
+    if (!nearbyEncounter) return;
+    get().reach('found-musician');
+    if (!get().met.has(nearbyEncounter)) set({ met: new Set([...get().met, nearbyEncounter]) });
   },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
@@ -62,7 +67,7 @@ export const live = {
 
 /** Back to the start of a run: nothing discovered, nobody nearby. */
 export function resetGame() {
-  useGame.setState({ target: null, nearbyEncounter: null, mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

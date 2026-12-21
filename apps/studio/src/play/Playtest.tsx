@@ -7,7 +7,7 @@ import { href, playHref } from '../shared/route';
 import { usePlayWorld } from '../shared/usePlayWorld';
 
 const FLOW: [Milestone, string, string][] = [
-  ['walked', 'Leave home', 'Tap the street, or use WASD or the arrow keys.'],
+  ['walked', 'Start walking', 'Tap the street, or use WASD or the arrow keys.'],
   ['opened-map', 'Check the map', 'Press M, or tap the round map.'],
   ['found-musician', 'Find a musician', 'Follow the yellow arrow at the screen edge.'],
   ['challenged', 'Challenge them', 'Press E, or tap A when you are close.'],

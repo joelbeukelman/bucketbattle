@@ -2,8 +2,8 @@
   "id": "env.courts.golden",
   "name": "Courts golden hour",
   "summary": "Late-afternoon gold over the skate park and courts.",
-  "map": "world.nyc.level-01",
-  "focus": { "block": [0, 2], "offset": [27, 15] },
+  "map": "world.nyc.level-02",
+  "focus": { "block": [1, 2], "offset": [27, 15] },
   "light": {
     "sunColor": "#ffc06a",
     "sunIntensity": 2.9,

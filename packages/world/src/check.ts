@@ -22,6 +22,18 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
   spot('The start point', world.spawn.position);
   for (const e of world.encounters) spot(e.label, e.position);
 
+  // Trees have no collider, so nothing else stops one growing through a musician.
+  for (const e of world.encounters) {
+    const [x, z] = resolvePoint(layout, e.position);
+    // The camera always looks from the south-east (W5), so a tree close by on that side covers them (W2).
+    const covered = layout.trees.some((t) => {
+      const [dx, dz] = [t.x - x, t.z - z];
+      const toCamera = (dx + dz) / Math.SQRT2;
+      return Math.hypot(dx, dz) < 2 || (toCamera > 0 && toCamera < 7 && Math.abs(dx - dz) / Math.SQRT2 < 1.6);
+    });
+    if (covered) issues.push({ level: 'warning', message: `${e.label} is hidden by a tree (W2)` });
+  }
+
   const ids = world.encounters.map((e) => e.id);
   if (new Set(ids).size !== ids.length) issues.push({ level: 'error', message: 'Two encounters share an id' });
 

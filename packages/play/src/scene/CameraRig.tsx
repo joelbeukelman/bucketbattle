@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
 import { usePlay, type PlacedEncounter } from '../play-world';
-import { live } from '../store';
+import { live, useGame } from '../store';
 import { cutawayUniforms } from './cutaway';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
@@ -75,11 +75,17 @@ export function CameraRig() {
 }
 
 const ndc = new THREE.Vector3();
-/** U4: point at the nearest off-screen musician from the screen edge. */
+/** U4: when the nearest musician the player hasn't met is off screen, point at them from the edge. Once all are met, just the nearest. */
 function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }, encounters: PlacedEncounter[]) {
   const el = live.arrow;
   if (!el) return;
-  const e = encounters[0];
+  const { met } = useGame.getState();
+  let e: PlacedEncounter | undefined;
+  let best = Infinity;
+  for (const c of encounters) {
+    const d = Math.hypot(c.at[0] - live.player.x, c.at[1] - live.player.z) + (met.has(c.id) ? 1e6 : 0);
+    if (d < best) [e, best] = [c, d];
+  }
   if (!e) return void (el.style.display = 'none');
   ndc.set(e.at[0], 1.5, e.at[1]).project(camera);
   const onScreen = Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.85 && ndc.z < 1;
