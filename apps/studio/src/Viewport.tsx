@@ -42,9 +42,9 @@ export function Viewport() {
   const { def } = useCurrent();
   const view = useStudio((s) => s.view);
   const h = def.body.height;
-  const target: [number, number, number] = [0, h * (view === 'map' ? 0.38 : 0.5), 0];
+  const target: [number, number, number] = [0, h * (view === 'map' ? 0.38 : 0.54), 0];
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, h * 0.62, h * (view === 'both' ? 3.4 : 2.5)], near: 0.05, far: 100 }}>
+    <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, h * 0.66, h * (view === 'both' ? 3.5 : 2.75)], near: 0.05, far: 100 }}>
       <color attach="background" args={[LIGHTING.background]} />
       <hemisphereLight args={[LIGHTING.hemisphere.sky, LIGHTING.hemisphere.ground, LIGHTING.hemisphere.intensity]} />
       <directionalLight
@@ -59,6 +59,7 @@ export function Viewport() {
         shadow-camera-bottom={-3}
         shadow-bias={-0.0005}
       />
+      <directionalLight position={[...LIGHTING.portraitFill.position]} color={LIGHTING.portraitFill.color} intensity={LIGHTING.portraitFill.intensity} />
       <directionalLight position={[3, 2, -3]} color="#bcd0ff" intensity={0.6} />
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[3, 40]} />

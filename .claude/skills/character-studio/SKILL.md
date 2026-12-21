@@ -28,8 +28,11 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
 - Builder: `packages/characters/src/` — `rig.ts` (proportions per rendition, Mixamo-named pivots, poses),
   `parts/body.ts` (skin, head, face, hair), `parts/wear.ts` (hats, tops, bottoms, socks, shoes),
   `parts/props.ts` (accessories, instruments), `geometry.ts` (faceted primitives, flat-shaded materials).
+- **Shaping:** draw new forms with `loft(rings)` (cross-sections bottom to top) and `plate()` for flat pieces; `limb` profiles in
+  `body.ts` for sleeves and trousers. Patterns are colours per facet (`paint`), not textures. Put anything worn on the chest on
+  the cloth with `onTorso` / `stick` / `strap` in `wear.ts`. Gate small detail with `d.hero` so the street version stays light.
 - **Draw calls:** part builders add one mesh per part (easy to write); `consolidate.ts` then bakes each part's colour
-  into vertex colours and merges everything into one SkinnedMesh per finish (matte / gloss / metal / plaid), rigidly
+  into vertex colours and merges everything into one SkinnedMesh per finish (matte / gloss / metal), rigidly
   bound to Mixamo-named `THREE.Bone`s, plus a static mesh for a ground-standing instrument. Result: 4–6 draw calls
   per character (test-enforced ≤ 8). `mat()` returns throwaway colour carriers; never cache or render them. Anything
   added to the model after `consolidate()` won't be merged. `buildCharacter().rig` holds the bones; `applyPose` moves them.

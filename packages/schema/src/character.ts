@@ -46,8 +46,8 @@ export const CharacterDef = z.object({
   top: z.object({ kind: TopKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), under: Hex.optional() }),
   bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional() }),
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
-  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional() }),
-  accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional() })).default([]),
+  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional() }),
+  accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional(), /** Chain thickness multiplier. */ size: z.number().min(0.3).max(2).default(1) })).default([]),
   instrument: z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() }),
   /** Concept image this model is matched against in the studio (repo-relative). */
   reference: z.string().optional(),

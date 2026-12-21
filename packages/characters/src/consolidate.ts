@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BONES, type Rig } from './rig';
-import { finishMaterial, type Finish } from './geometry';
+import { finishMaterial, noise, type Finish } from './geometry';
 
 /**
  * Collapse the ~100 part meshes the builders make into a handful of draw calls
@@ -12,7 +12,7 @@ import { finishMaterial, type Finish } from './geometry';
  *
  * Builders stay simple (one mesh per part); this runs once at the end of a build.
  */
-export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: THREE.Material[] } {
+export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
   root.updateMatrixWorld(true);
 
   // Bones mirror the pivot hierarchy. BONES lists parents before children.
@@ -29,21 +29,25 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: 
     bones[name] = bone;
   }
 
-  const buckets = new Map<string, { skinned: boolean; material: THREE.Material; finish?: Finish; geos: THREE.BufferGeometry[] }>();
+  const buckets = new Map<string, { skinned: boolean; finish: Finish; geos: THREE.BufferGeometry[] }>();
   const sources = new Set<THREE.Material>();
   const take = (mesh: THREE.Mesh, boneIndex: number | null) => {
     const m = mesh.material as THREE.MeshStandardMaterial;
     sources.add(m);
     const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
     g.applyMatrix4(mesh.matrixWorld);
-    const textured = !!m.map;
     const n = g.attributes.position!.count;
-    if (!textured) {
-      g.deleteAttribute('uv');
-      const c = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    g.deleteAttribute('uv');
+    // Painted lofts bring their own facet colours; everything else takes the part's colour.
+    const painted = g.attributes.color as THREE.BufferAttribute | undefined;
+    const c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      // Slight value change per facet so flat areas still read as hand-cut planes (C7).
+      const k = 1 + (noise(Math.floor(i / 3), sources.size, buckets.size) - 0.5) * 0.09;
+      const [r, gr, b] = painted ? [painted.getX(i), painted.getY(i), painted.getZ(i)] : [m.color.r, m.color.g, m.color.b];
+      c.set([r * k, gr * k, b * k], i * 3);
     }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     if (boneIndex !== null) {
       const idx = new Uint16Array(n * 4);
       const w = new Float32Array(n * 4);
@@ -54,10 +58,10 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: 
       g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
     }
-    const finish: Finish = textured ? 'cloth' : ((m.userData.finish as Finish) ?? 'matte');
-    const key = `${boneIndex === null ? 'static' : 'skin'}:${textured ? m.uuid : finish === 'cloth' ? 'matte' : finish}`;
+    const finish: Finish = (m.userData.finish as Finish) ?? 'matte';
+    const key = `${boneIndex === null ? 'static' : 'skin'}:${finish === 'cloth' ? 'matte' : finish}`;
     let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = { skinned: boneIndex !== null, material: m, finish: textured ? undefined : finish, geos: [] }));
+    if (!b) buckets.set(key, (b = { skinned: boneIndex !== null, finish, geos: [] }));
     b.geos.push(g);
   };
 
@@ -81,14 +85,11 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: 
   root.add(bones.Hips);
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(BONES.map((b) => bones[b]));
-  const owned: THREE.Material[] = [];
   for (const b of buckets.values()) {
     const geo = mergeGeometries(b.geos, false);
     b.geos.forEach((g) => g.dispose());
     if (!geo) continue;
-    // Flat colours share one vertex-colour material per finish; textured parts keep theirs.
-    const material = b.finish ? finishMaterial(b.finish) : b.material;
-    if (!b.finish) owned.push(material);
+    const material = finishMaterial(b.finish);
     const mesh = b.skinned ? new THREE.SkinnedMesh(geo, material) : new THREE.Mesh(geo, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -98,7 +99,7 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: 
     if (mesh instanceof THREE.SkinnedMesh) mesh.bind(skeleton, new THREE.Matrix4());
   }
   // Per-part flat materials were only colour carriers and were never rendered.
-  for (const m of sources) if (!owned.includes(m)) m.dispose();
+  for (const m of sources) m.dispose();
 
-  return { rig: bones, owned };
+  return { rig: bones };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef, Rendition } from '@bb/schema';
 import type { DrumKeys } from './drumming';
+import type { Ring } from './geometry';
 
 /** Every measurement the part builders need, derived once from body params + rendition. */
 export interface Dims {
@@ -29,6 +30,10 @@ export interface Dims {
   footL: number;
   footW: number;
   earScale: number;
+  /** Full detail (battle) or the simplified street version. */
+  hero: boolean;
+  /** Cross-sections of the garment on the chest (character-space Y), set by buildTop so accessories sit on the cloth. */
+  torso: Ring[];
 }
 
 /**
@@ -41,16 +46,16 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
   const H = hero ? b.height : 0.62 * b.height + 0.15;
   const ankleY = H * (hero ? 0.07 : 0.08);
   const hipY = H * (hero ? 0.41 : 0.27) * b.legs;
-  const torsoLen = H * (hero ? 0.2 : 0.2);
+  const torsoLen = H * (hero ? 0.29 : 0.2);
   const shoulderY = hipY + torsoLen;
-  const neckLen = H * (hero ? 0.07 : 0.025);
+  const neckLen = H * (hero ? 0.05 : 0.025);
   const headBase = shoulderY + neckLen;
-  // The concepts have very big heads: about a quarter of standing height.
-  const headH = H * (hero ? 0.27 : 0.42) * b.headScale;
+  // Measured off the turnarounds: chin at ~3/4 of standing height, long torso, big shoes.
+  const headH = H * (hero ? 0.235 : 0.42) * b.headScale;
   const armR = H * (hero ? 0.017 : 0.04) * b.build;
   const legR = H * (hero ? 0.02 : 0.045) * b.build;
   const shoulderX = H * (hero ? 0.085 : 0.12) * b.shoulders;
-  const armLen = (shoulderY - hipY) * (hero ? 1.55 : 0.95);
+  const armLen = (shoulderY - hipY) * (hero ? 1.28 : 0.95);
   return {
     H,
     ankleY,
@@ -60,13 +65,13 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     headBase,
     neckLen,
     headH,
-    headW: headH * 0.86,
-    headD: headH * 0.8,
+    headW: headH * (hero ? 0.95 : 0.9),
+    headD: headH * 0.84,
     shoulderX,
-    hipX: shoulderX * 0.45,
+    hipX: shoulderX * (hero ? 0.64 : 0.5),
     upperArm: armLen * 0.48,
     foreArm: armLen * 0.4,
-    hand: armLen * 0.17,
+    hand: armLen * (hero ? 0.23 : 0.2),
     thigh: (hipY - ankleY) * 0.5,
     shin: (hipY - ankleY) * 0.5,
     armR,
@@ -74,9 +79,11 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     torsoW: shoulderX * 2 + armR,
     torsoD: (shoulderX * 2 + armR) * 0.55,
     torsoLen,
-    footL: H * (hero ? 0.19 : 0.2),
-    footW: H * (hero ? 0.085 : 0.12),
+    footL: H * (hero ? 0.225 : 0.21),
+    footW: H * (hero ? 0.103 : 0.12),
     earScale: b.earScale,
+    hero,
+    torso: [],
   };
 }
 

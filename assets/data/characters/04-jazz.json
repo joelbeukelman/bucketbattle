@@ -10,7 +10,7 @@
     "legs": 1.0,
     "earScale": 1.15
   },
-  "skin": "#e0a77c",
+  "skin": "#cf8f60",
   "face": {
     "lids": 0.55
   },
@@ -20,7 +20,7 @@
   },
   "hat": {
     "kind": "beanie",
-    "color": "#3a3263"
+    "color": "#40386e"
   },
   "top": {
     "kind": "tee",
@@ -38,9 +38,10 @@
   },
   "shoes": {
     "kind": "work-boots",
-    "color": "#d9a85a",
+    "color": "#cf9444",
     "color2": "#b07a35",
-    "sole": "#efe6d2"
+    "sole": "#efe6d2",
+    "laces": "#a8621f"
   },
   "accessories": [
     {
@@ -64,6 +65,10 @@
   },
   "reference": "docs/references/images/char-04-jazz-front.jpg",
   "history": [
+    {
+      "date": "2026-12-21",
+      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+    },
     {
       "date": "2026-10-29",
       "note": "First studio model, matched to the front crop of the accepted turnaround."

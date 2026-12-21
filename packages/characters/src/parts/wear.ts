@@ -1,82 +1,195 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Rig } from '../rig';
-import { add, box, cyl, dome, lump, mat, plaidMaterial, rng, shade } from '../geometry';
-import { armCover, legCover } from './body';
+import { add, box, loft, lump, mat, mix, noise, plate, rect, ribbon, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
+import { armCover, eyeLayout, legCover, type Profile } from './body';
 
 const SIDES = ['Left', 'Right'] as const;
 /** World Y → local Y inside the chest pivot (Spine2). */
-const chestLocal = (d: Dims, y: number) => y - (d.hipY + d.torsoLen * 0.6);
+export const chestLocal = (d: Dims, y: number) => y - (d.hipY + d.torsoLen * 0.6);
+
+// ---------------------------------------------------------------- hats
 
 export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
   const { kind, color, color2 } = def.hat;
   if (kind === 'none') return;
   const head = rig.Head;
   const m = mat(color, 'cloth');
-  const { headH: h, headW: w, headD: dd, H } = d;
-  const zs = dd / w;
+  const { headH: h, headW: w, headD: dd, hero } = d;
+  const ring = (y: number, k: number, z = 0, n = 2.3): Ring => ({ y: y * h, rx: w * k, rz: dd * k * 1.04, z: z * dd, n });
 
   if (kind === 'snapback-back') {
-    add(head, dome(w * 0.57, h * 0.42, dd * 0.6, 0.5, 9), m, [0, h * 0.62, -dd * 0.02]);
-    add(head, box(w * 0.62, H * 0.009, dd * 0.5), m, [0, h * 0.66, -dd * 0.68], [-0.18, 0, 0]);
-    add(head, box(w * 0.3, h * 0.08, H * 0.01), mat(shade(color, -0.06)), [0, h * 0.72, -dd * 0.55]);
-    add(head, cyl(h * 0.03, h * 0.03, h * 0.02, { segments: 6 }), m, [0, h * 1.04, 0]);
+    const seg = hero ? 14 : 8;
+    add(head, loft([ring(0.72, 0.545, -0.02, 2.5), ring(0.8, 0.55, -0.02, 2.5), ring(0.98, 0.5, -0.03, 2.5), ring(1.05, 0.4, -0.04), ring(1.09, 0.14, -0.04)], { segments: seg, jitter: 0.012, paint: ({ row, a }) => (row === 0 ? shade(color, -0.025) : Math.abs(a) < 0.3 && row === 1 ? shade(def.hair.color, 0.02) : color) }), m);
+    // Brim points backwards and droops.
+    const brim = loft([{ y: 0, rx: w * 0.4, rz: dd * 0.34, n: 2.6 }, { y: h * 0.035, rx: w * 0.39, rz: dd * 0.33, n: 2.6 }], { segments: hero ? 12 : 8, shape: (p) => void (p.y -= (p.x / w) ** 2 * h * 0.35) });
+    add(head, brim, mat(shade(color, 0.02), 'cloth'), [0, h * 0.73, -dd * 0.78], [-0.28, 0, 0]);
+    add(head, lump(h * 0.03, h * 0.022, h * 0.03, { detail: 0 }), m, [0, h * 1.1, -dd * 0.04]);
+    if (hero) add(head, box(w * 0.32, h * 0.045, h * 0.03), mat(shade(color, 0.05)), [0, h * 0.75, dd * 0.55]);
   } else if (kind === 'beanie') {
-    const body = cyl(w * 0.555, w * 0.565, h * 0.3, { anchor: 'bottom', segments: 9 });
-    body.scale(1, 1, zs * 1.05);
-    add(head, body, m, [0, h * 0.62, 0]);
-    add(head, dome(w * 0.555, h * 0.24, dd * 0.58, 0.5, 9), m, [0, h * 0.92, 0]);
-    const cuff = cyl(w * 0.585, w * 0.585, h * 0.14, { anchor: 'bottom', segments: 9 });
-    cuff.scale(1, 1, zs * 1.05);
-    add(head, cuff, mat(shade(color, -0.04), 'cloth'), [0, h * 0.6, 0]);
-    if (color2) add(head, box(w * 0.22, h * 0.07, H * 0.006), mat(color2), [0, h * 0.67, dd * 0.6]);
+    // Ribbed knit: alternate columns sit proud. Slouches back a little.
+    const seg = hero ? 40 : 10;
+    const rib: LoftOpts['shape'] = (p, _a, _r, c) => {
+      if (!hero) return;
+      const k = c % 2 ? 1.018 : 0.982;
+      p.x *= k;
+      p.z *= k;
+    };
+    const knit = (base: string) => ({ col }: { col: number }) => (hero && col % 2 ? shade(base, -0.008) : base);
+    add(head, loft([ring(0.76, 0.545, -0.02), ring(0.98, 0.56, -0.06), ring(1.12, 0.47, -0.11), ring(1.2, 0.3, -0.16), ring(1.23, 0.1, -0.18)], { segments: seg, shape: rib, paint: knit(color) }), m);
+    const cuff = shade(color, 0.025);
+    add(head, loft([ring(0.68, 0.545, -0.015), ring(0.7, 0.59, -0.02), ring(0.85, 0.6, -0.035), ring(0.88, 0.55, -0.04)], { segments: seg, shape: rib, paint: knit(cuff) }), mat(cuff, 'cloth'));
+    if (color2) add(head, plate(rect(w * 0.24, h * 0.09), h * 0.018), mat(color2), [0, h * 0.775, dd * 0.585], [-0.03, 0, 0]);
   } else if (kind === 'cowboy') {
-    const brim = cyl(w * 1.18, w * 1.2, H * 0.01, { segments: 12 });
-    brim.scale(1, 1, 0.82);
-    add(head, brim, m, [0, h * 0.8, 0]);
-    add(head, box(w * 0.74, h * 0.44, dd * 0.74, { anchor: 'bottom', taperX: 0.82, taperZ: 0.72 }), m, [0, h * 0.8, 0]);
-    add(head, box(w * 0.3, h * 0.08, dd * 0.55, { anchor: 'bottom' }), mat(shade(color, -0.07)), [0, h * 1.2, 0]);
-    add(head, box(w * 0.76, h * 0.06, dd * 0.76, { anchor: 'bottom' }), mat(color2 ?? shade(color, -0.25)), [0, h * 0.82, 0]);
+    const seg = hero ? 20 : 12;
+    const R = w * 1.12;
+    // Brim: sides rolled up, front and back dipped.
+    const curl: LoftOpts['shape'] = (p, a) => {
+      const k = Math.hypot(p.x, p.z / 0.86) / R;
+      p.y += (Math.sin(a) ** 2 * 0.3 - Math.cos(a) ** 2 * 0.07) * h * k ** 2.4;
+    };
+    const flat = (r: number, y: number): Ring => ({ y: y * h, rx: r, rz: r * 0.86 });
+    add(head, loft([flat(w * 0.46, 0.76), flat(w * 0.8, 0.755), flat(R, 0.76), flat(R * 1.01, 0.785), flat(w * 0.8, 0.79), flat(w * 0.5, 0.8)], { segments: seg, shape: curl, paint: ({ row }) => (row < 2 ? shade(color, -0.09) : row === 2 ? shade(color, 0.05) : color) }), m);
+    // Crown with a pinched front and a crease along the top.
+    const crown = [ring(0.78, 0.53, -0.02, 2.4), ring(0.92, 0.51, -0.02, 2.4), ring(1.2, 0.44, -0.03, 2.4), ring(1.34, 0.38, -0.04, 2.6), ring(1.35, 0.2, -0.04, 2.2)];
+    add(head, loft(crown, {
+      segments: hero ? 16 : 10,
+      shape: (p, a, row) => {
+        if (row >= 3) p.y -= Math.cos(a) ** 2 * h * 0.07 * (Math.cos(a) > 0 ? 1.3 : 0.6);
+        if (row === 4) p.y -= h * 0.09;
+        if (row >= 2 && Math.cos(a) > 0.2) p.x *= 0.86;
+      },
+    }), m);
+    const band = color2 ?? shade(color, -0.25);
+    add(head, loft([ring(0.79, 0.54, -0.02, 2.4), ring(0.89, 0.53, -0.02, 2.4)], { segments: hero ? 16 : 10 }), mat(band));
   } else if (kind === 'shako') {
-    const body = cyl(w * 0.58, w * 0.5, h * 1.0, { anchor: 'bottom', segments: 10 });
-    body.scale(1, 1, zs * 1.05);
-    add(head, body, m, [0, h * 0.62, 0]);
-    for (const y of [0.64, 1.45]) {
-      const band = cyl(w * (0.51 + (y - 0.64) * 0.09), w * (0.51 + (y - 0.64) * 0.09), h * 0.07, { anchor: 'bottom', segments: 10 });
-      band.scale(1.02, 1, zs * 1.08);
-      add(head, band, mat(color2 ?? '#c9a227', 'metal'), [0, h * y, 0]);
-    }
-    add(head, box(w * 0.7, H * 0.01, dd * 0.38), mat('#111111', 'gloss'), [0, h * 0.64, dd * 0.55], [0.35, 0, 0]);
-    add(head, cyl(h * 0.05, h * 0.03, h * 0.3, { anchor: 'bottom', segments: 5 }), mat(color2 ?? '#c9a227'), [0, h * 1.6, dd * 0.38]);
+    const seg = hero ? 16 : 10;
+    const gold = color2 ?? '#c9a227';
+    add(head, loft([ring(0.7, 0.53, -0.01), ring(1.0, 0.55, -0.02), ring(1.74, 0.61, -0.04), ring(1.8, 0.6, -0.04), ring(1.76, 0.4, -0.04)], { segments: seg, rows: undefined, jitter: 0.008, paint: ({ row, col }) => (row === 3 ? shade(color, 0.06) : col % 3 === 0 ? shade(color, 0.018) : color) }), m);
+    add(head, loft([ring(0.68, 0.55, -0.01), ring(0.69, 0.57, -0.01), ring(0.83, 0.575, -0.01), ring(0.84, 0.55, -0.01)], { segments: seg }), mat(gold, 'metal'));
+    for (const y of [0.87, 0.93]) add(head, loft([ring(y, 0.56, -0.015), ring(y + 0.03, 0.562, -0.015)], { segments: seg }), mat('#c9302c'));
+    // Peak and side buttons (REF-005).
+    const peak = loft([{ y: 0, rx: w * 0.42, rz: dd * 0.26, n: 2.4 }, { y: h * 0.03, rx: w * 0.41, rz: dd * 0.25, n: 2.4 }], { segments: hero ? 12 : 8, shape: (p) => void (p.y -= (p.x / w) ** 2 * h * 0.3) });
+    add(head, peak, mat('#141414', 'gloss'), [0, h * 0.68, dd * 0.5], [0.32, 0, 0]);
+    for (const sx of [1, -1]) add(head, lump(h * 0.05, h * 0.05, h * 0.04, { detail: 0 }), mat(gold, 'metal'), [sx * w * 0.56, h * 0.76, dd * 0.12]);
   } else if (kind === 'headband') {
-    const band = cyl(w * 0.54, w * 0.54, h * 0.12, { segments: 10 });
-    band.scale(1, 1, zs * 1.06);
-    add(head, band, m, [0, h * 0.72, 0]);
+    add(head, loft([ring(0.68, 0.53, -0.02), ring(0.69, 0.56, -0.02), ring(0.85, 0.55, -0.03), ring(0.87, 0.51, -0.03)], { segments: hero ? 16 : 10 }), m);
   }
 }
 
-/** Torso shell on the chest pivot spanning hips (minus drop) to shoulders. */
-function torso(d: Dims, rig: Rig, material: THREE.Material, o: { w: number; dpt: number; drop: number; taper?: number; top?: number }) {
-  const bottom = d.hipY - d.H * o.drop;
-  const top = d.shoulderY + d.H * (o.top ?? 0.012);
-  const h = top - bottom;
-  return add(rig.Spine2, box(d.torsoW * o.w, h, d.torsoD * o.dpt, { anchor: 'bottom', taperX: o.taper ?? 0.9, taperZ: 0.92 }), material, [0, chestLocal(d, bottom), 0]);
+// ---------------------------------------------------------------- tops
+
+interface TorsoSpec {
+  /** Half-width / half-depth at the hem and chest, in units of the bare torso. */
+  hem: [number, number];
+  chest: [number, number];
+  /** Hem below the hips, in units of height. */
+  drop: number;
+  /** Cloth blouses out this much just above the hem. */
+  puff?: number;
+  n?: number;
 }
 
-/** A vertical strip down the chest front: the layer underneath an open shirt or jacket. */
-function openFront(d: Dims, rig: Rig, color: string, o: { dpt: number; drop: number; width?: number }) {
-  const bottom = d.hipY - d.H * o.drop;
-  const h = d.shoulderY - bottom;
-  add(rig.Spine2, box(d.torsoW * (o.width ?? 0.36), h, d.H * 0.01, { anchor: 'bottom' }), mat(color, 'cloth'), [0, chestLocal(d, bottom), (d.torsoD * o.dpt) / 2]);
+/** Cross-sections from hem to neck, following the turnarounds: flared hem, sloped shoulders. */
+function torsoRings(d: Dims, s: TorsoSpec): Ring[] {
+  const W = d.torsoW / 2;
+  const D = d.torsoD / 2;
+  const y0 = d.hipY - d.H * s.drop;
+  const y1 = d.shoulderY;
+  const n = s.n ?? 2.8;
+  const at = (t: number, wx: number, wz: number, z = 0): Ring => ({ y: y0 + (y1 - y0) * t, rx: W * wx, rz: D * wz, z, n });
+  const [hx, hz] = s.hem;
+  const [cx, cz] = s.chest;
+  const puff = s.puff ?? 0.02;
+  return [
+    at(0, hx, hz),
+    at(0.09, hx + puff, hz + puff * 1.6),
+    at(0.4, hx * 0.55 + cx * 0.45, hz * 0.55 + cz * 0.45),
+    at(0.75, cx, cz),
+    at(0.93, cx * 0.97, cz * 0.88, -D * 0.05),
+    { ...at(1.02, cx * 0.7, cz * 0.68, -D * 0.1), n: 2.4 },
+    { ...at(1.06, 0.36, 0.55, -D * 0.1), n: 2 },
+  ];
 }
 
-function hoodAtNeck(d: Dims, rig: Rig, material: THREE.Material) {
-  add(rig.Spine2, lump(d.headW * 0.4, d.headH * 0.16, d.headD * 0.32, { detail: 1, jitter: 0.1 }), material, [0, chestLocal(d, d.shoulderY) + d.headH * 0.05, -d.torsoD * 0.42]);
-  add(rig.Spine2, new THREE.TorusGeometry(d.armR * 2.6, d.armR * 0.9, 4, 8), material, [0, chestLocal(d, d.shoulderY) + d.armR * 0.6, 0], [Math.PI / 2, 0, 0]);
+/** Point on the front (or back) of the garment at (x, world y), with its outward direction. */
+export function onTorso(d: Dims, x: number, y: number, back = false) {
+  const r = ringAt(d.torso, y);
+  const u = THREE.MathUtils.clamp((x - r.x) / r.rx, -0.97, 0.97);
+  const sign = back ? -1 : 1;
+  const k = (1 - Math.abs(u) ** r.n) ** (1 / r.n);
+  const normal = new THREE.Vector3((Math.sign(u) * Math.abs(u) ** (r.n - 1)) / r.rx, 0, (sign * k ** (r.n - 1)) / r.rz).normalize();
+  return { p: new THREE.Vector3(x, chestLocal(d, y), r.z + sign * k * r.rz), n: normal };
 }
 
-function shoulderCaps(_d: Dims, rig: Rig, material: THREE.Material, r: number) {
-  for (const side of SIDES) add(rig[`${side}Arm`], lump(r, r, r, { detail: 0 }), material);
+/** Stick a flat piece (badge, print, pocket) on the garment. */
+export function stick(d: Dims, rig: Rig, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, o: { back?: boolean; roll?: number; lift?: number } = {}) {
+  const { p, n } = onTorso(d, x, y, o.back);
+  const q = p.addScaledVector(n, d.H * (o.lift ?? 0));
+  geo.rotateZ(o.roll ?? 0);
+  add(rig.Spine2, geo, m, [q.x, q.y, q.z], [0, Math.atan2(n.x, n.z), 0]);
+}
+
+/** Strap running up the garment: x may change with height (sash). */
+export function strap(d: Dims, rig: Rig, m: THREE.Material, from: [number, number], to: [number, number], width: number, o: { back?: boolean; lift?: number; steps?: number } = {}) {
+  const pts: THREE.Vector3[] = [];
+  const out: THREE.Vector3[] = [];
+  const steps = o.steps ?? (d.hero ? 8 : 4);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const { p, n } = onTorso(d, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, o.back);
+    pts.push(p.addScaledVector(n, d.H * (o.lift ?? 0.001)));
+    out.push(n);
+  }
+  // The strap's outward side depends on travel direction; ribbon() expects bottom-to-top.
+  add(rig.Spine2, ribbon(pts, out, width, d.H * 0.006), m);
+}
+
+function shell(d: Dims, rig: Rig, rings: Ring[], m: THREE.Material, o: LoftOpts = {}) {
+  const local = rings.map((r) => ({ ...r, y: chestLocal(d, r.y) }));
+  add(rig.Spine2, loft(local, { segments: d.hero ? 16 : 10, jitter: 0.03, seed: 3, capTop: false, ...o }), m);
+}
+
+/** Band round the hem (ribbing, turned hems). */
+function hemBand(d: Dims, rig: Rig, rings: Ring[], height: number, m: THREE.Material, scale = 0.97, gap?: number) {
+  const r = rings[0]!;
+  shell(d, rig, [{ ...r, y: r.y - height, rx: r.rx * scale * 0.97, rz: r.rz! * scale * 0.97 }, { ...r, y: r.y - height * 0.8, rx: r.rx * scale, rz: r.rz! * scale }, { ...r, y: r.y + height * 0.15, rx: r.rx * scale, rz: r.rz! * scale }], m, { jitter: 0, gap });
+}
+
+/** Thick folded hood lying round the neck, open at the throat. */
+function hood(d: Dims, rig: Rig, color: string, size: number) {
+  const y = chestLocal(d, d.shoulderY);
+  const R = d.torsoW * 0.36 * size;
+  const m = mat(color, 'cloth');
+  const lift = d.neckLen * (d.hero ? 0.95 : 0.6) * size;
+  add(
+    rig.Spine2,
+    loft(
+      [
+        { y: y - lift * 0.35, rx: R * 1.12, rz: R * 1.0 },
+        { y: y + lift * 0.15, rx: R * 1.3, rz: R * 1.12 },
+        { y: y + lift * 0.62, rx: R * 1.12, rz: R * 0.98 },
+        { y: y + lift * 0.7, rx: R * 0.86, rz: R * 0.76 },
+        { y: y + lift * 0.1, rx: R * 0.66, rz: R * 0.6 },
+      ],
+      {
+        segments: d.hero ? 14 : 8,
+        jitter: 0.05,
+        seed: 5,
+        capBottom: false,
+        capTop: false,
+        shape: (p, a, row) => {
+          const front = Math.max(0, Math.cos(a));
+          p.y -= front ** 2 * lift * (row === 2 || row === 3 ? 0.75 : 0.45);
+          p.z -= d.torsoD * 0.1;
+        },
+        paint: ({ row }) => (row === 3 ? shade(color, -0.05) : color),
+      },
+    ),
+    m,
+  );
+  // Hood bag hanging down the back.
+  add(rig.Spine2, loft([{ y: -lift * 1.5, rx: R * 0.35, rz: R * 0.14 }, { y: -lift * 0.9, rx: R * 0.95, rz: R * 0.34 }, { y: 0, rx: R * 1.15, rz: R * 0.45 }, { y: lift * 0.5, rx: R * 0.85, rz: R * 0.3 }], { segments: d.hero ? 10 : 7, jitter: 0.06 }), m, [0, y, -d.torsoD * 0.55 - R * 0.18], [0.12, 0, 0]);
 }
 
 export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
@@ -84,169 +197,392 @@ export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
   const m = mat(t.color, 'cloth');
   const c2 = t.color2 ?? shade(t.color, -0.1);
   const R = d.armR;
-  const rand = rng(def.id + 'top');
+  const { H, hero } = d;
+  const sleeves = (p: Profile, mm: THREE.Material, o?: Parameters<typeof armCover>[5]) => {
+    for (const side of SIDES) armCover(rig, d, side, p.map(([a, r]) => [a, r * R]), mm, o);
+  };
+  /** Rounded shoulder: the sleeve starts above the joint and narrows. */
+  const cap: Profile = [[-0.055, 0.7], [-0.03, 1.7]];
+  const crew = (color: string, k = 1) => {
+    const y = chestLocal(d, d.shoulderY + H * 0.006);
+    add(rig.Spine2, torus(R * 2.0 * k, R * 0.45, { radial: 4, tubular: hero ? 12 : 8 }), mat(color, 'cloth'), [0, y, -d.torsoD * 0.03], [Math.PI / 2 - 0.12, 0, 0]);
+  };
 
   if (t.kind === 'hoodie') {
-    torso(d, rig, m, { w: 1.3, dpt: 1.5, drop: 0.055, taper: 0.9 });
-    add(rig.Spine2, box(d.torsoW * 0.75, d.torsoLen * 0.28, d.H * 0.012), mat(shade(t.color, -0.025), 'cloth'), [0, chestLocal(d, d.hipY + d.torsoLen * 0.05), d.torsoD * 0.76]);
-    hoodAtNeck(d, rig, m);
-    shoulderCaps(d, rig, m, R * 2.6);
-    for (const side of SIDES) {
-      armCover(rig, d, side, 0, 0.6, R * 2.5, R * 2.4, m);
-      armCover(rig, d, side, 0.6, 0.97, R * 2.45, R * 2.1, mat(c2, 'cloth'));
-      // Cuff pattern blotches (the rap kid's navy-on-orange print).
-      if (t.color3) for (let i = 0; i < 5; i++) {
-        const a = rand() * Math.PI * 2;
-        add(rig[`${side}ForeArm`], box(R * 1.1, R * 1.4, R * 0.5), mat(t.color3), [Math.sin(a) * R * 2.2, -(d.foreArm * (0.15 + rand() * 0.6)), Math.cos(a) * R * 2.2], [0, a, 0]);
-      }
+    d.torso = torsoRings(d, { hem: [1.12, 1.5], chest: [1.0, 1.15], drop: 0.01, puff: 0.06 });
+    shell(d, rig, d.torso, m, { jitter: 0.05 });
+    hemBand(d, rig, d.torso, H * 0.03, mat(shade(t.color, -0.03), 'cloth'), 0.94);
+    if (hero) {
+      // White tee peeking out, kangaroo pocket, drawstrings.
+      crew('#e9e6de', 0.95);
+      const y = d.hipY + d.torsoLen * 0.2;
+      stick(d, rig, plate([[-d.torsoW * 0.34, -H * 0.045], [d.torsoW * 0.34, -H * 0.045], [d.torsoW * 0.32, -H * 0.005], [d.torsoW * 0.2, H * 0.04], [-d.torsoW * 0.2, H * 0.04], [-d.torsoW * 0.32, -H * 0.005]], H * 0.008, 0.94), mat(shade(t.color, 0.015), 'cloth'), 0, y);
+      for (const sx of [1, -1]) strap(d, rig, mat(shade(t.color, -0.09)), [sx * R * 0.9, d.shoulderY - d.torsoLen * 0.3], [sx * R * 0.9, d.shoulderY - H * 0.01], H * 0.005, { steps: 3, lift: 0.003 });
     }
+    hood(d, rig, t.color, 0.92);
+    sleeves([...cap, [0.03, 2.5], [0.35, 2.55], [0.62, 2.9]], m);
+    const pattern = t.color3;
+    sleeves([[0.62, 3.0], [0.68, 3.1], [0.86, 3.3], [0.92, 2.9], [0.935, 1.9], [1.0, 2.0]], mat(c2, 'cloth'), {
+      rows: hero ? 9 : 4,
+      segments: hero ? 12 : 7,
+      jitter: 0.12,
+      paint: ({ row, col }) => (pattern && noise(row, col, 11) < 0.36 ? pattern : c2),
+    });
   } else if (t.kind === 'tee') {
-    torso(d, rig, m, { w: 1.18, dpt: 1.32, drop: t.color3 ? 0.09 : 0.035, taper: 0.95 });
-    shoulderCaps(d, rig, m, R * 2.2);
-    for (const side of SIDES) armCover(rig, d, side, 0, 0.36, R * 2.3, R * 2.1, m);
-    if (t.color2) {
-      const yMid = chestLocal(d, d.hipY + d.torsoLen * 0.5);
-      add(rig.Spine2, box(d.torsoW * 0.66, d.torsoLen * 0.45, d.H * 0.006), mat(t.color2), [0, yMid, d.torsoD * 0.67]);
-      if (t.color3) {
-        add(rig.Spine2, box(d.torsoW * 0.5, d.torsoLen * 0.16, d.H * 0.008), mat(t.color3), [d.torsoW * 0.04, yMid + d.torsoLen * 0.1, d.torsoD * 0.675]);
-        add(rig.Spine2, box(d.torsoW * 0.18, d.torsoLen * 0.13, d.H * 0.008), mat('#e8d33a'), [-d.torsoW * 0.12, yMid - d.torsoLen * 0.08, d.torsoD * 0.675]);
-      }
-    }
+    const long = !!t.color3;
+    d.torso = torsoRings(d, { hem: long ? [1.12, 1.42] : [1.02, 1.2], chest: [1.0, 1.12], drop: long ? 0.055 : -0.01 });
+    shell(d, rig, d.torso, m);
+    crew(shade(t.color, long ? 0.05 : -0.05));
+    sleeves([...cap, [0.03, 2.3], [0.2, 2.6], [0.38, 2.8]], m);
+    if (t.color2) print(def, d, rig);
   } else if (t.kind === 'flannel-open') {
-    const plaid = plaidMaterial(t.color, c2);
-    torso(d, rig, plaid, { w: 1.22, dpt: 1.35, drop: 0.05, taper: 0.92 });
-    openFront(d, rig, t.under ?? '#2ec4b6', { dpt: 1.36, drop: 0.035 });
-    shoulderCaps(d, rig, plaid, R * 2.3);
-    for (const side of SIDES) {
-      armCover(rig, d, side, 0, 0.9, R * 2.4, R * 2.3, plaid);
-      armCover(rig, d, side, 0.82, 0.92, R * 2.5, R * 2.5, mat(shade(c2, -0.05), 'cloth'));
+    const [red, navy] = [t.color, c2];
+    const plaid = ({ row, col }: { row: number; col: number }) => {
+      const [a, b] = [row % 2, col % 2];
+      return a && b ? red : a || b ? mix(red, navy, 0.62) : navy;
+    };
+    const inner = torsoRings(d, { hem: [0.98, 1.2], chest: [0.9, 1.05], drop: 0.005 });
+    d.torso = inner;
+    shell(d, rig, inner, mat(t.under ?? '#2ec4b6', 'cloth'));
+    crew(shade(t.under ?? '#2ec4b6', -0.05));
+    const outer = torsoRings(d, { hem: [1.2, 1.5], chest: [1.06, 1.26], drop: 0.035, puff: 0.03 });
+    shell(d, rig, outer, m, { gap: 0.5, segments: hero ? 23 : 11, rows: hero ? 15 : 7, jitter: 0.015, paint: plaid });
+    d.torso = blend(inner, outer);
+    // Pointed collar.
+    for (const sx of [1, -1]) {
+      const pts: [number, number][] = [[0, -H * 0.045], [H * 0.036, -H * 0.004], [H * 0.022, H * 0.024], [-H * 0.004, H * 0.018]];
+      const g = plate(sx > 0 ? pts : pts.map(([x, y]) => [-x, y] as [number, number]).reverse(), H * 0.008);
+      add(rig.Spine2, g, mat(mix(red, navy, 0.25), 'cloth'), [sx * d.torsoW * 0.17, chestLocal(d, d.shoulderY - H * 0.004), d.torsoD * 0.5], [-0.35, sx * 0.35, 0]);
     }
-    for (const sx of [1, -1]) add(rig.Spine2, box(d.torsoW * 0.2, d.torsoLen * 0.12, d.H * 0.012), plaid, [sx * d.torsoW * 0.16, chestLocal(d, d.shoulderY), d.torsoD * 0.62], [0.2, 0, sx * 0.5]);
+    sleeves([...cap, [0.03, 2.5], [0.4, 2.7], [0.78, 3.1], [0.86, 2.9]], m, { rows: hero ? 11 : 5, segments: hero ? 10 : 6, paint: plaid, joint: mat(navy, 'cloth') });
+    sleeves([[0.85, 2.7], [0.93, 2.6]], mat(shade(navy, -0.04), 'cloth'));
   } else if (t.kind === 'bomber') {
-    torso(d, rig, m, { w: 1.38, dpt: 1.6, drop: 0.035, taper: 0.88 });
-    openFront(d, rig, t.under ?? '#1f4d3a', { dpt: 1.61, drop: 0.035, width: 0.3 });
-    const hemY = chestLocal(d, d.hipY - d.H * 0.035);
-    add(rig.Spine2, box(d.torsoW * 1.4, d.H * 0.028, d.torsoD * 1.62, { anchor: 'bottom' }), mat(c2, 'cloth'), [0, hemY, 0]);
-    if (t.under) hoodAtNeck(d, rig, mat(t.under, 'cloth'));
-    shoulderCaps(d, rig, m, R * 2.8);
-    for (const side of SIDES) {
-      armCover(rig, d, side, 0, 0.9, R * 2.8, R * 2.5, m);
-      armCover(rig, d, side, 0.9, 1.0, R * 2.1, R * 2.0, mat(c2, 'cloth'));
-      if (t.color3) add(rig[`${side}Arm`], box(R * 1.6, d.upperArm * 0.35, R * 0.5), mat(t.color3), [(side === 'Left' ? 1 : -1) * R * 2.6, -d.upperArm * 0.4, 0], [0, Math.PI / 2, 0]);
+    const under = t.under ?? '#1f4d3a';
+    const inner = torsoRings(d, { hem: [1.0, 1.3], chest: [0.92, 1.1], drop: 0.045 });
+    shell(d, rig, inner, mat(under, 'cloth'));
+    const outer = torsoRings(d, { hem: [1.24, 1.7], chest: [1.12, 1.4], drop: -0.012, puff: 0.09 });
+    const gap = 0.32;
+    shell(d, rig, outer, m, { gap, jitter: 0.03 });
+    hemBand(d, rig, outer, H * 0.032, mat(c2, 'cloth'), 0.98, gap);
+    d.torso = outer;
+    if (hero) for (const sx of [1, -1]) zip(d, rig, outer, sx * gap, '#1b1b1b');
+    hood(d, rig, under, 1.3);
+    sleeves([...cap, [0.03, 2.9], [0.35, 3.1], [0.7, 3.6], [0.84, 3.7], [0.9, 2.9]], m, { jitter: 0.04 });
+    sleeves([[0.88, 2.5], [0.92, 2.6], [1.03, 2.35]], mat(under, 'cloth'));
+    if (t.color3) {
+      // Dark cloth panels on the chest and sleeves.
+      const panel = mat(t.color3, 'cloth');
+      for (const sx of [1, -1]) stick(d, rig, plate(rect(d.torsoW * 0.27, H * 0.045), H * 0.006), panel, sx * d.torsoW * 0.36, d.hipY + d.torsoLen * 0.76);
+      for (const side of SIDES) {
+        const sx = side === 'Left' ? 1 : -1;
+        add(rig[`${side}Arm`], plate(rect(R * 3.2, d.upperArm * 0.42), R * 0.35), panel, [sx * R * 2.75, -d.upperArm * 0.5, 0], [0, (sx * Math.PI) / 2, 0]);
+      }
     }
   } else if (t.kind === 'colorblock-jacket') {
-    torso(d, rig, m, { w: 1.3, dpt: 1.5, drop: 0.04, taper: 0.9 });
-    openFront(d, rig, t.under ?? '#c2357a', { dpt: 1.51, drop: 0.03, width: 0.34 });
-    hoodAtNeck(d, rig, m);
-    const sleeves = mat(c2, 'cloth');
-    shoulderCaps(d, rig, sleeves, R * 2.6);
-    for (const side of SIDES) {
-      armCover(rig, d, side, 0, 0.88, R * 2.6, R * 2.4, sleeves);
-      armCover(rig, d, side, 0.55, 0.88, R * 2.65, R * 2.45, mat(t.color3 ?? shade(c2, -0.3), 'cloth'));
-      armCover(rig, d, side, 0.88, 0.97, R * 1.9, R * 1.8, mat(t.color3 ?? '#1f2a44', 'cloth'));
-    }
+    const under = t.under ?? '#c2357a';
+    const navy = t.color3 ?? '#1f2a44';
+    const inner = torsoRings(d, { hem: [1.0, 1.25], chest: [0.92, 1.08], drop: 0.015 });
+    // Two-tone sweater: jacket colour across the shoulders, zig-zag into the body colour.
+    shell(d, rig, inner, mat(under, 'cloth'), { rows: hero ? 12 : 6, paint: ({ v }) => (v > 0.66 && v < 0.92 ? mix(t.color, '#ffffff', 0.12) : under) });
+    crew(under);
+    hemBand(d, rig, inner, H * 0.018, mat(shade(under, -0.05), 'cloth'), 0.97);
+    const outer = torsoRings(d, { hem: [1.26, 1.6], chest: [1.08, 1.3], drop: -0.005, puff: 0.1 });
+    const gap = 0.5;
+    shell(d, rig, outer, m, { gap });
+    hemBand(d, rig, outer, H * 0.022, mat(navy, 'cloth'), 0.98, gap);
+    if (hero) for (const sx of [1, -1]) zip(d, rig, outer, sx * gap, c2);
+    d.torso = blend(inner, outer);
+    // Stand-up collar.
+    const y = chestLocal(d, d.shoulderY);
+    add(rig.Spine2, loft([{ y: y - H * 0.012, rx: R * 3.4, rz: R * 3 }, { y: y + H * 0.03, rx: R * 3.0, rz: R * 2.6 }, { y: y + H * 0.028, rx: R * 2.5, rz: R * 2.1 }, { y: y - H * 0.01, rx: R * 2.4, rz: R * 2 }], { segments: hero ? 10 : 7, gap: 0.6, capTop: false, capBottom: false }), mat(navy, 'cloth'), [0, 0, -d.torsoD * 0.08]);
+    // Yellow shoulders, jacket-colour forearms, dark ribbed cuffs.
+    sleeves([...cap, [0.03, 2.7], [0.32, 2.9]], mat(c2, 'cloth'));
+    sleeves([[0.32, 2.95], [0.6, 3.2], [0.82, 3.7], [0.88, 3.0]], m, { jitter: 0.04 });
+    sleeves([[0.87, 2.2], [0.97, 2.0]], mat(navy, 'cloth'));
   } else if (t.kind === 'band-jacket') {
-    torso(d, rig, m, { w: 1.14, dpt: 1.28, drop: 0.06, taper: 0.95, top: 0.02 });
+    d.torso = torsoRings(d, { hem: [1.04, 1.3], chest: [1.04, 1.22], drop: 0.03 });
+    shell(d, rig, d.torso, m);
     const gold = mat(t.color2 ?? '#c9a227', 'metal');
+    // Frogging: braid bars with a button at each end.
+    const half = d.torsoW * 0.3;
     for (let i = 0; i < 4; i++) {
-      add(rig.Spine2, box(d.torsoW * 0.6, d.H * 0.008, d.H * 0.008), gold, [0, chestLocal(d, d.shoulderY - d.torsoLen * (0.2 + i * 0.17)), d.torsoD * 0.65]);
+      const y = d.shoulderY - d.torsoLen * (0.2 + i * 0.2);
+      strapAcross(d, rig, gold, -half, half, y, H * 0.01);
+      for (const sx of [1, -1]) stick(d, rig, lump(H * 0.011, H * 0.011, H * 0.009, { detail: 0 }), gold, sx * half, y, { lift: 0.003 });
     }
-    add(rig.Spine2, cyl(R * 2.6, R * 2.8, d.neckLen * 0.6, { anchor: 'bottom', segments: 8 }), m, [0, chestLocal(d, d.shoulderY), 0]);
-    add(rig.Spine2, cyl(R * 2.65, R * 2.65, d.H * 0.006, { segments: 8 }), gold, [0, chestLocal(d, d.shoulderY) + d.neckLen * 0.6, 0]);
+    const y = chestLocal(d, d.shoulderY);
+    add(rig.Spine2, loft([{ y: y - H * 0.008, rx: R * 3.1, rz: R * 2.8 }, { y: y + d.neckLen * 0.62, rx: R * 2.35, rz: R * 2.2 }], { segments: 9, paint: ({ a }) => (Math.abs(a) < 0.4 ? '#c9302c' : t.color) }), m);
+    add(rig.Spine2, torus(R * 2.35, R * 0.22, { radial: 4, tubular: 9 }), gold, [0, y + d.neckLen * 0.62, 0], [Math.PI / 2, 0, 0]);
+    sleeves([...cap, [0.03, 2.4], [0.4, 2.4], [0.8, 2.8]], m);
+    sleeves([[0.8, 2.95], [0.83, 3.0]], gold);
+    sleeves([[0.83, 2.8], [0.97, 2.2]], mat(shade(t.color, -0.06), 'cloth'));
+    // Epaulettes with a fringe.
     for (const side of SIDES) {
-      add(rig[`${side}Arm`], box(R * 3.4, d.H * 0.012, R * 2.8), gold, [0, R * 1.2, 0]);
-      armCover(rig, d, side, 0, 0.94, R * 2.0, R * 1.85, m);
-      armCover(rig, d, side, 0.88, 0.95, R * 1.95, R * 1.95, gold);
+      const sx = side === 'Left' ? 1 : -1;
+      add(rig[`${side}Arm`], loft([{ y: 0, rx: R * 2.6, rz: R * 2.3, n: 3 }, { y: R * 0.5, rx: R * 2.3, rz: R * 2, n: 3 }], { segments: 8 }), gold, [-sx * R * 0.2, R * 1.0, 0], [0, 0, sx * -0.25]);
+      if (hero) for (let i = 0; i < 6; i++) add(rig[`${side}Arm`], box(R * 0.35, R * 1.1, R * 0.5, { anchor: 'top' }), gold, [sx * R * 2.35, R * 0.7, (i - 2.5) * R * 0.7], [0, 0, sx * 0.1]);
     }
   }
 }
+
+/** Accessories rest on whichever layer is further out at each height. */
+function blend(inner: Ring[], outer: Ring[]): Ring[] {
+  return inner.map((r) => {
+    const o = ringAt(outer, r.y);
+    return { ...r, rx: Math.max(r.rx, o.rx), rz: (r.rz! + o.rz) / 2 };
+  });
+}
+
+/** Horizontal braid across the chest. */
+function strapAcross(d: Dims, rig: Rig, m: THREE.Material, x0: number, x1: number, y: number, width: number) {
+  const pts: THREE.Vector3[] = [];
+  const out: THREE.Vector3[] = [];
+  const steps = d.hero ? 6 : 3;
+  for (let i = 0; i <= steps; i++) {
+    const { p, n } = onTorso(d, x0 + ((x1 - x0) * i) / steps, y);
+    pts.push(p.addScaledVector(n, d.H * 0.001));
+    out.push(n);
+  }
+  add(rig.Spine2, ribbon(pts, out, width, d.H * 0.008), m);
+}
+
+/** Zip tape down one edge of an open jacket. */
+function zip(d: Dims, rig: Rig, rings: Ring[], a: number, color: string) {
+  const pts: THREE.Vector3[] = [];
+  const out: THREE.Vector3[] = [];
+  for (const r of rings.slice(0, -2)) {
+    const n = r.n ?? 2;
+    const k = (Math.abs(Math.sin(a)) ** n + Math.abs(Math.cos(a)) ** n) ** (-1 / n);
+    pts.push(new THREE.Vector3(Math.sin(a) * k * r.rx, chestLocal(d, r.y), (r.z ?? 0) + Math.cos(a) * k * r.rz! + d.H * 0.001));
+    out.push(new THREE.Vector3(Math.sin(a) * 0.3, 0, 1));
+  }
+  add(rig.Spine2, ribbon(pts, out, d.H * 0.011, d.H * 0.005), mat(color));
+}
+
+/** Graffiti print: three rows of chunky letters with drips. */
+function print(def: CharacterDef, d: Dims, rig: Rig) {
+  const t = def.top;
+  const rand = rng(def.id + 'print');
+  const rows = [t.color2!, t.color3 ?? t.color2!, '#2ec4b0'];
+  const width = d.torsoW * 0.72;
+  const letterH = d.torsoLen * 0.16;
+  rows.forEach((color, r) => {
+    const y = d.hipY + d.torsoLen * (0.66 - r * 0.17);
+    const n = d.hero ? 4 + (r % 2) : 2;
+    const lw = width / n;
+    for (let i = 0; i < n; i++) {
+      const x = -width / 2 + lw * (i + 0.5);
+      const roll = (rand() - 0.5) * 0.22;
+      if (!d.hero) {
+        stick(d, rig, plate(rect(lw * 0.92, letterH * 0.9), d.H * 0.005), mat(color), x, y, { roll });
+        continue;
+      }
+      // Each letter is two or three strokes, so it reads as lettering without spelling anything.
+      const stroke = lw * 0.36;
+      stick(d, rig, plate(rect(stroke, letterH), d.H * 0.004), mat(color), x - lw * 0.27, y, { roll });
+      stick(d, rig, plate(rect(lw * 0.72, stroke), d.H * 0.0045), mat(color), x, y + letterH * (rand() < 0.5 ? 0.36 : 0.05), { roll });
+      if (rand() < 0.75) stick(d, rig, plate(rect(stroke, letterH * (0.6 + rand() * 0.4)), d.H * 0.004), mat(color), x + lw * 0.25, y - letterH * 0.05, { roll });
+      if (r === 2) stick(d, rig, plate(rect(stroke * 0.45, letterH * 0.9), d.H * 0.003), mat(color), x + lw * (rand() - 0.5) * 0.5, y - letterH * 0.8);
+    }
+  });
+  if (d.hero) stick(d, rig, plate(rect(d.torsoW * 0.18, d.torsoLen * 0.13), d.H * 0.007), mat('#f0dc3a'), -d.torsoW * 0.1, d.hipY + d.torsoLen * 0.43, { roll: 0.08 });
+}
+
+// ---------------------------------------------------------------- bottoms, socks, shoes
 
 export function buildBottom(def: CharacterDef, d: Dims, rig: Rig) {
   const b = def.bottom;
   const m = mat(b.color, 'cloth');
   const L = d.legR;
-  const rand = rng(def.id + 'bottom');
-  const widen = b.kind === 'baggy-shorts' || b.kind === 'cargo-pants' ? 1.15 : b.kind === 'skinny-jeans' ? 0.95 : 1.05;
-  add(rig.Hips, box(d.torsoW * 1.02 * widen, d.H * 0.075, d.torsoD * 1.15 * widen, { anchor: 'top', taperX: 1.05 }), m, [0, d.H * 0.02, 0]);
+  const { hero, H } = d;
+  const wide = b.kind === 'baggy-shorts' || b.kind === 'cargo-pants' ? 1.08 : b.kind === 'skinny-jeans' ? 0.86 : 0.98;
+  const W = (d.torsoW / 2) * wide;
+  const D = (d.torsoD / 2) * wide * 1.1;
+  const camo = [b.color, b.color2 ?? shade(b.color, -0.1), mix(b.color, '#8c7a4a', 0.6), mix(b.color, '#1c2014', 0.6)];
+  const paint: LoftOpts['paint'] = b.kind === 'cargo-pants' ? ({ row, col, y }) => camo[Math.floor(noise(Math.floor(row / 1.5), Math.floor(col / 2), Math.round(y * 9)) * 4)]! : undefined;
+  add(rig.Hips, loft([{ y: -H * 0.05, rx: W * 0.92, rz: D * 0.86, n: 2.8 }, { y: -H * 0.01, rx: W, rz: D, n: 2.8 }, { y: H * 0.05, rx: W * 0.96, rz: D * 0.96, n: 2.6 }], { segments: hero ? 14 : 9, paint }), m);
 
-  const spec: Record<typeof b.kind, [number, number, number]> = {
-    shorts: [0.6, 2.4, 2.25],
-    'baggy-shorts': [0.66, 2.85, 2.7],
-    'skinny-jeans': [1.0, 1.45, 1.2],
-    'cargo-pants': [0.97, 2.2, 1.95],
-    trousers: [1.0, 1.75, 1.6],
+  const profile: Record<typeof b.kind, Profile> = {
+    shorts: [[0, 2.2], [0.1, 2.5], [0.42, 2.75]],
+    'baggy-shorts': [[0, 2.5], [0.1, 2.9], [0.4, 3.1], [0.62, 3.25]],
+    'skinny-jeans': [[0, 1.75], [0.3, 1.55], [0.5, 1.5], [0.8, 1.3], [0.9, 1.45], [1.0, 1.3]],
+    'cargo-pants': [[0, 2.4], [0.2, 2.6], [0.45, 2.5], [0.58, 2.75], [0.72, 2.3], [0.8, 2.65], [0.88, 2.1], [0.95, 2.35], [1.0, 1.7]],
+    trousers: [[0, 2.1], [0.4, 1.9], [0.9, 1.85], [1.02, 2.0]],
   };
-  const [to, r0, r1] = spec[b.kind];
+  const p = profile[b.kind];
+  const end = p[p.length - 1]!;
   for (const side of SIDES) {
-    legCover(rig, d, side, 0, to, L * r0, L * r1, m);
     const sx = side === 'Left' ? 1 : -1;
+    legCover(rig, d, side, p.map(([t, r]) => [t, r * L]), m, { paint, jitter: b.kind === 'cargo-pants' ? 0.12 : 0.05, rows: paint && hero ? 13 : undefined, segments: hero ? 10 : 6, joint: paint ? mat(camo[1]!, 'cloth') : undefined });
     if (b.kind === 'cargo-pants') {
-      add(rig[`${side}UpLeg`], box(L * 1.2, d.thigh * 0.3, L * 1.6), mat(shade(b.color, -0.06), 'cloth'), [sx * L * 2.1, -d.thigh * 0.6, 0]);
-      legCover(rig, d, side, 0.9, 0.97, L * 2.05, L * 2.05, mat(shade(b.color, -0.04), 'cloth'));
-    }
-    if (b.kind === 'trousers' && b.color2) {
-      add(rig[`${side}UpLeg`], box(L * 0.4, d.thigh, L * 0.6, { anchor: 'top' }), mat(b.color2), [sx * L * 1.72, 0, 0]);
-      add(rig[`${side}Leg`], box(L * 0.4, d.shin, L * 0.6, { anchor: 'top' }), mat(b.color2), [sx * L * 1.62, 0, 0]);
-    }
-    if (b.color2 && (b.kind === 'skinny-jeans' || b.kind === 'cargo-pants')) {
-      // Rips (jeans) or camo blotches (cargos).
-      const n = b.kind === 'skinny-jeans' ? 2 : 6;
-      for (let i = 0; i < n; i++) {
-        const bone = rand() < 0.5 ? rig[`${side}UpLeg`] : rig[`${side}Leg`];
-        const len = bone === rig[`${side}UpLeg`] ? d.thigh : d.shin;
-        const a = (rand() - 0.5) * (b.kind === 'skinny-jeans' ? 0.8 : Math.PI * 2);
-        const rr = L * (b.kind === 'skinny-jeans' ? 1.4 : 2.05);
-        add(bone, box(L * 0.9, len * 0.12, L * 0.3), mat(b.color2, 'cloth'), [Math.sin(a) * rr, -len * (0.25 + rand() * 0.5), Math.cos(a) * rr], [0, a, 0]);
+      const pocket = mat(mix(b.color, camo[1]!, 0.4), 'cloth');
+      add(rig[`${side}Leg`], box(L * 1.3, d.shin * 0.3, L * 3.1, { taperX: 0.8 }), pocket, [sx * L * 2.5, -d.shin * 0.12, 0]);
+      add(rig[`${side}Leg`], box(L * 1.5, d.shin * 0.09, L * 3.3), mat(camo[1]!, 'cloth'), [sx * L * 2.5, d.shin * 0.02, 0]);
+    } else if (b.kind === 'trousers' && b.color2) {
+      for (const [bone, len] of [[rig[`${side}UpLeg`], d.thigh], [rig[`${side}Leg`], d.shin]] as const) add(bone, box(L * 0.35, len, L * 0.75, { anchor: 'top' }), mat(b.color2), [sx * L * 1.98, 0, 0]);
+    } else if (b.kind === 'skinny-jeans') {
+      if (b.color2) {
+        // Ripped knee: skin showing through, frayed threads across.
+        const z = L * 1.42;
+        add(rig[`${side}Leg`], plate([[-L * 1.05, 0], [-L * 0.7, -d.shin * 0.16], [L * 0.8, -d.shin * 0.12], [L * 1.0, d.shin * 0.03], [L * 0.3, d.shin * 0.12], [-L * 0.8, d.shin * 0.1]], L * 0.25), mat(def.skin), [0, 0, z]);
+        if (hero) for (let i = 0; i < 3; i++) add(rig[`${side}Leg`], box(L * 1.8, L * 0.12, L * 0.12), mat(mix(b.color, '#ffffff', 0.45)), [0, d.shin * (0.06 - i * 0.06), z + L * 0.28], [0, 0, (i - 1) * 0.12]);
       }
+      if (hero) for (const t of [0.52, 0.6]) legCover(rig, d, side, [[t, L * 1.5], [t + 0.02, L * 1.66], [t + 0.05, L * 1.45]], mat(shade(b.color, -0.02), 'cloth'), { jitter: 0.1 });
+    } else {
+      // Turned-up hem on shorts.
+      legCover(rig, d, side, [[end[0] - 0.05, end[1] * L * 1.03], [end[0] + 0.005, end[1] * L * 1.05]], mat(shade(b.color, b.kind === 'baggy-shorts' ? 0.03 : -0.04), 'cloth'), { segments: hero ? 10 : 6 });
     }
-    if (b.kind === 'shorts' || b.kind === 'baggy-shorts') legCover(rig, d, side, to - 0.04, to, L * r1 * 1.02, L * r1 * 1.02, mat(shade(b.color, -0.05), 'cloth'));
   }
 }
 
 export function buildSocks(def: CharacterDef, d: Dims, rig: Rig) {
   const s = def.socks;
   if (s.kind === 'none') return;
+  const L = d.legR;
   for (const side of SIDES) {
-    legCover(rig, d, side, 0.62, 1.0, d.legR * 1.3, d.legR * 1.2, mat(s.color, 'cloth'));
-    const stripes = s.kind === 'striped' ? [s.color2, s.color3, s.color2, s.color3] : [s.color2, s.color2];
+    legCover(rig, d, side, [[0.6, L * 1.32], [0.8, L * 1.25], [1.0, L * 1.15]], mat(s.color, 'cloth'), { segments: d.hero ? 8 : 5 });
+    const stripes = s.kind === 'striped' ? [s.color2, s.color3, s.color2, s.color3, s.color2] : [s.color2, s.color2, s.color2];
+    const [step, h] = s.kind === 'striped' ? [0.062, 0.036] : [0.042, 0.022];
     stripes.forEach((c, i) => {
-      if (c) legCover(rig, d, side, 0.64 + i * 0.035, 0.66 + i * 0.035, d.legR * 1.34, d.legR * 1.34, mat(c, 'cloth'));
+      if (c) legCover(rig, d, side, [[0.625 + i * step, L * 1.38], [0.625 + i * step + h, L * 1.38]], mat(c, 'cloth'), { segments: d.hero ? 8 : 5 });
     });
   }
 }
 
+/**
+ * Shoes are the second read after the head: long, wide toe box, sculpted sole, proper lacing.
+ * Each is a stack of footprints that shortens towards the ankle, so the side view slopes like a real shoe.
+ */
 export function buildShoes(def: CharacterDef, d: Dims, rig: Rig) {
   const s = def.shoes;
-  const upper = mat(s.color);
-  const accent = mat(s.color2 ?? shade(s.color, -0.2));
-  const sole = mat(s.sole ?? '#f2efe8');
-  const { footL: fl, footW: fw, ankleY: ay, H } = d;
+  const { hero, H, ankleY: ay } = d;
+  const kind = s.kind;
+  const size = { 'chunky-sneakers': [1.16, 1.12], 'hi-tops': [0.98, 1.06], 'work-boots': [1.12, 1.08], 'dress-shoes': [0.92, 1.05] }[kind] as [number, number];
+  const w = d.footW * size[0];
+  const l = d.footL * size[1];
+  const soleH = H * { 'chunky-sneakers': 0.034, 'hi-tops': 0.02, 'work-boots': 0.024, 'dress-shoes': 0.011 }[kind];
+  const upperH = H * { 'chunky-sneakers': 0.082, 'hi-tops': 0.125, 'work-boots': 0.13, 'dress-shoes': 0.075 }[kind] * (hero ? 1 : 0.85);
+  const accent = s.color2 ?? shade(s.color, -0.2);
+  const sole = s.sole ?? '#f2efe8';
+  const seg = hero ? 14 : 7;
+  // Wider at the ball of the foot than at the heel.
+  const lastShape: LoftOpts['shape'] = (p) => void (p.x *= 1 + (p.z / l) * 0.28);
+  const high = kind === 'hi-tops' || kind === 'work-boots';
+  const k = high ? 0.62 : 1;
+  const upper: Ring[] = [
+    { y: 0, rx: w * 0.48, rz: l * 0.485, n: 2.7 },
+    { y: upperH * 0.24 * k, rx: w * 0.48, rz: l * 0.48, z: -l * 0.005, n: 2.7 },
+    { y: upperH * 0.42 * k, rx: w * 0.44, rz: l * 0.42, z: -l * 0.05, n: 2.6 },
+    { y: upperH * 0.66 * k, rx: w * 0.37, rz: l * 0.315, z: -l * 0.145, n: 2.5 },
+    { y: upperH * 0.95 * k, rx: w * 0.34, rz: l * 0.235, z: -l * 0.215, n: 2.4 },
+  ];
+  if (high) upper.push({ y: upperH * 0.86, rx: w * 0.34, rz: l * 0.225, z: -l * 0.225, n: 2.3 });
+  upper.push({ y: upperH, rx: w * 0.36, rz: l * 0.24, z: -l * 0.22, n: 2.3 });
+
+  const paint: LoftOpts['paint'] = ({ row, a }) => {
+    const b = Math.abs(a);
+    const top = row === upper.length - 2;
+    if (kind === 'chunky-sneakers') {
+      if (b < 0.75 && row <= 1) return s.color;
+      if (b < 0.75) return row === 2 ? accent : s.color;
+      if (b > 2.5) return row % 2 ? accent : s.color;
+      return row === 1 || (row === 2 && b > 1.2) ? accent : s.color;
+    }
+    if (kind === 'hi-tops') {
+      if (b < 0.95 && row <= 1) return row === 0 ? accent : s.color2 ? mix(s.color, accent, 0.85) : s.color;
+      if (b > 2.4) return row <= 2 || top ? accent : s.color;
+      return (row === 1 && b > 1.2) || row === upper.length - 3 ? accent : s.color;
+    }
+    if (kind === 'work-boots') return top ? shade(s.color, -0.12) : b < 0.8 && row <= 1 ? shade(s.color, 0.05) : b > 2.5 ? shade(s.color, -0.05) : s.color;
+    return s.color;
+  };
+
   for (const side of SIDES) {
     const foot = rig[`${side}Foot`];
-    const ground = -ay;
-    const z = fl * 0.22;
-    if (s.kind === 'chunky-sneakers') {
-      const sh = ay * 0.42;
-      add(foot, box(fw * 1.22, sh, fl * 1.08, { anchor: 'bottom' }), sole, [0, ground, z]);
-      add(foot, box(fw * 1.24, sh * 0.35, fl * 1.1, { anchor: 'bottom' }), accent, [0, ground + sh * 0.35, z]);
-      add(foot, box(fw * 1.0, ay * 0.95, fl * 0.9, { anchor: 'bottom', taperX: 0.85, taperZ: 0.7 }), upper, [0, ground + sh, z - fl * 0.03]);
-      add(foot, box(fw * 1.02, ay * 0.55, fl * 0.32, { anchor: 'bottom', taperZ: 0.6 }), accent, [0, ground + sh, z + fl * 0.32]);
-      for (let i = 0; i < 3; i++) add(foot, box(fw * 0.55, H * 0.004, H * 0.006), mat('#f4f1ea'), [0, ground + sh + ay * 0.8 - i * ay * 0.08, z + fl * 0.05 + i * fl * 0.08], [0.5, 0, 0]);
-    } else if (s.kind === 'hi-tops') {
-      add(foot, box(fw * 1.05, ay * 0.32, fl * 1.02, { anchor: 'bottom' }), sole, [0, ground, z]);
-      add(foot, box(fw * 0.98, ay * 0.9, fl * 0.95, { anchor: 'bottom', taperZ: 0.75 }), upper, [0, ground + ay * 0.32, z]);
-      add(foot, cyl(fw * 0.5, fw * 0.55, ay * 1.6, { anchor: 'bottom', segments: 7 }), upper, [0, ground + ay * 0.32, -fl * 0.05]);
-      add(foot, box(fw * 1.0, ay * 0.6, fl * 0.38, { anchor: 'bottom' }), accent, [0, ground + ay * 0.32, z + fl * 0.3]);
-      add(foot, cyl(fw * 0.56, fw * 0.56, ay * 0.25, { anchor: 'bottom', segments: 7 }), accent, [0, ground + ay * 1.75, -fl * 0.05]);
-    } else if (s.kind === 'work-boots') {
-      add(foot, box(fw * 1.12, ay * 0.32, fl * 1.05, { anchor: 'bottom' }), sole, [0, ground, z]);
-      add(foot, lump(fw * 0.55, ay * 0.6, fl * 0.32, { detail: 0 }), upper, [0, ground + ay * 0.6, z + fl * 0.24]);
-      add(foot, box(fw * 1.02, ay * 1.0, fl * 0.75, { anchor: 'bottom', taperZ: 0.85 }), upper, [0, ground + ay * 0.32, z - fl * 0.08]);
-      add(foot, cyl(fw * 0.52, fw * 0.56, ay * 1.9, { anchor: 'bottom', segments: 7 }), upper, [0, ground + ay * 0.32, -fl * 0.05]);
-      for (let i = 0; i < 4; i++) add(foot, box(fw * 0.5, H * 0.004, H * 0.006), accent, [0, ground + ay * (0.9 + i * 0.3), z + fl * 0.02 - i * fl * 0.04]);
-    } else {
-      add(foot, box(fw * 0.95, ay * 0.25, fl * 0.95, { anchor: 'bottom' }), sole, [0, ground, z]);
-      add(foot, box(fw * 0.9, ay * 0.7, fl * 0.9, { anchor: 'bottom', taperZ: 0.7 }), upper, [0, ground + ay * 0.25, z]);
+    const turn = (side === 'Left' ? 1 : -1) * (hero ? 0.2 : 0.12);
+    // Bake the toe-out into each part: consolidate() only looks at direct children of a bone.
+    const put = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, tilt = 0, yaw = 0) => {
+      geo.rotateX(tilt);
+      geo.rotateY(yaw);
+      geo.translate(x, y - ay, z + l * 0.24);
+      geo.rotateY(turn);
+      add(foot, geo, m);
+    };
+    const tread = kind === 'chunky-sneakers' || kind === 'work-boots';
+    put(
+      loft([{ y: 0, rx: w * 0.5, rz: l * 0.49, n: 2.8 }, { y: soleH * 0.5, rx: w * 0.535, rz: l * 0.515, n: 2.8 }, { y: soleH, rx: w * 0.52, rz: l * 0.505, n: 2.8 }], {
+        segments: tread && hero ? 26 : seg,
+        shape: (p, a, row, col) => {
+          lastShape(p, a, row, col);
+          if (tread && hero && row < 2 && col % 2) p.multiply(new THREE.Vector3(0.965, 1, 0.98));
+          // Toe spring.
+          if (row === 0 && p.z > l * 0.3) p.y += soleH * 0.35;
+        },
+        paint: ({ row, col, a }) => (kind === 'hi-tops' && row === 0 ? (s.color2 ?? sole) : kind === 'hi-tops' && Math.abs(a) > 1.3 && col % 4 === 0 ? accent : tread && col % 2 && row === 0 ? shade(sole, -0.06) : sole),
+      }),
+      mat(sole),
+      0, 0, 0,
+    );
+    if (kind === 'chunky-sneakers') put(loft([{ y: 0, rx: w * 0.505, rz: l * 0.498, n: 2.7 }, { y: H * 0.009, rx: w * 0.49, rz: l * 0.49, n: 2.7 }], { segments: seg, shape: lastShape }), mat(shade(s.color, 0.04)), 0, soleH, 0);
+    put(loft(upper, { segments: seg, jitter: 0.02, seed: 9, shape: lastShape, paint }), mat(s.color), 0, soleH, 0);
+    if (kind === 'dress-shoes' && !hero) continue;
+
+    // Tongue and laces follow the slope of the instep.
+    const front = (t: number) => {
+      const r = ringAt(upper, upperH * t);
+      return { y: soleH + upperH * t, z: r.z + r.rz, w: r.rx * 0.62 };
+    };
+    const tongueTop = front(0.98);
+    const tongue = kind === 'work-boots' ? shade(s.color, -0.1) : kind === 'dress-shoes' ? s.color : high ? s.color : accent;
+    put(box(w * 0.4, upperH * (high ? 0.26 : 0.34), l * 0.06, { taperX: 0.85 }), mat(tongue, 'cloth'), 0, tongueTop.y + upperH * 0.02, tongueTop.z - l * 0.01, high ? -0.1 : -0.35);
+    const lace = mat(s.laces ?? (kind === 'work-boots' ? accent : '#17171a'), 'cloth');
+    const [t0, t1] = high ? [0.3, 0.86] : [0.46, 0.86];
+    const n = hero ? (high ? 5 : 4) : 2;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + ((t1 - t0) * i) / (n - 1);
+      const f = front(t);
+      const thick = H * 0.0055;
+      if (hero) for (const cross of [1, -1]) put(box(f.w * 1.75, thick, thick * 1.4), lace, 0, f.y, f.z + thick * 0.4, 0, cross * 0.02 + 0);
+      else put(box(f.w * 1.7, thick * 1.6, thick * 2), lace, 0, f.y, f.z, 0);
+      if (hero && i < n - 1) {
+        const g = front(t + (t1 - t0) / (n - 1));
+        const len = Math.hypot(g.y - f.y, g.z - f.z, f.w * 1.5);
+        for (const sx of [1, -1]) {
+          const b = box(len, thick * 0.9, thick * 0.9);
+          b.rotateZ(sx * Math.atan2(Math.hypot(g.y - f.y, g.z - f.z), f.w * 1.5));
+          put(b, lace, 0, (f.y + g.y) / 2, (f.z + g.z) / 2 + thick * 1.2, Math.atan2(g.z - f.z, g.y - f.y));
+        }
+      }
+    }
+    if (hero && kind !== 'dress-shoes') {
+      // Bow.
+      const f = front(t1);
+      for (const sx of [1, -1]) {
+        const loop = torus(H * 0.014, H * 0.0028, { radial: 4, tubular: 7 });
+        loop.scale(1.35, 0.7, 1);
+        put(loop, lace, sx * H * 0.018, f.y + H * 0.002, f.z + H * 0.012, 0.9, sx * 0.3);
+      }
     }
   }
+}
+
+/** Big square shades: the lenses cover the eyes completely (Metal). */
+export function buildSunglasses(d: Dims, rig: Rig, color: string) {
+  const e = eyeLayout(d);
+  const frame = mat(shade(color, 0.03));
+  const lens = mat('#060608');
+  const { headW: w, headH: h, headD: dd } = d;
+  const [lw, lh] = [w * 0.46, h * 0.34];
+  const z = e.z + e.r * 0.45;
+  for (const sx of [1, -1]) {
+    const pts = (k: number): [number, number][] => {
+      const [a, b] = [(lw / 2) * k, (lh / 2) * k];
+      const q: [number, number][] = [[-a * 0.82, -b], [a * 0.82, -b], [a, -b * 0.5], [a, b], [-a, b], [-a, -b * 0.5]];
+      return q;
+    };
+    add(rig.Head, plate(pts(1), h * 0.055, 0.97), frame, [sx * w * 0.245, e.y - h * 0.012, z], [0, sx * 0.12, 0]);
+    add(rig.Head, plate(pts(0.82), h * 0.01, 0.97), lens, [sx * w * 0.245 + sx * h * 0.006, e.y - h * 0.012, z + h * 0.053], [0, sx * 0.12, 0]);
+    add(rig.Head, box(h * 0.03, h * 0.05, dd * 0.62), frame, [sx * w * 0.5, e.y + h * 0.08, z - dd * 0.3]);
+  }
+  add(rig.Head, box(w * 0.08, h * 0.045, h * 0.05), frame, [0, e.y + h * 0.09, z + h * 0.035]);
 }

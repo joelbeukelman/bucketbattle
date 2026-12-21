@@ -5,7 +5,7 @@ Maintained by the `log-progress` skill.
 
 ## Next up
 1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
+2. Map rendition: get under 2k tris; pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
 3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
@@ -14,6 +14,19 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-21 — Session 6: character fidelity pass
+- All seven models rebuilt against the concept art (user: "up the fidelity… closer to our reference art work"): sculpted heads
+  (half-lidded eyes, wedge nose, lips, cupped ears), hands with fingers, garments drawn as profiles (flared hems, hoods,
+  zips, collars, cuffs), shaped shoes with laces and treads, linked chains, ribbed beanies, plaits, dreads, creased cowboy hat.
+- New modelling tool: `loft()` in `geometry.ts` (stacked cross-sections, flat facets, optional colour per facet). Plaid, camo and
+  Rap's cuffs are now facet colours; the plaid canvas texture is gone.
+- Hero proportions re-measured off the turnarounds: head 0.235 H, longer torso, bigger shoes.
+- New data fields: `shoes.laces`, `accessories[].size` (chain thickness).
+- `LIGHTING.portraitFill`: soft front light for close-ups, studio only for now; the city lighting is unchanged.
+- Perf: hero 6–13k tris (budget 15k), 4–6 draw calls. Map ~2.7–3.4k tris: over the 2k target in ARCHITECTURE §7, as before
+  this pass (~2.9k). Test now caps map at 3.5k.
+- Marching is matched to REF-005 only; it still has no turnaround.
 
 ## 2026-12-21 — Session 5: busker in the game
 - The grey-box busker is replaced by the studio's map-rendition model, drumming, built from `00-busker.json` at load (ADR-0002).

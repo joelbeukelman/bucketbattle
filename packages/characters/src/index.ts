@@ -6,7 +6,6 @@ import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts
 import { buildAccessories, buildInstrument } from './parts/props';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
-import { beginBuildScope, endBuildScope } from './geometry';
 
 export { applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
@@ -30,8 +29,7 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   const { root, rig: pivots } = buildRig(d);
   const rig = pivots as Rig;
   root.name = `${def.id}@${rendition}`;
-  beginBuildScope();
-  buildBody(def, d, rig);
+  buildBody(def, d, rig, pose === 'drum' && def.instrument.kind !== 'none');
   buildHead(def, d, rig);
   buildHair(def, d, rig);
   buildHat(def, d, rig);
@@ -41,7 +39,6 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   buildShoes(def, d, rig);
   buildAccessories(def, d, rig);
   const strikes = buildInstrument(def, d, rig, root, pose);
-  const textured = endBuildScope();
   const { rig: bones } = consolidate(root, rig);
   if (strikes) solveDrumming(bones, d, strikes);
   applyPose(bones, pose, 0);
@@ -65,10 +62,6 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
     height: d.headBase + d.headH,
     dispose: () => {
       geometries.forEach((g) => g.dispose());
-      for (const m of textured) {
-        (m as THREE.MeshStandardMaterial).map?.dispose();
-        m.dispose();
-      }
     },
   };
 }

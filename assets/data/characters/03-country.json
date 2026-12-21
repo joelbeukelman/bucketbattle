@@ -4,13 +4,13 @@
   "genre": "Country",
   "body": {
     "height": 1.72,
-    "headScale": 1.0,
+    "headScale": 0.9,
     "build": 0.82,
     "shoulders": 1.0,
     "legs": 1.1,
     "earScale": 1.0
   },
-  "skin": "#4a2c1d",
+  "skin": "#6b4330",
   "face": {
     "lids": 0.45,
     "beard": true
@@ -42,13 +42,15 @@
     "kind": "work-boots",
     "color": "#f0a52a",
     "color2": "#8a5a1a",
-    "sole": "#efe6d2"
+    "sole": "#efe6d2",
+    "laces": "#7a4a18"
   },
   "accessories": [
     {
       "kind": "chain",
       "color": "#d4a52a",
-      "color2": "#d4a52a"
+      "color2": "#d4a52a",
+      "size": 0.85
     },
     {
       "kind": "earrings",
@@ -62,6 +64,10 @@
   },
   "reference": "docs/references/images/char-03-country-front.jpg",
   "history": [
+    {
+      "date": "2026-12-21",
+      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+    },
     {
       "date": "2026-10-29",
       "note": "First studio model, matched to the front crop of the accepted turnaround."

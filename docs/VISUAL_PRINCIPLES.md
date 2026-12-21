@@ -101,6 +101,7 @@ Format for each principle: **rule** — why — how to check it.
 
 ## Change log
 - 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).
+- 2026-12-21: Proposed under C7 (awaiting user OK): slight brightness change per facet, and a soft front fill light for character close-ups.
 - 2026-10-29: C7 clarified: facets are enforced on the 3D model, not the concept art (user choice).
 - 2026-10-29: C7 added: hard-faceted poly for all characters (user: "poly not smooth").
 - 2026-10-29: initial provisional set.

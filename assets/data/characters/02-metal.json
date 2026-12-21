@@ -41,7 +41,8 @@
     "kind": "hi-tops",
     "color": "#1a1a1a",
     "color2": "#d6262e",
-    "sole": "#f4f1ea"
+    "sole": "#f4f1ea",
+    "laces": "#1a1a1e"
   },
   "accessories": [
     {
@@ -50,7 +51,8 @@
     },
     {
       "kind": "chain",
-      "color": "#c9a227"
+      "color": "#c9a227",
+      "size": 0.5
     },
     {
       "kind": "wristbands",
@@ -65,6 +67,10 @@
   },
   "reference": "docs/references/images/char-02-metal-front.jpg",
   "history": [
+    {
+      "date": "2026-12-21",
+      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+    },
     {
       "date": "2026-12-21",
       "note": "Fix Metal's buckets: raised on low metal stands so the sticks reach them."

@@ -134,7 +134,7 @@ export function Controls() {
                   checked={idx >= 0}
                   onChange={(e) =>
                     update((d) => {
-                      if (e.target.checked) d.accessories.push({ kind, color: kind === 'chain' || kind === 'earrings' ? '#d4a52a' : '#222222' });
+                      if (e.target.checked) d.accessories.push({ kind, color: kind === 'chain' || kind === 'earrings' ? '#d4a52a' : '#222222', size: 1 });
                       else d.accessories = d.accessories.filter((x) => x.kind !== kind);
                     })
                   }

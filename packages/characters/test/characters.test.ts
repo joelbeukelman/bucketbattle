@@ -24,7 +24,7 @@ describe('buildCharacter', () => {
       expect(hero.drawCalls).toBeLessThanOrEqual(8);
       expect(hero.height).toBeGreaterThan(1.3);
       const map = buildCharacter(d, 'map', pose);
-      expect(map.triangles).toBeLessThanOrEqual(15000);
+      expect(map.triangles).toBeLessThanOrEqual(3500);
       expect(map.height).toBeLessThan(hero.height);
     }
   });
@@ -42,10 +42,10 @@ describe('buildCharacter', () => {
     expect(skinned).toBeGreaterThan(0);
   });
 
-  it('keeps the triangle count the same as before merging', () => {
-    // Merging changes how parts are drawn, not the geometry: Rap was 2,830 tris pre-merge.
+  it('spends detail on the battle rendition, not the street one', () => {
     const rap = defs.find((d) => d.id === '01-rap');
-    expect(buildCharacter(rap).triangles).toBe(2830);
+    const [hero, map] = [buildCharacter(rap), buildCharacter(rap, 'map')];
+    expect(hero.triangles).toBeGreaterThan(map.triangles * 2);
   });
 
   it('poses do not drift over time', () => {
