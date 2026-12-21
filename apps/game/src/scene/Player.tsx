@@ -7,7 +7,9 @@ import { live, useGame } from '../store';
 import { palette } from '../palette';
 
 const SPEED = 5.5; // m/s
-const RADIUS = 0.4;
+/** Drawn larger than life to match the 2x musicians (W2, user decision): ~2.3 m next to the busker's ~2.4 m. */
+const PLAYER_SCALE = 1.6;
+const RADIUS = 0.32 * PLAYER_SCALE; // the body capsule, so it can't clip into walls
 const keys = new Set<string>();
 // Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
 const fwd = new THREE.Vector2();
@@ -112,19 +114,22 @@ export function Player() {
 
   return (
     <group ref={ref}>
-      <mesh position={[0, 0.55, 0]} castShadow>
-        <capsuleGeometry args={[0.32, 0.5, 4, 8]} />
-        <meshStandardMaterial color={palette.player} flatShading />
-      </mesh>
-      <mesh position={[0, 1.18, 0]} castShadow>
-        <boxGeometry args={[0.46, 0.42, 0.42]} />
-        <meshStandardMaterial color="#e8c9a8" flatShading />
-      </mesh>
-      {/* Cap brim shows facing direction. */}
-      <mesh position={[0, 1.4, 0.18]} castShadow>
-        <boxGeometry args={[0.48, 0.08, 0.36]} />
-        <meshStandardMaterial color={palette.player} />
-      </mesh>
+      <group scale={PLAYER_SCALE}>
+        <mesh position={[0, 0.55, 0]} castShadow>
+          <capsuleGeometry args={[0.32, 0.5, 4, 8]} />
+          <meshStandardMaterial color={palette.player} flatShading />
+        </mesh>
+        <mesh position={[0, 1.18, 0]} castShadow>
+          <boxGeometry args={[0.46, 0.42, 0.42]} />
+          <meshStandardMaterial color="#e8c9a8" flatShading />
+        </mesh>
+        {/* Cap brim shows facing direction. */}
+        <mesh position={[0, 1.4, 0.18]} castShadow>
+          <boxGeometry args={[0.48, 0.08, 0.36]} />
+          <meshStandardMaterial color={palette.player} />
+        </mesh>
+      </group>
+      {/* Outside the scaled group: its offset is in world metres. */}
       <TargetMarker />
     </group>
   );
