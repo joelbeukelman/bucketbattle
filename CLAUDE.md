@@ -24,6 +24,7 @@ Studio (a stopgap between Blender and asset generation). Battle mechanics are
 | Character roster & design briefs; image-gen prompts | `docs/characters/ROSTER.md`; prompts: `prompt-kit.json` → `pnpm prompts` → `PROMPT-MATRIX.md` |
 | What happened, session by session; what's next | `docs/PROGRESS.md` |
 | Repeatable workflows | `.claude/skills/*/SKILL.md` |
+| 3D / art craft skills (`art-*`) and which to use | `.claude/skills/art-department/SKILL.md` |
 
 ## Non-negotiables
 1. **Data-first.** Worlds, characters and musicians are JSON/TS data validated by
@@ -46,6 +47,8 @@ Character change requests follow the loop in `.claude/skills/character-studio/SK
 - **When the user shares a link or screenshot:** run the `add-reference` skill.
 - **After visual work:** run the `visual-review` skill (screenshot + check against principles).
 - **End of a working chunk:** run the `log-progress` skill. Record decisions as ADRs.
+- **3D, asset or rendering work:** check `art-department` for the matching `art-*` skill. Project rules outrank them.
+- **Third-party skills** are added only after review, with a `SOURCE.md` (process in `art-department`).
 
 ## Conventions
 - TypeScript strict, ES modules, pnpm workspaces.

@@ -15,6 +15,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-21 — Session 4: Art Department skills
+- From the Snyk article on 3D / game-dev / shader skills: reviewed all 8; vendored 11 skill folders as `.claude/skills/art-*`
+  (Three.js + R3F best practices, 3D modeling, Blender procedural Python, game developer, and six DavinciDreams 3D-team skills).
+- New index skill `art-department`: which skill for which task, project-specific overrides, precedence (project rules win), provenance.
+- Not installed: Shader Techniques (restricted license), Code Buddy Blender (gone; now BSL 1.1), CAD Agent (off-pipeline), DavinciDreams hooks/MCP/agents.
+- Found: two of the article's license claims are out of date (Code Buddy, dominations); registry skills moved to a data repo. Always re-check upstream.
+- Environment: added snyk.io to this environment's allowed hosts to read the article.
+
 ## 2026-10-29 — Session 3: Character Workshop
 - `packages/schema/src/character.ts`: `CharacterDef` (body proportions, skin, face, one kind + colors per slot, accessories, instrument, reference, history).
 - `packages/characters`: procedural hard-faceted builder (C7) with Mixamo-named pivot rig, A-pose / idle / drumming poses,
