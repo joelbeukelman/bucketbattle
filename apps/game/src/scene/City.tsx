@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CURB_HEIGHT, type BuildingLot, type OpenLot } from '@bb/world';
 import { layout } from '../world-data';
@@ -19,15 +19,19 @@ export function City() {
   const { bounds } = layout;
 
   return (
-    <group
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.stopPropagation();
-        setTarget([e.point.x, e.point.z]);
-      }}
-    >
-      {/* Asphalt everywhere; blocks sit on top as raised islands. */}
-      <mesh rotation-x={-Math.PI / 2} position={[bounds.w / 2, 0, bounds.d / 2]} receiveShadow>
+    <group>
+      {/* Asphalt everywhere; blocks sit on top as raised islands. Also the only tap-to-move target,
+          so a tap costs one ray-plane test instead of raycasting the whole city. */}
+      <mesh
+        rotation-x={-Math.PI / 2}
+        position={[bounds.w / 2, 0, bounds.d / 2]}
+        receiveShadow
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          setTarget([e.point.x, e.point.z]);
+        }}
+      >
         <planeGeometry args={[bounds.w + 400, bounds.d + 400]} />
         <meshStandardMaterial color={palette.asphalt} roughness={0.95} />
       </mesh>
@@ -177,6 +181,10 @@ function RoofSign({ lot }: { lot: BuildingLot }) {
     return tex;
   }, [lot]);
   const material = useMemo(() => applyCutaway(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 })), [texture]);
+  useEffect(() => () => {
+    texture.dispose();
+    material.dispose();
+  }, [texture, material]);
   const w = Math.min(lot.rect.w - 1.5, 12);
   // Text runs along x and reads upright for a camera looking from +x+z.
   return (

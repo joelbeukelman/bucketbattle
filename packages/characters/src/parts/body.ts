@@ -15,7 +15,7 @@ export function eyeLayout(d: Dims) {
  */
 export function armCover(rig: Rig, d: Dims, side: 'Left' | 'Right', from: number, to: number, r0: number, r1: number, material: THREE.Material) {
   const total = d.upperArm + d.foreArm;
-  const segs: [THREE.Group, number, number][] = [
+  const segs: [THREE.Object3D, number, number][] = [
     [rig[`${side}Arm`], 0, d.upperArm],
     [rig[`${side}ForeArm`], d.upperArm, total],
   ];
@@ -25,14 +25,14 @@ export function armCover(rig: Rig, d: Dims, side: 'Left' | 'Right', from: number
 /** Same for legs: 0 = hip, 1 = ankle. */
 export function legCover(rig: Rig, d: Dims, side: 'Left' | 'Right', from: number, to: number, r0: number, r1: number, material: THREE.Material) {
   const total = d.thigh + d.shin;
-  const segs: [THREE.Group, number, number][] = [
+  const segs: [THREE.Object3D, number, number][] = [
     [rig[`${side}UpLeg`], 0, d.thigh],
     [rig[`${side}Leg`], d.thigh, total],
   ];
   coverSegments(segs, from * total, to * total, r0, r1, material);
 }
 
-function coverSegments(segs: [THREE.Group, number, number][], a: number, b: number, r0: number, r1: number, material: THREE.Material) {
+function coverSegments(segs: [THREE.Object3D, number, number][], a: number, b: number, r0: number, r1: number, material: THREE.Material) {
   const lerp = (x: number) => r0 + (r1 - r0) * ((x - a) / Math.max(1e-6, b - a));
   for (const [bone, s0, s1] of segs) {
     const lo = Math.max(a, s0);

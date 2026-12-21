@@ -4,6 +4,8 @@ import { applyPose, buildRig, computeDims, type Pose, type Rig } from './rig';
 import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
 import { buildAccessories, buildInstrument } from './parts/props';
+import { consolidate } from './consolidate';
+import { beginBuildScope, endBuildScope } from './geometry';
 
 export { applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
@@ -11,6 +13,8 @@ export interface BuiltCharacter {
   root: THREE.Group;
   rig: Rig;
   triangles: number;
+  /** Meshes in the model, i.e. draw calls before shadows. */
+  drawCalls: number;
   height: number;
   dispose: () => void;
 }
@@ -22,8 +26,10 @@ export interface BuiltCharacter {
 export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero', pose: Pose = 'apose'): BuiltCharacter {
   const def = CharacterDef.parse(input);
   const d = computeDims(def, rendition);
-  const { root, rig } = buildRig(d);
+  const { root, rig: pivots } = buildRig(d);
+  const rig = pivots as Rig;
   root.name = `${def.id}@${rendition}`;
+  beginBuildScope();
   buildBody(def, d, rig);
   buildHead(def, d, rig);
   buildHair(def, d, rig);
@@ -34,12 +40,16 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   buildShoes(def, d, rig);
   buildAccessories(def, d, rig);
   buildInstrument(def, d, rig, root, pose);
-  applyPose(rig, pose, 0);
+  const textured = endBuildScope();
+  const { rig: bones } = consolidate(root, rig);
+  applyPose(bones, pose, 0);
 
   let triangles = 0;
+  let drawCalls = 0;
   const geometries = new Set<THREE.BufferGeometry>();
   root.traverse((o) => {
     if (o instanceof THREE.Mesh) {
+      drawCalls++;
       geometries.add(o.geometry);
       const g = o.geometry as THREE.BufferGeometry;
       triangles += (g.index ? g.index.count : g.attributes.position!.count) / 3;
@@ -47,9 +57,16 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   });
   return {
     root,
-    rig,
+    rig: bones,
     triangles: Math.round(triangles),
+    drawCalls,
     height: d.headBase + d.headH,
-    dispose: () => geometries.forEach((g) => g.dispose()),
+    dispose: () => {
+      geometries.forEach((g) => g.dispose());
+      for (const m of textured) {
+        (m as THREE.MeshStandardMaterial).map?.dispose();
+        m.dispose();
+      }
+    },
   };
 }

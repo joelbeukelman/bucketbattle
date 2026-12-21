@@ -17,7 +17,7 @@ function Model({ def, rendition, pose, x }: { def: CharacterDef; rendition: Rend
     if (rendition === 'hero' || x === 0) Object.assign(stats, { triangles: built.triangles, height: built.height });
   }, [built, rendition, x]);
   useFrame(({ clock }) => applyPose(built.rig, pose, clock.elapsedTime));
-  return <primitive object={built.root} position={[x, 0, 0]} />;
+  return <primitive object={built.root} position={[x, 0, 0]} dispose={null} />;
 }
 
 function Stage() {

@@ -82,30 +82,48 @@ export function rng(seed: string | number) {
   };
 }
 
-const materials = new Map<string, THREE.Material>();
 export type Finish = 'matte' | 'metal' | 'cloth' | 'gloss';
 
-/** Shared flat-shaded materials, one per color + finish. */
+const roughness = (f: Finish) => (f === 'metal' ? 0.35 : f === 'gloss' ? 0.4 : f === 'cloth' ? 0.95 : 0.8);
+
+/**
+ * A colour + finish for one part. These are build inputs only: `consolidate()` reads the
+ * colour into vertex colours and disposes them, so nothing here is cached or rendered.
+ */
 export function mat(color: THREE.ColorRepresentation, finish: Finish = 'matte'): THREE.Material {
-  const key = `${new THREE.Color(color).getHexString()}:${finish}`;
-  let m = materials.get(key);
+  const m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: roughness(finish), metalness: finish === 'metal' ? 0.65 : 0 });
+  m.userData.finish = finish;
+  return m;
+}
+
+const finishes = new Map<Finish, THREE.Material>();
+/** The few shared, rendered materials: vertex colours carry each part's colour. */
+export function finishMaterial(finish: Finish): THREE.Material {
+  const f = finish === 'cloth' ? 'matte' : finish;
+  let m = finishes.get(f);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({
-      color,
-      flatShading: true,
-      roughness: finish === 'metal' ? 0.35 : finish === 'gloss' ? 0.4 : finish === 'cloth' ? 0.95 : 0.8,
-      metalness: finish === 'metal' ? 0.65 : 0,
-    });
-    materials.set(key, m);
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: f === 'matte' ? 0.9 : roughness(f), metalness: f === 'metal' ? 0.65 : 0 });
+    finishes.set(f, m);
   }
   return m;
+}
+
+/** Textured materials made during one build; owned and disposed by that character. */
+let buildScope: Map<string, THREE.Material> | null = null;
+export function beginBuildScope() {
+  buildScope = new Map();
+}
+export function endBuildScope(): THREE.Material[] {
+  const owned = [...(buildScope?.values() ?? [])];
+  buildScope = null;
+  return owned;
 }
 
 /** Plaid / check texture (flannels). Nearest filtering keeps it crisp and pixel-honest. */
 export function plaidMaterial(a: string, b: string): THREE.Material {
   const key = `plaid:${a}:${b}`;
-  let m = materials.get(key);
-  if (m) return m;
+  const cached = buildScope?.get(key);
+  if (cached) return cached;
   if (typeof document === 'undefined') return mat(a, 'cloth');
   const c = document.createElement('canvas');
   c.width = c.height = 16;
@@ -127,8 +145,8 @@ export function plaidMaterial(a: string, b: string): THREE.Material {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
   tex.colorSpace = THREE.SRGBColorSpace;
-  m = new THREE.MeshStandardMaterial({ map: tex, flatShading: true, roughness: 0.95 });
-  materials.set(key, m);
+  const m = new THREE.MeshStandardMaterial({ map: tex, flatShading: true, roughness: 0.95 });
+  buildScope?.set(key, m);
   return m;
 }
 

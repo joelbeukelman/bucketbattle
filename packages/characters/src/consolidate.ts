@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BONES, type Rig } from './rig';
+import { finishMaterial, type Finish } from './geometry';
+
+/**
+ * Collapse the ~100 part meshes the builders make into a handful of draw calls
+ * (art-threejs: draw-call-optimization). Each part's colour moves into a vertex colour,
+ * parts are merged per surface finish, and everything on the rig becomes one SkinnedMesh
+ * per finish, rigidly bound (weight 1) to Mixamo-named bones so poses and future
+ * animation clips still work. The ground-standing instrument stays a static mesh.
+ *
+ * Builders stay simple (one mesh per part); this runs once at the end of a build.
+ */
+export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig; owned: THREE.Material[] } {
+  root.updateMatrixWorld(true);
+
+  // Bones mirror the pivot hierarchy. BONES lists parents before children.
+  const nameOf = new Map<THREE.Object3D, string>(BONES.map((b) => [pivots[b], b]));
+  const bones = {} as Record<(typeof BONES)[number], THREE.Bone>;
+  for (const name of BONES) {
+    const pivot = pivots[name];
+    const bone = new THREE.Bone();
+    bone.name = pivot.name;
+    bone.position.copy(pivot.position);
+    bone.userData.rest = pivot.position.clone();
+    const parentName = pivot.parent ? nameOf.get(pivot.parent) : undefined;
+    if (parentName) bones[parentName as keyof typeof bones].add(bone);
+    bones[name] = bone;
+  }
+
+  const buckets = new Map<string, { skinned: boolean; material: THREE.Material; finish?: Finish; geos: THREE.BufferGeometry[] }>();
+  const sources = new Set<THREE.Material>();
+  const take = (mesh: THREE.Mesh, boneIndex: number | null) => {
+    const m = mesh.material as THREE.MeshStandardMaterial;
+    sources.add(m);
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    g.applyMatrix4(mesh.matrixWorld);
+    const textured = !!m.map;
+    const n = g.attributes.position!.count;
+    if (!textured) {
+      g.deleteAttribute('uv');
+      const c = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
+    if (boneIndex !== null) {
+      const idx = new Uint16Array(n * 4);
+      const w = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        idx[i * 4] = boneIndex;
+        w[i * 4] = 1;
+      }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+    }
+    const finish: Finish = textured ? 'cloth' : ((m.userData.finish as Finish) ?? 'matte');
+    const key = `${boneIndex === null ? 'static' : 'skin'}:${textured ? m.uuid : finish === 'cloth' ? 'matte' : finish}`;
+    let b = buckets.get(key);
+    if (!b) buckets.set(key, (b = { skinned: boneIndex !== null, material: m, finish: textured ? undefined : finish, geos: [] }));
+    b.geos.push(g);
+  };
+
+  BONES.forEach((name, i) => {
+    for (const child of pivots[name].children) if (child instanceof THREE.Mesh) take(child, i);
+  });
+  const instrument = root.getObjectByName('instrument');
+  instrument?.traverse((o) => {
+    if (o instanceof THREE.Mesh) take(o, null);
+  });
+
+  // Drop the pivot/part hierarchy and its throwaway per-part geometry.
+  const old = [pivots.Hips, ...(instrument ? [instrument] : [])];
+  for (const o of old) {
+    o.traverse((x) => {
+      if (x instanceof THREE.Mesh) x.geometry.dispose();
+    });
+    root.remove(o);
+  }
+
+  root.add(bones.Hips);
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(BONES.map((b) => bones[b]));
+  const owned: THREE.Material[] = [];
+  for (const b of buckets.values()) {
+    const geo = mergeGeometries(b.geos, false);
+    b.geos.forEach((g) => g.dispose());
+    if (!geo) continue;
+    // Flat colours share one vertex-colour material per finish; textured parts keep theirs.
+    const material = b.finish ? finishMaterial(b.finish) : b.material;
+    if (!b.finish) owned.push(material);
+    const mesh = b.skinned ? new THREE.SkinnedMesh(geo, material) : new THREE.Mesh(geo, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    // Bounds come from the bind pose; posed arms can leave them, and there are only a few draws.
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    if (mesh instanceof THREE.SkinnedMesh) mesh.bind(skeleton, new THREE.Matrix4());
+  }
+  // Per-part flat materials were only colour carriers and were never rendered.
+  for (const m of sources) if (!owned.includes(m)) m.dispose();
+
+  return { rig: bones, owned };
+}

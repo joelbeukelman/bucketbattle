@@ -9,6 +9,11 @@ import { palette } from '../palette';
 const SPEED = 5.5; // m/s
 const RADIUS = 0.4;
 const keys = new Set<string>();
+// Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
+const fwd = new THREE.Vector2();
+const right = new THREE.Vector2();
+const dir = new THREE.Vector2();
+const UP = new THREE.Vector3(0, 1, 0);
 
 /** Grey-box player: capsule body + head, map-rendition scale (~1.3 m, C4). */
 export function Player() {
@@ -23,6 +28,7 @@ export function Player() {
     if (import.meta.env.DEV) {
       (window as any).__bb = {
         teleport: (x: number, z: number) => Object.assign(live.player, { x, z }),
+        player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, at: e.at })),
         spawn,
       };
@@ -50,9 +56,9 @@ export function Player() {
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
-    const fwd = new THREE.Vector2(-Math.sin(yaw), -Math.cos(yaw));
-    const right = new THREE.Vector2(Math.cos(yaw), -Math.sin(yaw));
-    const dir = new THREE.Vector2();
+    fwd.set(-Math.sin(yaw), -Math.cos(yaw));
+    right.set(Math.cos(yaw), -Math.sin(yaw));
+    dir.set(0, 0);
     if (keys.has('w') || keys.has('arrowup')) dir.add(fwd);
     if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
     if (keys.has('d') || keys.has('arrowright')) dir.add(right);
@@ -132,7 +138,7 @@ function TargetMarker() {
     const m = ref.current;
     m.visible = !!t;
     if (t && m.parent) {
-      m.position.set(t[0] - live.player.x, 0.05, t[1] - live.player.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -m.parent.rotation.y);
+      m.position.set(t[0] - live.player.x, 0.05, t[1] - live.player.z).applyAxisAngle(UP, -m.parent.rotation.y);
       m.position.y = 0.2 - m.parent.position.y;
     }
   });

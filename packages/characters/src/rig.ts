@@ -85,16 +85,17 @@ export const BONES = [
   'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot',
 ] as const;
 export type BoneName = (typeof BONES)[number];
-export type Rig = Record<BoneName, THREE.Group>;
+/** Pivots while building (Groups), bones after consolidation (SkinnedMesh skeleton). */
+export type Rig = Record<BoneName, THREE.Object3D>;
 
 /**
  * Pivot hierarchy with Mixamo names (`mixamorig` prefix) so a later skinned export and
  * Mixamo animations line up. Character faces +Z, feet at y = 0, left side is +X.
  */
-export function buildRig(d: Dims): { root: THREE.Group; rig: Rig } {
+export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, THREE.Group> } {
   const root = new THREE.Group();
   const world = new Map<THREE.Object3D, THREE.Vector3>([[root, new THREE.Vector3()]]);
-  const rig = {} as Rig;
+  const rig = {} as Record<BoneName, THREE.Group>;
   const bone = (name: BoneName, parent: THREE.Object3D, x: number, y: number, z = 0) => {
     const g = new THREE.Group();
     g.name = `mixamorig${name}`;

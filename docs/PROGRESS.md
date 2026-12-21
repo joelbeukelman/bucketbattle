@@ -15,6 +15,16 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-21 — Session 4b: 3D code review fixes (art-threejs / art-r3f)
+- Characters: new `packages/characters/src/consolidate.ts` merges ~100 part meshes into one SkinnedMesh per finish on
+  Mixamo-named bones. **83–123 → 4–6 draw calls per character**, triangles unchanged; test enforces ≤ 8. Visual before/after identical; drum pose animates through bones.
+- Side effect: fixed studio colour-picker memory growth (per-colour materials are now disposed build inputs; plaid textures owned per character).
+- Game: no per-frame vector allocations in Player; musician glow faked with an additive disc (no point light per encounter);
+  tap-to-move raycasts only the ground plane (verified: click moves the player); HUD key listener registered once; minimap drawn at ~15 fps; roof-sign textures disposed on unmount.
+- Studio: `<primitive dispose={null}>` (shared materials). Workshop link updated with the merged models.
+- Still open from the review: phone DPR/shadow settings and the cutaway `discard` cost on Apple GPUs (both need an iPhone test).
+- Noticed: in the drumming pose the sticks point up past the face instead of down at the drum (pre-existing, `parts/props.ts`).
+
 ## 2026-12-21 — Session 4: Art Department skills
 - From the Snyk article on 3D / game-dev / shader skills: reviewed all 8; vendored 11 skill folders as `.claude/skills/art-*`
   (Three.js + R3F best practices, 3D modeling, Blender procedural Python, game developer, and six DavinciDreams 3D-team skills).

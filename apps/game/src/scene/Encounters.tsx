@@ -72,7 +72,11 @@ function Busker({ id, x, z, facing }: { id: string; x: number; z: number; facing
           <meshStandardMaterial color={c as string} flatShading />
         </mesh>
       ))}
-      <pointLight position={[0, 2.5, 0.5]} color="#ffb347" intensity={12} distance={9} />
+      {/* Warm light pool faked with an additive disc: a real point light per musician costs every lit pixel. */}
+      <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
+        <circleGeometry args={[1.5, 24]} />
+        <meshBasicMaterial color="#ffb347" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </mesh>
     </group>
   );
 }

@@ -25,7 +25,7 @@ export function Hud() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, [encounter]);
 
   return (
     <div className="hud">

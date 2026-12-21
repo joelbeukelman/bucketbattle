@@ -58,8 +58,13 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
 
   useEffect(() => {
     let raf = 0;
+    let last = -Infinity;
     const ctx = canvas.current!.getContext('2d')!;
-    const draw = () => {
+    // ~15 fps is plenty for a map marker and saves battery next to the 3D view.
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
+      if (now - last < 66) return;
+      last = now;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
       ctx.drawImage(staticLayer, 0, 0, size, size);
@@ -95,9 +100,8 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      raf = requestAnimationFrame(draw);
     };
-    draw();
+    draw(performance.now());
     return () => cancelAnimationFrame(raf);
   }, [staticLayer, proj, size, dpr, full]);
 
