@@ -24,7 +24,7 @@ describe('buildCharacter', () => {
       expect(hero.drawCalls).toBeLessThanOrEqual(8);
       expect(hero.height).toBeGreaterThan(1.3);
       const map = buildCharacter(d, 'map', pose);
-      expect(map.triangles).toBeLessThanOrEqual(3500);
+      expect(map.triangles).toBeLessThanOrEqual(2000);
       expect(map.height).toBeLessThan(hero.height);
     }
   });

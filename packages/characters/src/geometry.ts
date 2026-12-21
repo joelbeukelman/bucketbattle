@@ -175,6 +175,27 @@ export function plate(points: [number, number][], depth: number, bevel = 0.9, si
   return g;
 }
 
+/** The same outline as one flat face: painted-on features of the street rendition. */
+export function decal(points: [number, number][], z = 0): THREE.BufferGeometry {
+  const pos: number[] = [];
+  for (let i = 1; i < points.length - 1; i++) for (const [x, y] of [points[0]!, points[i]!, points[i + 1]!]) pos.push(x, y, z);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Drop the points of a profile that barely change its outline (street rendition). */
+export function simplify<T>(items: T[], at: (item: T) => [number, number], slack: number): T[] {
+  const out = [...items];
+  for (let i = out.length - 2; i > 0; i--) {
+    const [a, b, c] = [at(out[i - 1]!), at(out[i]!), at(out[i + 1]!)];
+    const flat = a[1] + ((c[1] - a[1]) * (b[0] - a[0])) / Math.max(1e-6, c[0] - a[0]);
+    if (Math.abs(flat - b[1]) < slack * Math.abs(b[1])) out.splice(i, 1);
+  }
+  return out;
+}
+
 /** Ellipse outline for `plate`, optionally cut flat at `top` / `bottom` (in units of ry): lidded eyes. */
 export function disc(rx: number, ry: number, segments = 12, top = 1, bottom = -1): [number, number][] {
   const out: [number, number][] = [];

@@ -37,7 +37,7 @@ export interface Dims {
 }
 
 /**
- * Hero = lanky teen, ~6.5 heads with an oversized head (C5). Map = chunky chibi, ~3 heads (C4).
+ * Hero = lanky teen, ~6.5 heads with an oversized head (C5). Map = chunky kid, ~4 heads with big shoes (C4, REF-004).
  * Both use the same skeleton names, so animations retarget (ADR-0002).
  */
 export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
@@ -45,17 +45,17 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
   const hero = rendition === 'hero';
   const H = hero ? b.height : 0.62 * b.height + 0.15;
   const ankleY = H * (hero ? 0.07 : 0.08);
-  const hipY = H * (hero ? 0.41 : 0.27) * b.legs;
-  const torsoLen = H * (hero ? 0.29 : 0.2);
+  const hipY = H * (hero ? 0.41 : 0.35) * b.legs;
+  const torsoLen = H * (hero ? 0.29 : 0.265);
   const shoulderY = hipY + torsoLen;
-  const neckLen = H * (hero ? 0.05 : 0.025) * b.neck;
+  const neckLen = H * (hero ? 0.05 : 0.03) * b.neck;
   const headBase = shoulderY + neckLen;
   // Measured off the turnarounds: chin at ~3/4 of standing height, long torso, big shoes.
-  const headH = H * (hero ? 0.235 : 0.42) * b.headScale;
-  const armR = H * (hero ? 0.017 : 0.04) * b.build;
-  const legR = H * (hero ? 0.02 : 0.045) * b.build;
-  const shoulderX = H * (hero ? 0.085 : 0.12) * b.shoulders;
-  const armLen = (shoulderY - hipY) * (hero ? 1.28 : 0.95);
+  const headH = H * (hero ? 0.235 : 0.3) * b.headScale;
+  const armR = H * (hero ? 0.017 : 0.026) * b.build;
+  const legR = H * (hero ? 0.02 : 0.03) * b.build;
+  const shoulderX = H * (hero ? 0.085 : 0.105) * b.shoulders;
+  const armLen = (shoulderY - hipY) * (hero ? 1.28 : 1.12);
   return {
     H,
     ankleY,
@@ -68,7 +68,7 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     headW: headH * (hero ? 0.95 : 0.9),
     headD: headH * (hero ? 0.88 : 0.84),
     shoulderX,
-    hipX: shoulderX * (hero ? 0.64 : 0.5),
+    hipX: shoulderX * (hero ? 0.64 : 0.56),
     upperArm: armLen * 0.48,
     foreArm: armLen * 0.4,
     hand: armLen * (hero ? 0.23 : 0.2),

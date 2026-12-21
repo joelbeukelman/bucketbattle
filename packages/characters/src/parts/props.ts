@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Pose, Rig } from '../rig';
-import { add, box, cyl, disc, loft, lump, mat, plate, rect, rng, shade, torus } from '../geometry';
+import { add, box, cyl, decal, disc, loft, lump, mat, plate, rect, rng, shade, torus } from '../geometry';
 import { buildSunglasses, chestLocal, onTorso, stick, strap } from './wear';
 import { stickSize, type Strikes } from '../drumming';
 
@@ -18,7 +18,7 @@ function chain(d: Dims, rig: Rig, m: THREE.Material, o: { width: number; low: nu
     pts.push(p.addScaledVector(n, o.link * 0.9 + (v < 0.35 ? d.H * (o.heavy && d.hero ? 0.018 : 0.012) : 0)));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
-  if (!d.hero) return void add(rig.Spine2, new THREE.TubeGeometry(curve, 18, o.link * 0.9, 4, true), m);
+  if (!d.hero) return void add(rig.Spine2, new THREE.TubeGeometry(curve, 14, o.link * 1.1, 3, true), m);
   const n = Math.round(curve.getLength() / (o.link * (o.heavy ? 1.75 : 1.55)));
   const at = new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0);
@@ -69,17 +69,17 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
     } else if (a.kind === 'wristbands') {
       // A messy stack of bands, different on each wrist.
       for (const side of ['Left', 'Right'] as const) {
-        const n = hero ? 7 : 3;
+        const n = hero ? 7 : 2;
         for (let i = 0; i < n; i++) {
           const c = i % 3 === 0 ? a.color : i % 3 === 1 ? c2 : PATCH_COLORS[Math.floor(rand() * PATCH_COLORS.length)]!;
           const r = d.armR * (1.5 + rand() * 0.45);
           const h = d.foreArm * (0.36 / n);
-          add(rig[`${side}ForeArm`], cyl(r, r, h * 0.95, { segments: hero ? 9 : 6 }), mat(c), [0, -d.foreArm * 0.6 - i * h * 1.05, 0], [(rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25]);
+          add(rig[`${side}ForeArm`], cyl(r, r, h * 0.95, { segments: hero ? 9 : 5 }), mat(c), [0, -d.foreArm * 0.6 - i * h * 1.05, 0], [(rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25]);
         }
       }
     } else if (a.kind === 'earrings') {
       const e = d.earScale;
-      for (const sx of [1, -1]) add(rig.Head, torus(d.headH * 0.062, d.headH * 0.018, { radial: hero ? 5 : 4, tubular: hero ? 10 : 7 }), m, [sx * (d.headW * 0.485 + d.headH * 0.07 * e), d.headH * (0.4 - 0.135 * e - 0.045), d.headD * 0.0], [0, sx * 0.5, 0]);
+      for (const sx of [1, -1]) add(rig.Head, torus(d.headH * 0.062, d.headH * 0.018, { radial: hero ? 5 : 3, tubular: hero ? 10 : 6 }), m, [sx * (d.headW * 0.485 + d.headH * 0.07 * e), d.headH * (0.4 - 0.135 * e - 0.045), d.headD * 0.0], [0, sx * 0.5, 0]);
     } else if (a.kind === 'sash') {
       // Over the character's right shoulder to the left hip, front and back.
       for (const back of [false, true]) strap(d, rig, m, [d.torsoW * 0.44, d.hipY + d.torsoLen * 0.06], [-d.torsoW * 0.32, d.shoulderY + H * 0.002], H * 0.04, { back, lift: 0.009, steps: hero ? 12 : 6 });
@@ -88,7 +88,7 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
       const spots: [number, number, boolean, number][] = [[0.4, 0.56, false, 1], [0.38, 0.33, false, 0.95], [0.36, 0.93, true, 0.7], [-0.38, 0.4, false, 0.9], [-0.36, 0.14, false, 0.65]];
       const badge = (color: string, inset: string, round: boolean, s: number, place: (g: THREE.BufferGeometry, m: THREE.Material, lift: number) => void) => {
         const outline = (k: number) => (round ? disc(s * 0.5 * k, s * 0.5 * k, 8) : rect(s * 1.15 * k, s * 0.9 * k));
-        place(plate(outline(1), H * 0.007), mat(color), 0);
+        place(hero ? plate(outline(1), H * 0.007) : decal(outline(1), H * 0.006), mat(color), 0);
         if (hero) {
           place(plate(outline(0.68), H * 0.002), mat(inset), H * 0.007);
           place(plate(rect(s * 0.4, s * 0.14), H * 0.002), mat(color), H * 0.009);
@@ -115,10 +115,10 @@ function bucket(parent: THREE.Object3D, d: Dims, color: string, x: number, y: nu
   g.position.set(x, y, z);
   const h = d.H * 0.13 * scale;
   const R = d.H * 0.088 * scale;
-  const seg = d.hero ? 16 : 10;
+  const seg = d.hero ? 16 : 9;
   // Moulded lip and two ribs, slightly dished base on top, wire handle at the side.
   const rings: [number, number][] = [[0, 1.05], [0.07, 1.06], [0.08, 0.99], [0.2, 0.975], [0.22, 1.02], [0.28, 1.01], [0.3, 0.955], [0.93, 0.84], [1, 0.8], [1, 0.7], [0.97, 0.68]];
-  add(g, loft((d.hero ? rings : rings.filter((_, i) => [0, 1, 2, 7, 8].includes(i))).map(([yy, r]) => ({ y: yy * h, rx: R * r })), { segments: seg, paint: ({ row }) => (d.hero ? (row === 0 || row === 4 ? shade(color, -0.07) : row >= 8 ? shade(color, -0.04) : color) : row === 0 ? shade(color, -0.07) : color) }), mat(color, 'gloss'));
+  add(g, loft((d.hero ? rings : rings.filter((_, i) => [0, 1, 2, 7, 8].includes(i))).map(([yy, r]) => ({ y: yy * h, rx: R * r })), { segments: seg, capBottom: d.hero, paint: ({ row }) => (d.hero ? (row === 0 || row === 4 ? shade(color, -0.07) : row >= 8 ? shade(color, -0.04) : color) : row === 0 ? shade(color, -0.07) : color) }), mat(color, 'gloss'));
   if (d.hero) add(g, torus(R * 0.98, d.H * 0.0022, { radial: 4, tubular: 12, arc: Math.PI }), mat('#8d9096', 'metal'), [0, h * 0.25, 0], [-Math.PI / 2 + 0.25, 0, Math.PI]);
   parent.add(g);
   return h;
@@ -128,11 +128,11 @@ function bucket(parent: THREE.Object3D, d: Dims, color: string, x: number, y: nu
 function bucketStand(parent: THREE.Object3D, d: Dims, x: number, height: number) {
   const steel = mat('#9a9da3', 'metal');
   const r = d.H * 0.078;
-  add(parent, cyl(r * 1.15, r * 1.15, d.H * 0.012, { anchor: 'top', segments: 10 }), steel, [x, height, 0]);
-  add(parent, torus(r, d.H * 0.005, { radial: 4, tubular: 10 }), steel, [x, height * 0.35, 0], [Math.PI / 2, 0, 0]);
+  add(parent, cyl(r * 1.15, r * 1.15, d.H * 0.012, { anchor: 'top', segments: d.hero ? 10 : 6 }), steel, [x, height, 0]);
+  if (d.hero) add(parent, torus(r, d.H * 0.005, { radial: 4, tubular: 10 }), steel, [x, height * 0.35, 0], [Math.PI / 2, 0, 0]);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4 + 0.125) * Math.PI * 2;
-    add(parent, cyl(d.H * 0.007, d.H * 0.007, height, { anchor: 'bottom', segments: 5 }), steel, [x + Math.sin(a) * r, 0, Math.cos(a) * r]);
+    add(parent, cyl(d.H * 0.007, d.H * 0.007, height, { anchor: 'bottom', segments: d.hero ? 5 : 3, open: !d.hero }), steel, [x + Math.sin(a) * r, 0, Math.cos(a) * r]);
   }
 }
 
@@ -156,6 +156,13 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
   let spread = 0;
 
   const drum = (r: number, h: number, y: number) => {
+    if (!d.hero) {
+      // One painted loft: hoop, shell, hoop, skin.
+      const skin = '#efe9dc';
+      const rows: [number, number, string][] = [[0, 1.05, '#3f464c'], [0.14, 1.05, '#3f464c'], [0.14, 1, ins.color], [0.86, 1, '#3f464c'], [0.86, 1.05, '#3f464c'], [1.04, 1.05, skin]];
+      add(g, loft(rows.map(([yy, k]) => ({ y: y + h * yy, rx: r * k })), { segments: 11, capBottom: false, paint: ({ row, v }) => (v === 1 ? skin : rows[row]![2]) }), mat(ins.color, 'gloss'));
+      return;
+    }
     const seg = d.hero ? 20 : 12;
     add(g, cyl(r, r, h, { anchor: 'bottom', segments: seg }), mat(ins.color, 'gloss'), [0, y, 0]);
     const hoop = mat('#3f464c', 'gloss');
@@ -191,8 +198,8 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
       bucket(g, d, ins.color2 ?? shade(ins.color, 0.2), d.H * 0.2, 0, -d.H * 0.04, 0.85);
       top = h1 + bucket(g, d, ins.color2 ?? shade(ins.color, 0.2), 0, h1, 0, 0.8);
       spread = d.H * 0.025;
-      add(g, cyl(d.H * 0.08, d.H * 0.08, d.H * 0.01, { segments: 10 }), mat('#d8c27a', 'metal'), [-d.H * 0.17, d.H * 0.25, 0], [0.2, 0, 0.1]);
-      add(g, cyl(d.H * 0.005, d.H * 0.005, d.H * 0.25, { anchor: 'bottom', segments: 5 }), mat('#666666', 'metal'), [-d.H * 0.17, 0, 0]);
+      add(g, cyl(d.H * 0.08, d.H * 0.08, d.H * 0.01, { segments: d.hero ? 10 : 7 }), mat('#d8c27a', 'metal'), [-d.H * 0.17, d.H * 0.25, 0], [0.2, 0, 0.1]);
+      add(g, cyl(d.H * 0.005, d.H * 0.005, d.H * 0.25, { anchor: 'bottom', segments: d.hero ? 5 : 3, open: !d.hero }), mat('#666666', 'metal'), [-d.H * 0.17, 0, 0]);
     } else {
       // On low stands, rigged like a double-bass kit, so a tall standing drummer can reach.
       const lift = d.hipY * 0.4;
@@ -214,7 +221,7 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
   if (!playing) return null;
   const { start, length } = stickSize(d);
   for (const s of ['Left', 'Right'] as const) {
-    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: 5 }), mat('#d9a05c'), [0, -start, 0]);
+    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: d.hero ? 5 : 3 }), mat('#d9a05c'), [0, -start, 0]);
     if (d.hero) add(rig[`${s}Hand`], lump(d.H * 0.0095, d.H * 0.013, d.H * 0.0095, { detail: 0 }), mat('#e3b476'), [0, -start - length + d.H * 0.012, 0]);
   }
   const at = (x: number) => new THREE.Vector3(x, top, 0).add(g.position);

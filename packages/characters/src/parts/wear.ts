@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Rig } from '../rig';
-import { add, box, loft, lump, mat, mix, noise, patches, plate, rect, ribbon, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
+import { add, box, loft, lump, mat, mix, noise, patches, plate, rect, ribbon, ringAt, rng, shade, simplify, torus, type LoftOpts, type Ring } from '../geometry';
 import { armCover, eyeLayout, legCover, type Profile } from './body';
 
 const SIDES = ['Left', 'Right'] as const;
@@ -30,7 +30,7 @@ export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
     add(head, lump(h * 0.03, h * 0.022, h * 0.03, { detail: 0 }), m, [0, h * 1.05, -dd * 0.02]);
   } else if (kind === 'beanie') {
     // Ribbed knit: alternate columns sit proud. Slouches back a little.
-    const seg = hero ? 40 : 10;
+    const seg = hero ? 40 : 9;
     const rib: LoftOpts['shape'] = (p, _a, _r, c) => {
       if (!hero) return;
       const k = c % 2 ? 1.018 : 0.982;
@@ -38,12 +38,12 @@ export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
       p.z *= k;
     };
     const knit = (base: string) => ({ col }: { col: number }) => (hero && col % 2 ? shade(base, -0.008) : base);
-    add(head, loft([ring(0.76, 0.545, -0.02), ring(0.98, 0.56, -0.06), ring(1.12, 0.47, -0.11), ring(1.2, 0.3, -0.16), ring(1.23, 0.1, -0.18)], { segments: seg, shape: rib, paint: knit(color) }), m);
+    add(head, loft([ring(0.76, 0.545, -0.02), ring(0.98, 0.56, -0.06), ring(1.12, 0.47, -0.11), ring(1.2, 0.3, -0.16), ...(hero ? [ring(1.23, 0.1, -0.18)] : [])], { capBottom: hero, segments: seg, shape: rib, paint: knit(color) }), m);
     const cuff = shade(color, 0.025);
-    add(head, loft([ring(0.68, 0.545, -0.015), ring(0.7, 0.59, -0.02), ring(0.85, 0.6, -0.035), ring(0.88, 0.55, -0.04)], { segments: seg, shape: rib, paint: knit(cuff) }), mat(cuff, 'cloth'));
+    add(head, loft([ring(0.68, 0.545, -0.015), ring(0.7, 0.59, -0.02), ring(0.85, 0.6, -0.035), ring(0.88, 0.55, -0.04)].slice(hero ? 0 : 1), { capTop: hero, segments: seg, shape: rib, paint: knit(cuff) }), mat(cuff, 'cloth'));
     if (color2) add(head, plate(rect(w * 0.24, h * 0.09), h * 0.018), mat(color2), [0, h * 0.775, dd * 0.585], [-0.03, 0, 0]);
   } else if (kind === 'cowboy') {
-    const seg = hero ? 20 : 12;
+    const seg = hero ? 20 : 10;
     const R = w * 1.12;
     // Brim: sides rolled up, front and back dipped.
     const curl: LoftOpts['shape'] = (p, a) => {
@@ -51,11 +51,12 @@ export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
       p.y += (Math.sin(a) ** 2 * 0.3 - Math.cos(a) ** 2 * 0.07) * h * k ** 2.4;
     };
     const flat = (r: number, y: number): Ring => ({ y: y * h, rx: r, rz: r * 0.86 });
-    add(head, loft([flat(w * 0.46, 0.76), flat(w * 0.8, 0.755), flat(R, 0.76), flat(R * 1.01, 0.785), flat(w * 0.8, 0.79), flat(w * 0.5, 0.8)], { segments: seg, shape: curl, paint: ({ row }) => (row < 2 ? shade(color, -0.09) : row === 2 ? shade(color, 0.05) : color) }), m);
+    add(head, loft([flat(w * 0.46, 0.76), ...(hero ? [flat(w * 0.8, 0.755)] : []), flat(R, 0.76), flat(R * 1.01, 0.785), flat(w * 0.8, 0.79), flat(w * 0.5, 0.8)], { segments: seg, capTop: hero, capBottom: hero, shape: curl, paint: ({ row }) => (row < (hero ? 2 : 1) ? shade(color, -0.09) : row === (hero ? 2 : 1) ? shade(color, 0.05) : color) }), m);
     // Crown with a pinched front and a crease along the top.
     const crown = [ring(0.78, 0.53, -0.02, 2.4), ring(0.92, 0.51, -0.02, 2.4), ring(1.2, 0.44, -0.03, 2.4), ring(1.34, 0.38, -0.04, 2.6), ring(1.35, 0.2, -0.04, 2.2)];
     add(head, loft(crown, {
-      segments: hero ? 16 : 10,
+      capBottom: hero,
+      segments: hero ? 16 : 9,
       shape: (p, a, row) => {
         if (row >= 3) p.y -= Math.cos(a) ** 2 * h * 0.07 * (Math.cos(a) > 0 ? 1.3 : 0.6);
         if (row === 4) p.y -= h * 0.09;
@@ -63,19 +64,19 @@ export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
       },
     }), m);
     const band = color2 ?? shade(color, -0.25);
-    add(head, loft([ring(0.79, 0.54, -0.02, 2.4), ring(0.89, 0.53, -0.02, 2.4)], { segments: hero ? 16 : 10 }), mat(band));
+    add(head, loft([ring(0.79, 0.54, -0.02, 2.4), ring(0.89, 0.53, -0.02, 2.4)], { segments: hero ? 16 : 9, capTop: hero, capBottom: hero }), mat(band));
   } else if (kind === 'shako') {
-    const seg = hero ? 16 : 10;
+    const seg = hero ? 16 : 9;
     const gold = color2 ?? '#c9a227';
-    add(head, loft([ring(0.7, 0.53, -0.01), ring(1.0, 0.55, -0.02), ring(1.74, 0.61, -0.04), ring(1.8, 0.6, -0.04), ring(1.76, 0.4, -0.04)], { segments: seg, rows: undefined, jitter: 0.008, paint: ({ row, col }) => (row === 3 ? shade(color, 0.06) : col % 3 === 0 ? shade(color, 0.018) : color) }), m);
-    add(head, loft([ring(0.68, 0.55, -0.01), ring(0.69, 0.57, -0.01), ring(0.83, 0.575, -0.01), ring(0.84, 0.55, -0.01)], { segments: seg }), mat(gold, 'metal'));
-    for (const y of [0.87, 0.93]) add(head, loft([ring(y, 0.56, -0.015), ring(y + 0.03, 0.562, -0.015)], { segments: seg }), mat('#c9302c'));
+    add(head, loft([ring(0.7, 0.53, -0.01), ring(1.0, 0.55, -0.02), ring(1.74, 0.61, -0.04), ring(1.8, 0.6, -0.04), ring(1.76, 0.4, -0.04)], { segments: seg, capBottom: hero, jitter: 0.008, paint: ({ row, col }) => (row === 3 ? shade(color, 0.06) : col % 3 === 0 ? shade(color, 0.018) : color) }), m);
+    add(head, loft([ring(0.68, 0.55, -0.01), ring(0.69, 0.57, -0.01), ring(0.83, 0.575, -0.01), ring(0.84, 0.55, -0.01)].slice(hero ? 0 : 1), { segments: seg, capTop: hero, capBottom: hero }), mat(gold, 'metal'));
+    for (const y of [0.87, 0.93]) add(head, loft([ring(y, 0.56, -0.015), ring(y + 0.03, 0.562, -0.015)], { segments: seg, capTop: hero, capBottom: hero }), mat('#c9302c'));
     // Peak and side buttons (REF-005).
     const peak = loft([{ y: 0, rx: w * 0.42, rz: dd * 0.26, n: 2.4 }, { y: h * 0.03, rx: w * 0.41, rz: dd * 0.25, n: 2.4 }], { segments: hero ? 12 : 8, shape: (p) => void (p.y -= (p.x / w) ** 2 * h * 0.3) });
     add(head, peak, mat('#141414', 'gloss'), [0, h * 0.68, dd * 0.5], [0.32, 0, 0]);
     for (const sx of [1, -1]) add(head, lump(h * 0.05, h * 0.05, h * 0.04, { detail: 0 }), mat(gold, 'metal'), [sx * w * 0.56, h * 0.76, dd * 0.12]);
   } else if (kind === 'headband') {
-    add(head, loft([ring(0.68, 0.53, -0.02), ring(0.69, 0.56, -0.02), ring(0.85, 0.55, -0.03), ring(0.87, 0.51, -0.03)], { segments: hero ? 16 : 10 }), m);
+    add(head, loft([ring(0.68, 0.53, -0.02), ring(0.69, 0.56, -0.02), ring(0.85, 0.55, -0.03), ring(0.87, 0.51, -0.03)], { segments: hero ? 16 : 9, capTop: hero, capBottom: hero }), m);
   }
 }
 
@@ -136,7 +137,7 @@ export function stick(d: Dims, rig: Rig, geo: THREE.BufferGeometry, m: THREE.Mat
 export function strap(d: Dims, rig: Rig, m: THREE.Material, from: [number, number], to: [number, number], width: number, o: { back?: boolean; lift?: number; steps?: number } = {}) {
   const pts: THREE.Vector3[] = [];
   const out: THREE.Vector3[] = [];
-  const steps = o.steps ?? (d.hero ? 8 : 4);
+  const steps = o.steps ?? (d.hero ? 8 : 3);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const { p, n } = onTorso(d, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, o.back);
@@ -148,14 +149,14 @@ export function strap(d: Dims, rig: Rig, m: THREE.Material, from: [number, numbe
 }
 
 function shell(d: Dims, rig: Rig, rings: Ring[], m: THREE.Material, o: LoftOpts = {}) {
-  const local = rings.map((r) => ({ ...r, y: chestLocal(d, r.y) }));
-  add(rig.Spine2, loft(local, { segments: d.hero ? 16 : 10, jitter: 0.03, seed: 3, capTop: false, ...o }), m);
+  const local = (d.hero ? rings : simplify(rings, (r) => [r.y, r.rx], 0.045)).map((r) => ({ ...r, y: chestLocal(d, r.y) }));
+  add(rig.Spine2, loft(local, { segments: d.hero ? 16 : 9, capBottom: d.hero, jitter: 0.03, seed: 3, capTop: false, ...o }), m);
 }
 
 /** Band round the hem (ribbing, turned hems). */
 function hemBand(d: Dims, rig: Rig, rings: Ring[], height: number, m: THREE.Material, scale = 0.97, gap?: number) {
   const r = rings[0]!;
-  shell(d, rig, [{ ...r, y: r.y - height, rx: r.rx * scale * 0.97, rz: r.rz! * scale * 0.97 }, { ...r, y: r.y - height * 0.8, rx: r.rx * scale, rz: r.rz! * scale }, { ...r, y: r.y + height * 0.15, rx: r.rx * scale, rz: r.rz! * scale }], m, { jitter: 0, gap });
+  shell(d, rig, [{ ...r, y: r.y - height, rx: r.rx * scale * 0.97, rz: r.rz! * scale * 0.97 }, { ...r, y: r.y - height * 0.8, rx: r.rx * scale, rz: r.rz! * scale }, { ...r, y: r.y + height * 0.15, rx: r.rx * scale, rz: r.rz! * scale }].slice(d.hero ? 0 : 1), m, { jitter: 0, gap });
 }
 
 /** Thick folded hood lying round the neck, open at the throat. */
@@ -175,7 +176,7 @@ function hood(d: Dims, rig: Rig, color: string, size: number) {
         { y: y + lift * 0.1, rx: R * 0.66, rz: R * 0.6 },
       ],
       {
-        segments: d.hero ? 14 : 8,
+        segments: d.hero ? 14 : 7,
         jitter: 0.05,
         seed: 5,
         capBottom: false,
@@ -191,7 +192,7 @@ function hood(d: Dims, rig: Rig, color: string, size: number) {
     m,
   );
   // Hood bag hanging down the back.
-  add(rig.Spine2, loft([{ y: -lift * 1.5, rx: R * 0.35, rz: R * 0.14 }, { y: -lift * 0.9, rx: R * 0.95, rz: R * 0.34 }, { y: 0, rx: R * 1.15, rz: R * 0.45 }, { y: lift * 0.5, rx: R * 0.85, rz: R * 0.3 }], { segments: d.hero ? 10 : 7, jitter: 0.06 }), m, [0, y, -d.torsoD * 0.55 - R * 0.18], [0.12, 0, 0]);
+  add(rig.Spine2, loft([{ y: -lift * 1.5, rx: R * 0.35, rz: R * 0.14 }, { y: -lift * 0.9, rx: R * 0.95, rz: R * 0.34 }, { y: 0, rx: R * 1.15, rz: R * 0.45 }, { y: lift * 0.5, rx: R * 0.85, rz: R * 0.3 }], { segments: d.hero ? 10 : 5, jitter: 0.06, capTop: d.hero, capBottom: d.hero }), m, [0, y, -d.torsoD * 0.55 - R * 0.18], [0.12, 0, 0]);
 }
 
 /** Low hoodie hood (Rap): a V-necked folded collar that wings out at the shoulders and droops to a point behind. */
@@ -242,7 +243,7 @@ export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
   const cap: Profile = [[-0.055, 0.7], [-0.03, 1.7]];
   const crew = (color: string, k = 1) => {
     const y = chestLocal(d, d.shoulderY + H * 0.006);
-    add(rig.Spine2, torus(R * 2.0 * k, R * 0.45, { radial: 4, tubular: hero ? 12 : 8 }), mat(color, 'cloth'), [0, y, -d.torsoD * 0.03], [Math.PI / 2 - 0.12, 0, 0]);
+    add(rig.Spine2, torus(R * 2.0 * k, R * 0.45, { radial: hero ? 4 : 3, tubular: hero ? 12 : 7 }), mat(color, 'cloth'), [0, y, -d.torsoD * 0.03], [Math.PI / 2 - 0.12, 0, 0]);
   };
 
   if (t.kind === 'hoodie') {
@@ -353,7 +354,7 @@ export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
     d.torso = blend(inner, outer);
     // Stand-up collar.
     const y = chestLocal(d, d.shoulderY);
-    add(rig.Spine2, loft([{ y: y - H * 0.012, rx: R * 3.4, rz: R * 3 }, { y: y + H * 0.03, rx: R * 3.0, rz: R * 2.6 }, { y: y + H * 0.028, rx: R * 2.5, rz: R * 2.1 }, { y: y - H * 0.01, rx: R * 2.4, rz: R * 2 }], { segments: hero ? 10 : 7, gap: 0.6, capTop: false, capBottom: false }), mat(navy, 'cloth'), [0, 0, -d.torsoD * 0.08]);
+    add(rig.Spine2, loft([{ y: y - H * 0.012, rx: R * 3.4, rz: R * 3 }, { y: y + H * 0.03, rx: R * 3.0, rz: R * 2.6 }, { y: y + H * 0.028, rx: R * 2.5, rz: R * 2.1 }, { y: y - H * 0.01, rx: R * 2.4, rz: R * 2 }], { segments: hero ? 10 : 5, gap: 0.6, capTop: false, capBottom: false }), mat(navy, 'cloth'), [0, 0, -d.torsoD * 0.08]);
     // Yellow shoulders, jacket-colour forearms, dark ribbed cuffs.
     sleeves([...cap, [0.03, 2.7], [0.32, 2.9]], mat(c2, 'cloth'));
     sleeves([[0.32, 2.95], [0.6, 3.2], [0.82, 3.7], [0.88, 3.0]], m, { jitter: 0.04 });
@@ -370,8 +371,8 @@ export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
       for (const sx of [1, -1]) stick(d, rig, lump(H * 0.011, H * 0.011, H * 0.009, { detail: 0 }), gold, sx * half, y, { lift: 0.003 });
     }
     const y = chestLocal(d, d.shoulderY);
-    add(rig.Spine2, loft([{ y: y - H * 0.008, rx: R * 3.1, rz: R * 2.8 }, { y: y + d.neckLen * 0.62, rx: R * 2.35, rz: R * 2.2 }], { segments: 9, paint: ({ a }) => (Math.abs(a) < 0.4 ? '#c9302c' : t.color) }), m);
-    add(rig.Spine2, torus(R * 2.35, R * 0.22, { radial: 4, tubular: 9 }), gold, [0, y + d.neckLen * 0.62, 0], [Math.PI / 2, 0, 0]);
+    add(rig.Spine2, loft([{ y: y - H * 0.008, rx: R * 3.1, rz: R * 2.8 }, { y: y + d.neckLen * 0.62, rx: R * 2.35, rz: R * 2.2 }], { segments: hero ? 9 : 7, capBottom: hero, paint: ({ a }) => (Math.abs(a) < 0.4 ? '#c9302c' : t.color) }), m);
+    add(rig.Spine2, torus(R * 2.35, R * 0.22, { radial: hero ? 4 : 3, tubular: hero ? 9 : 7 }), gold, [0, y + d.neckLen * 0.62, 0], [Math.PI / 2, 0, 0]);
     sleeves([...cap, [0.03, 2.4], [0.4, 2.4], [0.8, 2.8]], m);
     sleeves([[0.8, 2.95], [0.83, 3.0]], gold);
     sleeves([[0.83, 2.8], [0.97, 2.2]], mat(shade(t.color, -0.06), 'cloth'));
@@ -506,7 +507,7 @@ export function buildSocks(def: CharacterDef, d: Dims, rig: Rig) {
     const [step, h] = s.kind === 'striped' ? [0.062, 0.036] : [0.042, 0.022];
     const top = tall ? 0.525 : 0.625;
     stripes.forEach((c, i) => {
-      if (c) legCover(rig, d, side, [[top + i * step, L * (tall ? 1.32 : 1.38)], [top + i * step + (tall && i === 1 ? h * 0.6 : h), L * (tall ? 1.32 : 1.38)]], mat(c, 'cloth'), { segments: d.hero ? 8 : 5 });
+      if (c) legCover(rig, d, side, [[top + i * step, L * (tall ? 1.32 : 1.38)], [top + i * step + (tall && i === 1 ? h * 0.6 : h), L * (tall ? 1.32 : 1.38)]], mat(c, 'cloth'), { segments: d.hero ? 8 : 5, capTop: d.hero, capBottom: d.hero });
     });
   }
 }
@@ -526,7 +527,7 @@ export function buildShoes(def: CharacterDef, d: Dims, rig: Rig) {
   const upperH = H * { 'chunky-sneakers': 0.096, 'hi-tops': 0.125, 'work-boots': 0.13, 'dress-shoes': 0.075 }[kind] * (hero ? 1 : 0.85);
   const accent = s.color2 ?? shade(s.color, -0.2);
   const sole = s.sole ?? '#f2efe8';
-  const seg = hero ? 14 : 7;
+  const seg = hero ? 14 : 8;
   // Wider at the ball of the foot than at the heel.
   const lastShape: LoftOpts['shape'] = (p) => void (p.x *= 1 + (p.z / l) * 0.28);
   const high = kind === 'hi-tops' || kind === 'work-boots';
@@ -586,7 +587,8 @@ export function buildShoes(def: CharacterDef, d: Dims, rig: Rig) {
     };
     const tread = kind === 'chunky-sneakers' || kind === 'work-boots';
     put(
-      loft([{ y: 0, rx: w * 0.5, rz: l * 0.49, n: 2.8 }, { y: soleH * 0.5, rx: w * 0.535, rz: l * 0.515, n: 2.8 }, { y: soleH, rx: w * 0.52, rz: l * 0.505, n: 2.8 }], {
+      loft([{ y: 0, rx: w * 0.5, rz: l * 0.49, n: 2.8 }, { y: soleH * 0.5, rx: w * 0.535, rz: l * 0.515, n: 2.8 }, { y: soleH, rx: w * 0.52, rz: l * 0.505, n: 2.8 }].filter((_, i) => hero || i !== 1), {
+        capBottom: hero,
         segments: chunky && hero ? 42 : tread && hero ? 26 : seg,
         shape: (p, a, row, col) => {
           lastShape(p, a, row, col);
@@ -597,12 +599,12 @@ export function buildShoes(def: CharacterDef, d: Dims, rig: Rig) {
           // Toe spring.
           if (row === 0) p.y += soleH * 0.4 * THREE.MathUtils.smoothstep(p.z, l * 0.15, l * 0.5);
         },
-        paint: ({ row, col, a }) => (kind === 'hi-tops' && row === 0 ? (s.color2 ?? sole) : kind === 'hi-tops' && Math.abs(a) > 1.3 && col % 4 === 0 ? accent : chunky ? (hero && col % 3 === 0 && row === 0 ? shade(sole, -0.14) : sole) : tread && col % 2 && row === 0 ? shade(sole, -0.06) : sole),
+        paint: ({ row, col, a }) => (hero && kind === 'hi-tops' && row === 0 ? (s.color2 ?? sole) : kind === 'hi-tops' && Math.abs(a) > 1.3 && col % 4 === 0 ? accent : chunky ? (hero && col % 3 === 0 && row === 0 ? shade(sole, -0.14) : sole) : tread && col % 2 && row === 0 ? shade(sole, -0.06) : sole),
       }),
       mat(sole),
       0, 0, 0,
     );
-    put(loft(upper, { segments: chunky && hero ? 18 : seg, jitter: 0.02, seed: 9, shape: lastShape, paint }), mat(s.color), 0, soleH, 0);
+    put(loft(upper, { segments: chunky && hero ? 18 : seg, capBottom: hero, capTop: hero, jitter: 0.02, seed: 9, shape: lastShape, paint }), mat(s.color), 0, soleH, 0);
     if (kind === 'dress-shoes' && !hero) continue;
 
     // Tongue and laces follow the slope of the instep.
@@ -612,7 +614,7 @@ export function buildShoes(def: CharacterDef, d: Dims, rig: Rig) {
     };
     const tongueTop = front(0.98);
     const tongue = kind === 'work-boots' ? shade(s.color, -0.1) : kind === 'dress-shoes' ? s.color : high ? s.color : accent;
-    put(box(w * 0.4, upperH * (high ? 0.26 : 0.34), l * 0.06, { taperX: 0.85 }), mat(tongue, 'cloth'), 0, tongueTop.y + upperH * 0.02, tongueTop.z - l * 0.01, high ? -0.1 : -0.35);
+    if (hero || !high) put(box(w * 0.4, upperH * (high ? 0.26 : 0.34), l * 0.06, { taperX: 0.85 }), mat(tongue, 'cloth'), 0, tongueTop.y + upperH * 0.02, tongueTop.z - l * 0.01, high ? -0.1 : -0.35);
     const lace = mat(s.laces ?? (kind === 'work-boots' ? accent : '#17171a'), 'cloth');
     const [t0, t1] = high ? [0.3, 0.86] : chunky ? [0.58, 0.88] : [0.46, 0.86];
     const n = hero ? (high ? 5 : 4) : 2;
