@@ -4,10 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-0. After the current improvements to characters, map and environments: a **parent hub** above the Character Workshop (user ask, 2026-12-21).
-   From it, open characters, each map and each play environment to tweak independently, plus a jumping-off point to test the gameplay flow.
-   The whole studio UI (hub and editors) is to be based on the user's **bklmn binary UI kit** and its chrome (repo `joelbeukelman/bklmn.binary`, private; not read yet).
-1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
+1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Map rendition: get under 2k tris; pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
 3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
 4. Marching turnaround (user) → crop → match the model.
@@ -17,6 +14,16 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-21 — Session 7: studio hub
+- The Character Workshop is now one page of a **studio** (user ask): a hub with the live cast, a map editor, an environment
+  editor and a playtest that runs the real game on unsaved edits, with a checklist of the flow up to the first challenge.
+- `packages/play`: the game's scene, HUD and state moved out of `apps/game` so the studio renders the same thing (ADR-0005). The game looks the same as before.
+- `EnvironmentDef` + three environments: `env.city.day` (the look so far), `env.corner.dusk`, `env.courts.golden` (both first drafts, no map ships with them).
+- `checkWorld()`: unreachable people, overlapping lots, repeated neighbours. A musician file for every character, so all seven can be placed.
+- Studio chrome rebuilt after the bklmn binary kit in `packages/ui` (U5). That repo is private and this one is public: nothing was copied, the look was re-authored.
+- Data files rewritten once in the format "Save to repo" writes, so later diffs stay small.
+- Checked in a browser, dev and production builds: drag, undo, add a musician, save, discard, and the whole playtest flow. Not tried on a real phone.
 
 ## 2026-12-21 — Session 6: character fidelity pass
 - All seven models rebuilt against the concept art (user: "up the fidelity… closer to our reference art work"): sculpted heads

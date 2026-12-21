@@ -10,7 +10,7 @@ the player levels up. Premise: in a near future where AI has commodified music,
 a kid discovers they can make and perform it themselves (`docs/NARRATIVE.md`).
 
 **Current phase: 0–2 — foundations.** World + map view, and the Character & Model
-Studio (a stopgap between Blender and asset generation). Battle mechanics are
+Studio (a stopgap between Blender and asset generation), now a hub with map and environment editors and a playtest. Battle mechanics are
 *not* being built yet — only the interfaces they will plug into.
 
 ## Where things are
@@ -38,8 +38,8 @@ Studio (a stopgap between Blender and asset generation). Battle mechanics are
    isn't covered by `VISUAL_PRINCIPLES.md`, propose an addition — don't improvise silently.
 
 ## Run
-`pnpm install` · `pnpm dev` (game) · `pnpm studio` (Character Workshop) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots).
-Built so far: grey-box level 1; Character Workshop with all 7 characters — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
+`pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots).
+Built so far: grey-box level 1 (`packages/play`, shared by game and studio); studio hub with characters, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
 Character change requests follow the loop in `.claude/skills/character-studio/SKILL.md`.
 
 ## Session ritual

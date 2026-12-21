@@ -96,6 +96,10 @@ Format for each principle: **rule** — why — how to check it.
 - **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets;
   big round glossy action buttons. (REF-002)
 - **U3 Map matches the world.** Map colors are derived from the world's palette.
+- **U5 Studio chrome follows the bklmn binary kit** (user decision, 2026-12-21). White page, black
+  ink, Geist for names and Geist Mono for everything else, hairlines instead of cards, very large
+  section names. Color belongs to the work on stage, never to the chrome. Built in `packages/ui`;
+  it applies to the studio, not to the game's HUD.
 - **U4 HUD on the edges, world in the middle.** Stats top corners, actions bottom;
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
@@ -107,4 +111,5 @@ Format for each principle: **rule** — why — how to check it.
 - 2026-10-29: initial provisional set.
 - 2026-10-29: REF-006–008 added. Revised W3 (lots), W6 (trim sheet), W8 (diorama map); added W10–W12.
 - 2026-10-29: W9 added (provisional) from the narrative premise.
+- 2026-12-21: U5 added (studio chrome).
 - 2026-10-29: REF-001–005 added. Confirmed W1–W4, C1–C3, U2; added W5–W8, C4–C6, U4.

@@ -45,9 +45,10 @@ Revisit only if WebGL perf on iOS fails the budget in §7. → see `decisions/AD
 bucketbattle/
 ├─ apps/
 │  ├─ game/            # the playable game (Vite + R3F)
-│  └─ studio/          # Character & Model Studio (Vite + R3F + React UI)
+│  └─ studio/          # Studio hub: characters, maps, environments, playtest (Vite + R3F)
 ├─ packages/
-│  ├─ schema/          # Zod schemas + TS types: WorldDef, TileDef, CharacterDef, MusicianDef, BattleConfig
+│  ├─ play/            # the playable scene, HUD and state; rendered by game and studio (ADR-0005)
+│  ├─ schema/          # Zod schemas + TS types: WorldDef, EnvironmentDef, TileDef, CharacterDef, MusicianDef, BattleConfig
 │  ├─ engine/          # shared runtime: asset loader/cache, input, camera rigs, game loop hooks
 │  ├─ world/           # grid model, tile kit, block generator, instancing, map projection
 │  ├─ characters/      # rig spec, part slots, assembly, materials/palettes, animation retargeting
@@ -56,7 +57,7 @@ bucketbattle/
 ├─ assets/
 │  ├─ source/          # .blend files (Git LFS)
 │  ├─ glb/             # exported, processed GLBs (Git LFS)
-│  └─ data/            # worlds/*.json, characters/*.json, musicians/*.json
+│  └─ data/            # worlds/*.json, environments/*.json, characters/*.json, musicians/*.json
 ├─ tools/              # CLI scripts: glb optimize, schema validate, thumbnail render
 ├─ docs/               # architecture, principles, references, ADRs, progress log
 └─ .claude/skills/     # Claude's repeatable workflows
@@ -131,9 +132,11 @@ EncounterDef { id, musicianId, position:[x,z], facing, radius, levelRequired }
   level-select screen and later as the screen for picking a city.
 - A shared `createMapProjection()` in `packages/world` so 3D and map always agree.
 
-### 4.5 World editor (lightweight, inside studio)
-A top-down grid painter to place block types, landmarks and encounter points,
-saving `assets/data/worlds/*.json`. Same renderer as the game for preview.
+### 4.5 Map and environment editors (inside the studio)
+_Built 2026-12-21 (ADR-0005)._ The map editor is a top-down plan plus a 3D view: set block
+themes, shuffle or pin lots, name landmarks, drag the start point and musicians, change streets.
+`checkWorld()` lists anything that would break the level. The environment editor sets light,
+haze, camera and street colours. Both save `assets/data/{worlds,environments}/*.json` and use the game's renderer.
 
 ## 5. Phase 2 — Character & Model Studio
 

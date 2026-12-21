@@ -24,13 +24,15 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Seeded lot generator (themes → lots): `packages/world/src/generate.ts`
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
-- Renderer: `apps/game/src/scene/City.tsx` (instanced), grey-box palette `apps/game/src/palette.ts`
+- Renderer: `packages/play/src/scene/City.tsx` (instanced), grey-box palette `packages/play/src/palette.ts`
+- Light, haze, camera framing, street colours: `assets/data/environments/*.json` (`EnvironmentDef`, ADR-0005), not code
+- Level checks: `packages/world/src/check.ts`; editors: `apps/studio/src/{maps,environments}`
 
 ## Editing a level
-1. Edit the JSON. Prefer block-anchored points (`{ "block": [row, col], "offset": [x, z] }`) for
+1. Use the studio (`pnpm studio` → Maps, then Save to repo) or edit the JSON. Prefer block-anchored points (`{ "block": [row, col], "offset": [x, z] }`) for
    spawn/encounters so they survive street-width changes.
 2. `pnpm test` (validates schema, full lot coverage, spawn/encounters not inside buildings).
-3. `pnpm dev` + `pnpm shots`, then `visual-review`.
+3. Studio → Playtest walks the flow with unsaved edits. Then `pnpm dev` + `pnpm shots`, then `visual-review`.
 
 ## Adding a new tile/prop
 1. Model in Blender per `asset-pipeline` skill → `assets/glb/`.
