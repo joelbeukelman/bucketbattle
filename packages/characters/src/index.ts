@@ -7,7 +7,7 @@ import { buildAccessories, buildInstrument } from './parts/props';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
 
-export { applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
+export { addStride, applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
 export interface BuiltCharacter {
   root: THREE.Group;

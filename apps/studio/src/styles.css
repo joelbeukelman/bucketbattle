@@ -14,8 +14,8 @@
 .hub { position: relative; overflow-y: auto; }
 .hub > .lines { position: fixed; }
 .lineup { position: relative; padding: 0 var(--pad); overflow-x: auto; border-bottom: 1px solid var(--line2); }
-.lineup-inner { position: relative; max-width: 1360px; min-width: 720px; margin: 0 auto; }
-.lineup-canvas { height: auto !important; aspect-ratio: 3; }
+.lineup-inner { position: relative; max-width: 1360px; min-width: 820px; margin: 0 auto; }
+.lineup-canvas { height: auto !important; aspect-ratio: 3.42; }
 .lineup-names { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .lineup-names a { display: flex; align-items: flex-start; justify-content: center; height: 100%; padding-top: 18px; text-decoration: none; }
 .lineup-names a:focus-visible { outline-offset: -4px; }

@@ -11,7 +11,10 @@ const defs = readdirSync(dir)
   .map((f) => CharacterDef.parse(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))));
 
 describe('character data', () => {
-  it('has all seven starter characters', () => expect(defs).toHaveLength(7));
+  it('has the seven musicians and one player', () => {
+    expect(defs).toHaveLength(8);
+    expect(defs.filter((d) => d.role === 'player')).toHaveLength(1);
+  });
   it.each(defs.map((d) => [d.id, d]))('%s validates', (_, d) => expect(CharacterDef.safeParse(d).success).toBe(true));
 });
 
@@ -56,7 +59,7 @@ describe('buildCharacter', () => {
     expect(rig.Hips.position.y).toBeCloseTo(y0);
   });
 
-  const cases = defs.flatMap((d) => (['hero', 'map'] as const).map((r) => [d.id, r, d] as const));
+  const cases = defs.filter((d) => d.instrument.kind !== 'none').flatMap((d) => (['hero', 'map'] as const).map((r) => [d.id, r, d] as const));
   it.each(cases)('%s (%s) lands both sticks on the drum', (_, r, d) => {
     const { rig, root } = buildCharacter(d, r, 'drum');
     const { reach } = stickSize(computeDims(CharacterDef.parse(d), r));

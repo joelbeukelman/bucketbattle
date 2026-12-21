@@ -7,19 +7,21 @@ import { z } from 'zod';
  */
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'expected #rrggbb');
 
-export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids']);
+export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids', 'afro']);
 export const HatKind = z.enum(['none', 'snapback-back', 'beanie', 'cowboy', 'shako', 'headband']);
-export const TopKind = z.enum(['hoodie', 'tee', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
+export const TopKind = z.enum(['hoodie', 'tee', 'raglan', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
 export const BottomKind = z.enum(['shorts', 'baggy-shorts', 'skinny-jeans', 'cargo-pants', 'trousers']);
 export const SockKind = z.enum(['none', 'tube', 'striped']);
 export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'dress-shoes']);
-export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches']);
+export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
 export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),
   name: z.string(),
   genre: z.string(),
+  /** Exactly one character is the one you play; everyone else is a musician to battle. */
+  role: z.enum(['musician', 'player']).default('musician'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),
@@ -39,6 +41,8 @@ export const CharacterDef = z.object({
       brows: Hex.default('#1d1a19'),
       /** 0 = wide open, 1 = eyes half covered (the deadpan heavy-lid look). */
       lids: z.number().min(0).max(1).default(0.45),
+      /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
+      mouth: z.number().min(-1).max(1).default(-1),
       beard: z.boolean().default(false),
     })
     .default({}),

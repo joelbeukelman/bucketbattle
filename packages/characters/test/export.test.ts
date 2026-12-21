@@ -19,11 +19,11 @@ it.each(['hero', 'map'] as const)('a %s GLB loads back with the same mesh, bones
   });
   expect(triangles).toBe(built.triangles);
   expect(scene.getObjectByName('mixamorigLeftForeArm')).toBeInstanceOf(THREE.Bone);
-  expect(animations.map((a) => a.name)).toEqual(['idle', 'drum']);
+  expect(animations.map((a) => a.name)).toEqual(['idle', 'walk', 'drum']);
 
   // Sampled halfway through a stroke, the exported wrist is where the game puts it; and the loop closes.
   const mixer = new THREE.AnimationMixer(scene);
-  const drum = animations[1]!;
+  const drum = animations[2]!;
   mixer.clipAction(drum).play();
   const wrist = (t: number) => {
     mixer.setTime(t);

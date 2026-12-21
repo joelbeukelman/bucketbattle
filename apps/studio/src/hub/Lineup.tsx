@@ -67,11 +67,13 @@ function Member({ def, x, playing, phase }: { def: CharacterDef; x: number; play
   // Built the first time someone points at them, then kept.
   const [wanted, setWanted] = useState(false);
   useEffect(() => void (playing && setWanted(true)), [playing]);
-  const drumming = useMemo(() => (wanted ? buildCharacter(def, 'hero', 'drum') : null), [def, wanted]);
+  // The kid has no drum yet, so they walk.
+  const act = def.instrument.kind === 'none' ? 'walk' : 'drum';
+  const drumming = useMemo(() => (wanted ? buildCharacter(def, 'hero', act) : null), [def, wanted, act]);
   useEffect(() => () => idle.dispose(), [idle]);
   useEffect(() => () => drumming?.dispose(), [drumming]);
   const still = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const show = playing && drumming ? drumming : idle;
-  useFrame(({ clock }) => applyPose(show.rig, show === idle ? 'idle' : 'drum', still ? 0 : clock.elapsedTime + phase));
+  useFrame(({ clock }) => applyPose(show.rig, show === idle ? 'idle' : act, still ? 0 : clock.elapsedTime + phase));
   return <primitive object={show.root} position={[x, 0, 0]} dispose={null} />;
 }

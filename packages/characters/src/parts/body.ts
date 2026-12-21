@@ -43,13 +43,20 @@ const legBones = (rig: Rig, d: Dims, side: 'Left' | 'Right'): Bones => [
 /** [position along the limb (0 = shoulder/hip, 1 = wrist/ankle), radius]. */
 export type Profile = [t: number, r: number][];
 
+type CoverOpts = LoftOpts & {
+  joint?: THREE.Material;
+  /** Loose cloth that hangs from the upper bone in one piece instead of bending with the elbow or knee. */
+  hang?: boolean;
+};
+
 /**
  * Garment or skin on a limb, drawn as a profile. Split at the elbow/knee so it bends with the
  * pose, with a joint ball filling the outside of the bend.
  */
-function limb(bones: Bones, drawn: Profile, material: THREE.Material, d: Dims, o: LoftOpts & { joint?: THREE.Material } = {}) {
+function limb(both: Bones, drawn: Profile, material: THREE.Material, d: Dims, o: CoverOpts = {}) {
+  const total = both[1]![2];
+  const bones: Bones = o.hang ? [[both[0]![0], 0, total]] : both;
   const profile = d.hero ? drawn : simplify(drawn, (p) => p, 0.1);
-  const total = bones[1]![2];
   const at = (t: number) => {
     const i = Math.max(1, profile.findIndex((p) => p[0] >= t - 1e-9));
     const [a, b] = [profile[i - 1]!, profile[i]!];
@@ -62,16 +69,16 @@ function limb(bones: Bones, drawn: Profile, material: THREE.Material, d: Dims, o
     if (hi - lo < 1e-4) return;
     const ts = [lo, ...profile.map((p) => p[0]).filter((t) => t > lo + 1e-4 && t < hi - 1e-4), hi].reverse();
     const rows = o.rows ? Math.max(1, Math.round((o.rows * (hi - lo)) / (t1 - t0))) : undefined;
-    add(bone, loft(ts.map((t) => ({ y: -(t * total - s0), rx: at(t), n: 2.3 })), { segments: d.hero ? 9 : 5, capTop: d.hero || i === 0, capBottom: d.hero || i === 1, seed: i + 1, ...o, rows, jitter: d.hero ? o.jitter : 0 }), material);
+    add(bone, loft(ts.map((t) => ({ y: -(t * total - s0), rx: at(t), n: 2.3 })), { segments: d.hero ? 9 : 5, capTop: d.hero || i === 0, capBottom: d.hero || i === bones.length - 1, seed: i + 1, ...o, rows, jitter: d.hero ? o.jitter : 0 }), material);
   });
   const mid = bones[0]![2] / total;
-  if (d.hero && t0 < mid && t1 > mid) {
+  if (!o.hang && d.hero && t0 < mid && t1 > mid) {
     const r = at(mid) * 0.93;
     add(bones[1]![0], lump(r, r, r, { detail: d.hero ? 1 : 0 }), o.joint ?? material);
   }
 }
-export const armCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, m: THREE.Material, o?: LoftOpts & { joint?: THREE.Material }) => limb(armBones(rig, d, side), p, m, d, o);
-export const legCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, m: THREE.Material, o?: LoftOpts & { joint?: THREE.Material }) => limb(legBones(rig, d, side), p, m, d, o);
+export const armCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, m: THREE.Material, o?: CoverOpts) => limb(armBones(rig, d, side), p, m, d, o);
+export const legCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, m: THREE.Material, o?: CoverOpts) => limb(legBones(rig, d, side), p, m, d, o);
 
 /** Skin: limbs, hands, neck. Garments are layered on top by other builders. */
 export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
@@ -79,7 +86,7 @@ export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
   const R = d.armR;
   const L = d.legR;
   // The street rendition only models skin that shows: forearms below a tee, legs between shorts and socks.
-  const shortSleeves = def.top.kind === 'tee';
+  const shortSleeves = def.top.kind === 'tee' || def.top.kind === 'raglan';
   const legFrom = { shorts: 0.32 * def.bottom.length, 'baggy-shorts': 0.55, 'skinny-jeans': 1, 'cargo-pants': 1, trousers: 1 }[def.bottom.kind];
   for (const side of ['Left', 'Right'] as const) {
     if (d.hero) {
@@ -182,8 +189,8 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
         ...(hero ? [{ y: -h * 0.005, rx: ex * 0.4, rz: ey * 0.45 }] : []),
       ],
       {
-        segments: hero ? 8 : 6,
-        capBottom: false,
+        segments: hero ? 8 : 5,
+        capBottom: !hero,
         // Lobe end is narrower than the top.
         shape: (p) => void (p.x *= 1 - (p.z / ey) * 0.16),
         paint: ({ row, v }) => (row === 3 || v === 1 ? mix(warm, '#2a100a', 0.16) : hero && row === 2 ? mix(def.skin, warm, 0.6) : def.skin),
@@ -251,8 +258,10 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     const long = a.distanceTo(b) * 1.06;
     add(head, hero ? box(long, h * 0.017, h * 0.026) : decal(rect(long, h * 0.026, 0), h * 0.016), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
   };
+  const corner = my + 0.004 + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.034);
   lip(-0.06, my + 0.004, 0.06, my + 0.004);
-  for (const sx of [1, -1]) sx > 0 ? lip(0.06, my + 0.004, 0.185, my - 0.03) : lip(-0.185, my - 0.03, -0.06, my + 0.004);
+  lip(0.06, my + 0.004, 0.185, corner);
+  lip(-0.185, corner, -0.06, my + 0.004);
   if (def.face.beard) {
     const cz = dd * 0.2;
     add(head, loft([{ y: -h * 0.1, rx: w * 0.06, rz: dd * 0.05, z: cz + dd * 0.05 }, { y: -h * 0.03, rx: w * 0.16, rz: dd * 0.13, z: cz + dd * 0.02 }, { y: h * 0.06, rx: w * 0.24, rz: dd * 0.2, z: cz }, { y: h * 0.12, rx: w * 0.2, rz: dd * 0.24, z: cz - dd * 0.03 }], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
@@ -332,6 +341,22 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
       const front = Math.cos(a) > 0.1;
       lock(h * (front ? 1.05 : 1.2) * (0.88 + r() * 0.2), h * 0.058, [Math.sin(a) * w * 0.545, h * 0.72, Math.cos(a) * dd * 0.55], [-Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06]);
     }
+  } else if (kind === 'afro') {
+    // One big hand-cut ball, set back so the hairline and face stay clear.
+    const [rx, ry, rz] = [w * 0.78, h * 0.56, dd * 0.8];
+    const at = [0, h * 0.86, -dd * 0.1] as const;
+    add(head, lump(rx, ry, rz, {
+      detail: hero ? 3 : 1,
+      jitter: hero ? 0.13 : 0.08,
+      seed: 4,
+      shape: (v) => {
+        // Tapers in towards the nape and ears.
+        if (v.y < 0) v.x *= 1 + (v.y / ry) * 0.22;
+        const low = THREE.MathUtils.smoothstep(-v.y, -h * 0.06, h * 0.06);
+        const front = dd * 0.2;
+        if (v.z > front) v.z += (front - v.z) * low;
+      },
+    }), m, [...at]);
   } else if (kind === 'braids') {
     const back = hero ? 9 : 4;
     const len = h * 0.75 + d.torsoLen * 0.95;

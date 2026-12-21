@@ -40,6 +40,7 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
   `buildInstrument` (playing surface height, stick distance from centre); don't hand-tune arm rotations.
 - **Street version (`!d.hero`)** must stay ≤ 2k triangles including drum and sticks (test). Skip what clothes hide, leave out hidden caps,
   use `decal()` for face features and badges.
+- **Player:** exactly one character has `role: "player"`; the game draws their street version and walks it with `addStride()` (driven by metres covered).
 - GLB export: `src/export.ts`, `pnpm glb [id…]` → `dist/glb/` (not committed).
 - Data: `assets/data/characters/<id>.json` (one per character). Tests: `packages/characters/test/`.
 - Studio app: `apps/studio` (`pnpm studio` → :5174), pages in `src/{hub,characters,maps,environments,play}`, links like

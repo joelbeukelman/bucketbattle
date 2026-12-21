@@ -22,7 +22,8 @@ function Model({ def, rendition, pose, x }: { def: CharacterDef; rendition: Rend
 }
 
 function Stage({ def }: { def: CharacterDef }) {
-  const pose = useView((s) => s.pose);
+  const wanted = useView((s) => s.pose);
+  const pose = wanted === 'drum' && def.instrument.kind === 'none' ? 'idle' : wanted;
   const view = useView((s) => s.view);
   const turntable = useView((s) => s.turntable);
   const group = useRef<THREE.Group>(null!);

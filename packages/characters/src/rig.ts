@@ -132,11 +132,36 @@ export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, TH
   return { root, rig };
 }
 
-export type Pose = 'apose' | 'idle' | 'drum';
+export type Pose = 'apose' | 'idle' | 'walk' | 'drum';
 
 /** Seconds after which each animated pose repeats exactly. */
 export const IDLE_LOOP = (Math.PI * 2) / 0.7;
 export const DRUM_LOOP = 2 / 1.67;
+export const WALK_LOOP = 0.8;
+
+/**
+ * Add a step cycle on top of the current pose. `phase` counts strides (two steps each), `amount` fades it in and
+ * out (0 = standing), so the game can drive it by distance covered and the feet keep pace with the ground.
+ */
+export function addStride(rig: Rig, phase: number, amount = 1) {
+  const a = phase * Math.PI * 2;
+  for (const [side, off] of [['Left', 0], ['Right', Math.PI]] as const) {
+    const swing = Math.sin(a + off);
+    // The knee folds while its leg travels forward.
+    const lift = Math.max(0, Math.cos(a + off));
+    rig[`${side}UpLeg`].rotation.x -= (swing * 0.62 + lift * 0.22) * amount;
+    rig[`${side}Leg`].rotation.x += (0.12 + lift * 1.05) * amount;
+    rig[`${side}Foot`].rotation.x += (swing * 0.2 - lift * 0.15) * amount;
+    rig[`${side}Arm`].rotation.x += swing * 0.6 * amount;
+    rig[`${side}ForeArm`].rotation.x -= (0.55 - swing * 0.25) * amount;
+  }
+  rig.Spine.rotation.x += 0.07 * amount;
+  rig.Spine.rotation.y += Math.sin(a) * 0.09 * amount;
+  rig.Head.rotation.y -= Math.sin(a) * 0.07 * amount;
+  // Highest as the legs pass each other, lowest at full stretch.
+  const leg = rig.LeftLeg.position.length() + rig.LeftFoot.position.length();
+  rig.Hips.position.y += (Math.cos(a) ** 2 - 1) * leg * 0.13 * amount;
+}
 
 /** Pose the pivots. `t` (seconds) animates idle breathing and the drum loop. */
 export function applyPose(rig: Rig, pose: Pose, t = 0) {
@@ -146,7 +171,7 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
   }
   const breathe = Math.sin(t * 2.1) * 0.015;
   // Drumming keeps the chest still so the solved stick tips stay on the drum.
-  if (pose !== 'drum') rig.Spine2.rotation.x = breathe;
+  if (pose === 'idle' || pose === 'apose') rig.Spine2.rotation.x = breathe;
   if (pose === 'apose') {
     rig.LeftArm.rotation.z = Math.PI / 4;
     rig.RightArm.rotation.z = -Math.PI / 4;
@@ -158,6 +183,10 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     rig.LeftForeArm.rotation.x = -0.15;
     rig.RightForeArm.rotation.x = -0.15;
     rig.Head.rotation.y = Math.sin(t * 0.7) * 0.08;
+  } else if (pose === 'walk') {
+    rig.LeftArm.rotation.z = 0.12;
+    rig.RightArm.rotation.z = -0.12;
+    addStride(rig, t / WALK_LOOP);
   } else {
     // ~100 bpm alternating strokes.
     const beat = t * Math.PI * 1.67;

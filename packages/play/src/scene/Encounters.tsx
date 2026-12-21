@@ -5,11 +5,8 @@ import { CURB_HEIGHT } from '@bb/world';
 import { applyPose, buildCharacter } from '@bb/characters';
 import type { CharacterDef } from '@bb/schema';
 import { usePlay } from '../play-world';
-import { palette } from '../palette';
+import { palette, PEOPLE_SCALE } from '../palette';
 import { useGame } from '../store';
-
-/** Musicians stand larger than life so they win the squint test on a phone (W2, user decision). */
-const MUSICIAN_SCALE = 2;
 
 /**
  * Musicians on the street: the studio's map-rendition model (ADR-0002), drumming, with a
@@ -48,7 +45,7 @@ function Musician({ id, character, x, z, facing }: { id: string; character: Char
         <ringGeometry args={[1.2, 1.4, 32]} />
         <meshBasicMaterial color={palette.accent} transparent />
       </mesh>
-      <primitive object={built.root} scale={MUSICIAN_SCALE} dispose={null} />
+      <primitive object={built.root} scale={PEOPLE_SCALE} dispose={null} />
       {/* Warm light pool faked with an additive disc: a real point light per musician costs every lit pixel. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
         <circleGeometry args={[1.5, 24]} />

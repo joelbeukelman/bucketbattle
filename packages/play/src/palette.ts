@@ -1,5 +1,8 @@
 import type { BlockTheme, OpenFeature } from '@bb/schema';
 
+/** People are drawn larger than life in the city so they win the squint test on a phone (W2, user decision). */
+export const PEOPLE_SCALE = 2;
+
 /**
  * Grey-box palette. Grey-box ≠ random: values follow W1 (dark asphalt, light pads),
  * W2 (only musicians are saturated), W10 (roofs darker than walls so roofs read).

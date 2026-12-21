@@ -7,4 +7,4 @@ export { isoOffset } from './scene/CameraRig';
 export { Stats } from './scene/Stats';
 export { drawMap } from './hud/draw-map';
 export { live, teleport, useGame, type Milestone } from './store';
-export { palette } from './palette';
+export { palette, PEOPLE_SCALE } from './palette';

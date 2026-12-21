@@ -14,6 +14,8 @@ export interface PlayWorld {
   layout: WorldLayout;
   spawn: [number, number];
   encounters: PlacedEncounter[];
+  /** The character you play (`role: 'player'`). */
+  player: CharacterDef;
 }
 
 export interface PlaySources {
@@ -29,10 +31,13 @@ export interface PlaySources {
 export function createPlayWorld({ world, environments, musicians, characters, environmentId = world.environment }: PlaySources): PlayWorld {
   const environment = environments.find((e) => e.id === environmentId);
   if (!environment) throw new Error(`no environment "${environmentId}"`);
+  const player = characters.find((c) => c.role === 'player');
+  if (!player) throw new Error('no character has the role "player"');
   const layout = layoutWorld(world);
   return {
     world,
     environment,
+    player,
     layout,
     spawn: resolvePoint(layout, world.spawn.position),
     encounters: world.encounters.map((e) => {

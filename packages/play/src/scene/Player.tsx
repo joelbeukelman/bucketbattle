@@ -1,15 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { addStride, applyPose, buildCharacter } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
 import { usePlay } from '../play-world';
 import { live, teleport, useGame } from '../store';
-import { palette } from '../palette';
+import { palette, PEOPLE_SCALE } from '../palette';
 
 const SPEED = 5.5; // m/s
-/** Drawn larger than life to match the 2x musicians (W2, user decision): ~2.3 m next to the busker's ~2.4 m. */
-const PLAYER_SCALE = 1.6;
-const RADIUS = 0.32 * PLAYER_SCALE; // the body capsule, so it can't clip into walls
+const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
+const STRIDE = 2; // metres per two steps: matches the leg swing, so feet don't skate
 const keys = new Set<string>();
 // Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
 const fwd = new THREE.Vector2();
@@ -17,9 +17,12 @@ const right = new THREE.Vector2();
 const dir = new THREE.Vector2();
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Grey-box player: capsule body + head, map-rendition scale (~1.3 m, C4). */
+/** The kid you play: the street version of the `role: 'player'` character, walking with the ground. */
 export function Player() {
-  const { encounters, layout, spawn } = usePlay();
+  const { encounters, layout, spawn, player } = usePlay();
+  const built = useMemo(() => buildCharacter(player, 'map', 'idle'), [player]);
+  useEffect(() => () => built.dispose(), [built]);
+  const gait = useRef({ phase: 0, amount: 0 });
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
 
@@ -53,7 +56,7 @@ export function Player() {
     };
   }, []);
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
     const { target, setTarget } = useGame.getState();
@@ -82,7 +85,9 @@ export function Player() {
       dir.normalize().multiplyScalar(SPEED * run * dt);
       const before = [p.x, p.z];
       [p.x, p.z] = resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
-      moving = Math.hypot(p.x - before[0]!, p.z - before[1]!) > 1e-4;
+      const travelled = Math.hypot(p.x - before[0]!, p.z - before[1]!);
+      moving = travelled > 1e-4;
+      gait.current.phase += travelled / STRIDE;
       if (moving) useGame.getState().reach('walked');
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;
@@ -95,8 +100,11 @@ export function Player() {
     // Step up onto block islands.
     const onBlock = layout.blocks.some((b) => p.x >= b.outer.x && p.x <= b.outer.x + b.outer.w && p.z >= b.outer.z && p.z <= b.outer.z + b.outer.d);
     const g = ref.current;
-    const bob = moving ? Math.abs(Math.sin(performance.now() / 110)) * 0.08 : 0;
-    g.position.set(p.x, (onBlock ? CURB_HEIGHT : 0) + bob, p.z);
+    const step = gait.current;
+    step.amount += ((moving ? 1 : 0) - step.amount) * Math.min(1, dt * 14);
+    applyPose(built.rig, 'idle', clock.elapsedTime);
+    addStride(built.rig, step.phase, step.amount);
+    g.position.set(p.x, onBlock ? CURB_HEIGHT : 0, p.z);
     g.rotation.y = p.heading;
 
     // Nearest encounter in range drives the interact prompt.
@@ -117,21 +125,7 @@ export function Player() {
 
   return (
     <group ref={ref}>
-      <group scale={PLAYER_SCALE}>
-        <mesh position={[0, 0.55, 0]} castShadow>
-          <capsuleGeometry args={[0.32, 0.5, 4, 8]} />
-          <meshStandardMaterial color={palette.player} flatShading />
-        </mesh>
-        <mesh position={[0, 1.18, 0]} castShadow>
-          <boxGeometry args={[0.46, 0.42, 0.42]} />
-          <meshStandardMaterial color="#e8c9a8" flatShading />
-        </mesh>
-        {/* Cap brim shows facing direction. */}
-        <mesh position={[0, 1.4, 0.18]} castShadow>
-          <boxGeometry args={[0.48, 0.08, 0.36]} />
-          <meshStandardMaterial color={palette.player} />
-        </mesh>
-      </group>
+      <primitive object={built.root} scale={PEOPLE_SCALE} dispose={null} />
       {/* Outside the scaled group: its offset is in world metres. */}
       <TargetMarker />
     </group>

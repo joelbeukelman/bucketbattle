@@ -14,7 +14,8 @@ Format for each principle: **rule** — why — how to check it.
   sparing accents. Musicians and their stage spot carry saturated color plus a
   marker (light pool or icon) at map zoom. (REF-002, REF-003) — check: squint
   test on a phone-size screenshot finds every musician.
-  In the city, musicians (and their instruments) are drawn at 2× scale, and the player at 1.6× so they stand just under a musician's height. (User decision 2026-12-21)
+  In the city everyone (and their instruments) is drawn at 2× scale; the player is a younger, shorter kid, so they stand just under a
+  musician's height. (User decision 2026-12-21; the 1.6× was for the grey-box player, which was modelled taller)
 - **W3 Themed blocks split into lots, no visible repetition.** Each block is a
   raised island with one dominant theme (school, shops, houses, court, park…)
   that holds several **lots**, each with its own building or feature

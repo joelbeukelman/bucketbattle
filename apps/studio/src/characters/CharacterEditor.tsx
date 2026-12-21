@@ -10,7 +10,7 @@ import { Controls } from './Controls';
 import { stats, Viewport } from './Viewport';
 import { useView, type View } from './view';
 
-const POSES: [Pose, string][] = [['apose', 'A-pose'], ['idle', 'Idle'], ['drum', 'Drumming']];
+const POSES: [Pose, string][] = [['apose', 'A-pose'], ['idle', 'Idle'], ['walk', 'Walking'], ['drum', 'Drumming']];
 const VIEWS: [View, string][] = [['hero', 'Battle'], ['map', 'Street'], ['both', 'Both']];
 const REFS: ['side' | 'overlay' | 'off', string][] = [['side', 'Beside'], ['overlay', 'Overlay'], ['off', 'Off']];
 
@@ -51,7 +51,7 @@ export function CharacterEditor({ id }: { id: string }) {
       edit={<Controls def={def} update={(fn) => characters.update(id, fn)} />}
       toolbar={
         <>
-          <Segmented label="Pose" value={pose} options={POSES} onChange={(pose) => set({ pose })} />
+          <Segmented label="Pose" value={pose === 'drum' && def.instrument.kind === 'none' ? 'idle' : pose} options={def.instrument.kind === 'none' ? POSES.filter(([p]) => p !== 'drum') : POSES} onChange={(pose) => set({ pose })} />
           <Segmented label="Version" value={view} options={VIEWS} onChange={(view) => set({ view })} />
           <button className={`btn small ${turntable ? 'on' : ''}`} aria-pressed={turntable} onClick={() => set({ turntable: !turntable })}>
             Turntable
@@ -88,7 +88,7 @@ export function CharacterEditor({ id }: { id: string }) {
           {import.meta.env.DEV && (
             <div className="note-block">
               <h2>3D file</h2>
-              <p>A GLB for Blender or another engine, with the skeleton and the idle and drumming loops.</p>
+              <p>A GLB for Blender or another engine, with the skeleton and its idle, walking and drumming loops.</p>
               <div className="rowwrap">
                 <button className="btn small" onClick={() => void download(def, 'hero')}>
                   Battle version

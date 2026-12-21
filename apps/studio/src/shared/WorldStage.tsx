@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ElementRef } from 'react';
+import { useEffect, useMemo, useRef, type ElementRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { CURB_HEIGHT, type WorldLayout } from '@bb/world';
-import { City, Encounters, isoOffset, Lighting, PlayProvider, palette, type PlayWorld } from '@bb/play';
+import { buildCharacter } from '@bb/characters';
+import { City, Encounters, isoOffset, Lighting, PlayProvider, palette, PEOPLE_SCALE, type PlayWorld } from '@bb/play';
 
 interface Props {
   play: PlayWorld;
@@ -73,12 +74,11 @@ function StageCamera({ play, focus, mode, distance, at }: { play: PlayWorld; foc
 }
 
 function StartMarker({ play }: { play: PlayWorld }) {
+  const built = useMemo(() => buildCharacter(play.player, 'map', 'idle'), [play.player]);
+  useEffect(() => () => built.dispose(), [built]);
   return (
     <group position={[play.spawn[0], CURB_HEIGHT, play.spawn[1]]} rotation-y={THREE.MathUtils.degToRad(play.world.spawn.facing)}>
-      <mesh position-y={1.2} castShadow>
-        <capsuleGeometry args={[0.6, 1.2, 4, 8]} />
-        <meshStandardMaterial color={palette.player} flatShading />
-      </mesh>
+      <primitive object={built.root} scale={PEOPLE_SCALE} dispose={null} />
       <mesh position={[0, 0.1, 1.6]} rotation-x={Math.PI / 2}>
         <coneGeometry args={[0.6, 1.2, 3]} />
         <meshBasicMaterial color={palette.player} />

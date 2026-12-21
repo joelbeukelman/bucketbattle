@@ -1,0 +1,22 @@
+{
+  "id": "07-kid",
+  "name": "The Kid",
+  "genre": "Player",
+  "role": "player",
+  "body": { "height": 1.44, "headScale": 1.06, "build": 0.95, "shoulders": 0.95, "legs": 0.97, "earScale": 1.15, "neck": 1 },
+  "skin": "#8a573a",
+  "face": { "brows": "#1b1210", "lids": 0.12, "mouth": 0.8, "beard": false },
+  "hair": { "kind": "afro", "color": "#2b1a14" },
+  "hat": { "kind": "none", "color": "#2fc6b8" },
+  "top": { "kind": "raglan", "color": "#f1e7d0", "color2": "#e5573f", "color3": "#f6b91f" },
+  "bottom": { "kind": "baggy-shorts", "color": "#35426e", "length": 1 },
+  "socks": { "kind": "tube", "color": "#f4efe2", "color2": "#2fc6b8" },
+  "shoes": { "kind": "hi-tops", "color": "#efe8d8", "color2": "#2fc6b8", "sole": "#fbf8f0", "laces": "#e5573f" },
+  "accessories": [
+    { "kind": "backpack", "color": "#2fc6b8", "color2": "#1f8f8a", "size": 1 },
+    { "kind": "headphones", "color": "#dfe6ee", "color2": "#7fd6ff", "size": 1 },
+    { "kind": "pencils", "color": "#f6b91f", "color2": "#ef8fa3", "size": 1 }
+  ],
+  "instrument": { "kind": "none", "color": "#f6b91f" },
+  "history": [{ "date": "2026-12-21", "note": "First design of the player: afro with two pencils, headphones off the ears, baseball tee, teal backpack." }]
+}

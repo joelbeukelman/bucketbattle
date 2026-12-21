@@ -25,7 +25,7 @@ describe('game data links up', () => {
   });
 
   it('every character has a musician, so any of them can be placed on a map', () => {
-    expect(sources.musicians.map((m) => m.characterId).sort()).toEqual(sources.characters.map((c) => c.id).sort());
+    expect(sources.musicians.map((m) => m.characterId).sort()).toEqual(sources.characters.filter((c) => c.role === 'musician').map((c) => c.id).sort());
   });
 
   it('a broken link fails loudly', () => {

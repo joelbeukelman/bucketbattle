@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Rig } from '../rig';
-import { add, box, loft, lump, mat, mix, noise, patches, plate, rect, ribbon, ringAt, rng, shade, simplify, torus, type LoftOpts, type Ring } from '../geometry';
+import { add, box, decal, loft, lump, mat, mix, noise, patches, plate, rect, ribbon, ringAt, rng, shade, simplify, torus, type LoftOpts, type Ring } from '../geometry';
 import { armCover, eyeLayout, legCover, type Profile } from './body';
 
 const SIDES = ['Left', 'Right'] as const;
@@ -295,6 +295,26 @@ export function buildTop(def: CharacterDef, d: Dims, rig: Rig) {
     crew(shade(t.color, long ? 0.05 : -0.05));
     sleeves([...cap, [0.03, 2.3], [0.2, 2.6], [0.38, 2.8]], m);
     if (t.color2) print(def, d, rig);
+  } else if (t.kind === 'raglan') {
+    // Baseball tee: sleeves in the second colour run up to the collar and stop below the elbow.
+    d.torso = torsoRings(d, { hem: hero ? [1.16, 1.5] : [1.2, 1.62], chest: [0.98, 1.1], drop: 0.02 });
+    const body = d.torso[0]!.y;
+    shell(d, rig, d.torso, m, { rows: hero ? 12 : 6, paint: ({ v, a }) => (v > 0.9 || (v > 0.72 && Math.abs(Math.sin(a)) > 0.86) ? c2 : t.color) });
+    hemBand(d, rig, [{ ...d.torso[0]!, y: body }], H * 0.008, mat(shade(t.color, -0.04), 'cloth'), 0.99);
+    crew(c2);
+    sleeves([...cap, [0.03, 2.2], [0.35, 2.3], [0.6, 2.5]], mat(c2, 'cloth'));
+    if (hero) sleeves([[0.585, 2.6], [0.62, 2.55]], mat(shade(c2, -0.04), 'cloth'));
+    if (t.color3) {
+      // A burst cut out by hand, no two points alike.
+      const R = d.torsoW * 0.24;
+      const points = hero ? 9 : 6;
+      const burst = Array.from({ length: points * 2 }, (_, i): [number, number] => {
+        const a = (-i / (points * 2)) * Math.PI * 2;
+        const r = i % 2 ? R * 0.5 : R * (0.82 + noise(i, 3) * 0.3);
+        return [Math.sin(a) * r, Math.cos(a) * r];
+      });
+      stick(d, rig, hero ? plate(burst, H * 0.003) : decal(burst, H * 0.004), mat(t.color3), 0, d.hipY + d.torsoLen * 0.46, { lift: 0.002 });
+    }
   } else if (t.kind === 'flannel-open') {
     const [red, navy] = [t.color, c2];
     const plaid = ({ row, col }: { row: number; col: number }) => {
@@ -470,10 +490,11 @@ export function buildBottom(def: CharacterDef, d: Dims, rig: Rig) {
     trousers: [[0, 2.1], [0.4, 1.9], [0.9, 1.85], [1.02, 2.0]],
   };
   const p = profile[b.kind];
+  const hang = b.kind === 'baggy-shorts';
   const end = p[p.length - 1]!;
   for (const side of SIDES) {
     const sx = side === 'Left' ? 1 : -1;
-    legCover(rig, d, side, p.map(([t, r]) => [t, r * L]), m, { paint, jitter: b.kind === 'cargo-pants' ? 0.12 : b.kind === 'shorts' ? 0.02 : 0.05, rows: paint && hero ? 13 : undefined, segments: hero ? 10 : 6, joint: paint ? mat(camo[1]!, 'cloth') : undefined });
+    legCover(rig, d, side, p.map(([t, r]) => [t, r * L]), m, { hang, paint, jitter: b.kind === 'cargo-pants' ? 0.12 : b.kind === 'shorts' ? 0.02 : 0.05, rows: paint && hero ? 13 : undefined, segments: hero ? 10 : 6, joint: paint ? mat(camo[1]!, 'cloth') : undefined });
     if (b.kind === 'cargo-pants') {
       const pocket = mat(mix(b.color, camo[1]!, 0.4), 'cloth');
       add(rig[`${side}Leg`], box(L * 1.3, d.shin * 0.3, L * 3.1, { taperX: 0.8 }), pocket, [sx * L * 2.5, -d.shin * 0.12, 0]);
@@ -490,7 +511,7 @@ export function buildBottom(def: CharacterDef, d: Dims, rig: Rig) {
       if (hero) for (const t of [0.52, 0.6]) legCover(rig, d, side, [[t, L * 1.5], [t + 0.02, L * 1.66], [t + 0.05, L * 1.45]], mat(shade(b.color, -0.02), 'cloth'), { jitter: 0.1 });
     } else if (b.kind !== 'shorts') {
       // Turned-up hem on long shorts.
-      legCover(rig, d, side, [[end[0] - 0.05, end[1] * L * 1.03], [end[0] + 0.005, end[1] * L * 1.05]], mat(shade(b.color, b.kind === 'baggy-shorts' ? 0.03 : -0.04), 'cloth'), { segments: hero ? 10 : 6 });
+      legCover(rig, d, side, [[end[0] - 0.05, end[1] * L * 1.03], [end[0] + 0.005, end[1] * L * 1.05]], mat(shade(b.color, b.kind === 'baggy-shorts' ? 0.03 : -0.04), 'cloth'), { hang, segments: hero ? 10 : 5 });
     }
   }
 }

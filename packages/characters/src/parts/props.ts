@@ -83,6 +83,48 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
     } else if (a.kind === 'sash') {
       // Over the character's right shoulder to the left hip, front and back.
       for (const back of [false, true]) strap(d, rig, m, [d.torsoW * 0.44, d.hipY + d.torsoLen * 0.06], [-d.torsoW * 0.32, d.shoulderY + H * 0.002], H * 0.04, { back, lift: 0.009, steps: hero ? 12 : 6 });
+    } else if (a.kind === 'headphones') {
+      // Worn round the neck: band behind, cups resting on the collarbones.
+      const shellMat = mat(a.color, 'gloss');
+      const y = chestLocal(d, d.shoulderY + H * 0.012);
+      const [rx, rz] = [d.torsoW * 0.36, d.torsoD * 0.6];
+      const open = 0.75;
+      const pts = Array.from({ length: hero ? 13 : 7 }, (_, i, all = hero ? 12 : 6) => {
+        const t = open + ((Math.PI * 2 - open * 2) * i) / all;
+        return new THREE.Vector3(Math.sin(t) * rx, y + (1 - Math.cos(t)) * H * 0.012, Math.cos(t) * rz - d.torsoD * 0.04);
+      });
+      add(rig.Spine2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), hero ? 20 : 8, H * 0.0095, hero ? 6 : 3), shellMat);
+      const R = H * (hero ? 0.034 : 0.04);
+      for (const sx of [1, -1]) {
+        const at: [number, number, number] = [sx * Math.sin(open) * rx * 1.06, y - R * 0.55, Math.cos(open) * rz + R * 0.35];
+        const cup = (r: number, depth: number, out: number, m2: THREE.Material) => {
+          const g = cyl(r * 0.9, r, depth, { segments: hero ? 12 : 7 });
+          g.translate(0, out, 0);
+          g.rotateX(Math.PI / 2 - 0.35);
+          g.rotateY(sx * 0.35);
+          add(rig.Spine2, g, m2, at);
+        };
+        if (hero) cup(R * 0.92, R * 0.4, -R * 0.35, mat('#23262e', 'cloth'));
+        cup(R, R * 0.55, 0, shellMat);
+        cup(R * 0.62, R * 0.12, R * 0.33, mat(c2, 'gloss'));
+      }
+    } else if (a.kind === 'pencils') {
+      // Two pencils pushed through the hair, crossing at the back: the first pair of sticks.
+      const { headH: h, headD: dd } = d;
+      const seg = hero ? 6 : 4;
+      const r = h * (hero ? 0.026 : 0.034);
+      const len = h * 1.0; // the points stay buried in the hair
+      for (const sx of [1, -1]) {
+        const piece = (geo: THREE.BufferGeometry, y: number, m2: THREE.Material) => {
+          geo.translate(0, y, 0);
+          geo.rotateZ(sx * -0.85);
+          geo.rotateX(-0.12);
+          add(rig.Head, geo, m2, [sx * h * 0.24, h * 1.24, -dd * (sx > 0 ? 0.24 : 0.34)]);
+        };
+        piece(cyl(r, r, len, { segments: seg }), 0, m);
+        piece(cyl(r * 1.08, r * 1.08, h * 0.05, { segments: seg }), len / 2, mat('#b9bcc2', 'metal'));
+        piece(cyl(r, r, h * 0.08, { segments: seg }), len / 2 + h * 0.06, mat(c2));
+      }
     } else if (a.kind === 'patches') {
       // Badges sewn on the jacket: plate + inset motif. [x, height up the torso, round?, size]
       const spots: [number, number, boolean, number][] = [[0.4, 0.56, false, 1], [0.38, 0.33, false, 0.95], [0.36, 0.93, true, 0.7], [-0.38, 0.4, false, 0.9], [-0.36, 0.14, false, 0.65]];
