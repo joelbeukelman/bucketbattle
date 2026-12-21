@@ -9,7 +9,7 @@ import { palette } from '../palette';
 import { useGame } from '../store';
 
 /** Musicians stand larger than life so they win the squint test on a phone (W2, user decision). */
-const MUSICIAN_SCALE = 1.4;
+const MUSICIAN_SCALE = 2;
 
 /**
  * Musicians on the street: the studio's map-rendition model (ADR-0002), drumming, with a
