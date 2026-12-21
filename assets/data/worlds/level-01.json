@@ -2,6 +2,7 @@
   "id": "world.nyc.level-01",
   "name": "Level 1 — The Bucket Corner",
   "cityKit": "kit.nyc",
+  "environment": "env.city.day",
   "tileSize": 4,
   "blockSize": [12, 6],
   "sidewalk": 3,

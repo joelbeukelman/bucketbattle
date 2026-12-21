@@ -1,18 +1,36 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { encounters } from '../world-data';
+import type { EnvironmentDef } from '@bb/schema';
+import { usePlay, type PlacedEncounter } from '../play-world';
 import { live } from '../store';
 import { cutawayUniforms } from './cutaway';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
-export const CAMERA = { fov: 22, pitch: THREE.MathUtils.degToRad(35), yaw: Math.PI / 4, minDist: 42, maxDist: 260, startDist: 77 };
+const CAMERA = { yaw: Math.PI / 4, minDist: 42, maxDist: 260 };
+/** Portrait phones see less width at the same FOV; pull back so the street stays in view. */
+const PORTRAIT_PULLBACK = 1.45;
+
+/** Camera position relative to its focus for an environment's framing at a given distance. */
+export function isoOffset(cam: EnvironmentDef['camera'], distance = cam.distance, portrait = false, out = new THREE.Vector3()) {
+  const d = distance * (portrait ? PORTRAIT_PULLBACK : 1);
+  const pitch = THREE.MathUtils.degToRad(cam.pitch);
+  return out.set(d * Math.cos(pitch) * Math.sin(CAMERA.yaw), d * Math.sin(pitch), d * Math.cos(pitch) * Math.cos(CAMERA.yaw));
+}
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
-  const dist = useRef(CAMERA.startDist);
+  const { encounters, environment: { camera: framing } } = usePlay();
+  const dist = useRef(framing.distance);
   const focus = useRef(new THREE.Vector3(live.player.x, 0, live.player.z));
   const tmp = useRef(new THREE.Vector3());
+  const offset = useRef(new THREE.Vector3());
+
+  useEffect(() => void (dist.current = framing.distance), [framing.distance]);
+  useEffect(() => {
+    (camera as THREE.PerspectiveCamera).fov = framing.fov;
+    camera.updateProjectionMatrix();
+  }, [camera, framing.fov]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -43,28 +61,22 @@ export function CameraRig() {
   useFrame((_, dt) => {
     const p = live.player;
     focus.current.lerp(tmp.current.set(p.x, 0, p.z), 1 - Math.exp(-dt * 6));
-    // Portrait phones see less width at the same FOV; pull back so the street stays in view.
-    const d = dist.current * (size.width < size.height ? 1.45 : 1);
-    const { pitch, yaw } = CAMERA;
-    camera.position.set(
-      focus.current.x + d * Math.cos(pitch) * Math.sin(yaw),
-      d * Math.sin(pitch),
-      focus.current.z + d * Math.cos(pitch) * Math.cos(yaw),
-    );
+    isoOffset(framing, dist.current, size.width < size.height, offset.current);
+    camera.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
     camera.lookAt(focus.current.x, 1, focus.current.z);
-    live.cameraYaw = yaw;
+    live.cameraYaw = CAMERA.yaw;
 
     cutawayUniforms.uBBCamera.value.copy(camera.position);
     cutawayUniforms.uBBPlayer.value.set(p.x, 1, p.z);
 
-    updateEdgeArrow(camera, size);
+    updateEdgeArrow(camera, size, encounters);
   });
   return null;
 }
 
 const ndc = new THREE.Vector3();
 /** U4: point at the nearest off-screen musician from the screen edge. */
-function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }) {
+function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }, encounters: PlacedEncounter[]) {
   const el = live.arrow;
   if (!el) return;
   const e = encounters[0];

@@ -1,30 +1,17 @@
-import { Canvas } from '@react-three/fiber';
-import * as THREE from 'three';
-import { City } from './scene/City';
-import { Player } from './scene/Player';
-import { Encounters } from './scene/Encounters';
-import { CameraRig, CAMERA } from './scene/CameraRig';
-import { Lighting } from './scene/Lighting';
-import { Stats } from './scene/Stats';
-import { Hud } from './hud/Hud';
+import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+import { createPlayWorld, Game } from '@bb/play';
+import level01 from '../../../assets/data/worlds/level-01.json';
+
+const load = <T,>(files: Record<string, unknown>, parse: (raw: unknown) => T) => Object.values(files).map(parse);
+
+/** Level 1, validated once at startup. Data-first: the scene only reads this. */
+const play = createPlayWorld({
+  world: WorldDef.parse(level01),
+  environments: load(import.meta.glob('../../../assets/data/environments/*.json', { eager: true, import: 'default' }), (r) => EnvironmentDef.parse(r)),
+  characters: load(import.meta.glob('../../../assets/data/characters/*.json', { eager: true, import: 'default' }), (r) => CharacterDef.parse(r)),
+  musicians: load(import.meta.glob('../../../assets/data/musicians/*.json', { eager: true, import: 'default' }), (r) => MusicianDef.parse(r)),
+});
 
 export function App() {
-  return (
-    <>
-      <Canvas
-        shadows={{ type: THREE.PCFSoftShadowMap }}
-        dpr={[1, 2]}
-        camera={{ fov: CAMERA.fov, near: 5, far: 900 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-      >
-        <Lighting />
-        <City />
-        <Encounters />
-        <Player />
-        <CameraRig />
-        <Stats />
-      </Canvas>
-      <Hud />
-    </>
-  );
+  return <Game play={play} />;
 }

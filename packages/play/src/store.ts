@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 
+/** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
+export type Milestone = 'walked' | 'opened-map' | 'found-musician' | 'challenged';
+
 interface GameState {
+  milestones: Set<Milestone>;
+  reach: (m: Milestone) => void;
   /** Tap-to-move destination (world x, z) or null. */
   target: [number, number] | null;
   nearbyEncounter: string | null;
@@ -15,14 +20,25 @@ interface GameState {
 }
 
 export const useGame = create<GameState>((set, get) => ({
+  milestones: new Set(),
+  reach: (m) => {
+    if (!get().milestones.has(m)) set({ milestones: new Set([...get().milestones, m]) });
+  },
   target: null,
   nearbyEncounter: null,
   mapOpen: false,
   discovered: new Set(),
   toast: null,
   setTarget: (target) => set({ target }),
-  setNearby: (nearbyEncounter) => set({ nearbyEncounter }),
-  toggleMap: (open) => set({ mapOpen: open ?? !get().mapOpen }),
+  setNearby: (nearbyEncounter) => {
+    set({ nearbyEncounter });
+    if (nearbyEncounter) get().reach('found-musician');
+  },
+  toggleMap: (open) => {
+    const mapOpen = open ?? !get().mapOpen;
+    set({ mapOpen });
+    if (mapOpen) get().reach('opened-map');
+  },
   discover: (keys) => {
     const cur = get().discovered;
     if (keys.every((k) => cur.has(k))) return;
@@ -43,3 +59,14 @@ export const live = {
   cameraYaw: Math.PI / 4,
   arrow: null as HTMLDivElement | null,
 };
+
+/** Back to the start of a run: nothing discovered, nobody nearby. */
+export function resetGame() {
+  useGame.setState({ target: null, nearbyEncounter: null, mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
+}
+
+/** Put the player at a world position (metres). The camera catches up on its own. */
+export function teleport(x: number, z: number) {
+  Object.assign(live.player, { x, z });
+  useGame.getState().setTarget(null);
+}

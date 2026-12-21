@@ -1,5 +1,9 @@
+.bb-game { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  --bb-accent: #ffd23f; --bb-ink: #1d1d22; --bb-paper: #f6f3ec; --bb-a: #ff9f1c; --bb-b: #e63946; --bb-radius: 14px;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+
 /* W8: soft cloud vignette frames the play area. Pure CSS, costs nothing on the GPU. */
-.hud { position: fixed; inset: 0; pointer-events: none; color: var(--bb-ink);
+.hud { position: absolute; inset: 0; pointer-events: none; color: var(--bb-ink);
   background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 62%, rgba(246,243,236,0.55) 85%, rgba(246,243,236,0.9) 100%); }
 .hud > * { pointer-events: auto; }
 .hud-arrow, .hud-prompt, .hud-toast { pointer-events: none !important; }

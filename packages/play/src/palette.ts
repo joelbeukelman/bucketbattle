@@ -3,18 +3,11 @@ import type { BlockTheme, OpenFeature } from '@bb/schema';
 /**
  * Grey-box palette. Grey-box ≠ random: values follow W1 (dark asphalt, light pads),
  * W2 (only musicians are saturated), W10 (roofs darker than walls so roofs read).
- * Move into packages/ui tokens + the kit.nyc CityKitDef when real art lands.
+ * Street, roof, paint and foliage colours live in the EnvironmentDef; what stays here is per-theme and
+ * moves into the kit.nyc CityKitDef when real art lands.
  */
 export const palette = {
-  background: '#d9d4ca',
-  asphalt: '#3d3f44',
-  sidewalk: '#bdb8ad',
-  lotGround: '#a9a499',
-  roof: '#77767a',
-  center: '#e3c04a',
-  paint: '#e8e5dc',
   trunk: '#6b5444',
-  canopy: '#64805a',
   player: '#2fc6b8',
   musician: '#ff7a1a',
   accent: '#ffd23f',

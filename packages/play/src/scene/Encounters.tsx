@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CURB_HEIGHT } from '@bb/world';
 import { applyPose, buildCharacter } from '@bb/characters';
 import type { CharacterDef } from '@bb/schema';
-import { encounters } from '../world-data';
+import { usePlay } from '../play-world';
 import { palette } from '../palette';
 import { useGame } from '../store';
 
@@ -16,6 +16,7 @@ const MUSICIAN_SCALE = 2;
  * pulsing ring + light pool so they read at overview zoom (W2).
  */
 export function Encounters() {
+  const { encounters } = usePlay();
   return (
     <>
       {encounters.map((e) => (

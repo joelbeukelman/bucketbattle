@@ -1,0 +1,43 @@
+{
+  "id": "env.corner.dusk",
+  "name": "Bucket corner dusk",
+  "summary": "Low orange sun, long shadows and a cool sky on the busker's corner.",
+  "map": "world.nyc.level-01",
+  "focus": {
+    "block": [
+      1,
+      1
+    ],
+    "offset": [
+      1.5,
+      28.5
+    ]
+  },
+  "light": {
+    "sunColor": "#ff9a5c",
+    "sunIntensity": 2.6,
+    "sunAzimuth": -62,
+    "sunElevation": 24,
+    "skyColor": "#8f9fd0",
+    "groundColor": "#5c4a55",
+    "fillIntensity": 0.95
+  },
+  "atmosphere": {
+    "color": "#b99a9c",
+    "fogNear": 120,
+    "fogFar": 340
+  },
+  "camera": {
+    "fov": 22,
+    "pitch": 32,
+    "distance": 56
+  },
+  "surfaces": {
+    "asphalt": "#383a47",
+    "sidewalk": "#b3aaa8",
+    "roof": "#77767a",
+    "center": "#e3c04a",
+    "paint": "#e8e5dc",
+    "canopy": "#64805a"
+  }
+}

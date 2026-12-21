@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
-import { encounters, layout, spawn, world } from '../world-data';
-import { live, useGame } from '../store';
+import { usePlay } from '../play-world';
+import { live, teleport, useGame } from '../store';
 import { palette } from '../palette';
 
 const SPEED = 5.5; // m/s
@@ -19,22 +19,23 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** Grey-box player: capsule body + head, map-rendition scale (~1.3 m, C4). */
 export function Player() {
+  const { encounters, layout, spawn } = usePlay();
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
 
   useEffect(() => {
-    live.player.x = spawn[0];
-    live.player.z = spawn[1];
-    live.player.heading = THREE.MathUtils.degToRad(world.spawn.facing);
     // Dev hook for tools/screenshot.ts (visual-review skill).
     if (import.meta.env.DEV) {
       (window as any).__bb = {
-        teleport: (x: number, z: number) => Object.assign(live.player, { x, z }),
+        teleport,
         player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, at: e.at })),
         spawn,
       };
     }
+  }, [encounters, spawn]);
+
+  useEffect(() => {
     const down = (e: KeyboardEvent) => {
       keys.add(e.key.toLowerCase());
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) useGame.getState().setTarget(null);
@@ -48,6 +49,7 @@ export function Player() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', clear);
+      keys.clear();
     };
   }, []);
 
@@ -81,6 +83,7 @@ export function Player() {
       const before = [p.x, p.z];
       [p.x, p.z] = resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
       moving = Math.hypot(p.x - before[0]!, p.z - before[1]!) > 1e-4;
+      if (moving) useGame.getState().reach('walked');
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));

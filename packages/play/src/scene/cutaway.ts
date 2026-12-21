@@ -8,8 +8,14 @@ import * as THREE from 'three';
 export const cutawayUniforms = {
   uBBPlayer: { value: new THREE.Vector3() },
   uBBCamera: { value: new THREE.Vector3() },
-  uBBRadius: { value: 4 },
+  /** 0 = off, so editors show solid buildings. The game switches it on while mounted. */
+  uBBRadius: { value: 0 },
 };
+
+export function enableCutaway() {
+  cutawayUniforms.uBBRadius.value = 4;
+  return () => void (cutawayUniforms.uBBRadius.value = 0);
+}
 
 export function applyCutaway<T extends THREE.Material>(material: T): T {
   material.onBeforeCompile = (shader) => {
@@ -40,7 +46,7 @@ export function applyCutaway<T extends THREE.Material>(material: T): T {
           float t = dot(vBBWorld - uBBCamera, dir);
           // Only cut what is clearly in front of the player (t < len - radius), so walls
           // just behind or beside the player stay solid.
-          if (t > 0.0 && t < len - uBBRadius) {
+          if (uBBRadius > 0.0 && t > 0.0 && t < len - uBBRadius) {
             float dist = length(vBBWorld - (uBBCamera + dir * t));
             float checker = mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0);
             if (dist < uBBRadius * 0.65 || (dist < uBBRadius && checker < 1.0)) discard;

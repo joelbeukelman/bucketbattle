@@ -86,6 +86,8 @@ export const WorldDef = z
     id: z.string(),
     name: z.string(),
     cityKit: AssetId,
+    /** `EnvironmentDef.id`: light, atmosphere, camera and surface colours the game plays this map in. */
+    environment: AssetId,
     /** Metres per tile. Change only via ADR. */
     tileSize: z.number().positive().default(4),
     /** Block interior size in tiles (excluding sidewalk). */

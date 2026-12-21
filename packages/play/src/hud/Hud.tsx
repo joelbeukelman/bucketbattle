@@ -1,11 +1,11 @@
 import { useEffect, type CSSProperties } from 'react';
-import { encounters, world } from '../world-data';
+import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
 import { MapView } from './MapView';
-import './hud.css';
 
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
 export function Hud() {
+  const { encounters, world } = usePlay();
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
   const toast = useGame((s) => s.toast);
@@ -13,6 +13,7 @@ export function Hud() {
 
   const interact = () => {
     if (!encounter) return;
+    useGame.getState().reach('challenged');
     useGame.getState().showToast(`${encounter.label}: battle arrives in Phase 3`);
   };
 
