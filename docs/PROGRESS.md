@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
-3. The Kid (player): look approved by the user. Still open: a name.
+3. A second map: the middle school, where the six drummers can stand.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
@@ -21,6 +21,7 @@ See `docs/ARCHITECTURE.md` §9.
 - Walk cycle (`addStride`): the game drives it by distance covered so feet keep pace with the ground; also a studio pose and a GLB clip.
 - The capsule is gone: game, playtest and the map editor's start marker all draw the kid. Everyone in the city now shares one 2× scale.
 - Baggy shorts hang from the thigh in one piece (`hang`) instead of tearing at the knee; street ears have backs.
+- The whole cast has names (table in ROSTER): Gallon, Bap, Deuce, Casey, Dot, Rudy, Click, and Pocket for the kid. IDs still use the genre.
 - Kid: 6.4k triangles in battle, 1.7k on the street.
 
 ## 2026-12-21 — Session 7: studio hub

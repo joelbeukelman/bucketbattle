@@ -1,6 +1,6 @@
 {
   "id": "07-kid",
-  "name": "The Kid",
+  "name": "Pocket",
   "genre": "Player",
   "role": "player",
   "body": { "height": 1.44, "headScale": 1.06, "build": 0.95, "shoulders": 0.95, "legs": 0.97, "earScale": 1.15, "neck": 1 },

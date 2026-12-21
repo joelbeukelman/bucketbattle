@@ -20,7 +20,23 @@ and are simplified per REF-004 (map). Names are placeholders. Once
 | 5 | **Marching** | tall shako hat with plume band, military jacket, white sash | forest green / black / gold | big slung marching snare | rudiments: flams, rolls, paradiddles |
 | 6 | **K-pop** | white headband, messy curls, 90s colorblock jacket, backpack, hi-tops | teal / pink / yellow | sticks + practice pad, choreographed stick tricks | tight, quantized pop patterns with call-and-response breaks |
 
-## The Kid (player)
+## Names
+_Chosen by Claude at the user's request ("Name them all", 2026-12-21). File IDs keep the genre (`01-rap`)._
+
+| ID | Name | Why |
+|---|---|---|
+| `00-busker` | **Gallon** | the five-gallon bucket, the street drummer's first drum |
+| `01-rap` | **Bap** | the snare in boom-bap |
+| `02-metal` | **Deuce** | two buckets, double-bass style |
+| `03-country` | **Casey** | the train beat, by way of railroad legend Casey Jones |
+| `04-jazz` | **Dot** | the dotted note that makes a rhythm swing |
+| `05-marching` | **Rudy** | rudiments: flams, rolls, paradiddles |
+| `06-kpop` | **Click** | the click track: never a hair off time |
+| `07-kid` | **Pocket** | "in the pocket": when the timing locks in. Also the smallest, with the backpack |
+
+"Tap" was ruled out for the kid: the game's prompt already says "Tap A to battle".
+
+## Pocket, the kid (player)
 _Designed by Claude, approved by the user (2026-12-21). Data: `07-kid.json`, `role: "player"`._
 
 The youngest and smallest in the cast, on the way to school with music in their head and no drum yet.
@@ -29,7 +45,7 @@ The youngest and smallest in the cast, on the way to school with music in their 
 - **Hand-cut yellow burst** on a cream and coral baseball tee: handmade, imperfect, loud.
 - **Teal backpack, striped socks and high-tops**: teal is the player colour on the map, and the backpack is what you see while walking away from the camera.
 - **Face**: eyes wide open and a small smile, where everyone they battle is half-lidded and deadpan.
-- **No instrument** until the bucket corner. Name and gender are left open (they/them).
+- **No instrument** until the bucket corner. Gender is left open (they/them).
 
 ## Open
 - ~~Buckets vs. drums~~: answered. Level 1 is a **bucket street performer** on a

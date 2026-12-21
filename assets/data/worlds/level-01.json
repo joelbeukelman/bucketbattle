@@ -88,7 +88,7 @@
     {
       "id": "enc.level-01.busker",
       "musicianId": "musician.busker.bucket",
-      "label": "Bucket Busker",
+      "label": "Gallon",
       "position": { "block": [1, 1], "offset": [1.5, 28.5] },
       "facing": 0,
       "radius": 5,

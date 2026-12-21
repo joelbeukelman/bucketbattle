@@ -38,6 +38,7 @@ export function Lineup({ environment }: { environment: EnvironmentDef }) {
                   {c.name}
                   {dirty[c.id] ? <span className="dot" title="Unsaved edits" /> : null}
                 </b>
+                <small>{c.genre}</small>
               </a>
             </li>
           ))}
