@@ -6,7 +6,8 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
-3. Export: skinned GLB per character (GLTFExporter + real SkinnedMesh bound to the Mixamo-named pivots), then drop the busker model into the game at the bucket corner.
+3. Export: skinned GLB per character (GLTFExporter + real SkinnedMesh bound to the Mixamo-named pivots), then drop the busker model into the game at the bucket corner
+   and take **that one corner** to the REF-009 bar (`quality-bar` skill): light preset, prop detail, idle motion, feedback. It becomes the template for every other block.
 4. Marching turnaround (user) → crop → match the model.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
@@ -14,6 +15,16 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-21 — Session 5: quality bar (REF-009)
+- User set https://claude-opus-5-5.riba2534.cn/ as the quality bar. Logged as REF-009; new principles F1–F6 (provisional) and `quality-bar` skill
+  (build loop + scorecard). `visual-review` now scores finish and runs the soak.
+- New `pnpm soak` (`tools/soak.ts`); `__bbStats` also reports geometries and textures. Passes on the current game; confirmed it fails on a planted leak.
+- Baseline from the soak (phone viewport): 22 draw calls, 22k triangles, 9 MB heap, against budgets of 150 / 300k / 300 MB. Triangles and draw calls are not what holds the look back.
+- Baseline score of the busker corner (`docs/progress/2026-12-21/busker-desktop.png`): F1 1 · F2 1 · F3 1 · F4 0 · F5 1 · F6 1.
+  Biggest gaps: near-black shadows, blank walls and roofs, nothing moving.
+- Not done: the linked Medium article couldn't be read (bot check); the process notes come from the repo it describes.
+- Environment: added the demo and article hosts to the allowed list.
 
 ## 2026-12-21 — Session 4b: 3D code review fixes (art-threejs / art-r3f)
 - Characters: new `packages/characters/src/consolidate.ts` merges ~100 part meshes into one SkinnedMesh per finish on

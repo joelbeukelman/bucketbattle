@@ -18,6 +18,7 @@ Studio (a stopgap between Blender and asset generation). Battle mechanics are
 |---|---|
 | System architecture, stack, module boundaries | `docs/ARCHITECTURE.md` |
 | Look & feel rules (the "visual constitution") | `docs/VISUAL_PRINCIPLES.md` |
+| **Quality bar** (REF-009) and the build loop that gets there | `.claude/skills/quality-bar/SKILL.md` |
 | Reference links/screenshots + what we took from each | `docs/references/README.md` |
 | Why we chose X over Y | `docs/decisions/ADR-*.md` |
 | Story premise, level structure | `docs/NARRATIVE.md` |
@@ -38,13 +39,14 @@ Studio (a stopgap between Blender and asset generation). Battle mechanics are
    isn't covered by `VISUAL_PRINCIPLES.md`, propose an addition — don't improvise silently.
 
 ## Run
-`pnpm install` · `pnpm dev` (game) · `pnpm studio` (Character Workshop) · `pnpm test` · `pnpm typecheck` · `pnpm shots` / `pnpm studio:shots` (screenshots).
+`pnpm install` · `pnpm dev` (game) · `pnpm studio` (Character Workshop) · `pnpm test` · `pnpm typecheck` · `pnpm soak` (leaks/errors/budget) · `pnpm shots` / `pnpm studio:shots` (screenshots).
 Built so far: grey-box level 1; Character Workshop with all 7 characters — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
 Character change requests follow the loop in `.claude/skills/character-studio/SKILL.md`.
 
 ## Session ritual
 - **Start:** read `docs/PROGRESS.md` → "Next up" and any open questions.
 - **When the user shares a link or screenshot:** run the `add-reference` skill.
+- **Building anything the player sees or plays:** follow the `quality-bar` loop: one finished slice, test it yourself, score it.
 - **After visual work:** run the `visual-review` skill (screenshot + check against principles).
 - **End of a working chunk:** run the `log-progress` skill. Record decisions as ADRs.
 - **3D, asset or rendering work:** check `art-department` for the matching `art-*` skill. Project rules outrank them.

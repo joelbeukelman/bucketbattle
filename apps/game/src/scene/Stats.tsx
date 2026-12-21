@@ -3,7 +3,7 @@ import { useRef } from 'react';
 
 declare global {
   interface Window {
-    __bbStats?: { calls: number; triangles: number; fps: number };
+    __bbStats?: { calls: number; triangles: number; geometries: number; textures: number; fps: number };
   }
 }
 
@@ -15,7 +15,14 @@ export function Stats() {
     acc.current.frames++;
     acc.current.time += dt;
     if (acc.current.time < 1) return;
-    window.__bbStats = { calls: gl.info.render.calls, triangles: gl.info.render.triangles, fps: Math.round(acc.current.frames / acc.current.time) };
+    const { render, memory } = gl.info;
+    window.__bbStats = {
+      calls: render.calls,
+      triangles: render.triangles,
+      geometries: memory.geometries,
+      textures: memory.textures,
+      fps: Math.round(acc.current.frames / acc.current.time),
+    };
     acc.current = { frames: 0, time: 0 };
   });
   return null;
