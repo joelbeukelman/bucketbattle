@@ -8,6 +8,9 @@ import { encounters } from '../world-data';
 import { palette } from '../palette';
 import { useGame } from '../store';
 
+/** Musicians stand larger than life so they win the squint test on a phone (W2, user decision). */
+const MUSICIAN_SCALE = 1.4;
+
 /**
  * Musicians on the street: the studio's map-rendition model (ADR-0002), drumming, with a
  * pulsing ring + light pool so they read at overview zoom (W2).
@@ -44,7 +47,7 @@ function Musician({ id, character, x, z, facing }: { id: string; character: Char
         <ringGeometry args={[1.2, 1.4, 32]} />
         <meshBasicMaterial color={palette.accent} transparent />
       </mesh>
-      <primitive object={built.root} dispose={null} />
+      <primitive object={built.root} scale={MUSICIAN_SCALE} dispose={null} />
       {/* Warm light pool faked with an additive disc: a real point light per musician costs every lit pixel. */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
         <circleGeometry args={[1.5, 24]} />

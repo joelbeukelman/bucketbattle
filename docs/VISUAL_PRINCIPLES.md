@@ -14,6 +14,7 @@ Format for each principle: **rule** — why — how to check it.
   sparing accents. Musicians and their stage spot carry saturated color plus a
   marker (light pool or icon) at map zoom. (REF-002, REF-003) — check: squint
   test on a phone-size screenshot finds every musician.
+  In the city, musicians (and their instruments) are drawn at 1.4× scale. (User decision 2026-12-21)
 - **W3 Themed blocks split into lots, no visible repetition.** Each block is a
   raised island with one dominant theme (school, shops, houses, court, park…)
   that holds several **lots**, each with its own building or feature
@@ -99,6 +100,7 @@ Format for each principle: **rule** — why — how to check it.
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
 ## Change log
+- 2026-12-21: W2: musicians drawn at 1.4× in the city; default camera 30% closer (user choice).
 - 2026-10-29: C7 clarified: facets are enforced on the 3D model, not the concept art (user choice).
 - 2026-10-29: C7 added: hard-faceted poly for all characters (user: "poly not smooth").
 - 2026-10-29: initial provisional set.

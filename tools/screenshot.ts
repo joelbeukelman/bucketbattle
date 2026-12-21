@@ -38,7 +38,7 @@ for (const [name, viewport] of Object.entries(viewports)) {
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
   await settle(page);
   await page.screenshot({ path: `${out}/busker-close-${name}.png` });
-  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 303); // back to the default 110 m
+  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 303); // back to the default distance
   await settle(page, 300);
 
   // Behind a row of shops (north sidewalk of the busker's block): the cutaway (W11) must reveal the player.

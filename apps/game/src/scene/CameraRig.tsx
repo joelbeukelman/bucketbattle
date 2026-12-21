@@ -6,7 +6,7 @@ import { live } from '../store';
 import { cutawayUniforms } from './cutaway';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
-export const CAMERA = { fov: 22, pitch: THREE.MathUtils.degToRad(35), yaw: Math.PI / 4, minDist: 60, maxDist: 260, startDist: 110 };
+export const CAMERA = { fov: 22, pitch: THREE.MathUtils.degToRad(35), yaw: Math.PI / 4, minDist: 42, maxDist: 260, startDist: 77 };
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();

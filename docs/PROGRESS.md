@@ -8,8 +8,7 @@ Maintained by the `log-progress` skill.
 2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
 3. Export: skinned GLB per character (GLTFExporter). Not blocking: the game builds characters straight from JSON.
 4. Marching turnaround (user) → crop → match the model.
-5. Musician readability in the city (W2): the busker is small on a phone at the default zoom. Options: closer default camera, or scale up map models/buckets (C6).
-6. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
+5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
@@ -22,6 +21,7 @@ See `docs/ARCHITECTURE.md` §9.
 - Busker now faces the street (0°) instead of away from the camera (225°).
 - Drumming pose: `packages/characters/src/drumming.ts` solves the arms per character so the stick tips land on the drum, both renditions, test-enforced.
   Snares and practice pad hang lower and further forward so elbows can drop.
+- User decision: camera 30% closer (default 110 → 77 m, closest 60 → 42 m) and musicians at 1.4× in the city (W2). Data stays in real metres; the scale is applied in `Encounters.tsx`.
 - Known gap: battle-size Metal can't reach the two floor buckets standing up; sticks aim at them but stop short. Needs a seat, crouch or raised buckets.
 - Perf: 21 draw calls desktop / 15 phone, ~24k triangles. `pnpm shots` gained a `busker-close` scene.
 
