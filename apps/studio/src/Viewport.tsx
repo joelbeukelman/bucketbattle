@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { buildCharacter, applyPose, type Pose } from '@bb/characters';
+import { buildCharacter, applyPose, playingPose, type Pose } from '@bb/characters';
 import type { CharacterDef, Rendition } from '@bb/schema';
 import { LIGHTING } from '@bb/engine';
 import { useCurrent, useStudio } from './store';
@@ -10,7 +10,8 @@ import { useCurrent, useStudio } from './store';
 /** Live stats for the toolbar, written by the model and read by the UI. */
 export const stats = { triangles: 0, height: 0 };
 
-function Model({ def, rendition, pose, x }: { def: CharacterDef; rendition: Rendition; pose: Pose; x: number }) {
+function Model({ def, rendition, pose: picked, x }: { def: CharacterDef; rendition: Rendition; pose: Pose; x: number }) {
+  const pose = picked === 'drum' ? playingPose(def) : picked;
   const built = useMemo(() => buildCharacter(def, rendition, pose), [def, rendition, pose]);
   useEffect(() => () => built.dispose(), [built]);
   useEffect(() => {
@@ -38,9 +39,22 @@ function Stage() {
   );
 }
 
+/** Bucket players sit behind their kit, so look down on them from further back; restore the view afterwards. */
+function KitFraming({ active, height }: { active: boolean; height: number }) {
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    if (!active) return;
+    const before = camera.position.clone();
+    camera.position.set(height * 1.1, height * 1.9, height * 3);
+    return () => void camera.position.copy(before);
+  }, [active, height, camera]);
+  return null;
+}
+
 export function Viewport() {
   const { def } = useCurrent();
   const view = useStudio((s) => s.view);
+  const seated = useStudio((s) => s.pose) === 'drum' && playingPose(def) === 'busk';
   const h = def.body.height;
   const target: [number, number, number] = [0, h * (view === 'map' ? 0.38 : 0.5), 0];
   return (
@@ -65,6 +79,7 @@ export function Viewport() {
         <meshStandardMaterial color="#bdb8ad" roughness={1} />
       </mesh>
       <Stage />
+      <KitFraming active={seated} height={h} />
       <OrbitControls target={target} enablePan minDistance={0.6} maxDistance={12} makeDefault />
     </Canvas>
   );

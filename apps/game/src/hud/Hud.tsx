@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties } from 'react';
 import { encounters, world } from '../world-data';
 import { live, useGame } from '../store';
+import { audio } from '../sound';
 import { MapView } from './MapView';
 import './hud.css';
 
@@ -9,10 +10,18 @@ export function Hud() {
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
   const toast = useGame((s) => s.toast);
+  const muted = useGame((s) => s.muted);
+  const toggleSound = () => {
+    useGame.setState({ muted: !muted });
+    audio.setMuted(!muted);
+  };
   const encounter = encounters.find((e) => e.id === nearby);
 
   const interact = () => {
     if (!encounter) return;
+    live.punch = 1;
+    audio.tap();
+    audio.fill();
     useGame.getState().showToast(`${encounter.label}: battle arrives in Phase 3`);
   };
 
@@ -30,7 +39,15 @@ export function Hud() {
   return (
     <div className="hud">
       <div className="hud-top">
-        <div className="hud-chip">{world.name}</div>
+        <div className="hud-left">
+          <div className="hud-chip">{world.name}</div>
+          <button className="hud-sound" onPointerDown={(e) => e.stopPropagation()} onClick={toggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'} aria-pressed={!muted}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+              {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" />}
+            </svg>
+          </button>
+        </div>
         <div className="hud-minimap">
           <MapView size={window.innerWidth < 500 ? 104 : 150} />
         </div>

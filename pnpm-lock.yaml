@@ -26,6 +26,12 @@ importers:
 
   apps/game:
     dependencies:
+      '@bb/audio':
+        specifier: workspace:*
+        version: link:../../packages/audio
+      '@bb/characters':
+        specifier: workspace:*
+        version: link:../../packages/characters
       '@bb/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -118,6 +124,8 @@ importers:
       vite:
         specifier: ^5.4.11
         version: 5.4.21(@types/node@22.20.5)
+
+  packages/audio: {}
 
   packages/characters:
     dependencies:

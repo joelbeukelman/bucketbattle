@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
-import type { Dims, Pose, Rig } from '../rig';
+import { buskFit, type Dims, type Pose, type Rig } from '../rig';
 import { add, box, cyl, mat, rng, shade, torus } from '../geometry';
 import { eyeLayout } from './body';
 
@@ -80,7 +80,8 @@ function bucket(parent: THREE.Object3D, d: Dims, color: string, x: number, y: nu
 export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THREE.Object3D, pose: Pose) {
   const ins = def.instrument;
   if (ins.kind === 'none') return;
-  const playing = pose === 'drum';
+  const seated = pose === 'busk';
+  const playing = pose === 'drum' || seated;
   const g = new THREE.Group();
   g.name = 'instrument';
   root.add(g);
@@ -98,7 +99,22 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
     }
   };
 
-  if (ins.kind === 'snare' || ins.kind === 'marching-snare') {
+  if (seated) {
+    // Busking kit: a bucket to sit on, one bucket under each stick, and a stack plus a pan for show.
+    const fit = buskFit(d);
+    const unit = d.H * 0.13;
+    const second = ins.color2 ?? shade(ins.color, 0.2);
+    bucket(g, d, '#e8e2d4', 0, 0, -d.torsoD * 0.1, fit.seat / unit);
+    const s = fit.top / unit;
+    const x = Math.max(d.shoulderX * 1.05, d.H * 0.088 * s);
+    bucket(g, d, ins.color, -x, 0, fit.reach, s);
+    bucket(g, d, second, x, 0, fit.reach, s);
+    const h = bucket(g, d, '#f2c230', 0, 0, fit.reach + d.H * 0.2, s * 0.8);
+    bucket(g, d, ins.color, 0, h, fit.reach + d.H * 0.2, s * 0.62);
+    const panX = -x - d.H * 0.2;
+    add(g, cyl(d.H * 0.007, d.H * 0.007, fit.top * 1.25, { anchor: 'bottom', segments: 5 }), mat('#666666', 'metal'), [panX, 0, fit.reach * 0.8]);
+    add(g, cyl(d.H * 0.1, d.H * 0.085, d.H * 0.025, { segments: 10 }), mat('#d8c27a', 'metal'), [panX, fit.top * 1.25, fit.reach * 0.8], [0.18, 0, -0.2]);
+  } else if (ins.kind === 'snare' || ins.kind === 'marching-snare') {
     const r = d.H * (ins.kind === 'snare' ? 0.085 : 0.1);
     const h = d.H * (ins.kind === 'snare' ? 0.055 : 0.085);
     if (playing) {
@@ -131,7 +147,7 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
 
   if (playing) {
     for (const s of ['Left', 'Right'] as const) {
-      add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, d.H * 0.24, { anchor: 'bottom', segments: 5 }), mat('#d9b47c'), [0, -d.hand * 0.6, d.armR], [1.35, 0, 0]);
+      add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, d.H * 0.24, { anchor: 'bottom', segments: 5 }), mat('#d9b47c'), [0, -d.hand * 0.6, d.armR], [seated ? Math.PI : Math.PI + 0.35, 0, 0]);
     }
   }
 }

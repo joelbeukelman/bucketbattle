@@ -1,82 +1,121 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { applyPose } from '@bb/characters';
+import { handLift, hitsBetween } from '@bb/audio';
 import { CURB_HEIGHT } from '@bb/world';
-import { encounters } from '../world-data';
+import { encounters, musicians } from '../world-data';
 import { palette } from '../palette';
-import { useGame } from '../store';
+import { quality } from '../quality';
+import { audio, groove } from '../sound';
+import { live, useGame } from '../store';
+import { useCharacter } from './Character';
 
-/**
- * Grey-box musicians. Only musicians are saturated (W2), with a pulsing ring + light pool
- * so they read at overview zoom. Real models arrive via the studio (ADR-0002).
- */
+/** Musicians performing on the street: the real studio models, playing to the audio clock. */
 export function Encounters() {
   return (
     <>
       {encounters.map((e) => (
-        <Busker key={e.id} id={e.id} x={e.at[0]} z={e.at[1]} facing={THREE.MathUtils.degToRad(e.facing)} />
+        <Performer key={e.id} encounter={e} />
       ))}
     </>
   );
 }
 
-function Busker({ id, x, z, facing }: { id: string; x: number; z: number; facing: number }) {
+const NOTES = 36;
+const NOTE_COLORS = ['#ff8a3a', '#ffd23f', '#4fd6c8', '#ff6f91'].map((c) => new THREE.Color(c));
+const m4 = new THREE.Matrix4();
+const q = new THREE.Quaternion();
+const e3 = new THREE.Euler();
+const p3 = new THREE.Vector3();
+const s3 = new THREE.Vector3();
+/** Slightly larger than life so the drummer and kit read at street zoom (C6). */
+const PERFORMER_SCALE = 1.35;
+
+function Performer({ encounter }: { encounter: (typeof encounters)[number] }) {
+  const { id, at, facing } = encounter;
+  const built = useCharacter(musicians[encounter.musicianId]!, 'map', 'busk');
   const ring = useRef<THREE.Mesh>(null!);
-  const body = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => {
+  const pool = useRef<THREE.Mesh>(null!);
+  const notes = useRef<THREE.InstancedMesh>(null!);
+  const noteGeo = useMemo(noteGeometry, []);
+  useEffect(() => () => noteGeo.dispose(), [noteGeo]);
+  const state = useRef({ last: -1, pulse: 0, look: 0, next: 0, parts: Array.from({ length: NOTES }, () => ({ age: 9, x: 0, z: 0, spin: 0, side: 0 })) });
+  const heading = THREE.MathUtils.degToRad(facing);
+
+  useFrame(({ clock }, rawDt) => {
+    const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
+    const s = state.current;
+    const now = audio.now();
+    if (s.last < 0 || now - s.last > 0.5 || now < s.last) s.last = now;
     const near = useGame.getState().nearbyEncounter === id;
-    const s = 1 + ((t * 0.8) % 1) * (near ? 1.4 : 0.8);
-    ring.current.scale.set(s, s, s);
-    (ring.current.material as THREE.MeshBasicMaterial).opacity = 1 - ((t * 0.8) % 1);
-    // Drumming bob, on a ~100 bpm pulse.
-    body.current.position.y = Math.abs(Math.sin(t * Math.PI * 1.67)) * 0.06;
+    const dist = Math.hypot(live.player.x - at[0], live.player.z - at[1]);
+    audio.setBandLevel(Math.max(0, 1 - dist / 38) ** 1.6);
+
+    // Everything below reacts to the same hits the player hears.
+    const particles = quality().particles;
+    for (const { hit } of hitsBetween(groove, s.last, now)) {
+      s.pulse = Math.max(s.pulse, hit.accent ? 1 : 0.55);
+      if ((hit.accent || (near && particles === 1)) && (particles === 1 || (particles > 0 && s.next % 2 === 0))) {
+        const n = s.parts[s.next % NOTES]!;
+        Object.assign(n, { age: 0, x: (hit.hand === 'L' ? 0.3 : -0.3) + Math.sin(s.next * 2.1) * 0.2, z: 0.6, spin: s.next * 1.7, side: Math.sin(s.next * 3.7) });
+      }
+      s.next++;
+    }
+    s.last = now;
+    s.pulse *= Math.exp(-dt * 7);
+
+    applyPose(built.rig, 'busk', t, { lift: { l: handLift(groove, 'L', now), r: handLift(groove, 'R', now) } });
+    // Notices you: turns the head toward the player when they come close.
+    let want = Math.atan2(live.player.x - at[0], live.player.z - at[1]) - heading;
+    want = THREE.MathUtils.clamp(Math.atan2(Math.sin(want), Math.cos(want)), -1, 1);
+    s.look += ((near ? 1 : 0) - s.look) * (1 - Math.exp(-dt * 5));
+    const head = built.rig.Head.rotation;
+    head.y = THREE.MathUtils.lerp(head.y, want, s.look);
+    head.x -= 0.22; // The camera looks down; lift the chin so the face reads.
+
+    const wave = (t * 0.7) % 1;
+    ring.current.scale.setScalar(1 + wave * (near ? 1 : 0.6));
+    (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * (near ? 0.8 : 0.45);
+    pool.current.scale.setScalar(1 + s.pulse * 0.08);
+    (pool.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + s.pulse * 0.16;
+
+    s.parts.forEach((n, i) => {
+      n.age += Math.min(rawDt, 1); // Real time, or notes pile up on slow devices.
+      const k = Math.min(1, n.age / 1.7);
+      const size = k >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.08)) * 0.55;
+      m4.compose(p3.set(n.x * 1.6 + n.side * k * 1.5 + Math.sin(n.age * 3 + n.spin) * 0.12, 1 + k * 2.4, n.z), q.setFromEuler(e3.set(0, Math.PI / 4 - heading, Math.sin(n.age * 2.4 + n.spin) * 0.35)), s3.setScalar(Math.max(0, size)));
+      notes.current.setMatrixAt(i, m4);
+      notes.current.setColorAt(i, NOTE_COLORS[i % NOTE_COLORS.length]!);
+    });
+    notes.current.instanceMatrix.needsUpdate = true;
+    if (notes.current.instanceColor) notes.current.instanceColor.needsUpdate = true;
   });
+
   return (
-    <group position={[x, CURB_HEIGHT, z]} rotation-y={facing}>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.03}>
-        <circleGeometry args={[2.2, 32]} />
-        <meshBasicMaterial color={palette.accent} transparent opacity={0.25} />
+    <group position={[at[0], CURB_HEIGHT, at[1]]} rotation-y={heading}>
+      <primitive object={built.root} dispose={null} scale={PERFORMER_SCALE} position-y={0.03} />
+      {/* Warm light pool faked with an additive disc: a real point light costs every lit pixel. */}
+      <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.05, 0.3]}>
+        <circleGeometry args={[2.1, 32]} />
+        <meshBasicMaterial color="#ffb347" transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
-      <mesh ref={ring} rotation-x={-Math.PI / 2} position-y={0.05}>
-        <ringGeometry args={[1.2, 1.4, 32]} />
-        <meshBasicMaterial color={palette.accent} transparent />
+      <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.06, 0.3]}>
+        <ringGeometry args={[1.7, 1.8, 40]} />
+        <meshBasicMaterial color={palette.accent} transparent depthWrite={false} />
       </mesh>
-      <group ref={body}>
-        {/* Seated on an upturned bucket. */}
-        <mesh position={[0, 0.25, -0.2]} castShadow>
-          <cylinderGeometry args={[0.22, 0.18, 0.5, 10]} />
-          <meshStandardMaterial color="#e0e0e0" flatShading />
-        </mesh>
-        <mesh position={[0, 0.85, -0.2]} castShadow>
-          <capsuleGeometry args={[0.3, 0.4, 4, 8]} />
-          <meshStandardMaterial color={palette.musician} flatShading />
-        </mesh>
-        <mesh position={[0, 1.42, -0.2]} castShadow>
-          <boxGeometry args={[0.44, 0.4, 0.4]} />
-          <meshStandardMaterial color="#8d5a3b" flatShading />
-        </mesh>
-        <mesh position={[0, 1.66, -0.2]} castShadow>
-          <cylinderGeometry args={[0.24, 0.24, 0.16, 10]} />
-          <meshStandardMaterial color="#2a2a2a" />
-        </mesh>
-      </group>
-      {/* Bucket kit in front of the performer, accent colors (C6). */}
-      {[
-        [-0.45, 0.45, 0.32, palette.musician],
-        [0.45, 0.45, 0.28, palette.accent],
-        [0, 0.6, 0.26, '#e0e0e0'],
-      ].map(([bx, bz, r, c], i) => (
-        <mesh key={i} position={[bx as number, 0.28, bz as number]} castShadow>
-          <cylinderGeometry args={[r as number, (r as number) * 0.85, 0.56, 12]} />
-          <meshStandardMaterial color={c as string} flatShading />
-        </mesh>
-      ))}
-      {/* Warm light pool faked with an additive disc: a real point light per musician costs every lit pixel. */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
-        <circleGeometry args={[1.5, 24]} />
-        <meshBasicMaterial color="#ffb347" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
+      <instancedMesh ref={notes} args={[noteGeo, undefined, NOTES]} frustumCulled={false}>
+        <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
+      </instancedMesh>
     </group>
   );
+}
+
+/** Flat eighth note, ~1 unit tall. */
+function noteGeometry() {
+  const s = new THREE.Shape();
+  s.absellipse(-0.14, -0.42, 0.24, 0.17, 0, Math.PI * 2, false, 0.35);
+  const stem = new THREE.Shape([new THREE.Vector2(0, -0.4), new THREE.Vector2(0.09, -0.4), new THREE.Vector2(0.09, 0.28), new THREE.Vector2(0.44, 0.08), new THREE.Vector2(0.44, 0.24), new THREE.Vector2(0.09, 0.52), new THREE.Vector2(0, 0.52)]);
+  return new THREE.ShapeGeometry([s, stem], 6);
 }

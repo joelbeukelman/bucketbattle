@@ -2,15 +2,17 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { encounters } from '../world-data';
-import { live } from '../store';
-import { cutawayUniforms } from './cutaway';
+import { live, useGame } from '../store';
+import { cityUniforms } from './city-material';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
-export const CAMERA = { fov: 22, pitch: THREE.MathUtils.degToRad(35), yaw: Math.PI / 4, minDist: 60, maxDist: 260, startDist: 110 };
+export const CAMERA = { fov: 22, pitch: THREE.MathUtils.degToRad(35), yaw: Math.PI / 4, minDist: 26, maxDist: 260, startDist: 78, stage: 0.42 };
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
   const dist = useRef(CAMERA.startDist);
+  const stage = useRef(0);
+  const smooth = useRef(CAMERA.startDist);
   const focus = useRef(new THREE.Vector3(live.player.x, 0, live.player.z));
   const tmp = useRef(new THREE.Vector3());
 
@@ -42,9 +44,20 @@ export function CameraRig() {
 
   useFrame((_, dt) => {
     const p = live.player;
-    focus.current.lerp(tmp.current.set(p.x, 0, p.z), 1 - Math.exp(-dt * 6));
+    // Lean in when a musician is in reach: closer, and framed between you and them.
+    const near = encounters.find((e) => e.id === useGame.getState().nearbyEncounter);
+    stage.current += ((near ? 1 : 0) - stage.current) * (1 - Math.exp(-dt * 2.6));
+    tmp.current.set(p.x, 0, p.z);
+    if (near) tmp.current.lerp(stagePoint.set(near.at[0], 0, near.at[1]), 0.55);
+    focus.current.lerp(tmp.current, 1 - Math.exp(-dt * (near ? 3 : 6)));
+    live.punch *= Math.exp(-dt * 6);
     // Portrait phones see less width at the same FOV; pull back so the street stays in view.
-    const d = dist.current * (size.width < size.height ? 1.45 : 1);
+    smooth.current += (dist.current - smooth.current) * (1 - Math.exp(-dt * 10));
+    const lean = THREE.MathUtils.lerp(1, CAMERA.stage, stage.current * THREE.MathUtils.smoothstep(smooth.current, 40, 70));
+    const d = smooth.current * lean * (1 - live.punch * 0.06) * (size.width < size.height ? 1.45 : 1);
+    live.cameraDist = d;
+    live.focus.x = focus.current.x;
+    live.focus.z = focus.current.z;
     const { pitch, yaw } = CAMERA;
     camera.position.set(
       focus.current.x + d * Math.cos(pitch) * Math.sin(yaw),
@@ -54,14 +67,15 @@ export function CameraRig() {
     camera.lookAt(focus.current.x, 1, focus.current.z);
     live.cameraYaw = yaw;
 
-    cutawayUniforms.uBBCamera.value.copy(camera.position);
-    cutawayUniforms.uBBPlayer.value.set(p.x, 1, p.z);
+    cityUniforms.uBBCamera.value.copy(camera.position);
+    cityUniforms.uBBPlayer.value.set(p.x, 1, p.z);
 
     updateEdgeArrow(camera, size);
   });
   return null;
 }
 
+const stagePoint = new THREE.Vector3();
 const ndc = new THREE.Vector3();
 /** U4: point at the nearest off-screen musician from the screen edge. */
 function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { createMapProjection } from '@bb/world';
 import { encounters, layout } from '../world-data';
-import { landmarkSign, openGround, palette, wallTint } from '../palette';
+import { landmarkSign, openGround, palette, wallColor } from '../palette';
 import { live, useGame } from '../store';
 
 /**
@@ -35,7 +35,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       poly(b.outer, palette.sidewalk);
       for (const lot of b.lots) {
         if (lot.kind === 'open') poly(lot.rect, openGround[lot.feature]);
-        else poly({ x: lot.rect.x + 0.4, z: lot.rect.z + 0.4, w: lot.rect.w - 0.8, d: lot.rect.d - 0.8 }, lot.landmark ? landmarkSign[lot.landmark]! : shade(wallTint[lot.theme], lot.stories));
+        else poly({ x: lot.rect.x + 0.4, z: lot.rect.z + 0.4, w: lot.rect.w - 0.8, d: lot.rect.d - 0.8 }, lot.landmark ? landmarkSign[lot.landmark]! : shade(wallColor(lot.theme, lot.tint), lot.stories));
       }
       // Fog of war: undiscovered blocks are under cloud (W8).
       if (!discovered.has(`${b.row},${b.col}`)) poly({ x: b.outer.x - 6, z: b.outer.z - 6, w: b.outer.w + 12, d: b.outer.d + 12 }, 'rgba(246,243,236,0.92)');

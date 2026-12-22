@@ -33,16 +33,17 @@ export function fillInstances(mesh: THREE.InstancedMesh, items: readonly BoxInst
   mesh.computeBoundingSphere();
 }
 
-/** Unit box with its base on y=0. Optionally darker top face (roofs read from above, W10). */
-export function unitBox(topColor?: THREE.ColorRepresentation): THREE.BoxGeometry {
-  const g = new THREE.BoxGeometry(1, 1, 1);
-  g.translate(0, 0.5, 0);
-  if (topColor !== undefined) {
-    const top = new THREE.Color(topColor);
-    const colors = new Float32Array(g.attributes.position!.count * 3).fill(1);
-    // BoxGeometry face order: +x, -x, +y, -y, +z, -z; 4 vertices each. +y is the roof.
-    for (let v = 8; v < 12; v++) colors.set([top.r, top.g, top.b], v * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  }
+/** Unit box with its base on y=0. */
+export function unitBox(): THREE.BoxGeometry {
+  return new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) as THREE.BoxGeometry;
+}
+
+/** The three faces a camera at +x +y +z can see (W5 fixes the angle): half the triangles of a box. */
+export function cameraBox(): THREE.BoxGeometry {
+  const g = unitBox();
+  // BoxGeometry index order: +x, -x, +y, -y, +z, -z, six indices each.
+  const idx = Array.from(g.index!.array);
+  g.setIndex([...idx.slice(0, 6), ...idx.slice(12, 18), ...idx.slice(24, 30)]);
+  g.clearGroups();
   return g;
 }

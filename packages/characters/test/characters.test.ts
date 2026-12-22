@@ -16,7 +16,7 @@ describe('character data', () => {
 
 describe('buildCharacter', () => {
   it.each(defs.map((d) => [d.id, d]))('%s builds within the hero and map budgets', (_, d) => {
-    for (const pose of ['apose', 'drum'] as const) {
+    for (const pose of ['apose', 'drum', 'busk'] as const) {
       const hero = buildCharacter(d, 'hero', pose);
       expect(hero.triangles).toBeLessThanOrEqual(15000);
       // One skinned mesh per finish + the instrument: a character must cost a handful of draws, not ~100.

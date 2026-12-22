@@ -1,0 +1,16 @@
+{
+  "id": "90-player-placeholder",
+  "name": "Player (placeholder)",
+  "genre": "Stand-in until the player character is designed",
+  "body": { "height": 1.6, "headScale": 1.0, "build": 0.95, "shoulders": 1.0, "legs": 1.0, "earScale": 1.2 },
+  "skin": "#c98d64",
+  "hair": { "kind": "twists", "color": "#231815" },
+  "hat": { "kind": "snapback-back", "color": "#2fc6b8", "color2": "#f4f1ea" },
+  "top": { "kind": "hoodie", "color": "#2fc6b8", "color2": "#1f8f86" },
+  "bottom": { "kind": "baggy-shorts", "color": "#33415f" },
+  "socks": { "kind": "tube", "color": "#f4f1ea" },
+  "shoes": { "kind": "chunky-sneakers", "color": "#f4f1ea", "color2": "#e3492f", "sole": "#ffffff" },
+  "accessories": [{ "kind": "backpack", "color": "#e8a13a" }],
+  "instrument": { "kind": "none", "color": "#c8c8c8" },
+  "history": [{ "date": "2026-12-22", "note": "Placeholder built from existing parts so the street isn't walked by a capsule. Not a design decision." }]
+}

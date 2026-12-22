@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { CharacterDef, type Rendition } from '@bb/schema';
-import { applyPose, buildRig, computeDims, type Pose, type Rig } from './rig';
+import { applyPose, buildRig, buskFit, computeDims, type Pose, type Rig } from './rig';
 import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
 import { buildAccessories, buildInstrument } from './parts/props';
 import { consolidate } from './consolidate';
 import { beginBuildScope, endBuildScope } from './geometry';
 
-export { applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
+export { applyPose, computeDims, playingPose, BONES, type Pose, type PoseInput, type Rig, type Dims } from './rig';
 
 export interface BuiltCharacter {
   root: THREE.Group;
@@ -42,6 +42,7 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   buildInstrument(def, d, rig, root, pose);
   const textured = endBuildScope();
   const { rig: bones } = consolidate(root, rig);
+  bones.Hips.userData.busk = buskFit(d);
   applyPose(bones, pose, 0);
 
   let triangles = 0;

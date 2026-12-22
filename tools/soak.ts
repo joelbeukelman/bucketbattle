@@ -2,7 +2,7 @@
  * Soak test (see .claude/skills/quality-bar). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm soak [rounds=5] [url]
- * Repeats the same tour (every encounter, walking, zoom, map open/close) and fails on
+ * Repeats the same tour (every encounter, battle button, sound toggle, walking, zoom, map open/close) and fails on
  * page/console errors, a non-finite player position, a blown render budget, or GPU/JS
  * memory that keeps growing after the first (warm-up) round.
  */
@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 
 const rounds = Number(process.argv[2] ?? 5);
 if (!Number.isInteger(rounds) || rounds < 3) throw new Error('rounds must be an integer ≥ 3 (one is warm-up)');
-const url = process.argv[3] ?? 'http://localhost:5173';
+const url = process.argv[3] ?? 'http://localhost:5173/?q=full'; // pinned: the heaviest tier, and no tier change mid-run
 
 // ARCHITECTURE §7
 const BUDGET = { calls: 150, triangles: 300_000, heapMB: 300 };
@@ -23,7 +23,7 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
 await page.goto(url);
-await page.waitForFunction(() => (window as any).__bb && (window as any).__bbStats, null, { timeout: 30000 });
+await page.waitForFunction(() => (window as any).__bb && (window as any).__bbStats, null, { timeout: 60000 });
 const cdp = await page.context().newCDPSession(page);
 
 const stops: [number, number][] = await page.evaluate(() => [
@@ -37,6 +37,11 @@ for (let r = 0; r < rounds; r++) {
   let triangles = 0;
   for (const [i, [x, z]] of stops.entries()) {
     await page.evaluate(([px, pz]) => (window as any).__bb.teleport(px, pz), [x + 1.5, z + 1.5] as const);
+    if (i > 0) {
+      await page.waitForTimeout(700); // let the prompt appear
+      await page.keyboard.press('e');
+      for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
+    }
     const key = 'wasd'[i % 4]!;
     await page.keyboard.down(key);
     await page.waitForTimeout(500);

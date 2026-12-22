@@ -6,15 +6,27 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
-3. Export: skinned GLB per character (GLTFExporter + real SkinnedMesh bound to the Mixamo-named pivots), then drop the busker model into the game at the bucket corner
-   and take **that one corner** to the REF-009 bar (`quality-bar` skill): light preset, prop detail, idle motion, feedback. It becomes the template for every other block.
+3. Dress the next blocks from the bucket-corner template (session 6): authored props in the level JSON, everything else generated.
 4. Marching turnaround (user) → crop → match the model.
-5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
+5. **Play-test on an iPhone** (frame rate, sound, which quality tier it settles on); confirm how futuristic the city is (W9).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 6: the busker corner at the REF-009 bar
+- The real busker model plays on the corner, seated at buckets, with hands, notes and light pulse driven by the same audio clock you hear (`packages/audio`, all synthesized).
+- World: brick facades, windows, shopfronts, awnings, fire escapes, street furniture, parked cars, road patches, rounded kerbs, tanks/AC. All seeded in
+  `packages/world/src/dressing.ts`, so every block gained it; the corner's own props are authored in `level-01.json`.
+- Light comes from `MOODS.golden` (`packages/engine`), tone mapping is now Neutral (ACES crushed the shadows). Post: tilt-shift + bloom. Studio keeps neutral light.
+- Motion and feedback: pigeons that scatter, steam, cycling signals, cloud shadows, tree sway, walk cycle, footsteps, camera lean-in near a musician, A-button fill, mute button.
+- Quality tiers `clean | mood | full` (`apps/game/src/quality.ts`): phones start on `mood`; steps down after 3 s under 27 fps; `?q=` pins a tier, `?mood=clear` swaps the light.
+- Checks: 37 tests, typecheck, soak (63 draw calls, 248k triangles, 13 MB heap). Battle toast, sound, mute, pigeons and auto step-down each checked in a browser.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1, because no real phone has run it; software rendering here says nothing about frame rate.
+- Triangles are the tight budget now (248k of 300k). Before adding more detail everywhere, split facades by block so off-screen ones are culled.
+- **Placeholder:** the player model (`assets/data/players/placeholder.json`) is a stand-in, not a design decision.
+- Fixed: studio drumming sticks pointed up past the face; bucket players now sit at their kit.
 
 ## 2026-12-21 — Session 5: quality bar (REF-009)
 - User set https://claude-opus-5-5.riba2534.cn/ as the quality bar. Logged as REF-009; new principles F1–F6 (provisional) and `quality-bar` skill

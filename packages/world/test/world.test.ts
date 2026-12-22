@@ -66,6 +66,28 @@ describe('layoutWorld', () => {
   });
 });
 
+describe('street dressing', () => {
+  const layout = layoutWorld(world);
+
+  it('is deterministic', () => expect(layoutWorld(world).props).toEqual(layout.props));
+
+  it('stays inside the instance budget (W6 detail is boxes, 12 triangles each)', () => {
+    expect(layout.facades.length).toBeGreaterThan(1000);
+    expect(layout.facades.length).toBeLessThan(12000);
+  });
+
+  it('leaves room around the spawn and every musician', () => {
+    const points = [world.spawn.position, ...world.encounters.map((e) => e.position)].map((p) => resolvePoint(layout, p));
+    for (const [x, z] of points) expect(layout.colliders.some((r) => x > r.x - 0.6 && x < r.x + r.w + 0.6 && z > r.z - 0.6 && z < r.z + r.d + 0.6)).toBe(false);
+  });
+
+  it('never parks a car on a crosswalk', () => {
+    for (const car of layout.props.filter((p) => p.kind === 'car'))
+      for (const m of layout.markings.filter((k) => k.kind === 'crosswalk'))
+        expect(Math.abs(car.x - (m.x + m.w / 2)) < 2.1 + m.w / 2 && Math.abs(car.z - (m.z + m.d / 2)) < 0.95 + m.d / 2).toBe(false);
+  });
+});
+
 describe('resolveCircle', () => {
   const bounds = { x: 0, z: 0, w: 100, d: 100 };
   const wall = { x: 10, z: 10, w: 10, d: 10 };

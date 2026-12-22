@@ -52,7 +52,7 @@ bucketbattle/
 │  ├─ world/           # grid model, tile kit, block generator, instancing, map projection
 │  ├─ characters/      # rig spec, part slots, assembly, materials/palettes, animation retargeting
 │  ├─ ui/              # design tokens + shared React components
-│  └─ audio/           # (phase 3) Tone.js wrappers, beat clock, pattern player
+│  └─ audio/           # beat clock, bucket groove, synthesized street sound (Tone.js decision waits for phase 3)
 ├─ assets/
 │  ├─ source/          # .blend files (Git LFS)
 │  ├─ glb/             # exported, processed GLBs (Git LFS)

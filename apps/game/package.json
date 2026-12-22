@@ -18,6 +18,8 @@
     "react-dom": "^18.3.1",
     "three": "~0.170.0",
     "zustand": "^5.0.2",
+    "@bb/audio": "workspace:*",
+    "@bb/characters": "workspace:*",
     "@bb/engine": "workspace:*"
   },
   "devDependencies": {

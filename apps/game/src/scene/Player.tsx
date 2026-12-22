@@ -2,9 +2,12 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
-import { encounters, layout, spawn, world } from '../world-data';
+import { encounters, layout, playerCharacter, spawn, world } from '../world-data';
 import { live, useGame } from '../store';
 import { palette } from '../palette';
+import { applyPose, BONES } from '@bb/characters';
+import { audio } from '../sound';
+import { useCharacter } from './Character';
 
 const SPEED = 5.5; // m/s
 const RADIUS = 0.4;
@@ -14,9 +17,12 @@ const fwd = new THREE.Vector2();
 const right = new THREE.Vector2();
 const dir = new THREE.Vector2();
 const UP = new THREE.Vector3(0, 1, 0);
+const rest = BONES.map(() => new THREE.Quaternion());
 
-/** Grey-box player: capsule body + head, map-rendition scale (~1.3 m, C4). */
+/** The player in the map rendition (C4). The model is a stand-in until the player character is designed. */
 export function Player() {
+  const built = useCharacter(playerCharacter, 'map', 'idle');
+  const gait = useRef({ blend: 0, phase: 0 });
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
 
@@ -49,7 +55,7 @@ export function Player() {
     };
   }, []);
 
-  useFrame((_, rawDt) => {
+  useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
     const { target, setTarget } = useGame.getState();
@@ -90,8 +96,22 @@ export function Player() {
     // Step up onto block islands.
     const onBlock = layout.blocks.some((b) => p.x >= b.outer.x && p.x <= b.outer.x + b.outer.w && p.z >= b.outer.z && p.z <= b.outer.z + b.outer.d);
     const g = ref.current;
-    const bob = moving ? Math.abs(Math.sin(performance.now() / 110)) * 0.08 : 0;
-    g.position.set(p.x, (onBlock ? CURB_HEIGHT : 0) + bob, p.z);
+    const w = gait.current;
+    w.blend += ((moving ? 1 : 0) - w.blend) * (1 - Math.exp(-dt * 12));
+    if (moving) {
+      const before = Math.floor(w.phase / Math.PI);
+      w.phase += dt * 13 * run;
+      if (Math.floor(w.phase / Math.PI) !== before) audio.footstep();
+    }
+    // Blend idle → walk so starts and stops don't snap.
+    applyPose(built.rig, 'idle', clock.elapsedTime);
+    if (w.blend > 0.01) {
+      BONES.forEach((b, i) => rest[i]!.copy(built.rig[b].quaternion));
+      applyPose(built.rig, 'walk', clock.elapsedTime, { phase: w.phase });
+      BONES.forEach((b, i) => built.rig[b].quaternion.slerp(rest[i]!, 1 - w.blend));
+    }
+    const ground = onBlock ? CURB_HEIGHT : 0;
+    g.position.set(p.x, THREE.MathUtils.lerp(g.position.y, ground, 1 - Math.exp(-dt * 18)), p.z);
     g.rotation.y = p.heading;
 
     // Nearest encounter in range drives the interact prompt.
@@ -112,19 +132,7 @@ export function Player() {
 
   return (
     <group ref={ref}>
-      <mesh position={[0, 0.55, 0]} castShadow>
-        <capsuleGeometry args={[0.32, 0.5, 4, 8]} />
-        <meshStandardMaterial color={palette.player} flatShading />
-      </mesh>
-      <mesh position={[0, 1.18, 0]} castShadow>
-        <boxGeometry args={[0.46, 0.42, 0.42]} />
-        <meshStandardMaterial color="#e8c9a8" flatShading />
-      </mesh>
-      {/* Cap brim shows facing direction. */}
-      <mesh position={[0, 1.4, 0.18]} castShadow>
-        <boxGeometry args={[0.48, 0.08, 0.36]} />
-        <meshStandardMaterial color={palette.player} />
-      </mesh>
+      <primitive object={built.root} dispose={null} scale={1.2} />
       <TargetMarker />
     </group>
   );
