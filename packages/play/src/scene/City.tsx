@@ -280,6 +280,14 @@ function LandmarkSigns({ lot }: { lot: BuildingLot }) {
     texture.dispose();
     material.dispose();
   }, [texture, material]);
+  // Lettering on the front only: the other five sides sample the plain corner of the texture.
+  const board = useMemo(() => {
+    const g = new THREE.BoxGeometry(4.4, 1.1, 0.12);
+    const uv = g.attributes.uv!;
+    for (let i = 0; i < uv.count; i++) if (i < 16 || i > 19) uv.setXY(i, 0.01, 0.01);
+    return g;
+  }, []);
+  useEffect(() => () => board.dispose(), [board]);
   const w = Math.min(lot.rect.w - 1.5, 12);
   // Text runs along x and reads upright for a camera looking from +x+z.
   const shop = lot.landmark === 'vinyl-shop' || lot.landmark === 'music-store';
@@ -290,8 +298,8 @@ function LandmarkSigns({ lot }: { lot: BuildingLot }) {
         <planeGeometry args={[w, w / 4]} />
       </mesh>
       {/* Over the front door, sitting on the shop's sign band. */}
-      <mesh material={material} position={[cx, CURB_HEIGHT + (shop ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.2]} castShadow>
-        <boxGeometry args={[4.4, 1.1, 0.12]} />
+      <mesh material={material} position={[cx, CURB_HEIGHT + (shop ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.28]} castShadow>
+        <primitive object={board} attach="geometry" />
       </mesh>
     </>
   );

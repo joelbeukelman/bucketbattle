@@ -8,11 +8,23 @@ const DARK = '#2b2836';
 const CHROME = '#c9ced6';
 const BRASS = '#e6b64a';
 const WOOD = '#a8703f';
-/** Lit from inside: warm wall, paler where a lamp hits it. */
-const BACK = '#d98a45';
-const POOL = '#ffd596';
+/** Each shop its own colours. `back` is the wall lit from inside, `pool` where a lamp hits it. */
+const MUSIC = { back: '#d98a45', pool: '#ffd596', side: '#a8603a', floor: '#8a3f4a', base: '#2f6f70', panel: '#3f8a88' };
+const VINYL = { back: '#35827e', pool: '#ffdc96', side: '#28605f', floor: '#6a3a34', base: '#7a2c4c', panel: '#98405f' };
+type Look = typeof MUSIC;
+/** Which strokes make each sign letter. */
+const GLYPHS: Record<string, string> = { M: 'lrvV', U: 'lrb', S: 'tmbud', I: 'c', C: 'ltb', R: 'ltmUk', E: 'ltmb', O: 'lrtb', D: 'loOq' };
+/** Paper and two inks per cover. */
+const COVERS = [
+  ['#f0b04a', '#d8433a', '#2f4a7a'],
+  ['#efe6d2', '#d9667a', '#2f6f70'],
+  ['#d8533a', '#f6efe0', '#e6b64a'],
+  ['#e58aa8', '#8a5236', '#2b2836'],
+  ['#4a3f7a', '#f0c75a', '#4fb8a8'],
+  ['#f6efe0', '#e07a3a', '#3d5f9a'],
+] as const;
 
-/** The music store's front. Local +z points out of the wall. Returns false when the kind isn't one of these. */
+/** The music store's and the record shop's fronts. Local +z points out of the wall. Returns false when the kind isn't one of these. */
 export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
   const facing = (r: number, h: number, color: string, at: V3, seg = 14, glow = 0) => k.add(new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2), color, at, undefined, glow);
   /** A drum lying on its side, head towards the street. */
@@ -46,25 +58,136 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
     for (const h of [0.05, 0.17]) part(block(0.15, 0.03, 0.03, 0, h, 0.065), DARK);
     part(block(0.15, 0.035, 0.03, 0, -0.08, 0.065), CHROME);
   };
-  const pool = (x: number, y: number, r: number) => facing(r, 0.012, POOL, [x, y, 0.028], 18, 1);
+  const pool = (x: number, y: number, r: number, look: Look = MUSIC) => facing(r, 0.012, look.pool, [x, y, 0.028], 18, 1);
+  const bay = (w: number, h: number, look: Look) => {
+    const deep = 0.5;
+    // The bay: glowing back wall, floor on a panelled base, cream frame round the opening.
+    k.box(w, h, 0.02, look.back, [0, 0, 0.01], undefined, 0.95);
+    k.box(w + 0.16, 0.44, deep + 0.02, look.base, [0, -0.45, deep / 2]);
+    const panels = Math.round(w / 0.8);
+    for (let i = 0; i < panels; i++) k.box(w / panels - 0.16, 0.26, 0.03, look.panel, [-w / 2 + (w / panels) * (i + 0.5), -0.36, deep + 0.02]);
+    k.box(w + 0.26, 0.09, deep + 0.12, FRAME, [0, -0.03, deep / 2]);
+    k.box(w - 0.04, 0.03, deep - 0.08, look.floor, [0, 0.06, deep / 2]);
+    for (const s of [-1, 1]) {
+      k.box(0.09, h, 0.09, FRAME, [(s * w) / 2, 0.04, deep]);
+      k.box(0.04, h, deep, look.side, [(s * w) / 2, 0.04, deep / 2]);
+    }
+    k.box(w + 0.16, 0.1, deep + 0.06, FRAME, [0, h - 0.04, deep / 2]);
+  };
+  const doorway = (look: Look) => {
+    // Panelled frame, two panes, a push bar and an "open" lamp; origin at the foot of the glass.
+    k.box(1.5, 0.12, 0.5, '#cbbd9f', [0, -0.35, 0.22]);
+    for (const s of [-1, 1]) k.box(0.13, 2, 0.12, FRAME, [s * 0.62, -0.23, 0.04]);
+    k.box(1.37, 0.13, 0.12, FRAME, [0, 1.75, 0.04]);
+    k.box(1.1, 0.3, 0.05, look.base, [0, -0.2, 0.03]);
+    k.box(1, 0.07, 0.05, look.base, [0, 0.62, 0.03]);
+    k.box(0.8, 0.05, 0.05, BRASS, [0, 0.67, 0.09]);
+    k.box(0.46, 0.24, 0.03, DARK, [0, 1.12, 0.04]);
+    for (const y of [1.15, 1.31]) k.box(0.36, 0.025, 0.02, '#4fe3ff', [0, y, 0.06], undefined, 1.8);
+    for (let i = 0; i < 4; i++) k.box(0.04, 0.09, 0.02, '#ff4fa0', [-0.12 + i * 0.08, 1.2, 0.06], undefined, 2);
+  };
+  const poster = (x: number, y: number, paper: string, r: number) => {
+    k.box(0.86, 1.16, 0.03, FRAME, [x, y, -0.1], [0, 0, r]);
+    k.box(0.76, 1.06, 0.03, paper, [x, y + 0.05, -0.09], [0, 0, r]);
+  };
+  /** A bin of sleeves, spines and edges showing. */
+  const bin = (x: number, from: number) => {
+    k.box(0.74, 0.26, 0.34, WOOD, [x, 0.08, 0.3]);
+    for (let i = 0; i < 8; i++) k.box(0.05, 0.36, 0.3, COVERS[(from + i) % COVERS.length]![i % 3]!, [x - 0.3 + i * 0.086, 0.16, 0.29], [0, 0, ((i * 5) % 4) * 0.04 - 0.06]);
+  };
+  /** A record, face out. */
+  const record = (x: number, y: number, z: number, r: number, label: string, vinyl = '#26232f') => {
+    facing(r, 0.025, vinyl, [x, y, z], 18);
+    facing(r * 0.7, 0.01, vinyl === BRASS ? '#c99a34' : '#3d394a', [x, y, z + 0.013], 18);
+    facing(r * 0.64, 0.01, vinyl, [x, y, z + 0.016], 18);
+    facing(r * 0.36, 0.01, label, [x, y, z + 0.02], 12);
+    facing(r * 0.06, 0.01, FRAME, [x, y, z + 0.026], 6);
+  };
+  /** An album cover: one bold shape each, so a wall of them never repeats (W3). */
+  const sleeve = (x: number, y: number, z: number, size: number, art: number, lean = 0) => {
+    const [paper, a, c] = COVERS[art % COVERS.length]!;
+    k.box(size, size, 0.03, paper, [x, y, z], [lean, 0, 0]);
+    const at = (dx: number, dy: number, dz = 0.02): V3 => [x + dx * size, y + dy * size, z + dz + dy * size * lean];
+    switch (art % COVERS.length) {
+      case 0: // sun over water
+        facing(size * 0.27, 0.01, a, at(0, 0.56), 14);
+        k.box(size * 0.84, size * 0.28, 0.012, c, at(0, 0.08, 0.028), [lean, 0, 0]);
+        break;
+      case 1: // stripes
+        for (let i = 0; i < 3; i++) k.box(size * 0.13, size * 0.84, 0.01, i % 2 ? c : a, at(-0.26 + i * 0.26, 0.08), [lean, 0, 0]);
+        break;
+      case 2: // target
+        facing(size * 0.38, 0.01, a, at(0, 0.5), 14);
+        facing(size * 0.24, 0.01, paper, at(0, 0.5, 0.026), 12);
+        facing(size * 0.11, 0.01, c, at(0, 0.5, 0.032), 10);
+        break;
+      case 3: // a face in shades
+        facing(size * 0.27, 0.01, a, at(0, 0.42), 9);
+        k.box(size * 0.5, size * 0.13, 0.012, c, at(0, 0.42, 0.028), [lean, 0, 0]);
+        k.box(size * 0.62, size * 0.2, 0.012, c, at(0, 0.62, 0.028), [lean, 0, 0]);
+        break;
+      case 4: // zigzag
+        for (let i = 0; i < 4; i++) k.add(new THREE.BoxGeometry(size * 0.34, size * 0.1, 0.012), i % 2 ? c : a, at(-0.3 + i * 0.2, 0.5, 0.026), [lean, 0, i % 2 ? 0.95 : -0.95]);
+        break;
+      default: // big quarter circles
+        for (const s of [-1, 1]) facing(size * 0.21, 0.01, s > 0 ? a : c, at(s * 0.22, 0.5 + s * 0.2), 12);
+    }
+  };
 
   switch (p.kind) {
+    case 'vinyl-window': {
+      const w = p.span?.[0] ?? 3.2;
+      bay(w, 1.75, VINYL);
+      if (p.v < 0.5) {
+        // A gramophone under the lamp, sleeves on the wall, a full bin either side.
+        pool(0, 0.86, 0.72, VINYL);
+        for (const s of [-1, 1])
+          for (const y of [0.62, 1.1]) for (const i of [0, 1]) sleeve(s * (w * 0.3 + i * 0.44 - 0.06), y, 0.04, 0.38, (s > 0 ? 3 : 0) + i * 2 + (y > 1 ? 1 : 0));
+        k.box(0.86, 0.3, 0.38, '#7a4a30', [0, 0.08, 0.26]);
+        k.box(0.94, 0.05, 0.42, WOOD, [0, 0.38, 0.26]);
+        k.box(0.52, 0.2, 0.34, '#9a5a34', [0, 0.43, 0.26]);
+        k.cyl(0.24, 0.24, 0.03, '#26232f', [0, 0.63, 0.28], undefined, 16);
+        k.cyl(0.08, 0.08, 0.035, '#d8433a', [0, 0.63, 0.28], undefined, 10);
+        k.add(new THREE.TorusGeometry(0.2, 0.035, 6, 8, Math.PI), BRASS, [0.02, 0.72, 0.16], [0, 0, 0.4]);
+        // Horn: a petalled flare facing the street.
+        const horn = new THREE.CylinderGeometry(0.4, 0.06, 0.34, 9, 1, true).rotateX(Math.PI / 2);
+        k.add(horn, BRASS, [-0.1, 1.08, 0.3], [0.12, 0.2, 0]);
+        facing(0.4, 0.03, '#f0c65a', [-0.09, 1.08, 0.45], 9);
+        facing(0.33, 0.012, '#d39a34', [-0.09, 1.08, 0.468], 9);
+        facing(0.2, 0.012, '#a86a28', [-0.09, 1.08, 0.476], 9);
+        facing(0.09, 0.012, '#5a3a20', [-0.09, 1.08, 0.484], 9);
+        for (const s of [-1, 1]) bin(s * w * 0.35, s > 0 ? 2 : 5);
+      } else {
+        // Gold record in the lamp light, a listening post, leaning new releases.
+        pool(0, 0.98, 0.62, VINYL);
+        record(0, 0.98, 0.06, 0.46, '#d8433a', BRASS);
+        for (const [x, y, c] of [[-0.78, 1.14, '#e0609a'], [0.78, 1.14, '#e6b64a'], [-0.7, 0.6, '#4fb8c8']] as const) record(x, y, 0.05, 0.25, c);
+        [0, 1, 2].forEach((i) => sleeve(-w * 0.4 + i * 0.5, 0.08, 0.36, 0.42, i * 2 + 1, -0.18));
+        const tx = w * 0.24;
+        k.box(0.96, 0.34, 0.38, '#7a4a30', [tx, 0.08, 0.26]);
+        k.box(0.74, 0.12, 0.36, FRAME, [tx, 0.42, 0.26]);
+        k.cyl(0.17, 0.17, 0.03, '#26232f', [tx - 0.12, 0.54, 0.26], undefined, 16);
+        k.cyl(0.06, 0.06, 0.035, '#e0609a', [tx - 0.12, 0.54, 0.26], undefined, 10);
+        k.box(0.03, 0.03, 0.26, CHROME, [tx + 0.14, 0.58, 0.28], [0, -0.5, 0]);
+        k.box(0.36, 0.7, 0.3, DARK, [w * 0.44, 0.08, 0.24]);
+        facing(0.13, 0.02, CHROME, [w * 0.44, 0.3, 0.395]);
+        facing(0.09, 0.02, '#1d1d26', [w * 0.44, 0.3, 0.405]);
+        facing(0.07, 0.02, CHROME, [w * 0.44, 0.6, 0.395]);
+      }
+      return true;
+    }
+    case 'vinyl-door':
+      doorway(VINYL);
+      poster(-1.27, 0.38, '#e6a83c', -0.03);
+      record(-1.27, 1, -0.06, 0.27, '#d8433a');
+      k.box(0.5, 0.06, 0.02, DARK, [-1.27, 0.54, -0.07]);
+      poster(1.27, 0.36, '#2f6f70', 0.04);
+      for (let i = 0; i < 5; i++) k.box(0.08, [0.2, 0.42, 0.6, 0.34, 0.24][i]!, 0.02, i % 2 ? '#e0609a' : '#ffdc96', [1.01 + i * 0.13, 0.58, -0.06]);
+      return true;
     case 'music-window': {
       const w = p.span?.[0] ?? 3.2;
       const h = 1.75;
-      const deep = 0.5;
-      // The bay: glowing back wall, floor on a panelled base, cream frame round the opening.
-      k.box(w, h, 0.02, BACK, [0, 0, 0.01], undefined, 0.95);
-      k.box(w + 0.16, 0.44, deep + 0.02, '#2f6f70', [0, -0.45, deep / 2]);
-      const panels = Math.round(w / 0.8);
-      for (let i = 0; i < panels; i++) k.box(w / panels - 0.16, 0.26, 0.03, '#3f8a88', [-w / 2 + (w / panels) * (i + 0.5), -0.36, deep + 0.02]);
-      k.box(w + 0.26, 0.09, deep + 0.12, FRAME, [0, -0.03, deep / 2]);
-      k.box(w - 0.04, 0.03, deep - 0.08, '#8a3f4a', [0, 0.06, deep / 2]);
-      for (const s of [-1, 1]) {
-        k.box(0.09, h, 0.09, FRAME, [(s * w) / 2, 0.04, deep]);
-        k.box(0.04, h, deep, '#a8603a', [(s * w) / 2, 0.04, deep / 2]);
-      }
-      k.box(w + 0.16, 0.1, deep + 0.06, FRAME, [0, h - 0.04, deep / 2]);
+      bay(w, h, MUSIC);
       if (p.v < 0.5) {
         // Drums in the middle, guitars either side.
         pool(0, 0.72, 0.66);
@@ -116,21 +239,8 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
       return true;
     }
     case 'music-door': {
-      // Panelled frame, two panes, a push bar and an "open" lamp; origin at the foot of the glass.
-      k.box(1.5, 0.12, 0.5, '#cbbd9f', [0, -0.35, 0.22]);
-      for (const s of [-1, 1]) k.box(0.13, 2, 0.12, FRAME, [s * 0.62, -0.23, 0.04]);
-      k.box(1.37, 0.13, 0.12, FRAME, [0, 1.75, 0.04]);
-      k.box(1.1, 0.3, 0.05, '#2f6f70', [0, -0.2, 0.03]);
-      k.box(1, 0.07, 0.05, '#2f6f70', [0, 0.62, 0.03]);
-      k.box(0.8, 0.05, 0.05, BRASS, [0, 0.67, 0.09]);
-      k.box(0.46, 0.24, 0.03, DARK, [0, 1.12, 0.04]);
-      for (const y of [1.15, 1.31]) k.box(0.36, 0.025, 0.02, '#4fe3ff', [0, y, 0.06], undefined, 1.8);
-      for (let i = 0; i < 4; i++) k.box(0.04, 0.09, 0.02, '#ff4fa0', [-0.12 + i * 0.08, 1.2, 0.06], undefined, 2);
+      doorway(MUSIC);
       // Gig posters on the wall either side: a sunburst drum and a pair of sticks, one a little crooked.
-      const poster = (x: number, y: number, paper: string, r: number) => {
-        k.box(0.86, 1.16, 0.03, FRAME, [x, y, -0.1], [0, 0, r]);
-        k.box(0.76, 1.06, 0.03, paper, [x, y + 0.05, -0.09], [0, 0, r]);
-      };
       poster(-1.27, 0.4, '#2f4a7a', 0.03);
       for (let i = 0; i < 4; i++) k.box(0.62, 0.05, 0.015, BRASS, [-1.29, 1.06, -0.07], [0, 0, (i * Math.PI) / 4]);
       facing(0.2, 0.03, '#d8433a', [-1.29, 1.08, -0.06]);
@@ -142,28 +252,25 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
       k.box(0.5, 0.06, 0.02, BRASS, [1.27, 0.5, -0.07]);
       return true;
     }
-    case 'music-letters': {
-      // MUSIC in raised blocks along the sign band.
+    case 'music-letters':
+    case 'vinyl-letters': {
+      // Raised letters along the sign band, each built from the strokes listed in GLYPHS.
+      const [word, gap] = p.kind === 'music-letters' ? ['MUSIC', 0.62] : ['RECORDS', 0.5];
       const [H, T, W, D] = [0.42, 0.09, 0.34, 0.07];
-      const bar = (cx: number, x: number, y: number, w: number, h: number, r = 0) => k.add(new THREE.BoxGeometry(w, h, D), '#ffe0a0', [cx + x, y, 0.03], [0, 0, r], 1.05);
       const e = (W - T) / 2;
-      [...'MUSIC'].forEach((ch, i) => {
-        const c = (i - 2) * 0.62;
-        if (ch === 'I') return bar(c, 0, H / 2, T, H);
-        if (ch !== 'S') bar(c, -e, H / 2, T, H);
-        if (ch === 'M') {
-          bar(c, e, H / 2, T, H);
-          for (const s of [-1, 1]) bar(c, s * 0.062, H * 0.62, 0.075, 0.27, s * -0.48);
-          return;
-        }
-        if (ch === 'U') bar(c, e, H / 2, T, H);
-        bar(c, 0, T / 2, W, T);
-        if (ch === 'U') return;
-        bar(c, 0, H - T / 2, W, T);
-        if (ch === 'S') {
-          bar(c, 0, H / 2, W, T);
-          bar(c, -e, H * 0.75, T, H / 2);
-          bar(c, e, H * 0.25, T, H / 2);
+      const strokes: Record<string, [x: number, y: number, w: number, h: number, turn?: number]> = {
+        l: [-e, H / 2, T, H], r: [e, H / 2, T, H], c: [0, H / 2, T, H],
+        t: [0, H - T / 2, W, T], m: [0, H / 2, W, T], b: [0, T / 2, W, T],
+        u: [-e, H * 0.75, T, H / 2], d: [e, H * 0.25, T, H / 2], U: [e, H * 0.75, T, H / 2],
+        v: [-0.062, H * 0.62, 0.075, 0.27, 0.48], V: [0.062, H * 0.62, 0.075, 0.27, -0.48],
+        k: [0.07, H * 0.22, T, 0.24, 0.6],
+        // D: short bars and a shorter right side, so it isn't an O.
+        o: [-0.04, H - T / 2, W - 0.08, T], O: [-0.04, T / 2, W - 0.08, T], q: [e, H / 2, T, H - 0.14],
+      };
+      [...word].forEach((ch, i) => {
+        for (const key of GLYPHS[ch]!) {
+          const [x, y, w, h, turn = 0] = strokes[key]!;
+          k.add(new THREE.BoxGeometry(w, h, D), '#ffe0a0', [(i - (word.length - 1) / 2) * gap + x, y, 0.03], [0, 0, turn], 1.05);
         }
       });
       return true;

@@ -23,11 +23,12 @@ export interface Stage {
  * Battles happen where the musician was met (user decision: "both views" show the same places). The camera
  * looks the way the street camera does (W5), since only those sides of buildings are detailed; `battleView` turns it a little.
  */
-export function battleStage(layout: WorldLayout, encounter: Pick<PlacedEncounter, 'at' | 'battleView'>): Stage {
+export function battleStage(layout: WorldLayout, encounter: Pick<PlacedEncounter, 'at' | 'battleView' | 'battleShift'>): Stage {
   const yaw = Math.PI / 4 + ((encounter.battleView ?? 0) * Math.PI) / 180;
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-  const x = encounter.at[0] + sin * STEP_OUT;
-  const z = encounter.at[1] + cos * STEP_OUT;
+  const shift = encounter.battleShift ?? 0;
+  const x = encounter.at[0] + sin * STEP_OUT + cos * shift;
+  const z = encounter.at[1] + cos * STEP_OUT - sin * shift;
   /** Metres towards the camera, and to the side. */
   const view = (px: number, pz: number) => ({ near: (px - x) * sin + (pz - z) * cos, side: (px - x) * cos - (pz - z) * sin });
   const close = (px: number, pz: number, pad = 0) => Math.hypot(px - x, pz - z) < REACH + pad;

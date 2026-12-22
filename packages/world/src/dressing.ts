@@ -127,21 +127,23 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
     const color = rng.next();
     const n = Math.max(1, Math.floor((len - 0.6) / 2.9));
     const gap = len / n;
-    const door = rng.int(0, n - 1);
-    const music = b.landmark === 'music-store';
+    const modelled = b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'vinyl' : null;
+    const any = rng.int(0, n - 1);
+    // The record shop's door is at the far end: the corner is where people play, so a window goes there.
+    const door = modelled === 'vinyl' ? n - 1 : any;
     for (let i = 0; i < n; i++) {
       const u = gap * (i + 0.5);
       const w = gap - 0.55;
       if (i === door) {
         on(face, 'sign', u, CURB, 1.5, 2.35, 0.08, color);
         on(face, 'shopglass', u, CURB + 0.35, 1, 1.75, 0.12, rng.next());
-        if (music) out[out.length - 1]!.display = { kind: 'music-door', v: 0 };
+        if (modelled) out[out.length - 1]!.display = { kind: `${modelled}-door`, v: 0 };
       } else {
         on(face, 'frame', u, CURB + 0.42, w + 0.2, 1.95, 0.08);
         on(face, 'shopglass', u, CURB + 0.52, w, 1.75, 0.11, rng.next());
-        if (music) {
+        if (modelled) {
           // Neighbouring windows never show the same things (W3).
-          out[out.length - 1]!.display = { kind: 'music-window', v: i % 2 ? 0.75 : 0.25 };
+          out[out.length - 1]!.display = { kind: `${modelled}-window`, v: i % 2 ? 0.75 : 0.25 };
           continue;
         }
         // Window display: a low shelf with a few things standing on it, dark against the light.

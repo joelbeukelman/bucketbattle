@@ -141,6 +141,7 @@
     { "kind": "record-crate", "position": { "block": [2, 1], "offset": [6.9, 27.35] }, "variant": 0.2 },
     { "kind": "record-crate", "position": { "block": [2, 1], "offset": [8, 27.35] }, "variant": 0.7 },
     { "kind": "sandwich-board", "position": { "block": [2, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "vinyl-letters", "position": { "block": [2, 1], "offset": [5.12, 26.88] }, "y": 2.52 },
     { "kind": "neon-record", "position": { "block": [2, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
     {
       "kind": "string-lights",
