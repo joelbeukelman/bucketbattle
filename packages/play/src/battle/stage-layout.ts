@@ -9,7 +9,7 @@ const STEP_OUT = 0.9;
 const REACH = 62;
 
 /** Painted ground can't block the view. */
-const FLAT = new Set<PlacedProp['kind']>(['rug', 'chalk-notes', 'manhole', 'steam-grate', 'court-lines', 'four-square', 'hopscotch', 'staff-mural', 'ground-sunburst', 'path', 'path-circle', 'picnic-blanket', 'dance-floor']);
+const FLAT = new Set<PlacedProp['kind']>(['rug', 'chalk-notes', 'manhole', 'steam-grate', 'court-paint', 'skate-paint', 'yard-paint', 'path', 'path-circle', 'picnic-blanket', 'dance-floor']);
 
 export interface Stage {
   /** Where the two drummers stand, and which way local +z (towards the camera) points. */
@@ -49,7 +49,7 @@ export function battleStage(layout: WorldLayout, encounter: Pick<PlacedEncounter
   const inLot = layout.blocks.some((b) => b.lots.some(({ kind, rect: r }) => kind === 'open' && x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d));
 
   return {
-    position: [x, CURB_HEIGHT + (inLot ? PAD + 0.03 : 0.006), z],
+    position: [x, CURB_HEIGHT + (inLot ? PAD + 0.05 : 0.006), z],
     yaw,
     layout: {
       ...layout,

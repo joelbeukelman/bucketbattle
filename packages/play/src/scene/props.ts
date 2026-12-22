@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { PlacedProp } from '@bb/world';
 import { carPaint } from '../palette';
 import { buildGreenProp } from './green-props';
+import { buildGround } from './grounds';
 import { buildShopProp } from './shop-props';
-import { buildYardProp } from './yard-props';
 
 type V3 = [number, number, number];
 
@@ -63,11 +63,11 @@ const NEON_PINK = '#ff4fa0';
 const NEON_CYAN = '#4fe3ff';
 
 /** Things people own or handle are drawn larger, like the people (PEOPLE_SCALE), or they'd look like toys beside them. */
-const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'tip-bucket': 1.6, 'record-crate': 1.35, 'sandwich-board': 1.35, hoop: 1.3, 'bike-rack': 1.35, backpacks: 1.7, basketball: 1.6, skateboard: 1.6, scarecrow: 1.25, 'picnic-table': 1.2, 'hay-bales': 1.2, 'picnic-blanket': 1.3 };
+const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'tip-bucket': 1.6, 'record-crate': 1.35, 'sandwich-board': 1.35, scarecrow: 1.25, 'picnic-table': 1.2, 'hay-bales': 1.2, 'picnic-blanket': 1.3 };
 
 export function buildProp(k: PropKit, p: PlacedProp) {
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind]);
-  if (buildYardProp(k, p) || buildGreenProp(k, p) || buildShopProp(k, p)) return;
+  if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':
@@ -99,7 +99,8 @@ export function buildProp(k: PropKit, p: PlacedProp) {
         k.box(0.06, 0.52, 0.1, c, [sx * 0.76, 0.84, -0.2]);
         for (const z of [1.28, -1.28]) {
           k.cyl(0.36, 0.36, 0.24, '#26242e', [sx * 0.8 + 0.12, 0.36, z], [0, 0, Math.PI / 2], 9);
-          k.cyl(0.18, 0.18, 0.26, '#b8b4b0', [sx * 0.8 + 0.13, 0.36, z], [0, 0, Math.PI / 2], 7);
+          // Only the outward face of a hubcap ever shows, and cars are the costliest thing on the map.
+          k.add(new THREE.CircleGeometry(0.18, 7), '#b8b4b0', [sx * 0.93, 0.36, z], [0, (sx * Math.PI) / 2, 0]);
         }
         k.box(0.36, 0.16, 0.05, '#fff0c4', [sx * 0.62, 0.54, 2.06], undefined, 1);
         k.box(0.36, 0.14, 0.05, '#c23a35', [sx * 0.62, 0.56, -2.07]);
@@ -213,9 +214,10 @@ export function buildProp(k: PropKit, p: PlacedProp) {
       for (let i = -3; i <= 3; i++) k.box(0.05, 0.012, 0.9 - Math.abs(i) * 0.09, '#77717a', [i * 0.13, -0.11, 0]);
       break;
     case 'manhole':
-      k.cyl(0.5, 0.5, 0.015, '#4c4a50', [0, -0.145, 0], undefined, 14);
-      k.cyl(0.42, 0.42, 0.012, '#67656a', [0, -0.138, 0], undefined, 14);
-      for (let i = -2; i <= 2; i++) k.box(0.6 - Math.abs(i) * 0.12, 0.01, 0.045, '#4c4a50', [0, -0.128, i * 0.13]);
+      // Flat pieces: the rest of it is under the road.
+      k.add(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2), '#4c4a50', [0, -0.13, 0]);
+      k.add(new THREE.CircleGeometry(0.42, 14).rotateX(-Math.PI / 2), '#67656a', [0, -0.124, 0]);
+      for (let i = -2; i <= 2; i++) k.add(new THREE.PlaneGeometry(0.6 - Math.abs(i) * 0.12, 0.045).rotateX(-Math.PI / 2), '#4c4a50', [0, -0.118, i * 0.13]);
       break;
     case 'chalk-notes': {
       // Hand-drawn chalk notes on the pavement: the street already belongs to the drummer (W9).

@@ -76,8 +76,8 @@ export const PropKind = z.enum([
   'lamp', 'signal', 'car', 'hydrant', 'trash-can', 'newspaper-box', 'planter', 'bench',
   'rug', 'tip-bucket', 'record-crate', 'sandwich-board', 'boombox', 'neon-record', 'string-lights', 'steam-grate', 'manhole', 'chalk-notes',
   // School yard, skate park and court; open lots place these themselves.
-  'clock-tower', 'flagpole', 'fence', 'mural-wall', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'hoop', 'court-lines', 'bleachers',
-  'four-square', 'hopscotch', 'staff-mural', 'ground-sunburst', 'bike-rack', 'backpacks', 'basketball', 'skateboard', 'school-bus',
+  'court-paint', 'skate-paint', 'yard-paint', 'clock-tower', 'flagpole', 'tree-box', 'fence', 'low-wall', 'mural',
+  'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'hoop', 'bleachers', 'bike-rack', 'school-bus',
   // Garden and park.
   'path', 'path-circle', 'raised-bed', 'garden-shed', 'greenhouse', 'scarecrow', 'sunflowers', 'picket-fence', 'hay-bales', 'picnic-table',
   'bandstand', 'pond', 'flower-bed', 'bushes', 'picnic-blanket',
@@ -97,7 +97,7 @@ export const PropDef = z.object({
   facing: z.number().default(0),
   /** 0..1 picks the colour variant. */
   variant: z.number().min(0).max(1).default(0),
-  /** String lights: offset [x, y, z] to the far end. Fences, walls, ramps, bleachers: [length, 0, 0]. Ponds, beds, circles: [diameter, 0, 0]. Paths, court lines: [length, 0, depth]. */
+  /** String lights: offset [x, y, z] to the far end. Yard, skate and court equipment: size [w, h, d] before turning. Picket fences, raised beds: [length, 0, 0]. Ponds, beds, circles: [diameter, 0, 0]. Paths: [length, 0, depth]. */
   span: z.tuple([z.number(), z.number(), z.number()]).optional(),
 });
 export type PropDef = z.infer<typeof PropDef>;

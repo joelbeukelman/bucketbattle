@@ -95,7 +95,7 @@ describe.each([['level-01', level01], ['level-02', level02]])('open lots in %s',
 
   it('furnishes the yard, skate park and court', () => {
     const kinds = new Set(layout.props.map((p) => p.kind));
-    for (const k of ['clock-tower', 'quarter-pipe', 'court-lines', 'hoop', 'fence', 'school-bus'] as const) expect(kinds).toContain(k);
+    for (const k of ['clock-tower', 'quarter-pipe', 'court-paint', 'hoop', 'fence', 'school-bus'] as const) expect(kinds).toContain(k);
   });
 
   it('keeps every musician reachable on foot from the spawn', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PlacedProp } from '@bb/world';
 import type { PropKit } from './props';
-import { painter } from './yard-props';
+import { painter } from './painter';
 
 const WOOD = '#a8703f';
 const DARK_WOOD = '#7a5034';

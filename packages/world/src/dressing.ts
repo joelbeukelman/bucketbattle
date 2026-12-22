@@ -225,14 +225,11 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   bench: [0.9, 0.3],
   'record-crate': [0.47, 0.4],
   'sandwich-board': [0.47, 0.4],
-  'clock-tower': [1.9, 1.9],
-  flagpole: [0.5, 0.5],
-  funbox: [1.35, 3.4],
-  'grind-rail': [2.3, 0.15],
-  ledge: [2.1, 0.5],
-  hoop: [0.3, 0.8],
-  'bike-rack': [1.5, 0.9],
-  'school-bus': [1.25, 4.4],
+  'clock-tower': [1.7, 1.7],
+  flagpole: [0.35, 0.35],
+  hoop: [0.3, 0.3],
+  'tree-box': [1.2, 1.2],
+  'school-bus': [1.3, 4.7],
   'garden-shed': [2.2, 2.4],
   greenhouse: [2.9, 1.8],
   scarecrow: [0.4, 0.4],
@@ -242,7 +239,9 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   'speaker-stack': [0.5, 0.4],
 };
 /** Things as long as their `span`: half-depth only. */
-const SPAN_SOLID: Partial<Record<PropKind, number>> = { fence: 0.12, 'mural-wall': 0.25, 'quarter-pipe': 1.65, bleachers: 1.1, 'picket-fence': 0.1, 'raised-bed': 1 };
+const SPAN_SOLID: Partial<Record<PropKind, number>> = { 'picket-fence': 0.1, 'raised-bed': 1 };
+/** Things whose `span` is their whole size [w, h, d]. */
+const BOX_SOLID = new Set<PropKind>(['mural', 'fence', 'bleachers', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'low-wall', 'bike-rack']);
 
 /** Ground a prop blocks, or nothing if you can walk through it. Axis-aligned, so facings snap to 90°. */
 export function solidFor(p: PlacedProp): Rect | undefined {
@@ -250,7 +249,7 @@ export function solidFor(p: PlacedProp): Rect | undefined {
     const r = (p.span?.[0] ?? 6) * 0.44;
     return { x: p.x - r, z: p.z - r, w: r * 2, d: r * 2 };
   }
-  const deep = SPAN_SOLID[p.kind];
+  const deep = BOX_SOLID.has(p.kind) ? (p.span?.[2] ?? 1) / 2 : SPAN_SOLID[p.kind];
   const half = deep !== undefined ? ([(p.span?.[0] ?? 6) / 2, deep] as const) : PROP_SOLID[p.kind];
   if (!half) return;
   const [hw, hd] = Math.abs(Math.sin(p.facing)) > 0.7 ? [half[1], half[0]] : half;

@@ -133,6 +133,11 @@ export class StreetAudio {
     const t = this.ready();
     if (t !== null) this.tone(this.master, t, 620, 880, 0.12, 0.1, 'triangle');
   }
+  /** A basketball meeting the ground; `force` 0..1. */
+  bounce(force: number) {
+    const t = this.ready();
+    if (t !== null) this.tone(this.master, t, 190, 85, 0.14, 0.32 * force, 'sine');
+  }
   flutter() {
     const t = this.ready();
     if (t !== null) for (let i = 0; i < 7; i++) this.burst(this.master, t + i * 0.055, 950, 1.1, 0.11 * (1 - i / 9), 0.045);

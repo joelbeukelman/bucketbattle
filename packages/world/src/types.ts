@@ -99,6 +99,7 @@ export interface PlacedProp {
   /** Radians, 0 faces +z. */
   facing: number;
   v: number;
+  /** See `PropDef.span`. */
   span?: [number, number, number];
 }
 

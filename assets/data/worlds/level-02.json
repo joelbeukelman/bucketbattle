@@ -137,7 +137,7 @@
     { "kind": "music-letters", "position": { "block": [2, 3], "offset": [50.88, 9] }, "y": 2.52, "facing": 90 },
     { "kind": "neon-note", "position": { "block": [2, 3], "offset": [50.7, 9] }, "y": 3.9, "facing": 90 },
     { "kind": "sandwich-board", "position": { "block": [2, 3], "offset": [52.6, 16] }, "facing": 60 },
-    { "kind": "school-bus", "position": { "block": [1, 1], "offset": [41, 31.4] }, "y": -0.15, "facing": 90 },
+    { "kind": "school-bus", "position": { "block": [1, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 },
     { "kind": "record-crate", "position": { "block": [2, 1], "offset": [6.9, 27.35] }, "variant": 0.2 },
     { "kind": "record-crate", "position": { "block": [2, 1], "offset": [8, 27.35] }, "variant": 0.7 },
     { "kind": "sandwich-board", "position": { "block": [2, 1], "offset": [11.4, 28.5] }, "facing": 25 },

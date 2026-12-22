@@ -17,9 +17,21 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-22 — Session 15: Click's shop window
+## 2026-12-22 — Session 16: Click's shop window
 - First detail tweak (user: "Shop window"). The music store now has display bays with depth: drums and guitars in one, keyboard, records, lit drum machine and headphones in the other. Also a framed door with an open sign, gig posters and MUSIC over the awning.
 - `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows; Gallon's record shop is the obvious next one.
+
+## 2026-12-22 — Session 15: one school yard, skate park and court
+- Two sessions built these three lots at the same time (13 below, and a parallel one). User picked the parallel version plus session 13's music staff.
+- Now in the game: BOOM BAP court with side bleachers; LOUD skate park with curved quarter-pipe, funbox, rail and ledge; yard with crest, clock tower, tables, railing, and the staff leading from the south gate to Rudy.
+  The bus stands at the school's front door. Session 13's `yard-props.ts` is gone; its paint helper is `scene/painter.ts`, used by the garden and park.
+- Data: `packages/world/src/grounds.ts`; shapes: `packages/play/src/scene/grounds.ts`. Garden, park, plaza, music store and on-location battles are session 14's, unchanged.
+- A basketball you can kick (it bounces, with sound); a second flock of pigeons in the yard. Ramps are solid: you walk round them.
+- `checkWorld` reports anyone who can't be reached on foot, so the map editor warns about it too.
+- Large painted areas use muted art colours so musicians stay the brightest thing there (W2).
+- Manholes and hubcaps are flat now, which paid for the extra detail.
+- Picture: `docs/progress/2026-12-22/level-02-grounds.jpg`.
+- For next time: give parallel sessions different areas.
 
 ## 2026-12-22 — Session 14: every location, in both views
 - User: build all the locations first, tweak details later. Garden (Casey), park (Dot) and the music-store corner (Click) are now built.

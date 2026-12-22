@@ -105,7 +105,7 @@ export function layoutWorld(world: WorldDef): WorldLayout {
     const solid = solidFor(p);
     if (solid) colliders.push(solid);
   }
-  const clearTrees = trees.filter((t) => !props.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
+  const clearTrees = trees.filter((t) => !props.some((p) => !HOLDS_TREES.has(p.kind) && Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
   // A wall-mounted prop (a neon sign) owns its patch of wall: no AC unit or flower box pokes through it.
   const mounted = props.filter((p) => p.kind === 'neon-record' || p.kind === 'neon-note');
   const facades = blocks.flatMap((b) =>
@@ -116,6 +116,9 @@ export function layoutWorld(world: WorldDef): WorldLayout {
 
   return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props: [...props, ...shopDisplays(facades)] };
 }
+
+/** Boxes with their own tree, and paint, which lies under everything. */
+const HOLDS_TREES = new Set<PlacedProp['kind']>(['tree-box', 'court-paint', 'skate-paint', 'yard-paint']);
 
 /** Resolve a WorldPoint (absolute or block-anchored) to world metres. */
 export function resolvePoint(layout: Pick<WorldLayout, 'blocks'>, p: WorldPoint): [number, number] {
