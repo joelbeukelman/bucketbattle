@@ -5,22 +5,23 @@
   "map": "world.nyc.level-02",
   "focus": { "block": [1, 2], "offset": [27, 15] },
   "light": {
-    "sunColor": "#ffc06a",
-    "sunIntensity": 2.9,
+    "sunColor": "#ffcb80",
+    "sunIntensity": 3.8,
     "sunAzimuth": -40,
     "sunElevation": 32,
-    "skyColor": "#d6dcec",
+    "skyColor": "#b4c0ee",
     "groundColor": "#94784f",
-    "fillIntensity": 1.6
+    "fillIntensity": 2.5
   },
   "atmosphere": { "color": "#e2cfae", "fogNear": 160, "fogFar": 400 },
   "camera": { "fov": 22, "pitch": 35, "distance": 84 },
   "surfaces": {
-    "asphalt": "#3d3f44",
+    "asphalt": "#666763",
     "sidewalk": "#bdb8ad",
-    "roof": "#77767a",
+    "roof": "#8a7f80",
     "center": "#e3c04a",
     "paint": "#e8e5dc",
     "canopy": "#76834a"
-  }
+  },
+  "finish": { "exposure": 1.2, "cloudColor": "#c4c4e6", "rimColor": "#ffd9a0", "glow": 0.35 }
 }

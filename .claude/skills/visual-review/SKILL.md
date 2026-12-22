@@ -20,5 +20,7 @@ description: Screenshot the running Bucket Battle game or studio and check it ag
 4. Perf: `pnpm shots` prints `window.__bbStats` (draw calls, triangles). Compare to
    ARCHITECTURE §7 and flag anything over budget. Ignore its fps: headless Chromium renders in
    software (SwiftShader). Real fps needs a device.
-5. Report: pass/fail per principle, screenshots, and concrete fixes. Don't
+5. **Finish:** score the change with the `quality-bar` scorecard (F1–F6) against `ref-009-pelican-bike-finish.jpg`.
+6. **Soak:** `pnpm soak` (about 30 s, dev server running). Fails on page errors, blown budgets, or GPU/JS memory growth.
+7. Report: pass/fail per principle, screenshots, and concrete fixes. Don't
    silently "fix" a principle violation by changing the principle — ask.

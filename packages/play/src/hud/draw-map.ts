@@ -1,6 +1,6 @@
 import type { Surfaces } from '@bb/schema';
 import type { MapProjection, Rect, WorldLayout } from '@bb/world';
-import { landmarkSign, openGround, wallTint } from '../palette';
+import { landmarkSign, openGround, wallColor } from '../palette';
 
 export interface MapOptions {
   /** `row,col` keys of revealed blocks; the rest sit under cloud (W8). Leave out to show everything. */
@@ -23,7 +23,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layo
     poly(b.outer, surfaces.sidewalk);
     for (const lot of b.lots) {
       if (lot.kind === 'open') poly(lot.rect, openGround[lot.feature]);
-      else poly({ x: lot.rect.x + 0.4, z: lot.rect.z + 0.4, w: lot.rect.w - 0.8, d: lot.rect.d - 0.8 }, lot.landmark ? landmarkSign[lot.landmark]! : shade(wallTint[lot.theme], lot.stories));
+      else poly({ x: lot.rect.x + 0.4, z: lot.rect.z + 0.4, w: lot.rect.w - 0.8, d: lot.rect.d - 0.8 }, lot.landmark ? landmarkSign[lot.landmark]! : shade(wallColor(lot.theme, lot.tint), lot.stories));
     }
     // Fog of war: undiscovered blocks are under cloud (W8).
     if (discovered && !discovered.has(`${b.row},${b.col}`)) poly({ x: b.outer.x - 6, z: b.outer.z - 6, w: b.outer.w + 12, d: b.outer.d + 12 }, 'rgba(246,243,236,0.92)');

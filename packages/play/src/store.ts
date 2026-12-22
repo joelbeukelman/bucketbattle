@@ -18,6 +18,7 @@ interface GameState {
   mapOpen: boolean;
   discovered: Set<string>;
   toast: string | null;
+  muted: boolean;
   setTarget: (t: [number, number] | null) => void;
   setNearby: (id: string | null) => void;
   win: (id: string) => void;
@@ -40,6 +41,7 @@ export const useGame = create<GameState>((set, get) => ({
   mapOpen: false,
   discovered: new Set(),
   toast: null,
+  muted: false,
   setTarget: (target) => set({ target }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });
@@ -78,6 +80,9 @@ export const useGame = create<GameState>((set, get) => ({
 export const live = {
   player: { x: 0, z: 0, heading: 0 },
   cameraYaw: Math.PI / 4,
+  /** Smoothed camera distance and look-at point; the shadow box fits to them. */
+  cameraDist: 77,
+  focus: { x: 0, z: 0 },
   arrow: null as HTMLDivElement | null,
 };
 

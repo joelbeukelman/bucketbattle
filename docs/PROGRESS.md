@@ -4,23 +4,58 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
-3. Level 2 map: user review of the layout and of the golden-hour light. `?map=level-02` opens it directly.
-4. Rudy: user review of the rebuilt model; a back view would settle the back of the coat and hair.
-5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
-
-6. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
+1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
+2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
+3. Dress level 2's school yard and courts to the REF-009 bar: the statue, ramps and court are still plain boxes. Split facades by block first, triangles are near budget.
+4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
+5. Rudy: user review of the rebuilt model; a back view would settle the back of the coat and hair.
+6. Confirm how futuristic the city is (W9).
+7. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-22 — Session 11: Rudy rebuilt
+## 2026-12-22 — Session 12: Rudy rebuilt
 - The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.
 - New or redrawn parts, used only by Rudy: shako, `band-jacket`, `trousers`, hair `tied-back`, `platform-sneakers` (replaces `dress-shoes`). New data: `face.goatee`, `body.headWidth`, `hat.color3`.
 - 7.5k triangles in battle, 1.8k on the street. The other seven were re-shot and look the same.
+- Merged with session 11 below; Rudy was checked again under the new light.
+
+## 2026-12-22 — Session 11: the corner's look meets the studio, the cast and the battles
+- The two lines of work are one again (user: move the look over, keep the characters and battles). Sessions 5b and 6b below happened in parallel with 5–10.
+- The scene lives in `packages/play`, so the studio's 3D views and playtest show the finished look too. Characters, battles, unlocking and saves are unchanged.
+- Light is data: `EnvironmentDef.finish` (exposure, cloud colour, edge light, glow) replaces the `MOODS` presets, with sliders in the environment editor.
+  New `env.corner.golden`, used by level 1. The other three were re-lit, because tone mapping is now Neutral everywhere, battles included.
+- Every musician plays their own battle's last round on the street (`streetGroove`), on the battle's drum sounds; you hear the nearest one. Muting covers battles too.
+- Gallon moved about a metre in from the kerb and turned 18° so his rug and boombox fit; level 2 starts on the same spot. His things are drawn larger to suit 2× people.
+- Dropped as superseded: the placeholder player, the seated busker pose, the A-button drum fill (A opens the battle).
+- Checks: 86 tests, typecheck, both builds, soak on both levels, now going in and out of battles (level 1: 64 draw calls, 245k triangles; level 2: 107 and 268k; about 18 MB heap).
+- Fixed: every battle left its renderer in memory, because all canvases shared the character materials (`ownMaterials()`).
+- Score is unchanged from 6b (F6 still 1): no real phone has run it.
+
+## 2026-12-22 — Session 6b (parallel): the busker corner at the REF-009 bar
+- The real busker model plays on the corner, seated at buckets, with hands, notes and light pulse driven by the same audio clock you hear (`packages/audio`, all synthesized).
+- World: brick facades, windows, shopfronts, awnings, fire escapes, street furniture, parked cars, road patches, rounded kerbs, tanks/AC. All seeded in
+  `packages/world/src/dressing.ts`, so every block gained it; the corner's own props are authored in `level-01.json`.
+- Light comes from `MOODS.golden` (`packages/engine`), tone mapping is now Neutral (ACES crushed the shadows). Post: tilt-shift + bloom. Studio keeps neutral light.
+- Motion and feedback: pigeons that scatter, steam, cycling signals, cloud shadows, tree sway, walk cycle, footsteps, camera lean-in near a musician, A-button fill, mute button.
+- Quality tiers `clean | mood | full` (`apps/game/src/quality.ts`): phones start on `mood`; steps down after 3 s under 27 fps; `?q=` pins a tier, `?mood=clear` swaps the light.
+- Checks: 37 tests, typecheck, soak (63 draw calls, 248k triangles, 13 MB heap). Battle toast, sound, mute, pigeons and auto step-down each checked in a browser.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1, because no real phone has run it; software rendering here says nothing about frame rate.
+- Triangles are the tight budget now (248k of 300k). Before adding more detail everywhere, split facades by block so off-screen ones are culled.
+- Fixed: studio drumming sticks pointed up past the face; bucket players now sit at their kit.
+
+## 2026-12-21 — Session 5b (parallel): quality bar (REF-009)
+- User set https://claude-opus-5-5.riba2534.cn/ as the quality bar. Logged as REF-009; new principles F1–F6 (provisional) and `quality-bar` skill
+  (build loop + scorecard). `visual-review` now scores finish and runs the soak.
+- New `pnpm soak` (`tools/soak.ts`); `__bbStats` also reports geometries and textures. Passes on the current game; confirmed it fails on a planted leak.
+- Baseline from the soak (phone viewport): 22 draw calls, 22k triangles, 9 MB heap, against budgets of 150 / 300k / 300 MB. Triangles and draw calls are not what holds the look back.
+- Baseline score of the busker corner (`docs/progress/2026-12-21/busker-desktop.png`): F1 1 · F2 1 · F3 1 · F4 0 · F5 1 · F6 1.
+  Biggest gaps: near-black shadows, blank walls and roofs, nothing moving.
+- Not done: the linked Medium article couldn't be read (bot check); the process notes come from the repo it describes.
+- Environment: added the demo and article hosts to the allowed list.
 
 ## 2026-12-22 — Session 10: battles and bosses
 - User decision: walk up, tap battle, drum. Any order, except bosses that have to be unlocked (ADR-0006).

@@ -23,7 +23,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
   const { play, error } = usePlayWorld(world.id, id);
   const [camera, setCamera] = useState<'game' | 'free'>('game');
   const update = (fn: (e: EnvironmentDef) => void) => environments.update(id, fn);
-  const { light, atmosphere, camera: cam, surfaces } = def;
+  const { light, atmosphere, camera: cam, surfaces, finish } = def;
   const usedBy = maps.filter((w) => w.environment === id);
 
   const focus = useMemo<[number, number]>(() => (play ? resolvePoint(play.layout, def.focus) : [0, 0]), [play?.layout, def.focus]);
@@ -59,6 +59,15 @@ export function EnvironmentEditor({ id }: { id: string }) {
             </div>
             <Slider label="Haze starts" min={0} max={600} step={10} format={metres} value={atmosphere.fogNear} onChange={(v) => update((e) => void Object.assign(e.atmosphere, { fogNear: v, fogFar: Math.max(e.atmosphere.fogFar, v + 10) }))} />
             <Slider label="Haze is solid" min={10} max={900} step={10} format={metres} value={atmosphere.fogFar} onChange={(v) => update((e) => void Object.assign(e.atmosphere, { fogFar: v, fogNear: Math.min(e.atmosphere.fogNear, v - 10) }))} />
+          </Section>
+          <Section title="Finish">
+            <Slider label="Exposure" min={0.4} max={2} step={0.05} format={one} value={finish.exposure} onChange={(v) => update((e) => void (e.finish.exposure = v))} />
+            <Slider label="Glow of lit windows" min={0} max={1} step={0.05} format={one} value={finish.glow} onChange={(v) => update((e) => void (e.finish.glow = v))} />
+            <div className="swatches">
+              <ColorField label="Cloud shadows" value={finish.cloudColor} onChange={(v) => update((e) => void (e.finish.cloudColor = v))} />
+              <ColorField label="Edge light on people" value={finish.rimColor} onChange={(v) => update((e) => void (e.finish.rimColor = v))} />
+            </div>
+            <p>The glow only shows in the playtest and the game.</p>
           </Section>
           <Section title="Camera">
             <Slider label="Distance" min={42} max={260} step={1} format={metres} value={cam.distance} onChange={(v) => update((e) => void (e.camera.distance = v))} />

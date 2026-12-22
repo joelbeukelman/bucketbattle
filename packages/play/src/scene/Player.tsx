@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addStride, applyPose, buildCharacter } from '@bb/characters';
+import { addStride, applyPose } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
 import { usePlay } from '../play-world';
 import { live, teleport, useGame } from '../store';
 import { palette, PEOPLE_SCALE } from '../palette';
+import { audio } from '../sound';
+import { useStreetCharacter } from './street-character';
 
 const SPEED = 5.5; // m/s
 const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
@@ -20,8 +22,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** The kid you play: the street version of the `role: 'player'` character, walking with the ground. */
 export function Player() {
   const { encounters, layout, spawn, player } = usePlay();
-  const built = useMemo(() => buildCharacter(player, 'map', 'idle'), [player]);
-  useEffect(() => () => built.dispose(), [built]);
+  const built = useStreetCharacter(player, 'idle');
   const gait = useRef({ phase: 0, amount: 0 });
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
@@ -87,7 +88,9 @@ export function Player() {
       [p.x, p.z] = resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
       const travelled = Math.hypot(p.x - before[0]!, p.z - before[1]!);
       moving = travelled > 1e-4;
+      const steps = Math.floor(gait.current.phase * 2);
       gait.current.phase += travelled / STRIDE;
+      if (Math.floor(gait.current.phase * 2) !== steps) audio.footstep();
       if (moving) useGame.getState().reach('walked');
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;
@@ -104,7 +107,8 @@ export function Player() {
     step.amount += ((moving ? 1 : 0) - step.amount) * Math.min(1, dt * 14);
     applyPose(built.rig, 'idle', clock.elapsedTime);
     addStride(built.rig, step.phase, step.amount);
-    g.position.set(p.x, onBlock ? CURB_HEIGHT : 0, p.z);
+    // Ease up and down kerbs.
+    g.position.set(p.x, THREE.MathUtils.lerp(g.position.y, onBlock ? CURB_HEIGHT : 0, 1 - Math.exp(-dt * 18)), p.z);
     g.rotation.y = p.heading;
 
     // Nearest encounter in range drives the interact prompt.

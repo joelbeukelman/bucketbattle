@@ -71,6 +71,27 @@ export const WorldPoint = z.union([
 ]);
 export type WorldPoint = z.infer<typeof WorldPoint>;
 
+/** Things that dress a street. Lamps, signals, cars… are also placed automatically from the grid. */
+export const PropKind = z.enum([
+  'lamp', 'signal', 'car', 'hydrant', 'trash-can', 'newspaper-box', 'planter', 'bench',
+  'rug', 'tip-bucket', 'record-crate', 'sandwich-board', 'boombox', 'neon-record', 'string-lights', 'steam-grate', 'manhole', 'chalk-notes',
+]);
+export type PropKind = z.infer<typeof PropKind>;
+
+export const PropDef = z.object({
+  kind: PropKind,
+  position: WorldPoint,
+  /** Height above the sidewalk in metres. */
+  y: z.number().default(0),
+  /** Degrees; 0 faces +z like every character. */
+  facing: z.number().default(0),
+  /** 0..1 picks the colour variant. */
+  variant: z.number().min(0).max(1).default(0),
+  /** Far end of things that span two points (string lights): offset [x, y, z] in metres. */
+  span: z.tuple([z.number(), z.number(), z.number()]).optional(),
+});
+export type PropDef = z.infer<typeof PropDef>;
+
 export const EncounterDef = z.object({
   id: z.string(),
   musicianId: AssetId,
@@ -102,6 +123,7 @@ export const WorldDef = z
     blocks: z.array(z.array(BlockDef).min(1)).min(1),
     spawn: z.object({ position: WorldPoint, facing: z.number().default(0) }),
     encounters: z.array(EncounterDef).default([]),
+    props: z.array(PropDef).default([]),
     /** What the player drums on in this level's battles: each level brings a new drum (NARRATIVE). */
     playerInstrument: Instrument,
     /** `WorldDef.id` that opens once every battle here is won. */

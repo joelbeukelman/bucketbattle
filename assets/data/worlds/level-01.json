@@ -2,7 +2,7 @@
   "id": "world.nyc.level-01",
   "name": "Level 1 — The Bucket Corner",
   "cityKit": "kit.nyc",
-  "environment": "env.city.day",
+  "environment": "env.corner.golden",
   "tileSize": 4,
   "blockSize": [12, 6],
   "sidewalk": 3,
@@ -89,10 +89,36 @@
       "id": "enc.level-01.busker",
       "musicianId": "musician.busker.bucket",
       "label": "Gallon",
-      "position": { "block": [1, 1], "offset": [1.5, 28.5] },
-      "facing": 0,
+      "position": { "block": [1, 1], "offset": [2.6, 27.6] },
+      "facing": 18,
       "radius": 5
     }
+  ],
+  "props": [
+    { "kind": "rug", "position": { "block": [1, 1], "offset": [2.7, 27.9] }, "facing": 18 },
+    { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [4.3, 29.2] }, "variant": 0.4 },
+    { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [7.4, 28.6] } },
+    { "kind": "boombox", "position": { "block": [1, 1], "offset": [4.9, 27.5] }, "facing": 15 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [6.9, 27.35] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [8, 27.35] }, "variant": 0.7 },
+    { "kind": "sandwich-board", "position": { "block": [1, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "neon-record", "position": { "block": [1, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
+    {
+      "kind": "string-lights",
+      "position": { "block": [1, 1], "offset": [4, 26.9] },
+      "y": 3.95,
+      "span": [10.4, 0.1, 2.5]
+    },
+    {
+      "kind": "string-lights",
+      "position": { "block": [1, 1], "offset": [14.4, 29.4] },
+      "y": 4.05,
+      "span": [5.5, -0.2, -2.5]
+    },
+    { "kind": "lamp", "position": { "block": [1, 1], "offset": [14.4, 29.4] } },
+    { "kind": "steam-grate", "position": { "block": [1, 1], "offset": [-6, 36.5] } },
+    { "kind": "planter", "position": { "block": [1, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
+    { "kind": "hydrant", "position": { "block": [1, 1], "offset": [0.7, 24.5] } }
   ],
   "playerInstrument": { "kind": "bucket-stack", "color": "#2fc6b8", "color2": "#f6b91f" },
   "next": "world.nyc.level-02"

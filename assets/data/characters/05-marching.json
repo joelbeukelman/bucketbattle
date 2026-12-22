@@ -15,7 +15,7 @@
   "skin": "#87502f",
   "face": { "brows": "#17120f", "lids": 0.82, "beard": false, "goatee": true },
   "hair": { "kind": "tied-back", "color": "#15110f" },
-  "hat": { "kind": "shako", "color": "#222326", "color2": "#f7941d", "color3": "#f0142c" },
+  "hat": { "kind": "shako", "color": "#222326", "color2": "#d47c00", "color3": "#c80a18" },
   "top": {
     "kind": "band-jacket",
     "color": "#12392e",

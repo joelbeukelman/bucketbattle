@@ -1,11 +1,15 @@
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { live } from '../store';
+import { QUALITY } from '@bb/engine';
 import type { EnvironmentDef } from '@bb/schema';
+import { live } from '../store';
 import { usePlay } from '../play-world';
+import { useQuality } from '../quality';
+import { cityUniforms } from './city-material';
 
 const SUN_DISTANCE = 74.3;
+const UP = new THREE.Vector3(0, 1, 0);
 
 /** Where the sun sits relative to what it lights. */
 export function sunOffset({ sunAzimuth, sunElevation }: EnvironmentDef['light'], distance = SUN_DISTANCE) {
@@ -14,41 +18,76 @@ export function sunOffset({ sunAzimuth, sunElevation }: EnvironmentDef['light'],
   return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(distance);
 }
 
-const followPlayer = () => live.player;
+/** Neutral keeps shade colourful where ACES crushes it to black (REF-001). Shared by the street and the battle stage. */
+export function useToneMapping() {
+  const gl = useThree((s) => s.gl);
+  const { exposure } = usePlay().environment.finish;
+  useEffect(() => {
+    gl.toneMapping = THREE.NeutralToneMapping;
+    gl.toneMappingExposure = exposure;
+  }, [gl, exposure]);
+}
 
 /**
- * W4: warm low key light with long shadows, cool sky fill. One 2048 shadow map that
- * follows the player (or whatever an editor looks at), so shadows stay
- * crisp without covering the world (perf budget §7). `haze` off is for editors that look from far away.
+ * W4 / F1: everything here comes from the environment. One shadow map follows the player and fits the zoom
+ * (perf budget §7). Editors pass `follow` (what they look at) and get a fixed, wide shadow box; `haze` off is
+ * for editors that look from far away.
  */
-export function Lighting({ follow = followPlayer, haze = true }: { follow?: () => { x: number; z: number }; haze?: boolean }) {
-  const { light, atmosphere } = usePlay().environment;
+export function Lighting({ follow, haze = true }: { follow?: () => { x: number; z: number }; haze?: boolean }) {
+  const { light, atmosphere, camera: framing, finish } = usePlay().environment;
   const sun = useRef<THREE.DirectionalLight>(null!);
-  const offset = useMemo(() => sunOffset(light), [light]);
-  useFrame(() => {
-    const { x, z } = follow();
-    sun.current.position.set(x + offset.x, offset.y, z + offset.z);
-    sun.current.target.position.set(x, 0, z);
-    sun.current.target.updateMatrixWorld();
+  const { shadow, clouds } = useQuality((s) => QUALITY[s.tier]);
+  const axes = useMemo(() => {
+    const dir = sunOffset(light);
+    const right = new THREE.Vector3().crossVectors(UP, dir).normalize();
+    return { dir, right, up: new THREE.Vector3().crossVectors(dir, right).normalize(), centre: new THREE.Vector3() };
+  }, [light]);
+  useToneMapping();
+
+  useEffect(() => {
+    cityUniforms.uBBCloudTint.value.set(finish.cloudColor);
+    cityUniforms.uBBClouds.value = clouds;
+  }, [finish.cloudColor, clouds]);
+  useEffect(() => {
+    const s = sun.current.shadow;
+    s.mapSize.set(shadow, shadow);
+    s.map?.dispose();
+    s.map = null;
+  }, [shadow]);
+
+  useFrame(({ clock, scene }) => {
+    cityUniforms.uBBTime.value = clock.elapsedTime;
+    // Haze starts behind the action at any zoom, so the overview stays clear.
+    if (!follow && scene.fog instanceof THREE.Fog) {
+      const zoomed = Math.max(0, live.cameraDist - framing.distance);
+      scene.fog.near = atmosphere.fogNear + zoomed;
+      scene.fog.far = atmosphere.fogFar + zoomed;
+    }
+    const s = sun.current;
+    const cam = s.shadow.camera;
+    // Tight box when close (crisp stick shadows), wide when zoomed out. Stepped so it rarely changes.
+    const half = follow ? 72 : THREE.MathUtils.clamp(Math.ceil((live.cameraDist * 0.42) / 8) * 8, 24, 88);
+    if (cam.right !== half) {
+      cam.left = cam.bottom = -half;
+      cam.right = cam.top = half;
+      cam.updateProjectionMatrix();
+    }
+    // Snap to whole shadow texels, otherwise edges shimmer while walking.
+    const texel = (half * 2) / s.shadow.mapSize.x;
+    const { x, z } = follow?.() ?? live.focus;
+    const { centre, right, up, dir } = axes;
+    centre.set(x, 0, z);
+    const r = centre.dot(right);
+    const u = centre.dot(up);
+    centre.addScaledVector(right, Math.round(r / texel) * texel - r).addScaledVector(up, Math.round(u / texel) * texel - u);
+    s.target.position.copy(centre);
+    s.position.copy(centre).addScaledVector(dir, 1.6);
+    s.target.updateMatrixWorld();
   });
   return (
     <>
       <hemisphereLight args={[light.skyColor, light.groundColor, light.fillIntensity]} />
-      <directionalLight
-        ref={sun}
-        color={light.sunColor}
-        intensity={light.sunIntensity}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={70}
-        shadow-camera-bottom={-70}
-        shadow-camera-near={1}
-        shadow-camera-far={200}
-      />
+      <directionalLight ref={sun} color={light.sunColor} intensity={light.sunIntensity} castShadow shadow-bias={-0.0004} shadow-normalBias={0.05} shadow-camera-near={1} shadow-camera-far={260} />
       {haze && <fog attach="fog" args={[atmosphere.color, atmosphere.fogNear, atmosphere.fogFar]} />}
       <color attach="background" args={[atmosphere.color]} />
     </>

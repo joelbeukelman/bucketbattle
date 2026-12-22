@@ -1,3 +1,3 @@
 export * from './rhythm';
 export * from './unlock';
-export { createDrums, type Drums } from './drums';
+export { createDrums, createKit, type DrumKit, type Drums } from './drums';

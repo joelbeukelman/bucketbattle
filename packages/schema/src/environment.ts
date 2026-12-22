@@ -48,6 +48,18 @@ export const EnvironmentDef = z
       distance: z.number().min(42).max(260),
     }),
     surfaces: Surfaces,
+    /** Finish that follows the light (F1). Optional in files, so older environments keep loading. */
+    finish: z
+      .object({
+        exposure: z.number().min(0.4).max(2).default(1),
+        /** Tint of drifting cloud shadows. White = none. */
+        cloudColor: Hex.default('#c4c4e6'),
+        /** Rim light that keeps people readable in shade (F2). */
+        rimColor: Hex.default('#fff1d8'),
+        /** How much lit windows, neon and lamps glow. */
+        glow: z.number().min(0).max(1).default(0.35),
+      })
+      .default({}),
   })
   .refine((e) => e.atmosphere.fogFar > e.atmosphere.fogNear, { message: 'fog must end further away than it starts', path: ['atmosphere', 'fogFar'] });
 export type EnvironmentDef = z.infer<typeof EnvironmentDef>;

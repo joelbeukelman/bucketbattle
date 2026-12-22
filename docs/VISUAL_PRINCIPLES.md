@@ -92,6 +92,21 @@ Format for each principle: **rule** — why — how to check it.
   slightly oversized compared with real life and use the character's accent color.
   (REF-004, REF-005)
 
+## Finish (the quality bar, REF-009)
+All **[provisional]**: our reading of "this is the quality bar" as *level of finish*, not a change of style.
+- **F1 One palette drives all light.** Sun, sky, ambient, fog, shadow tint, exposure and bloom come from one
+  time-of-day/weather preset, so they always agree. Shadows are tinted (violet/blue), never grey or black. — check: sample a lit and a
+  shadowed patch of the same surface; hue shifts, not just value.
+- **F2 The hero is always lit.** Player and musician keep a soft fill or rim light in every mood, night included. Extends W2. — check: night shot at phone size.
+- **F3 Detail goes where the eye goes.** Spend triangles and props on the hero, the stage corner and roofs (W10); keep
+  the rest simple but never blank. Large planes get variation inside W6 (vertex colour, painted marks, worn edges, props), not photo textures. — check: no empty single-colour
+  area bigger than about a quarter of the screen.
+- **F4 Nothing is frozen.** At rest at least three things move: idle breathing/head turns, cloth, leaves, steam, birds, traffic lights, drifting cloud shadow. — check: two shots 2 s apart differ in ≥ 3 places.
+- **F5 Every action answers.** Each input gets a visual and a sound within a frame or two; big moments add
+  particles and a small camera move. Feedback lands on the beat in battle. — check: list the inputs, name the response to each.
+- **F6 Quality scales, style doesn't.** Bloom, resolution, shadow size and prop density step down by tier and by measured frame
+  rate; the lowest tier still looks like the same game. Bloom only on emissives. Extends W7. — check: `clean` vs `full` side by side.
+
 ## UI (HUD, map, studio)
 - **U1 Tokens only.** Colors, radii, spacing, type come from `packages/ui` tokens.
 - **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets;
@@ -105,6 +120,7 @@ Format for each principle: **rule** — why — how to check it.
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
 ## Change log
+- 2026-12-21: REF-009 added as the quality bar. New Finish section F1–F6 (provisional); C7, W5 and W6 unchanged.
 - 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).
 - 2026-12-21: Proposed under C7 (awaiting user OK): slight brightness change per facet, and a soft front fill light for character close-ups.
 - 2026-10-29: C7 clarified: facets are enforced on the 3D model, not the concept art (user choice).

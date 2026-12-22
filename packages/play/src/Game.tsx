@@ -3,13 +3,18 @@ import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { City } from './scene/City';
 import { Player } from './scene/Player';
-import { Encounters } from './scene/Encounters';
+import { Encounters, StreetBand } from './scene/Encounters';
 import { CameraRig } from './scene/CameraRig';
 import { Lighting } from './scene/Lighting';
 import { Stats } from './scene/Stats';
 import { Hud } from './hud/Hud';
 import { PlayProvider, type PlayWorld } from './play-world';
-import { enableCutaway } from './scene/cutaway';
+import { enableCutaway } from './scene/city-material';
+import { Ambient } from './scene/Ambient';
+import { Effects } from './scene/Effects';
+import { useQuality } from './quality';
+import { audio } from './sound';
+import { QUALITY } from '@bb/engine';
 import { Battle } from './battle/Battle';
 import { live, resetGame, useGame } from './store';
 import './play.css';
@@ -41,6 +46,22 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
     Object.assign(live.player, { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);
   useEffect(() => enableCutaway(), []);
+  const dpr = useQuality((s) => Math.min(window.devicePixelRatio, QUALITY[s.tier].dpr) * s.scale);
+  useEffect(() => {
+    // Browsers only allow sound after a gesture; any tap or key counts.
+    const unlock = () => audio.unlock();
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      audio.dispose();
+    };
+  }, []);
+  // The street stops drawing during a battle, so nothing else would turn its music down.
+  useEffect(() => {
+    if (fighting) audio.setBandLevel(0);
+  }, [fighting]);
 
   return (
     <div className="bb-game">
@@ -48,7 +69,7 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
         // The street holds still during a battle.
         frameloop={fighting ? 'never' : 'always'}
         shadows={{ type: THREE.PCFSoftShadowMap }}
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ fov: play.environment.camera.fov, near: 5, far: 900 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
@@ -56,9 +77,12 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
           <Lighting />
           <City />
           <Encounters />
+          <StreetBand />
           <Player />
+          <Ambient />
           <CameraRig />
-          <Stats />
+          <Stats adapt />
+          <Effects />
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>

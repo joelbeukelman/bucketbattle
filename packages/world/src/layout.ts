@@ -1,7 +1,8 @@
 import type { StreetClass, WorldDef, WorldPoint } from '@bb/schema';
 import { generateLots } from './generate';
+import { facadesFor, PROP_SOLID, streetPropsFor } from './dressing';
 import { createRng, hashSeed } from './rng';
-import type { BlockLayout, Marking, Rect, ResolvedLot, RoofProp, StreetLayout, Tree, WorldLayout } from './types';
+import type { BlockLayout, Marking, PlacedProp, Rect, ResolvedLot, RoofProp, StreetLayout, Tree, WorldLayout } from './types';
 
 export const STREET_WIDTH: Record<StreetClass, number> = { avenue: 16, street: 10 };
 export const STORY_HEIGHT = 3.2;
@@ -81,11 +82,36 @@ export function layoutWorld(world: WorldDef): WorldLayout {
     trees.push(...sidewalkTrees(b, sidewalk));
   }
 
-  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees, colliders };
+
+  const anchor = (p: WorldPoint) => resolvePoint({ blocks }, p);
+  const authored = world.props.map((p): PlacedProp => {
+    const [x, z] = anchor(p.position);
+    return { kind: p.kind, x, y: CURB_HEIGHT + p.y, z, facing: (p.facing * Math.PI) / 180, v: p.variant, span: p.span };
+  });
+  // Nothing generated may crowd the spawn, a musician or an authored prop.
+  const keepClear = [world.spawn.position, ...world.encounters.map((e) => e.position), ...world.props.map((p) => p.position)].map(anchor);
+  const props = [...authored, ...blocks.flatMap((b) => streetPropsFor(b, streets, keepClear))];
+  for (const p of props) {
+    const half = PROP_SOLID[p.kind];
+    if (!half) continue;
+    const turned = Math.abs(Math.sin(p.facing)) > 0.7;
+    const [hw, hd] = turned ? [half[1], half[0]] : half;
+    colliders.push({ x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 });
+  }
+  const clearTrees = trees.filter((t) => !props.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
+  // A wall-mounted prop (the neon record) owns its patch of wall: no AC unit or flower box pokes through it.
+  const mounted = props.filter((p) => p.kind === 'neon-record');
+  const facades = blocks.flatMap((b) =>
+    facadesFor(b)
+      .filter((f) => !['metal', 'planter', 'leaf'].includes(f.tone) || !mounted.some((p) => Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z) < 2.2))
+      .map((f) => ({ ...f, theme: b.def.theme })),
+  );
+
+  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props };
 }
 
 /** Resolve a WorldPoint (absolute or block-anchored) to world metres. */
-export function resolvePoint(layout: WorldLayout, p: WorldPoint): [number, number] {
+export function resolvePoint(layout: Pick<WorldLayout, 'blocks'>, p: WorldPoint): [number, number] {
   if (Array.isArray(p)) return [p[0], p[1]];
   const [row, col] = p.block;
   const b = layout.blocks.find((bl) => bl.row === row && bl.col === col);
@@ -152,7 +178,7 @@ function sidewalkTrees(b: BlockLayout, sidewalk: number): Tree[] {
 
 /** Lane dashes and center lines between intersections; crosswalks on every side of every intersection (W12). */
 function markingsFor(streets: StreetLayout[], intersections: Rect[]): Marking[] {
-  const out: Marking[] = [];
+  const out: Marking[] = roadPatches(streets);
   const line = 0.2;
   for (const s of streets) {
     const along = s.axis === 'column' ? 'z' : 'x';
@@ -189,6 +215,20 @@ function markingsFor(streets: StreetLayout[], intersections: Rect[]): Marking[] 
     }
   }
   return out;
+}
+
+/** Repaired tarmac, so long streets aren't one flat colour (F3). Listed first: paint goes on top. */
+function roadPatches(streets: StreetLayout[]): Marking[] {
+  return streets.flatMap((s) => {
+    const rng = createRng(hashSeed(`patch-${s.axis}`, s.index));
+    const len = s.axis === 'column' ? s.rect.d : s.rect.w;
+    return Array.from({ length: Math.round(len / 9) }, (): Marking => {
+      const [a, b] = [rng.range(1.2, 6), rng.range(0.8, 2.6)];
+      const along = rng.range(2, len - 8);
+      const across = rng.range(0.6, s.width - 3.4);
+      return s.axis === 'column' ? { kind: 'patch', x: s.rect.x + across, z: along, w: b, d: a } : { kind: 'patch', x: along, z: s.rect.z + across, w: a, d: b };
+    });
+  });
 }
 
 function seg(axis: 'column' | 'row', across: number, from: number, to: number, thickness: number, kind: Marking['kind']): Marking {

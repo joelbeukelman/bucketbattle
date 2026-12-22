@@ -24,7 +24,9 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Seeded lot generator (themes → lots): `packages/world/src/generate.ts`
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
-- Renderer: `packages/play/src/scene/City.tsx` (instanced), grey-box palette `packages/play/src/palette.ts`
+- Facades and street furniture (seeded): `packages/world/src/dressing.ts`; authored props: `props` in the level JSON
+- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (all merge into two draws); wall and shop colours `packages/play/src/palette.ts`
+- World materials go through `applyCity()` (`scene/city-material.ts`) so cutaway, clouds and sway agree everywhere
 - Light, haze, camera framing, street colours: `assets/data/environments/*.json` (`EnvironmentDef`, ADR-0005), not code
 - Level checks: `packages/world/src/check.ts`; editors: `apps/studio/src/{maps,environments}`
 
@@ -34,7 +36,11 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 2. `pnpm test` (validates schema, full lot coverage, spawn/encounters not inside buildings).
 3. Studio → Playtest walks the flow with unsaved edits. Then `pnpm dev` + `pnpm shots`, then `visual-review`.
 
-## Adding a new tile/prop
+## Adding a new code-built prop
+Add the kind to `PropKind` (schema), a case in `buildProp` (`scene/props.ts`), a footprint in `PROP_SOLID` if it blocks walking, then place it.
+Fixed camera: only +x, +y and +z faces are ever seen, so put detail there. Reference corner: block [1,1] of `level-01.json`.
+
+## Adding a new tile/prop from Blender
 1. Model in Blender per `asset-pipeline` skill → `assets/glb/`.
 2. Register it in the city kit (`CityKitDef`, ADR-0003; not built yet, so create it when the first real asset lands).
 3. Add a gray-box fallback so worlds load before art exists.

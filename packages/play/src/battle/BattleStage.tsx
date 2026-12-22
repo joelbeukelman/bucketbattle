@@ -6,8 +6,9 @@ import { LIGHTING } from '@bb/engine';
 import type { CharacterDef } from '@bb/schema';
 import type { Pad } from '@bb/battle';
 import { usePlay, type PlacedEncounter } from '../play-world';
-import { openGround, palette, wallTint } from '../palette';
-import { sunOffset } from '../scene/Lighting';
+import { openGround, palette, wallColor } from '../palette';
+import { ownMaterials } from '../scene/city-material';
+import { sunOffset, useToneMapping } from '../scene/Lighting';
 import { Stats } from '../scene/Stats';
 
 /** Seconds since each stick last struck and until it strikes next, read every frame. */
@@ -24,8 +25,14 @@ export const restStrokes = (): Strokes => ({ low: { since: 9, until: 9 }, high: 
 const lift = ({ since, until }: Strokes[Pad]) => Math.min(Math.min(1, since / 0.13) * 0.55, Math.max(0, until / 0.06));
 
 function Drummer({ def, x, turn, side, performance }: { def: CharacterDef; x: number; turn: number; side: 'them' | 'you'; performance: MutableRefObject<Performance> }) {
-  const built = useMemo(() => buildCharacter(def, 'hero', 'drum'), [def]);
-  useEffect(() => () => built.dispose(), [built]);
+  const [built, release] = useMemo(() => {
+    const b = buildCharacter(def, 'hero', 'drum');
+    return [b, ownMaterials(b.root)] as const;
+  }, [def]);
+  useEffect(() => () => {
+    release();
+    built.dispose();
+  }, [built, release]);
   const nod = useRef(0);
   useFrame((_, dt) => {
     const p = performance.current;
@@ -44,6 +51,11 @@ function Drummer({ def, x, turn, side, performance }: { def: CharacterDef; x: nu
 
 const SPREAD = 0.82;
 
+function ToneMapping() {
+  useToneMapping();
+  return null;
+}
+
 /** The place they were met, as a small stage: its ground, its trees, and the block's buildings in the haze. */
 function Place({ encounter }: { encounter: PlacedEncounter }) {
   const { layout, environment: { surfaces, atmosphere } } = usePlay();
@@ -54,7 +66,7 @@ function Place({ encounter }: { encounter: PlacedEncounter }) {
     const lot = block?.lots.find((l) => within(l.rect));
     const feature = lot?.kind === 'open' ? lot.feature : null;
     const green = feature === 'park' || feature === 'garden';
-    return { ground: feature ? openGround[feature] : surfaces.sidewalk, trees: green ? 9 : feature === 'court' || feature === 'skate' ? 2 : 4, walls: wallTint[block?.def.theme ?? 'shops'] };
+    return { ground: feature ? openGround[feature] : surfaces.sidewalk, trees: green ? 9 : feature === 'court' || feature === 'skate' ? 2 : 4, walls: wallColor(block?.def.theme ?? 'shops', 0.5) };
   }, [layout, encounter, surfaces]);
   const props = useMemo(() => {
     const wobble = (i: number, k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
@@ -144,6 +156,7 @@ export function BattleStage({ encounter, performance }: { encounter: PlacedEncou
       <Drummer def={encounter.character} x={-SPREAD} turn={0.42} side="them" performance={performance} />
       <Drummer def={you} x={SPREAD} turn={-0.42} side="you" performance={performance} />
       <Stats />
+      <ToneMapping />
       <BattleCamera performance={performance} />
     </Canvas>
   );

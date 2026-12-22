@@ -1,0 +1,27 @@
+{
+  "id": "env.corner.golden",
+  "name": "Bucket corner golden hour",
+  "summary": "Warm late sun, lilac shade and drifting cloud shadows. The look level 1 ships with (REF-009).",
+  "map": "world.nyc.level-01",
+  "focus": { "block": [1, 1], "offset": [1.5, 28.5] },
+  "light": {
+    "sunColor": "#ffd08c",
+    "sunIntensity": 4,
+    "sunAzimuth": -60.5,
+    "sunElevation": 39.8,
+    "skyColor": "#a9bdf0",
+    "groundColor": "#9a8478",
+    "fillIntensity": 2.5
+  },
+  "atmosphere": { "color": "#e9d9c4", "fogNear": 137, "fogFar": 417 },
+  "camera": { "fov": 22, "pitch": 35, "distance": 77 },
+  "surfaces": {
+    "asphalt": "#6d6f6a",
+    "sidewalk": "#b9ab98",
+    "roof": "#8e8282",
+    "center": "#e8bd3c",
+    "paint": "#e9e1d0",
+    "canopy": "#7f9a48"
+  },
+  "finish": { "exposure": 1.2, "cloudColor": "#c4c4e6", "rimColor": "#ffd9a0", "glow": 0.35 }
+}

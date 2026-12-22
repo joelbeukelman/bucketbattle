@@ -53,7 +53,8 @@ bucketbattle/
 │  ├─ world/           # grid model, tile kit, block generator, instancing, map projection
 │  ├─ characters/      # rig spec, part slots, assembly, materials/palettes, animation retargeting
 │  ├─ ui/              # design tokens + shared React components
-│  └─ battle/          # call-and-response rules, boss unlocking, synthesised drums (ADR-0006)
+│  ├─ battle/          # call-and-response rules, boss unlocking, synthesised drums (ADR-0006)
+│  └─ audio/           # street mixer: beat clock, each musician's street groove, footsteps (drum sounds come from battle/)
 ├─ assets/
 │  ├─ source/          # .blend files (Git LFS)
 │  ├─ glb/             # exported, processed GLBs (Git LFS)

@@ -2,6 +2,7 @@ export { Game, type GameProps } from './Game';
 export { createPlayWorld, PlayProvider, usePlay, type PlayWorld, type PlacedEncounter, type PlaySources } from './play-world';
 export { City } from './scene/City';
 export { Encounters } from './scene/Encounters';
+export { useStreetCharacter } from './scene/street-character';
 export { Lighting, sunOffset } from './scene/Lighting';
 export { isoOffset } from './scene/CameraRig';
 export { Stats } from './scene/Stats';

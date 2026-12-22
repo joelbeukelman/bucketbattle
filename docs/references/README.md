@@ -25,6 +25,7 @@ Each entry is added with the `add-reference` skill. Keep the format:
 | REF-006 | Diorama: school district slab | world (structure) |
 | REF-007 | Voxel-style dense grid | world (structure) |
 | REF-008 | Low-poly grid with avenues | world (structure) |
+| REF-009 | **Quality bar**: Pelican on a Bike (3D web demo) | finish, mood, gameplay feel, process |
 
 ---
 
@@ -156,6 +157,30 @@ Each entry is added with the `add-reference` skill. Keep the format:
   a low-rise core so sightlines stay open; this look is close to our target fidelity.
 - Avoid: palm trees and red dirt in `kit.nyc`. Save them for other city kits (Dubai/LA-like).
 - Principles touched: W11, W12
+
+### REF-009 — Quality bar: Pelican on a Bike (3D web demo)
+- Source: https://claude-opus-5-5.riba2534.cn/ (user, 2026-12-21: "the quality bar I want to achieve"),
+  screenshots `images/ref-009-pelican-bike-finish.jpg`; code and process notes: https://github.com/riba2534/claude-opus-5-5-demo
+- Article (user): https://kian-brooks.medium.com/one-sentence-3d-games-shipped-to-production-dissecting-the-claude-opus-5-5-benchmark-d1031f0bc808.
+  **Not read**: Medium's bot check blocks automated access. The process below comes from the repo the article is about.
+- Area: mood, gameplay feel, process
+- Observed (look): one hero, large and always lit, against a simple layered background. Time of day drives
+  **everything together**: sky gradient, sun, ambient, fog, exposure, bloom. Dusk is peach sky with
+  violet shadows; night is near-black with warm lamp pools and a soft fill light on the hero. Low-poly trees and palms sit fine
+  beside it. Detail is concentrated on the hero (spokes, chain, basket). Speckled asphalt and painted road marks.
+- Observed (motion and feedback): cloth scarf, moving sea and clouds, gulls, fireflies, dust. The character looks around;
+  feet and hands stay on pedals and bars (IK). Camera modes blend; jumps, catches and bells answer with particles and sound;
+  music tempo follows pedalling. Left alone, it plays itself.
+- Observed (code): no image or audio files, everything generated. Small warm-tinted grade + vignette + light grain. Bloom
+  threshold about 0.9–1.05, so only bright things glow. Tight shadow box around the hero (15 m). Quality tiers, and
+  resolution that adapts to measured frame rate.
+- Process (author's notes, self-reported): one-sentence prompt, but the model then researched the subject, drew track layouts as
+  top-down pictures first, tested in a headless browser with simulated keys, ran a 320 s soak watching memory, had a
+  separate reviewer find 12 problems before release, and fixed a live black-screen bug by reproducing it on purpose.
+- Take: the level of finish and the process → principles F1–F6 and the `quality-bar` skill.
+- Avoid: its smooth, shiny PBR character style (ours is hard-faceted, C7); its low free camera (ours is W5); crowded
+  desktop HUD with key hints; copying code (the repo has no licence).
+- Principles touched: F1–F6 (new, provisional); C7, W5, W6 unchanged
 
 ---
 

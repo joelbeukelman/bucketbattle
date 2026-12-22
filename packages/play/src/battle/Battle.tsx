@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { battleResult, createDrums, partAt, planBattle, roundOfHit, scoreRound, STEPS_PER_BAR, type BattlePlan, type BattleResult, type Drums, type Hit, type Pad, type Part, type RoundScore } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
+import { useGame } from '../store';
 import { BattleStage, restStrokes, type Performance } from './BattleStage';
 
 const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrowright: 'high' };
@@ -45,7 +46,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
 
   const start = async () => {
     stop();
-    const drums = createDrums();
+    const drums = createDrums(useGame.getState().muted);
     const mine: Run = { drums, zero: Infinity, hits: [] };
     run.current = mine;
     await drums.resume();

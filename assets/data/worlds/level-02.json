@@ -76,7 +76,7 @@
       }
     ]
   ],
-  "spawn": { "position": { "block": [2, 1], "offset": [1.5, 28.5] }, "facing": 180 },
+  "spawn": { "position": { "block": [2, 1], "offset": [2.6, 27.6] }, "facing": 180 },
   "encounters": [
     {
       "id": "enc.level-02.marching",
@@ -128,6 +128,28 @@
       "facing": 90,
       "radius": 5
     }
+  ],
+  "props": [
+    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [6.9, 27.35] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [8, 27.35] }, "variant": 0.7 },
+    { "kind": "sandwich-board", "position": { "block": [2, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "neon-record", "position": { "block": [2, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
+    {
+      "kind": "string-lights",
+      "position": { "block": [2, 1], "offset": [4, 26.9] },
+      "y": 3.95,
+      "span": [10.4, 0.1, 2.5]
+    },
+    {
+      "kind": "string-lights",
+      "position": { "block": [2, 1], "offset": [14.4, 29.4] },
+      "y": 4.05,
+      "span": [5.5, -0.2, -2.5]
+    },
+    { "kind": "lamp", "position": { "block": [2, 1], "offset": [14.4, 29.4] } },
+    { "kind": "steam-grate", "position": { "block": [2, 1], "offset": [-6, 36.5] } },
+    { "kind": "planter", "position": { "block": [2, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
+    { "kind": "hydrant", "position": { "block": [2, 1], "offset": [0.7, 24.5] } }
   ],
   "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" }
 }

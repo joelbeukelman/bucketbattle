@@ -1,4 +1,4 @@
-import type { BlockDef, BlockTheme, LandmarkKind, OpenFeature, StreetClass } from '@bb/schema';
+import type { BlockDef, BlockTheme, LandmarkKind, OpenFeature, PropKind, StreetClass } from '@bb/schema';
 
 /** Axis-aligned rectangle on the ground plane, metres. (x, z) is the min corner. */
 export interface Rect {
@@ -52,7 +52,7 @@ export interface StreetLayout {
 
 /** Thin ground decal: lane dash, center line or crosswalk stripe. */
 export interface Marking extends Rect {
-  kind: 'dash' | 'center' | 'crosswalk' | 'stopline';
+  kind: 'dash' | 'center' | 'crosswalk' | 'stopline' | 'patch';
 }
 
 export interface RoofProp {
@@ -72,7 +72,35 @@ export interface Tree {
   scale: number;
 }
 
+export type FacadeTone =
+  | 'wall' | 'trim' | 'base' | 'frame' | 'glass' | 'lit' | 'shopglass' | 'sign' | 'awning' | 'awning2' | 'door' | 'metal' | 'iron' | 'planter' | 'leaf';
+
+/** One box of facade detail: centre of its base, full size, what it is, and a 0..1 colour pick. */
+export interface FacadePiece {
+  tone: FacadeTone;
+  v: number;
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+}
+
+export interface PlacedProp {
+  kind: PropKind;
+  x: number;
+  y: number;
+  z: number;
+  /** Radians, 0 faces +z. */
+  facing: number;
+  v: number;
+  span?: [number, number, number];
+}
+
 export interface WorldLayout {
+  facades: (FacadePiece & { theme: BlockTheme })[];
+  props: PlacedProp[];
   bounds: Rect;
   blocks: BlockLayout[];
   streets: StreetLayout[];

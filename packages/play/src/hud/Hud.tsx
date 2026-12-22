@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
+import { audio } from '../sound';
 import { MapView } from './MapView';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
@@ -20,6 +21,11 @@ export function Hud({ onNext }: { onNext?: () => void }) {
   }, []);
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
+  const muted = useGame((s) => s.muted);
+  const toggleSound = () => {
+    useGame.setState({ muted: !muted });
+    audio.setMuted(!muted);
+  };
   const toast = useGame((s) => s.toast);
   const encounter = encounters.find((e) => e.id === nearby);
 
@@ -58,8 +64,16 @@ export function Hud({ onNext }: { onNext?: () => void }) {
     <div className="hud" ref={root}>
       <div className="hud-top">
         <div className="hud-chip">{world.name}</div>
-        <div className="hud-minimap">
-          <MapView size={box.w < 500 ? 104 : 150} />
+        <div className="hud-corner">
+          <button className="hud-sound" onClick={toggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+              {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" />}
+            </svg>
+          </button>
+          <div className="hud-minimap">
+            <MapView size={box.w < 500 ? 104 : 150} />
+          </div>
         </div>
       </div>
 

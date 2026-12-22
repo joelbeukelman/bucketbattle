@@ -24,21 +24,22 @@ const KITS: Record<InstrumentKind, Record<Pad, Voice>> = {
   'practice-pad': { low: v(260, 170, 0.07, 0.7, 0.3, 1500, 0.02), high: v(620, 480, 0.04, 0.4, 0.55, 3800, 0.025) },
 };
 
-export interface Drums {
-  /** What the player hears right now, in seconds on the audio clock. */
-  now: () => number;
+/** The drum sounds alone, on somebody else's audio context: the street plays the same drums as the battle. */
+export interface DrumKit {
   hit: (kit: InstrumentKind, pad: Pad, at?: number, loudness?: number) => void;
   click: (at: number, accent: boolean) => void;
+}
+
+export interface Drums extends DrumKit {
+  /** What the player hears right now, in seconds on the audio clock. */
+  now: () => number;
   pause: () => void;
   resume: () => Promise<void>;
   close: () => void;
 }
 
-/** Synthesised, so there are no samples to download. Call from a tap or key press: browsers keep audio off until then. */
-export function createDrums(): Drums {
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
-  const out = ctx.createDynamicsCompressor();
-  out.connect(ctx.destination);
+/** Synthesised, so there are no samples to download. */
+export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
   const noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -61,7 +62,6 @@ export function createDrums(): Drums {
   };
 
   return {
-    now: () => ctx.currentTime - (ctx.outputLatency || 0),
     hit(kit, pad, at = ctx.currentTime, loudness = 1) {
       const k = KITS[kit][pad];
       tone('triangle', k.from, k.to, at, k.body * loudness, k.ring);
@@ -75,6 +75,19 @@ export function createDrums(): Drums {
       n.start(at, Math.random() * 0.2, k.noiseRing);
     },
     click: (at, accent) => tone('square', accent ? 1500 : 1000, accent ? 1500 : 1000, at, accent ? 0.12 : 0.05, 0.03),
+  };
+}
+
+/** Call from a tap or key press: browsers keep audio off until then. */
+export function createDrums(muted = false): Drums {
+  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  const out = ctx.createDynamicsCompressor();
+  const master = ctx.createGain();
+  master.gain.value = muted ? 0 : 1;
+  out.connect(master).connect(ctx.destination);
+  return {
+    ...createKit(ctx, out),
+    now: () => ctx.currentTime - (ctx.outputLatency || 0),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),
     close: () => void ctx.close(),

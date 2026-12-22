@@ -1,26 +1,27 @@
 {
   "id": "env.city.day",
   "name": "City day",
-  "summary": "Clear warm daylight. The look the game ships with today.",
+  "summary": "Clear warm daylight, neutral enough to judge colours by.",
   "map": "world.nyc.level-01",
   "focus": { "block": [2, 0], "offset": [21, 28.5] },
   "light": {
     "sunColor": "#ffdcae",
-    "sunIntensity": 2.4,
+    "sunIntensity": 3,
     "sunAzimuth": -53.1,
     "sunElevation": 47.7,
     "skyColor": "#dce6f2",
     "groundColor": "#8c8170",
-    "fillIntensity": 1.1
+    "fillIntensity": 1.7
   },
   "atmosphere": { "color": "#d9d4ca", "fogNear": 180, "fogFar": 420 },
   "camera": { "fov": 22, "pitch": 35, "distance": 77 },
   "surfaces": {
-    "asphalt": "#3d3f44",
+    "asphalt": "#5b5d60",
     "sidewalk": "#bdb8ad",
     "roof": "#77767a",
     "center": "#e3c04a",
     "paint": "#e8e5dc",
     "canopy": "#64805a"
-  }
+  },
+  "finish": { "exposure": 1.1, "cloudColor": "#d2d6ee", "rimColor": "#fff1d8", "glow": 0.2 }
 }
