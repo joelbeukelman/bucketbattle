@@ -20,9 +20,10 @@ See `docs/ARCHITECTURE.md` §9.
 ## 2026-12-22 — Session 21: into their shoes
 - User (Figma frame 14:25774): battles are played in first person by tapping the drums themselves; the street is closer; walking up to someone zooms to side by side, accepting goes to first person, all animated.
 - All seven battles use it. Decisions and numbers: [ADR-0007](decisions/ADR-0007-battle-camera-and-first-person.md).
+- User review: no hop, and the player should move between the scenes, not the camera. Now they walk (`battle/walk.ts`), the musician stays put and the camera keeps its heading. Gallon stands further along the record shop, so the shop is behind him without turning the view; level 2 starts there too.
 - New: `battle/transition.ts` (the camera path), `battle/Kit.tsx` (your drums and sticks), `battle/pov-layout.ts` (where they are on screen). The two pad buttons are gone.
 - New `pnpm battle-check`: wins a battle by touching the drumheads. The soak now goes through all three views.
-- Dev: `__bb.cut.skip = true` in the console makes every camera move arrive at once, for screenshots.
+- Dev: `__bb.cut.skip = true` in the console makes every camera move arrive at once, for screenshots; `cut.held = true` with `__bb.step(seconds)` steps through a move.
 - Pictures: `docs/progress/2026-12-22/first-person-*.jpg`.
 
 ## 2026-12-22 — Session 20: room in the budget

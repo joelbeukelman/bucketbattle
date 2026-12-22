@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyPose, buildCharacter, setSticks } from '@bb/characters';
+import { addStride, applyPose, BONES, buildCharacter, setSticks, type Rig } from '@bb/characters';
+import { CURB_HEIGHT } from '@bb/world';
 import { LIGHTING } from '@bb/engine';
 import type { CharacterDef } from '@bb/schema';
 import type { Pad } from '@bb/battle';
@@ -15,7 +16,8 @@ import { Stats } from '../scene/Stats';
 import { live } from '../store';
 import { Kit, type Taps } from './Kit';
 import { povLayout } from './pov-layout';
-import { battleStage, STAGE_SCALE, type Stage } from './stage-layout';
+import { battleStage, SPREAD, STAGE_SCALE, type Stage } from './stage-layout';
+import { BESIDE, gait, onKerb, OPPOSITE } from './walk';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo, type CameraPose } from './transition';
 
 /** Seconds since each stick last struck and until it strikes next, read every frame. */
@@ -31,83 +33,101 @@ export const restStrokes = (): Strokes => ({ low: { since: 9, until: 9 }, high: 
 /** Stick height through a stroke: snaps down onto the beat, rebounds, hovers. */
 const lift = ({ since, until }: Strokes[Pad]) => Math.min(Math.min(1, since / 0.13) * 0.55, Math.max(0, until / 0.06));
 
-const SPREAD = 0.82;
-/** Where a drummer stands in stage space, and which way they face. */
-interface Mark {
-  x: number;
-  z: number;
-  turn: number;
-}
-const MARKS: Record<'them' | 'you', Mark> = { them: { x: -SPREAD, z: 0, turn: 0.42 }, you: { x: SPREAD, z: 0, turn: -0.42 } };
-/** First person: straight across from them, eyes at the player's height. */
-const EYES = { x: -SPREAD + 0.03, y: 1.36, z: 4.4 };
-/** Where the jump to first person passes over the player's shoulder. */
-const SHOULDER = { x: 0.62, y: 1.95, z: 6.1 };
+/** The musician's place in stage units, and which way they turn when you stand beside them. */
+const THEM = { x: -SPREAD, turn: 0.42 };
+/** Eye height in first person. */
+const EYES = 1.36;
+/** Where the camera waits for the player to walk out in front: straight behind their spot, a little over the shoulder. */
+const BEHIND = { x: OPPOSITE.x + 0.42, y: 1.72, z: 7.6 };
 
 const stageMatrix = (stage: Stage) => new THREE.Matrix4().compose(new THREE.Vector3(...stage.position), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), stage.yaw), new THREE.Vector3().setScalar(STAGE_SCALE));
 
-/** A hop from one spot to the next: up, over, and a small squash on landing. Returns how squashed they are. */
-function hop(o: THREE.Object3D, from: Mark, to: Mark, k: number, height: number) {
-  const e = ramp(k);
-  o.position.set(THREE.MathUtils.lerp(from.x, to.x, e), Math.sin(Math.PI * e) * height, THREE.MathUtils.lerp(from.z, to.z, e));
-  o.rotation.y = turnTo(from.turn, to.turn, e);
-  // Crouch before, stretch in the air, squash after (anticipation and follow-through).
-  const crouch = Math.sin(Math.PI * THREE.MathUtils.clamp(k / 0.22, 0, 1)) + Math.sin(Math.PI * THREE.MathUtils.clamp((k - 0.8) / 0.2, 0, 1)) * 1.3;
-  const s = 1 + (Math.sin(Math.PI * e) * 0.07 - crouch * 0.07) * Math.min(1, height * 3);
-  o.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
+/** Reused every frame: the walking pose, to blend with the drumming one. */
+const walking = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])) as Record<(typeof BONES)[number], THREE.Quaternion>;
+
+function useDrummer(def: CharacterDef, grain = false) {
+  const made = useMemo(() => {
+    const built = buildCharacter(def, 'hero', 'drum');
+    const materials: THREE.Material[] = [];
+    // The player dissolves in grain, like the cutaway. Always on, so nothing recompiles mid-move.
+    const release = ownMaterials(built.root, (m) => {
+      m.alphaHash = grain;
+      materials.push(m);
+    });
+    // Drums that stand on the ground, as opposed to worn ones, which move with the body.
+    const standing = built.root.children.filter((o) => o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh));
+    return { ...built, materials, release, standing };
+  }, [def, grain]);
+  useEffect(() => () => {
+    made.release();
+    made.dispose();
+  }, [made]);
+  return made;
 }
 
-function Drummer({ def, side, street, performance }: { def: CharacterDef; side: 'them' | 'you'; street: Mark; performance: MutableRefObject<Performance> }) {
-  const [built, release, materials] = useMemo(() => {
-    const b = buildCharacter(def, 'hero', 'drum');
-    const own: THREE.Material[] = [];
-    // The player dissolves in grain, like the cutaway. Always on, so nothing recompiles mid-move.
-    const release = ownMaterials(b.root, (m) => {
-      if (side === 'you') m.alphaHash = true;
-      own.push(m);
-    });
-    return [b, release, own] as const;
-  }, [def, side]);
-  useEffect(() => () => {
-    release();
-    built.dispose();
-  }, [built, release]);
-  const nod = useRef(0);
-  const inFront = useMemo((): Mark => ({ x: EYES.x, z: EYES.z, turn: Math.PI }), []);
-  const across = useMemo((): Mark => ({ ...MARKS.them, turn: 0 }), []);
+/** Head dips with every stroke, and whoever waits looks across at the other. */
+function nod(rig: Rig, s: Strokes, look: number, dt: number, state: { look: number }) {
+  rig.Head.rotation.x += Math.max(0, 1 - Math.min(s.low.since, s.high.since) / 0.2) * 0.12;
+  state.look += (look - state.look) * Math.min(1, dt * 6);
+  rig.Head.rotation.y += state.look;
+}
+
+/** The musician never leaves their spot. They only turn: to you beside them, then to you in front. */
+function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; stage: Stage; performance: MutableRefObject<Performance> }) {
+  const { root, rig } = useDrummer(encounter.character);
+  const head = useRef({ look: 0 });
+  const met = THREE.MathUtils.degToRad(encounter.facing) - stage.yaw;
   useFrame((_, dt) => {
-    const p = performance.current;
-    const s = p[side];
-    const mark = MARKS[side];
-    const { root, rig } = built;
-    const reduced = reducedMotion();
-    // From where they stood on the street to their mark, while the camera swoops in; you land just after them.
-    const arrive = reduced ? 1 : THREE.MathUtils.clamp((cut.zoom - (side === 'them' ? 0.42 : 0.5)) / 0.42, 0, 1);
-    if (side === 'them') {
-      hop(root, street, mark, arrive, 0.22);
-      root.rotation.y = turnTo(root.rotation.y, across.turn, ramp(cut.pov, 0.1, 0.6));
-    } else {
-      const jump = reduced ? Math.round(cut.pov) : THREE.MathUtils.clamp((cut.pov - 0.02) / 0.5, 0, 1);
-      if (jump > 0) hop(root, mark, inFront, jump, 0.55);
-      else hop(root, street, mark, arrive, 0.3);
-    }
+    const { them, turn } = performance.current;
+    root.position.x = THEM.x;
+    root.rotation.y = turnTo(turnTo(met, THEM.turn, ramp(cut.zoom, 0.5, 1)), 0, ramp(cut.pov, 0.1, 0.6));
     applyPose(rig, 'drum', 0);
-    setSticks(rig, lift(s.low), lift(s.high));
-    // Head dips with every stroke; whoever is waiting looks across at the other.
-    const struck = Math.min(s.low.since, s.high.since);
-    rig.Head.rotation.x = Math.max(0, 1 - struck / 0.2) * 0.12;
-    const look = p.turn && p.turn !== side && cut.pov === 0 ? -mark.turn * 0.7 : 0;
-    nod.current += (look - nod.current) * Math.min(1, dt * 6);
-    rig.Head.rotation.y = nod.current;
+    setSticks(rig, lift(them.low), lift(them.high));
+    // Their eyes follow you as you walk round.
+    nod(rig, them, turn === 'you' && cut.pov === 0 ? -THEM.turn * 0.7 : 0, dt, head.current);
   });
-  // As the camera passes the player's shoulder they dissolve: from here on you are them.
-  useFrame(() => {
-    if (side !== 'you') return;
-    const gone = ramp(cut.pov, 0.34, 0.47);
-    built.root.visible = gone < 1;
+  return <primitive object={root} dispose={null} />;
+}
+
+/** You, wherever the walk has got to (walk.ts): the same walk the street shows. Drums out once you stand. */
+function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; performance: MutableRefObject<Performance> }) {
+  const { layout } = usePlay();
+  const { root, rig, standing, materials } = useDrummer(def, true);
+  const head = useRef({ look: 0 });
+  const toStage = useMemo(() => stageMatrix(stage).invert(), [stage]);
+  const drums = useRef(0);
+  useFrame(({ clock }, dt) => {
+    const { you, turn } = performance.current;
+    const p = live.player;
+    root.position.set(p.x, stage.position[1], p.z).applyMatrix4(toStage);
+    root.position.y = onKerb(layout, p.x, p.z) ? 0 : -CURB_HEIGHT / STAGE_SCALE;
+    root.rotation.y = p.heading - stage.yaw;
+
+    const beside = Math.hypot(root.position.x - BESIDE.x, root.position.z - BESIDE.z) < 0.12 && cut.pov < 0.5;
+    drums.current = cut.skip || reducedMotion() ? 1 : THREE.MathUtils.clamp(drums.current + (beside ? dt : -dt) / 0.3, 0, 1);
+    const out = ramp(drums.current);
+    // Walk, then blend into the drumming pose.
+    applyPose(rig, 'idle', clock.elapsedTime);
+    addStride(rig, gait.phase, gait.amount);
+    const hips = rig.Hips.position.y;
+    for (const b of BONES) walking[b].copy(rig[b].quaternion);
+    applyPose(rig, 'drum', 0);
+    setSticks(rig, lift(you.low), lift(you.high));
+    for (const b of BONES) rig[b].quaternion.slerpQuaternions(walking[b], rig[b].quaternion, out);
+    rig.Hips.position.y = THREE.MathUtils.lerp(hips, rig.Hips.position.y, out);
+    nod(rig, you, turn === 'them' && cut.pov === 0 ? -BESIDE.turn * 0.7 : 0, dt, head.current);
+    // Buckets are put down in front of you, and picked up again before you walk off.
+    for (const o of standing) {
+      o.visible = out > 0;
+      o.scale.setScalar(Math.max(0.001, out));
+    }
+
+    // The camera walks into you: from here on you are them.
+    const gone = ramp(cut.pov, 0.68, 0.82);
+    root.visible = gone < 1;
     for (const m of materials) m.opacity = 1 - gone;
   });
-  return <primitive object={built.root} dispose={null} />;
+  return <primitive object={root} dispose={null} />;
 }
 
 function ToneMapping() {
@@ -171,15 +191,16 @@ function BattleCamera({ performance, stage, taps, pov }: { performance: MutableR
     const x = reduced ? 0 : lean.current * 0.14 * (1 - inPov);
     const f = face.current;
     f.position.set(x * 2, 1.5, fit * (1 - Math.abs(x / 0.14) * 0.05) + 0.4);
-    f.target.set(x, 0.98, 0);
+    f.target.set(x * 2, 0.98, 0);
     f.fov = FACE_FOV;
 
-    // Back over the player's shoulder as they jump in front, then forward into their eyes: two overlapping moves, no stop between.
-    const over = shoulder.current;
-    over.position.set(SHOULDER.x, SHOULDER.y, Math.max(SHOULDER.z, Math.min(f.position.z, 8)));
-    over.target.set(-0.35, 1.02, 0);
-    over.fov = 34;
-    const view = between(between(f, over, ramp(inPov, 0, 0.62), shot.current), pov, ramp(inPov, 0.4, 1), shot.current);
+    // Ease straight back to give the player room to walk out in front, then straight forward into their eyes.
+    // The heading never changes: every pose looks along the stage's own depth.
+    const behind = shoulder.current;
+    behind.position.set(BEHIND.x, BEHIND.y, Math.max(BEHIND.z, f.position.z * 0.85));
+    behind.target.set(BEHIND.x, 1, 0);
+    behind.fov = 34;
+    const view = between(between(f, behind, ramp(inPov, 0, 0.6), shot.current), pov, ramp(inPov, 0.52, 1), shot.current);
     if (inPov > 0 && !reduced) {
       // Breathing, a glance up at them on their turn, and a knock with every hit.
       const t = clock.elapsedTime;
@@ -212,7 +233,7 @@ function FirstPerson({ performance, stage, taps }: { performance: MutableRefObje
   const { world } = usePlay();
   const aspect = useThree((s) => s.size.width / s.size.height);
   const layout = useMemo(() => povLayout(aspect), [aspect]);
-  const pov = useMemo((): CameraPose => ({ position: new THREE.Vector3(EYES.x, EYES.y, EYES.z), target: new THREE.Vector3(EYES.x, 0.78, 0), fov: layout.fov }), [layout]);
+  const pov = useMemo((): CameraPose => ({ position: new THREE.Vector3(OPPOSITE.x, EYES, OPPOSITE.z), target: new THREE.Vector3(OPPOSITE.x, 0.78, 0), fov: layout.fov }), [layout]);
   return (
     <>
       <BattleCamera performance={performance} stage={stage} taps={taps} pov={pov} />
@@ -220,7 +241,7 @@ function FirstPerson({ performance, stage, taps }: { performance: MutableRefObje
     </>
   );
 }
-const kitShown = () => (reducedMotion() ? Math.round(cut.pov) : THREE.MathUtils.clamp((cut.pov - 0.6) / 0.36, 0, 1));
+const kitShown = () => (reducedMotion() ? Math.round(cut.pov) : THREE.MathUtils.clamp((cut.pov - 0.76) / 0.24, 0, 1));
 
 /** Starts the flight once the stage has really been drawn: the first frame compiles every shader. */
 function Ready() {
@@ -237,16 +258,6 @@ export function BattleStage({ encounter, performance, taps }: { encounter: Place
   // Lights aim at the drummers, not at the map's corner.
   const target = useMemo(() => new THREE.Object3D(), []);
   const you = useMemo((): CharacterDef => ({ ...player, instrument: world.playerInstrument }), [player, world.playerInstrument]);
-  // Both start where they stood on the street, so the change of models doesn't show as a jump.
-  const street = useMemo(() => {
-    const toStage = stageMatrix(stage).invert();
-    const spot = (x: number, z: number, heading: number): Mark => {
-      const p = new THREE.Vector3(x, stage.position[1], z).applyMatrix4(toStage);
-      return { x: p.x, z: p.z, turn: heading - stage.yaw };
-    };
-    const { x, z, heading } = live.player;
-    return { them: spot(...encounter.at, THREE.MathUtils.degToRad(encounter.facing)), you: spot(x, z, heading) };
-  }, [stage, encounter]);
   const sun = sunOffset(light, 12);
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ fov: FACE_FOV, near: 0.15, far: 240, position: [0, 1.5, 5] }}>
@@ -259,8 +270,8 @@ export function BattleStage({ encounter, performance, taps }: { encounter: Place
         {/* As in the studio: the sun keeps its side but comes from the front, so faces are lit. */}
         <directionalLight target={target} position={[sun.x, sun.y, Math.abs(sun.z) * 1.5]} color={light.sunColor} intensity={light.sunIntensity} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-camera-far={60} shadow-bias={-0.0005} shadow-normalBias={0.03} />
         <directionalLight target={target} position={[...LIGHTING.portraitFill.position]} color={LIGHTING.portraitFill.color} intensity={LIGHTING.portraitFill.intensity} />
-        <Drummer def={encounter.character} side="them" street={street.them} performance={performance} />
-        <Drummer def={you} side="you" street={street.you} performance={performance} />
+        <Them encounter={encounter} stage={stage} performance={performance} />
+        <You def={you} stage={stage} performance={performance} />
         <FirstPerson performance={performance} stage={stage} taps={taps} />
       </group>
       <Ready />

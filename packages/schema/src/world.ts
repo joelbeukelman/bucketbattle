@@ -113,8 +113,6 @@ export const EncounterDef = z.object({
   radius: z.number().positive().default(4),
   /** Turns the battle camera, degrees; 0 looks the way the street camera does. Past ±45 the undetailed sides of buildings show. */
   battleView: z.number().min(-45).max(45).default(0),
-  /** Slides the battle sideways from the musician's spot, metres; positive is to the camera's right. */
-  battleShift: z.number().min(-3).max(3).default(0),
   /** A boss: only battles you once you have won this many battles on the same map. Everyone else is open, in any order. */
   boss: z.object({ wins: z.number().int().min(1) }).optional(),
 });

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { cameraPose, crane, cut, flyHome, flyToFace, flyToPov, resetCut, stepCut, useCut } from '../src/battle/transition';
+import { BESIDE, planWalk, stepBattle } from '../src/battle/walk';
+import { stageSpot, STAGE_SCALE } from '../src/battle/stage-layout';
+import { live } from '../src/store';
 import { povLayout, tapArea, tapPoint } from '../src/battle/pov-layout';
 
 const run = (seconds: number) => {
@@ -20,11 +23,11 @@ describe('the way into a battle', () => {
     expect(useCut.getState().street).toBe(false);
     flyToPov(true);
     expect(view()).toBe('between');
-    run(2.5);
+    run(3.5);
     expect(view()).toBe('pov');
     flyHome();
     expect(useCut.getState()).toMatchObject({ view: 'flight', street: true, leaving: true });
-    run(2);
+    run(4);
     expect(view()).toBe('street');
     expect(cut.pov).toBe(0);
   });
@@ -35,6 +38,43 @@ describe('the way into a battle', () => {
     stepCut(3);
     expect(cut.zoom).toBeLessThan(0.05);
   });
+});
+
+describe('the player walks between the views', () => {
+  const met = { at: [50, 50] as [number, number], battleView: 0 };
+  // From every side, including right behind the musician.
+  for (const [dx, dz] of [[4, 0], [0, 4], [-3.5, -3.5], [-4, 1], [1, -4.5], [1.5, -1.2]] as const)
+    it(`coming from ${dx}, ${dz}: one unbroken walk, round the musician, facing the right way at each stop`, () => {
+      Object.assign(live.player, { x: 50 + dx, z: 50 + dz, heading: 0 });
+      planWalk(met);
+      flyToFace();
+      cut.ready = true;
+      const s = stageSpot(met);
+      const p = live.player;
+      let last = { ...p };
+      const go = (seconds: number) => {
+        for (let t = 0; t < seconds; t += 1 / 60) {
+          stepBattle(1 / 60);
+          // Never faster than a jog on the street, never a jump, never through them.
+          expect(Math.hypot(p.x - last.x, p.z - last.z) * 60).toBeLessThan(9);
+          if (Math.hypot(dx, dz) > 2) expect(Math.hypot(p.x - 50, p.z - 50)).toBeGreaterThan(1.2);
+          last = { ...p };
+        }
+      };
+      const facing = (turn: number) => Math.cos(p.heading - s.yaw - turn);
+      go(4);
+      expect(Math.hypot(p.x - 50, p.z - 50)).toBeCloseTo(2 * 0.82 * STAGE_SCALE);
+      expect(facing(BESIDE.turn)).toBeGreaterThan(0.99);
+      flyToPov(true);
+      go(4);
+      expect(view()).toBe('pov');
+      // Looking straight at them.
+      expect(Math.cos(p.heading - Math.atan2(50 - p.x, 50 - p.z))).toBeGreaterThan(0.99);
+      flyHome();
+      go(5);
+      expect(view()).toBe('street');
+      expect(facing(BESIDE.turn)).toBeGreaterThan(0.99);
+    });
 });
 
 describe('crane', () => {

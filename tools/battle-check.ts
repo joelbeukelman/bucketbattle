@@ -28,6 +28,8 @@ await page.addInitScript(() => {
 });
 await page.goto(url);
 await page.waitForFunction(() => (window as any).__bb && (window as any).__bbStats);
+// Shrink the drawing (not the page): slow software frames would stretch the camera moves and make every tap late.
+await page.addStyleTag({ content: '.battle-stage { width: 25% !important; height: 25% !important; }' });
 
 await page.evaluate(() => {
   const { encounters, teleport } = (window as any).__bb;
@@ -47,8 +49,6 @@ await page.waitForSelector('.battle', { state: 'detached' });
 await page.locator('.hud-btn-a').click();
 await page.locator('.battle-card .primary').click();
 await page.waitForSelector('.battle.playing');
-// The drums are in place. Shrink the drawing (not the page), so slow software frames don't make every tap late.
-await page.addStyleTag({ content: '.battle-stage { width: 25% !important; height: 25% !important; }' });
 
 // Software rendering is too slow to send touches from outside in time, so the page taps itself, at the drumheads' screen positions.
 // A real touch carries the time it happened, however late the page gets to it; these do too.

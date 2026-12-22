@@ -16,7 +16,8 @@ import { useQuality } from './quality';
 import { audio } from './sound';
 import { QUALITY } from '@bb/engine';
 import { Battle } from './battle/Battle';
-import { cut, flyHome, flyToFace, resetCut, stepCut, useCut } from './battle/transition';
+import { cut, flyHome, flyToFace, resetCut, useCut } from './battle/transition';
+import { planWalk, stepBattle } from './battle/walk';
 import { live, resetGame, useGame } from './store';
 import './play.css';
 
@@ -63,13 +64,14 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
   // Fly in when someone faces you, and give the street back once the camera is home again.
   const facing = !!fighting;
   useEffect(() => {
-    if (!facing) return;
+    if (!fighting) return;
+    planWalk(fighting);
     flyToFace();
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      stepCut(Math.max(0, now - last) / 1000);
+      if (!cut.held) stepBattle(Math.max(0, now - last) / 1000);
       last = now;
       if (cut.zoomTo === 0 && cut.zoom === 0) useGame.getState().setBattle(null);
     };

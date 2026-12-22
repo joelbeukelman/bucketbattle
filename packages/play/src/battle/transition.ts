@@ -32,10 +32,14 @@ export const cut = {
   cover: null as HTMLElement | null,
   /** Dev tools only: arrive at once. */
   skip: false,
+  /** Dev tools only: hold still, and let the tool step time. */
+  held: false,
 };
 
 /** Seconds each move takes. Coming back is quicker than going in. */
-const TIME = { zoomIn: 1.5, zoomOut: 1.1, povIn: 1.9, povOut: 1.15, reduced: 0.35 };
+const TIME = { zoomIn: 1.6, zoomOut: 1.3, povIn: 3, povOut: 2.1, reduced: 0.35 };
+/** Leaving from first person: how far to step back beside them before the camera rises. */
+const STEP_BACK = 0.35;
 /** Part of the flight in which the stage dissolves in: mid-move, where the change of models is hardest to see. */
 export const DISSOLVE = [0.4, 0.62] as const;
 /** The card may come up while the camera is still settling. */
@@ -81,11 +85,11 @@ export const reducedMotion = () => !!reducedQuery?.matches;
 
 const towards = (v: number, to: number, step: number) => (v < to ? Math.min(to, v + step) : Math.max(to, v - step));
 
-/** Advance by `dt` seconds. Long frames are cut short, so a hitch pauses the move instead of skipping part of it. */
-export function stepCut(dt: number) {
+/** Advance by `dt` seconds; `least` is how long the way in must take, so nobody has to run. Long frames are cut short, so a hitch pauses the move instead of skipping part of it. */
+export function stepCut(dt: number, least = 0) {
   const t = Math.min(dt, 0.05);
   const slow = reducedMotion();
-  if (cut.ready || cut.zoomTo === 0) cut.zoom = cut.skip ? cut.zoomTo : towards(cut.zoom, cut.zoomTo, t / (slow ? TIME.reduced : cut.zoomTo ? TIME.zoomIn : TIME.zoomOut));
+  if (cut.zoomTo === 1 ? cut.ready : cut.pov <= STEP_BACK || slow || cut.skip) cut.zoom = cut.skip ? cut.zoomTo : towards(cut.zoom, cut.zoomTo, t / (slow ? TIME.reduced : cut.zoomTo ? Math.max(TIME.zoomIn, least) : TIME.zoomOut));
   // First person starts from the finished side-by-side view.
   if (cut.povTo === 0 || cut.zoom > SETTLED) cut.pov = cut.skip ? cut.povTo : towards(cut.pov, cut.povTo, t / (slow ? TIME.reduced : cut.povTo ? TIME.povIn : TIME.povOut));
   if (cut.cover) cut.cover.style.opacity = String(ramp(cut.zoom, DISSOLVE[0], DISSOLVE[1]));
@@ -104,7 +108,7 @@ const orbit = (p: CameraPose) => {
 };
 
 /**
- * A crane shot from `a` to `b`: swings round what it looks at instead of cutting through the scene, closes the
+ * A push-in from `a` to `b`: keeps its heading (both ends look the same way unless `battleView` says otherwise), closes the
  * distance at a steady apparent speed, and stays high until late so it comes down in front of the buildings.
  */
 export function crane(a: CameraPose, b: CameraPose, k: number, out: CameraPose): CameraPose {
