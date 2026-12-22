@@ -10,7 +10,7 @@ Maintained by the `log-progress` skill.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Marching turnaround (user) → crop → match the model.
 6. Confirm how futuristic the city is (W9).
-7. Battles: user review of the feel, the boss choices (Rudy after 3 wins, Click after 5) and the beats; check audio delay on a real phone.
+7. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
@@ -53,7 +53,7 @@ See `docs/ARCHITECTURE.md` §9.
 ## 2026-12-22 — Session 10: battles and bosses
 - User decision: walk up, tap battle, drum. Any order, except bosses that have to be unlocked (ADR-0006).
 - New `packages/battle` and a battle view in `packages/play`: listen, play it back on two pads (F/J), best of 3 rounds, bosses best of 5.
-- Rudy (3 wins) and Click (5 wins) are the bosses, Claude's proposal. Locked bosses stand idle beside their drum; unlocked ones get a red ring and bigger map dot.
+- Rudy (3 wins) and Dot (5 wins) are the bosses: the user's choice, replacing Claude's first pick of Click. Counts are Claude's draft. Locked bosses stand idle beside their drum; unlocked ones get a red ring and bigger map dot.
 - Beating Gallon opens level 2; wins are saved on the device. The map editor sets bosses; the playtest covers winning and can skip to the bosses.
 - Perf in battle: 20–38 draw calls, 16–20k triangles. Played through in a desktop browser with scripted taps; not on a real phone, and nobody has judged the sound yet.
 
