@@ -99,6 +99,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 const tip = new THREE.Vector3();
 const along = new THREE.Vector3();
 const basis = new THREE.Matrix4();
+const centre = new THREE.Vector3();
+const hand = new THREE.Vector3();
+const turn = new THREE.Quaternion();
+
+/** Where the drums start from, measured from the player's eyes: where they
+ * play, small enough to be hidden by them. Buckets stand on the ground, a snare is worn. */
+const WAIST = { x: 0.09, y: { worn: -0.72, standing: -0.88 }, z: -0.3, scale: 0.45, hand: [0.2, -0.55, -0.05] } as const;
 
 /** Drum positions in stage space, so that from `pose` they cover exactly the areas `layout` asks for. */
 function placeDrums(pose: CameraPose, l: PovLayout, aspect: number) {
@@ -125,7 +132,8 @@ function placeDrums(pose: CameraPose, l: PovLayout, aspect: number) {
 }
 
 /**
- * First person: your two drums and your sticks. `shown` (0 to 1) brings them up into view as the camera arrives.
+ * First person: your two drums and your sticks. `shown` (0 to 1) grows them from the ones at the
+ * player's waist into the big ones in front of you, as the camera arrives.
  */
 export function Kit({ instrument, pose, layout, taps, shown }: { instrument: WorldDef['playerInstrument']; pose: CameraPose; layout: PovLayout; taps: MutableRefObject<Taps>; shown: () => number }) {
   const aspect = useThree((s) => s.size.width / s.size.height);
@@ -137,12 +145,13 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
   const ripples = useRef<Partial<Record<Pad, THREE.Mesh>>>({});
 
   const { kind, color, color2 } = instrument;
+  const worn = kind === 'snare' || kind === 'marching-snare';
   const made = useMemo(() => {
-    const shape = kind === 'snare' || kind === 'marching-snare' ? snare : bucket;
+    const shape = worn ? snare : bucket;
     const colors = { low: color, high: color2 ?? '#f6b91f' };
     const drum = (pad: Pad) => ({ geometry: shape(colors[pad]), material: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, emissive: colors[pad], emissiveIntensity: 0 }) });
     return { low: drum('low'), high: drum('high'), stick: stick(), wood: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 }) };
-  }, [kind, color, color2]);
+  }, [worn, color, color2]);
   useEffect(
     () => () => {
       for (const pad of PADS) {
@@ -159,18 +168,22 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
     const k = shown();
     root.current.visible = k > 0;
     if (k <= 0) return;
-    // Swings up from below with a little overshoot, so it lands rather than stops.
-    const rise = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
-    root.current.position.y = (rise - 1) * 0.55;
+    const size = R * THREE.MathUtils.lerp(WAIST.scale, 1, k);
     const now = performance.now();
     for (const pad of PADS) {
       const { time, at, mark } = taps.current[pad];
-      const { centre, turn, hand } = spots[pad];
+      const spot = spots[pad];
+      const side = pad === 'low' ? -1 : 1;
+      centre.set(side * WAIST.x, worn ? WAIST.y.worn : WAIST.y.standing, WAIST.z).add(pose.position).lerp(spot.centre, k);
+      hand.set(side * WAIST.hand[0], WAIST.hand[1], WAIST.hand[2]).add(pose.position).lerp(spot.hand, k);
+      turn.identity().slerp(spot.turn, k);
       const s = Math.max(0, now - time) / 1000;
       basis.makeRotationFromQuaternion(turn).extractBasis(X, Y, Z);
       const drum = drums.current[pad]!;
       const dip = Math.exp(-s / 0.06) * 0.05;
-      drum.position.copy(centre).addScaledVector(Y, -dip * R);
+      drum.position.copy(centre).addScaledVector(Y, -dip * size);
+      drum.quaternion.copy(turn);
+      drum.scale.setScalar(size);
       made[pad].material.emissiveIntensity = Math.exp(-s / 0.09) * 0.45;
 
       // The stick lands where you tapped, then drifts back to where it waits.
@@ -179,9 +192,10 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
       const u = THREE.MathUtils.lerp(at[0], rest[0], back);
       const v = THREE.MathUtils.lerp(at[1], rest[1], back);
       const height = bounce(s) - 0.05 - dip;
-      tip.copy(centre).addScaledVector(X, u * R).addScaledVector(Z, v * R).addScaledVector(Y, height * R);
+      tip.copy(centre).addScaledVector(X, u * size).addScaledVector(Z, v * size).addScaledVector(Y, height * size);
       const m = sticks.current[pad]!;
       m.position.copy(tip);
+      m.scale.setScalar(size);
       m.quaternion.setFromUnitVectors(UP, along.subVectors(hand, tip).normalize());
 
       const shadow = shades.current[pad]!;
@@ -202,7 +216,7 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
     <group ref={root} visible={false}>
       {PADS.map((pad) => (
         <group key={pad}>
-          <group ref={(o) => void (drums.current[pad] = o!)} quaternion={spots[pad].turn} scale={R}>
+          <group ref={(o) => void (drums.current[pad] = o!)}>
             <mesh geometry={made[pad].geometry} material={made[pad].material} frustumCulled={false} />
             <mesh ref={(o) => void (shades.current[pad] = o!)} rotation-x={-Math.PI / 2}>
               <circleGeometry args={[1, 12]} />
@@ -213,7 +227,7 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
               <meshBasicMaterial color="#ffffff" transparent depthWrite={false} toneMapped={false} />
             </mesh>
           </group>
-          <mesh ref={(o) => void (sticks.current[pad] = o!)} geometry={made.stick} material={made.wood} scale={R} frustumCulled={false} />
+          <mesh ref={(o) => void (sticks.current[pad] = o!)} geometry={made.stick} material={made.wood} frustumCulled={false} />
         </group>
       ))}
     </group>

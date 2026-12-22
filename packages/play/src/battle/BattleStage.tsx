@@ -45,19 +45,46 @@ const stageMatrix = (stage: Stage) => new THREE.Matrix4().compose(new THREE.Vect
 /** Reused every frame: the walking pose, to blend with the drumming one. */
 const walking = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])) as Record<(typeof BONES)[number], THREE.Quaternion>;
 
-function useDrummer(def: CharacterDef, grain = false) {
+/** Order among see-through things: first the body's depth, then its colour. */
+const DEPTH = 1;
+const COLOUR = 2;
+
+function useDrummer(def: CharacterDef, fades = false) {
   const made = useMemo(() => {
     const built = buildCharacter(def, 'hero', 'drum');
     const materials: THREE.Material[] = [];
-    // The player dissolves in grain, like the cutaway. Always on, so nothing recompiles mid-move.
+    // The player fades out. Always on, so nothing recompiles mid-move.
     const release = ownMaterials(built.root, (m) => {
-      m.alphaHash = grain;
+      m.transparent = fades;
       materials.push(m);
     });
     // Drums that stand on the ground, as opposed to worn ones, which move with the body.
     const standing = built.root.children.filter((o) => o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh));
-    return { ...built, materials, release, standing };
-  }, [def, grain]);
+    // Depth first, so only the front surface shows: the body fades as one solid shape, never see-through to its insides.
+    const shells: THREE.SkinnedMesh[] = [];
+    if (fades)
+      for (const o of built.root.children.filter((c) => c instanceof THREE.SkinnedMesh)) {
+        const material = (o.material as THREE.Material).clone();
+        material.colorWrite = false;
+        const shell = new THREE.SkinnedMesh(o.geometry, material);
+        shell.bind(o.skeleton, o.bindMatrix);
+        shell.frustumCulled = false;
+        shell.renderOrder = DEPTH;
+        o.renderOrder = COLOUR;
+        shells.push(shell);
+      }
+    if (shells.length) built.root.add(...shells);
+    return {
+      ...built,
+      materials,
+      shells,
+      standing,
+      release: () => {
+        release();
+        for (const s of shells) (s.material as THREE.Material).dispose();
+      },
+    };
+  }, [def, fades]);
   useEffect(() => () => {
     made.release();
     made.dispose();
@@ -89,10 +116,15 @@ function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; s
   return <primitive object={root} dispose={null} />;
 }
 
+/** Points on the way to first person: your hands come up, you fade, your drums grow into the big ones. */
+const HANDS = [0.52, 0.64] as const;
+const FADE = [0.62, 0.86] as const;
+const DRUMS = [0.62, 0.97] as const;
+
 /** You, wherever the walk has got to (walk.ts): the same walk the street shows. Drums out once you stand. */
 function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; performance: MutableRefObject<Performance> }) {
   const { layout } = usePlay();
-  const { root, rig, standing, materials } = useDrummer(def, true);
+  const { root, rig, standing, materials, shells } = useDrummer(def, true);
   const head = useRef({ look: 0 });
   const toStage = useMemo(() => stageMatrix(stage).invert(), [stage]);
   const drums = useRef(0);
@@ -104,8 +136,10 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
     root.rotation.y = p.heading - stage.yaw;
 
     const beside = Math.hypot(root.position.x - BESIDE.x, root.position.z - BESIDE.z) < 0.12 && cut.pov < 0.5;
-    drums.current = cut.skip || reducedMotion() ? 1 : THREE.MathUtils.clamp(drums.current + (beside ? dt : -dt) / 0.3, 0, 1);
+    drums.current = cut.skip || reducedMotion() ? Number(beside) : THREE.MathUtils.clamp(drums.current + (beside ? dt : -dt) / 0.3, 0, 1);
     const out = ramp(drums.current);
+    // Facing them, the hands come up to play too, but the drums are the first-person ones (Kit.tsx).
+    const playing = Math.max(out, ramp(cut.pov, ...HANDS));
     // Walk, then blend into the drumming pose.
     applyPose(rig, 'idle', clock.elapsedTime);
     addStride(rig, gait.phase, gait.amount);
@@ -113,8 +147,8 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
     for (const b of BONES) walking[b].copy(rig[b].quaternion);
     applyPose(rig, 'drum', 0);
     setSticks(rig, lift(you.low), lift(you.high));
-    for (const b of BONES) rig[b].quaternion.slerpQuaternions(walking[b], rig[b].quaternion, out);
-    rig.Hips.position.y = THREE.MathUtils.lerp(hips, rig.Hips.position.y, out);
+    for (const b of BONES) rig[b].quaternion.slerp(walking[b], 1 - playing);
+    rig.Hips.position.y = THREE.MathUtils.lerp(hips, rig.Hips.position.y, playing);
     nod(rig, you, turn === 'them' && cut.pov === 0 ? -BESIDE.turn * 0.7 : 0, dt, head.current);
     // Buckets are put down in front of you, and picked up again before you walk off.
     for (const o of standing) {
@@ -122,10 +156,13 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
       o.scale.setScalar(Math.max(0.001, out));
     }
 
-    // The camera walks into you: from here on you are them.
-    const gone = ramp(cut.pov, 0.68, 0.82);
-    root.visible = gone < 1;
-    for (const m of materials) m.opacity = 1 - gone;
+    // The camera walks into you: from here on you are them. Your shadow stays, so nothing on the ground blinks out.
+    const gone = reducedMotion() ? Math.round(cut.pov) : ramp(cut.pov, ...FADE);
+    for (const s of shells) s.visible = gone > 0 && gone < 1;
+    for (const m of materials) {
+      m.opacity = 1 - gone;
+      m.colorWrite = m.depthWrite = gone < 1;
+    }
   });
   return <primitive object={root} dispose={null} />;
 }
@@ -241,7 +278,7 @@ function FirstPerson({ performance, stage, taps }: { performance: MutableRefObje
     </>
   );
 }
-const kitShown = () => (reducedMotion() ? Math.round(cut.pov) : THREE.MathUtils.clamp((cut.pov - 0.76) / 0.24, 0, 1));
+const kitShown = () => (reducedMotion() ? Math.round(cut.pov) : ramp(cut.pov, ...DRUMS));
 
 /** Starts the flight once the stage has really been drawn: the first frame compiles every shader. */
 function Ready() {

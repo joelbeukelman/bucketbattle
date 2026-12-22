@@ -11,6 +11,8 @@ Walking up to someone zooms into the side-by-side view; accepting moves into fir
 ## Decision
 - **The player walks; the scene holds still.** `packages/play/src/battle/walk.ts` moves `live.player` itself: beside the musician, then round to face
   them. Both canvases draw that one walk, with real steps. The musician never leaves their spot.
+- **The player turns into the view** (user review: the first, dithered version looked like dust). Their hands come up, the body fades evenly as one solid shape (its depth
+  is drawn first, so no insides show), and the first-person drums grow out of the spot where those hands play. Their shadow stays on the ground during the battle.
 - **The camera keeps one heading** from the street to first person: it pushes in and comes down, eases straight back while the player walks out in front, and goes
   straight forward into their eyes. So a musician must stand where the place looks good from the street's own angle. `battleView` can still turn it, but then the scene
   swings on the way in; no battle uses it. `battleShift` is gone. Gallon moved a few steps along his shopfront for this.
