@@ -1,4 +1,4 @@
-import type { OpenLot, PlacedProp, Rect, SolidKind, Tree } from './types';
+import type { OpenLot, PlacedProp, Rect, Tree } from './types';
 
 const CURB = 0.15;
 /** Lots wider than this hold several courts or parks side by side. */
@@ -12,9 +12,9 @@ const MODULE = 24;
 export function groundsFor(lot: OpenLot): { props: PlacedProp[]; trees: Tree[] } {
   const props: PlacedProp[] = [];
   const trees: Tree[] = [];
-  const build = { court, skate, plaza: yard }[lot.feature as string];
+  const build = { court, skate, yard }[lot.feature as string];
   if (!build) return { props, trees };
-  const n = lot.feature === 'plaza' ? 1 : Math.max(1, Math.round(lot.rect.w / MODULE));
+  const n = lot.feature === 'yard' ? 1 : Math.max(1, Math.round(lot.rect.w / MODULE));
   const w = lot.rect.w / n;
   for (let i = 0; i < n; i++) build({ x: lot.rect.x + i * w, z: lot.rect.z, w, d: lot.rect.d }, props, trees);
   return { props, trees };
@@ -77,7 +77,7 @@ function yard(r: Rect, out: PlacedProp[], trees: Tree[]) {
   tree(2.8, d - 3, 0.9);
   put('picnic-table', w - 3.6, d - 7.6, E);
   put('picnic-table', w - 3.6, d - 3.6, E);
-  put('bike-rack', w * 0.42, d - 1.7, N, [3.6, 0.9, 0.7]);
+  put('bike-rack', w * 0.3, d - 1.7, N, [3.6, 0.9, 0.7]);
   // A low railing on the street sides, open at the path and at the south gate.
   const gate = 5;
   put('low-wall', w - 0.4, (d / 2 - gate / 2) / 2, E, [d / 2 - gate / 2, 1, 0.4]);
@@ -85,9 +85,3 @@ function yard(r: Rect, out: PlacedProp[], trees: Tree[]) {
   put('low-wall', (w - gate) / 4, d - 0.4, N, [(w - gate) / 2, 1, 0.4]);
   put('low-wall', w - (w - gate) / 4, d - 0.4, N, [(w - gate) / 2, 1, 0.4]);
 }
-
-/** Pieces whose footprint is their span. */
-const SPAN_SOLID = new Set<PlacedProp['kind']>(['mural', 'fence', 'bleachers', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'low-wall', 'bike-rack'] satisfies SolidKind[]);
-
-/** Half-size of a prop's footprint before it is turned, or undefined when you can walk through it. */
-export const spanFootprint = (p: PlacedProp): [number, number] | undefined => (p.span && SPAN_SOLID.has(p.kind) ? [p.span[0] / 2, p.span[2] / 2] : undefined);

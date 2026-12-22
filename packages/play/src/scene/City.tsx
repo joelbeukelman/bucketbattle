@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { CURB_HEIGHT, type BlockLayout, type BuildingLot, type OpenLot, type WorldLayout } from '@bb/world';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CURB_HEIGHT, type BlockLayout, type BuildingLot, type OpenLot } from '@bb/world';
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
@@ -12,7 +13,7 @@ import { useGame } from '../store';
  * The whole city, built from WorldLayout. Everything repeated is instanced, so draw
  * calls scale with the number of *kinds* of things, not their count (ARCHITECTURE §4.2).
  */
-export function City({ onGround }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void }) {
+export function City({ onGround, tap = true }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void; /** Off when it is only a backdrop. */ tap?: boolean }) {
   const { layout, environment: { surfaces } } = usePlay();
   const setTarget = useGame((s) => s.setTarget);
   const [buildings, opens] = useMemo(() => {
@@ -34,7 +35,7 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
         position={[bounds.w / 2, 0, bounds.d / 2]}
         receiveShadow
         onPointerDown={(e) => {
-          if (onGround || e.button !== 0) return;
+          if (!tap || onGround || e.button !== 0) return;
           e.stopPropagation();
           setTarget([e.point.x, e.point.z]);
         }}
@@ -45,13 +46,12 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
         <primitive object={asphalt} attach="material" />
       </mesh>
       <Islands />
-      <Boxes receiveShadow items={pads} ground="asphalt" />
+      <Boxes receiveShadow ground="asphalt" items={pads} />
       <Buildings buildings={buildings} />
       {/* Editors look from every side; the game's camera never sees the back of anything. */}
       <Facades facing={!onGround} />
       <RoofProps />
       <StreetProps />
-      <GardenBeds opens={opens} />
       <Markings />
       <Trees />
       {buildings.filter((b) => b.roofSign).map((b) => <LandmarkSigns key={`${b.seed}-${b.rect.x}-${b.rect.z}`} lot={b} />)}
@@ -134,46 +134,22 @@ function wallBox() {
   return g;
 }
 
-/** Split into pairs of neighbouring blocks, so whatever is off screen (and out of the shadow) is never drawn. Smaller chunks cost too many draw calls zoomed out. */
-function byArea<T extends { x: number; z: number }>(blocks: BlockLayout[], items: readonly T[]): T[][] {
-  const groups = new Map<string, T[]>();
-  for (const it of items) {
-    let best = 0;
-    let least = Infinity;
-    blocks.forEach(({ outer: o }, i) => {
-      const dist = Math.max(o.x - it.x, it.x - o.x - o.w, o.z - it.z, it.z - o.z - o.d);
-      if (dist < least) [best, least] = [i, dist];
-    });
-    const { row, col } = blocks[best]!;
-    const key = `${row},${col >> 1}`;
-    const g = groups.get(key);
-    if (g) g.push(it);
-    else groups.set(key, [it]);
-  }
-  return [...groups.values()];
-}
-
-/** Windows, shopfronts, cornices, fire escapes: per block, one instanced draw for matte, one for glowing glass. */
+/** Windows, shopfronts, cornices, fire escapes: one instanced draw per block for matte, one for all glowing glass. */
 function Facades({ facing }: { facing: boolean }) {
   const { layout } = usePlay();
-  const groups = useMemo(() => byArea(layout.blocks, layout.facades), [layout]);
-  // Above 1 only slightly, so lit windows glow without washing out.
-  const glass = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1, 0.92) }), { cutaway: true }), []);
-  return <>{groups.map((g, i) => <AreaFacades key={i} pieces={g} facing={facing} glass={glass} />)}</>;
-}
-
-function AreaFacades({ pieces, facing, glass }: { pieces: WorldLayout['facades']; facing: boolean; glass: THREE.Material }) {
   const [matte, glow] = useMemo(() => {
-    const boxes = (list: typeof pieces) => list.map((p) => ({ ...p, color: facadeColor(p) }));
-    return [boxes(pieces.filter((p) => !glowing(p))), boxes(pieces.filter(glowing))];
-  }, [pieces]);
+    const boxes = (list: typeof layout.facades) => list.map((p) => ({ ...p, color: facadeColor(p) }));
+    return [byBlock(layout.blocks, layout.facades.filter((p) => !glowing(p))).map(boxes), boxes(layout.facades.filter(glowing))];
+  }, [layout]);
   const ref = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(() => (facing ? cameraBox() : unitBox()), [facing]);
-  useLayoutEffect(() => fillInstances(ref.current, glow), [glow, geometry]);
+  // Above 1 only slightly, so lit windows glow without washing out.
+  const material = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1, 0.92) }), { cutaway: true }), []);
+  useLayoutEffect(() => fillInstances(ref.current, glow), [glow]);
   return (
     <>
-      <Boxes items={matte} facing={facing} cutaway castShadow receiveShadow />
-      <instancedMesh ref={ref} args={[geometry, glass, Math.max(1, glow.length)]} />
+      {matte.map((items, i) => <Boxes key={i} items={items} facing={facing} cutaway castShadow receiveShadow />)}
+      <instancedMesh ref={ref} args={[geometry, material, Math.max(1, glow.length)]} />
     </>
   );
 }
@@ -208,47 +184,44 @@ function Kit({ geometry, items, castShadow, receiveShadow, cutaway, sway }: { ge
   return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, items.length)]} castShadow={castShadow} receiveShadow={receiveShadow} />;
 }
 
-/** Street furniture, stage dressing and the open lots' equipment, merged per block: one lit draw, one glowing draw. */
+/** Split by nearest block, so whatever is off screen or out of the sun's view is skipped whole. */
+function byBlock<T extends { x: number; z: number }>(blocks: BlockLayout[], items: readonly T[]): T[][] {
+  const out: T[][] = blocks.map(() => []);
+  for (const it of items) {
+    let best = 0;
+    let near = Infinity;
+    blocks.forEach(({ outer: o }, i) => {
+      const d = Math.max(Math.abs(it.x - o.x - o.w / 2) - o.w / 2, Math.abs(it.z - o.z - o.d / 2) - o.d / 2);
+      if (d < near) [best, near] = [i, d];
+    });
+    out[best]!.push(it);
+  }
+  return out.filter((l) => l.length);
+}
+
+/** All street furniture and stage dressing, merged: one lit draw per block, one glowing draw for all. */
 function StreetProps() {
   const { layout } = usePlay();
-  const chunks = useMemo(
-    () =>
-      byArea(layout.blocks, layout.props).map((props) => {
-        const kit = new PropKit();
-        props.forEach((p) => buildProp(kit, p));
-        return kit.build();
-      }),
-    [layout],
-  );
-  useEffect(() => () => chunks.forEach(({ lit, glow }) => {
-    lit.dispose();
-    glow.dispose();
-  }), [chunks]);
+  const { chunks, glow } = useMemo(() => {
+    const built = byBlock(layout.blocks, layout.props).map((props) => {
+      const kit = new PropKit();
+      props.forEach((p) => buildProp(kit, p));
+      return kit.build();
+    });
+    const glows = built.map((b) => b.glow).filter((g) => g.attributes.position);
+    const merged = glows.length ? mergeGeometries(glows)! : new THREE.BufferGeometry();
+    glows.forEach((g) => g.dispose());
+    return { chunks: built.map((b) => b.lit), glow: merged };
+  }, [layout]);
+  useEffect(() => () => [...chunks, glow].forEach((g) => g.dispose()), [chunks, glow]);
   const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), { cutaway: true }), []);
   const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
   return (
     <>
-      {chunks.map(({ lit, glow }, i) => (
-        <group key={i}>
-          <mesh geometry={lit} material={litMat} castShadow receiveShadow />
-          {glow.attributes.position && <mesh geometry={glow} material={glowMat} />}
-        </group>
-      ))}
+      {chunks.map((lit, i) => <mesh key={i} geometry={lit} material={litMat} castShadow receiveShadow />)}
+      <mesh geometry={glow} material={glowMat} />
     </>
   );
-}
-
-/** Raised beds for community gardens; the other open lots are dressed by `groundsFor`. */
-function GardenBeds({ opens }: { opens: OpenLot[] }) {
-  const items = useMemo(() => {
-    const out: BoxInstance[] = [];
-    const y = CURB_HEIGHT + 0.04;
-    for (const l of opens)
-      if (l.feature === 'garden')
-        for (let i = 0; i < 6; i++) out.push({ x: l.rect.x + 4 + ((i % 3) * (l.rect.w - 8)) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (l.rect.d - 10), y, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' });
-    return out;
-  }, [opens]);
-  return items.length ? <Boxes items={items} castShadow receiveShadow cutaway /> : null;
 }
 
 const patch = new THREE.Color();
@@ -264,13 +237,16 @@ function Markings() {
 /** Hue, saturation and lightness steps around the environment's foliage colour, so no two neighbours match. */
 const CANOPY_SHIFTS: [number, number, number][] = [[0, 0, 0], [-0.04, 0.05, 0.06], [0.02, 0, -0.05], [-0.09, 0.15, 0.08], [0.01, -0.05, 0.04]];
 
+/** The odd tree has turned (REF-006). */
+const AUTUMN = '#b8623a';
+
 function Trees() {
   const { layout, environment: { surfaces } } = usePlay();
   const canopy = useMemo(treeGeometry, []);
   const trunk = useMemo(() => trunkGeometry(palette.trunk), []);
   const [tops, trunks] = useMemo(() => {
     const at = layout.trees.map((t, i) => ({ x: t.x, z: t.z, y: CURB_HEIGHT, w: t.scale * 1.15, h: t.scale * 1.15, d: t.scale * 1.15, rotationY: i * 1.7 }));
-    return [at.map((a, i) => ({ ...a, color: new THREE.Color(surfaces.canopy).offsetHSL(...CANOPY_SHIFTS[(i * 5) % CANOPY_SHIFTS.length]!) })), at.map((a) => ({ ...a, rotationY: 0 }))];
+    return [at.map((a, i) => ({ ...a, color: new THREE.Color(layout.trees[i]!.autumn ? AUTUMN : surfaces.canopy).offsetHSL(...CANOPY_SHIFTS[(i * 5) % CANOPY_SHIFTS.length]!) })), at.map((a) => ({ ...a, rotationY: 0 }))];
   }, [layout, surfaces.canopy]);
   return (
     <>

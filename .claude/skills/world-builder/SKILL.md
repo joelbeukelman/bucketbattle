@@ -25,8 +25,9 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
 - Facades and street furniture (seeded): `packages/world/src/dressing.ts`; authored props: `props` in the level JSON
-- Courts, skate parks and school yards (from the lot's size): `packages/world/src/grounds.ts`, shapes in `packages/play/src/scene/grounds.ts`
-- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (merged into two draws per pair of blocks); wall and shop colours `packages/play/src/palette.ts`
+- What stands on open lots (yard, court, skate, plaza, garden, park): `packages/world/src/grounds.ts` (yard, skate, court) and `open-lots.ts` (the rest); shapes: `packages/play/src/scene/grounds.ts` and `green-props.ts`
+- Battles use the same place: `packages/play/src/battle/stage-layout.ts`. After moving a musician or tall prop, look at the battle too (`battleView` turns its camera)
+- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (merged: one lit draw per block, one glowing draw for all); wall and shop colours `packages/play/src/palette.ts`
 - World materials go through `applyCity()` (`scene/city-material.ts`) so cutaway, clouds and sway agree everywhere
 - Light, haze, camera framing, street colours: `assets/data/environments/*.json` (`EnvironmentDef`, ADR-0005), not code
 - Level checks: `packages/world/src/check.ts`; editors: `apps/studio/src/{maps,environments}`
@@ -38,7 +39,7 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 3. Studio → Playtest walks the flow with unsaved edits. Then `pnpm dev` + `pnpm shots`, then `visual-review`.
 
 ## Adding a new code-built prop
-Add the kind to `PropKind` (schema), a case in `buildProp` (`scene/props.ts`), a footprint in `PROP_SOLID` if it blocks walking, then place it.
+Add the kind to `PropKind` (schema), a case in `buildProp` (`scene/props.ts`), a footprint in `PROP_SOLID` (or `SPAN_SOLID` for things as long as their span) if it blocks walking, then place it.
 Fixed camera: only +x, +y and +z faces are ever seen, so put detail there. Reference corner: block [1,1] of `level-01.json`.
 
 ## Adding a new tile/prop from Blender

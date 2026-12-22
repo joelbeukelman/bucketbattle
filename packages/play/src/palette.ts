@@ -71,6 +71,7 @@ export const openGround: Record<OpenFeature, string> = {
   court: '#4f8a78',
   skate: '#a89f98',
   plaza: '#cdb898',
+  yard: '#cdb898',
 };
 
 export const landmarkSign: Record<string, string> = {

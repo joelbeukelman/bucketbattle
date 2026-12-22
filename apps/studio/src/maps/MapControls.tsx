@@ -54,7 +54,7 @@ export function MapControls({ world, update, selection, onSelect }: Props) {
             const id = newEncounterId(world, musicianId);
             // Lands on the corner of the selected block (or the first), ready to drag.
             const block: [number, number] = selection?.kind === 'block' ? selection.block : [0, 0];
-            update((w) => void w.encounters.push({ id, musicianId, label: castName(musicianId), position: { block, offset: [1.5, 1.5] }, facing: 0, radius: 5 }));
+            update((w) => void w.encounters.push({ id, musicianId, label: castName(musicianId), position: { block, offset: [1.5, 1.5] }, facing: 0, radius: 5, battleView: 0 }));
             onSelect({ kind: 'point', id });
           }}
         />
@@ -181,6 +181,7 @@ function PointSection({ world, update, id, onSelect }: { world: WorldDef; update
       <Select label="Character" value={e.musicianId} options={musicians.map((m) => [m.id, castName(m.id)] as const)} onChange={(v) => edit((x) => void (x.musicianId = v))} />
       <Slider label="Facing" min={-180} max={180} step={5} format={degrees} value={e.facing} onChange={(v) => edit((x) => void (x.facing = v))} />
       <Slider label="Challenge range" min={2} max={12} step={0.5} format={(v) => `${v} m`} value={e.radius} onChange={(v) => edit((x) => void (x.radius = v))} />
+      <Slider label="Battle camera turn" min={-45} max={45} step={5} format={(v) => `${v}°`} value={e.battleView} onChange={(v) => edit((x) => void (x.battleView = v))} />
       <Check label="Boss, locked at first" checked={!!e.boss} onChange={(on) => edit((x) => void (on ? (x.boss = { wins: Math.max(1, world.encounters.filter((o) => !o.boss && o.id !== id).length) }) : delete x.boss))} />
       {e.boss && <Slider label="Wins to unlock" min={1} max={Math.max(2, world.encounters.length - 1)} step={1} format={String} value={e.boss.wins} onChange={(v) => edit((x) => void (x.boss = { wins: v }))} />}
       <button

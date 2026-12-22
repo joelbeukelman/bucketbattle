@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WorldDef } from '@bb/schema';
 import level01 from '../../../assets/data/worlds/level-01.json';
+import level02 from '../../../assets/data/worlds/level-02.json';
 import { createMapProjection, generateLots, layoutWorld, resolveCircle, resolvePoint } from '../src';
 
 const world = WorldDef.parse(level01);
@@ -85,6 +86,40 @@ describe('street dressing', () => {
     for (const car of layout.props.filter((p) => p.kind === 'car'))
       for (const m of layout.markings.filter((k) => k.kind === 'crosswalk'))
         expect(Math.abs(car.x - (m.x + m.w / 2)) < 2.1 + m.w / 2 && Math.abs(car.z - (m.z + m.d / 2)) < 0.95 + m.d / 2).toBe(false);
+  });
+});
+
+describe.each([['level-01', level01], ['level-02', level02]])('open lots in %s', (_, json) => {
+  const def = WorldDef.parse(json);
+  const layout = layoutWorld(def);
+
+  it('furnishes the yard, skate park and court', () => {
+    const kinds = new Set(layout.props.map((p) => p.kind));
+    for (const k of ['clock-tower', 'quarter-pipe', 'court-paint', 'hoop', 'fence', 'school-bus'] as const) expect(kinds).toContain(k);
+  });
+
+  it('keeps every musician reachable on foot from the spawn', () => {
+    const step = 0.5;
+    const free = (x: number, z: number) => {
+      const [px, pz] = resolveCircle(x, z, 0.45, layout.colliders, layout.bounds);
+      return Math.hypot(px - x, pz - z) < 0.01;
+    };
+    const [sx, sz] = resolvePoint(layout, def.spawn.position);
+    const cols = Math.ceil(layout.bounds.w / step);
+    const rows = Math.ceil(layout.bounds.d / step);
+    const seen = new Uint8Array(cols * rows);
+    const queue = [[Math.round(sx / step), Math.round(sz / step)]];
+    while (queue.length) {
+      const [i, j] = queue.pop()! as [number, number];
+      if (i < 0 || j < 0 || i >= cols || j >= rows || seen[j * cols + i] || !free(i * step, j * step)) continue;
+      seen[j * cols + i] = 1;
+      queue.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+    }
+    for (const e of def.encounters) {
+      const [x, z] = resolvePoint(layout, e.position);
+      const near = [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => seen[Math.round((z + b!) / step) * cols + Math.round((x + a!) / step)]);
+      expect(near, e.id).toBe(true);
+    }
   });
 });
 

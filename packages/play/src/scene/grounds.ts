@@ -9,7 +9,6 @@ const FIELD = { clay: '#a8664f', green: '#3f7675', deep: '#325f6b', plum: '#5d4c
 const CONCRETE = '#b9b0a8';
 const CONCRETE_DARK = '#968d8a';
 const STEEL = '#3b3a48';
-const WOOD = '#b07a4a';
 const STONE = '#d9c8a8';
 
 const HALF_PI = Math.PI / 2;
@@ -32,6 +31,15 @@ class Paint {
   /** Arc from `from` through `sweep` radians; 0 points to +x and angles grow towards -z. */
   ring(r: number, t: number, color: string, x: number, z: number, layer: number, from = 0, sweep = Math.PI * 2) {
     this.k.add(new THREE.RingGeometry(r - t / 2, r + t / 2, Math.max(8, Math.round((sweep * r) / 0.45)), 1, from, sweep).rotateX(-HALF_PI), color, [x, this.y(layer), z]);
+  }
+  /** A stripe `off` metres to the side of a curve given as x/z points. */
+  ribbon(curve: readonly THREE.Vector2[], width: number, color: string, layer: number, off = 0) {
+    const side = curve.map((p, i) => {
+      const t = curve[Math.min(i + 1, curve.length - 1)]!.clone().sub(curve[Math.max(i - 1, 0)]!).normalize();
+      return { p, n: new THREE.Vector2(-t.y, t.x) };
+    });
+    const edge = (o: number) => side.map(({ p, n }) => new THREE.Vector2(p.x + n.x * o, -(p.y + n.y * o)));
+    this.shape(new THREE.Shape([...edge(off - width / 2), ...edge(off + width / 2).reverse()]), color, 0, 0, layer);
   }
   frame(w: number, d: number, t: number, color: string, x: number, z: number, layer: number) {
     for (const s of [-1, 1]) {
@@ -147,10 +155,31 @@ export function buildGround(k: PropKit, p: PlacedProp): boolean {
       // Hopscotch, chalked by a hand that was in a hurry.
       const chalk = [ART.rose, ART.sun, '#8fd0c4', ART.cream];
       const hop: [number, number][] = [[0, 0], [0, 1], [-0.5, 2], [0.5, 2], [0, 3], [-0.5, 4], [0.5, 4], [0, 5]];
-      hop.forEach(([x, y], i) => paint.rect(0.92, 0.92, chalk[i % 4]!, -w / 2 + 7.2 + x, d / 2 - 2.4 - y, 2, rng.range(-0.05, 0.05)));
+      hop.forEach(([x, y], i) => paint.rect(0.92, 0.92, chalk[i % 4]!, w / 2 - 7.1 + x, d / 2 - 2.4 - y, 2, rng.range(-0.05, 0.05)));
       // Four square.
-      for (const [i, [x, z]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).entries()) paint.rect(1.9, 1.9, ['#bd6d55', '#d3a558', FIELD.green, FIELD.plum][i]!, w / 2 - 8.4 + x, d / 2 - 6 + z, 2);
-      paint.frame(4.1, 4.1, 0.12, ART.cream, w / 2 - 8.4, d / 2 - 6, 3);
+      for (const [i, [x, z]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).entries()) paint.rect(1.9, 1.9, ['#bd6d55', '#d3a558', FIELD.green, FIELD.plum][i]!, -w / 2 + 8.3 + x, -d / 2 + 7.3 + z, 2);
+      paint.frame(4.1, 4.1, 0.12, ART.cream, -w / 2 + 8.3, -d / 2 + 7.3, 3);
+      // A music staff sweeps in from the south gate and ends at the drummer's feet: follow the tune (W9, F3).
+      const gate = new THREE.Vector2(0, d / 2 - 0.5);
+      const staff = new THREE.CubicBezierCurve(gate, new THREE.Vector2(0, d / 2 - 6), new THREE.Vector2(cx + 2.6, 7.6), new THREE.Vector2(cx + 1.3, 3)).getSpacedPoints(18);
+      paint.ribbon(staff, 2.9, FIELD.green, 1.5);
+      for (let i = -2; i <= 2; i++) paint.ribbon(staff, 0.09, ART.cream, 1.8, i * 0.5);
+      const notes: [number, number][] = [[2, 0.75], [5, -0.25], [8, -1], [11, 0.5], [14, -0.5]];
+      notes.forEach(([i, o], n) => {
+        const p = staff[i]!;
+        const t = staff[i + 1]!.clone().sub(p).normalize();
+        const turn = Math.atan2(-t.y, t.x) - HALF_PI;
+        const c = [ART.sun, ART.rose, ART.cream][n % 3]!;
+        const [nx, nz] = [p.x - t.y * o, p.y + t.x * o];
+        const head = new THREE.Shape();
+        head.absellipse(0, 0, 0.42, 0.31, 0, Math.PI * 2, false, 0.35);
+        paint.shape(head, c, nx, nz, 3, turn);
+        // The stem stands on the right of the head, up the staff's own left-to-right.
+        const across = new THREE.Vector2(Math.cos(turn), -Math.sin(turn));
+        const up = new THREE.Vector2(-Math.sin(turn), -Math.cos(turn));
+        paint.rect(0.1, 1.4, c, nx + across.x * 0.36 + up.x * 0.72, nz + across.y * 0.36 + up.y * 0.72, 3, turn);
+        if (n % 2) paint.rect(0.5, 0.13, c, nx + across.x * 0.56 + up.x * 1.32, nz + across.y * 0.56 + up.y * 1.32, 3, turn - 0.5);
+      });
       return true;
     }
     case 'hoop': {
@@ -341,19 +370,6 @@ export function buildGround(k: PropKit, p: PlacedProp): boolean {
       k.box(2.6, 0.12, 2.6, '#d3b28c', [0, 0.45, 0]);
       k.box(2, 0.03, 2, '#5f4638', [0, 0.57, 0]);
       for (let i = 0; i < 6; i++) k.blob(0.26, i % 2 ? '#7d9a4c' : '#64854a', [Math.cos(i * 1.05) * 0.8, 0.68, Math.sin(i * 1.05) * 0.8], [i, i, 0]);
-      return true;
-    case 'picnic-table':
-      k.box(2.5, 0.12, 1.1, WOOD, [0, 1, 0]);
-      for (const s of [-1, 1]) {
-        k.box(2.5, 0.1, 0.42, '#9d6a3e', [0, 0.58, s * 1]);
-        k.box(0.12, 1, 0.14, STEEL, [s * 0.85, 0, 0.3], [0.32, 0, 0]);
-        k.box(0.12, 1, 0.14, STEEL, [s * 0.85, 0, -0.3], [-0.32, 0, 0]);
-        k.box(0.1, 0.1, 2.2, STEEL, [s * 0.85, 0.48, 0]);
-      }
-      // Homework, half done.
-      k.box(0.44, 0.06, 0.34, ART.teal, [0.4, 1.12, 0.1], [0, 0.4, 0]);
-      k.box(0.4, 0.05, 0.3, ART.coral, [0.42, 1.18, 0.08], [0, 0.1, 0]);
-      k.cyl(0.08, 0.07, 0.24, ART.cream, [-0.5, 1.12, -0.2]);
       return true;
     case 'bike-rack': {
       const n = 4;

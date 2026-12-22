@@ -1,6 +1,6 @@
 import type { PropKind } from '@bb/schema';
 import { createRng, hashSeed } from './rng';
-import type { BlockLayout, BuildingLot, FacadePiece, FacadeTone, PlacedProp, StreetLayout } from './types';
+import type { BlockLayout, BuildingLot, FacadePiece, FacadeTone, PlacedProp, Rect, StreetLayout } from './types';
 
 const CURB = 0.15;
 const STORY = 3.2;
@@ -60,7 +60,8 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
     const len = face === 'z' ? x1 - x0 : z1 - z0;
     const groundHidden = hidden(face, len / 2, CURB + 1);
     if (!groundHidden) {
-      on(face, 'base', len / 2, CURB, len, 0.45, 0.08);
+      // Shallower than a shopfront's door and frames: battles look at it from up close, where equal depths flicker.
+      on(face, 'base', len / 2, CURB, len, 0.45, shop ? 0.06 : 0.08);
       if (shop) shopfront(face, len);
       else entrance(face, len);
     }
@@ -197,13 +198,7 @@ export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keep
 }
 
 /** Footprint half-sizes for things you bump into; everything else is walk-through. */
-export const PROP_SOLID: Partial<Record<PlacedProp['kind'], [number, number]>> = {
-  'school-bus': [1.3, 4.7],
-  hoop: [0.3, 0.3],
-  'clock-tower': [1.7, 1.7],
-  flagpole: [0.35, 0.35],
-  'tree-box': [1.2, 1.2],
-  'picnic-table': [1.3, 1],
+export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   car: [0.95, 2.1],
   lamp: [0.12, 0.12],
   signal: [0.12, 0.12],
@@ -214,4 +209,33 @@ export const PROP_SOLID: Partial<Record<PlacedProp['kind'], [number, number]>> =
   bench: [0.9, 0.3],
   'record-crate': [0.47, 0.4],
   'sandwich-board': [0.47, 0.4],
+  'clock-tower': [1.7, 1.7],
+  flagpole: [0.35, 0.35],
+  hoop: [0.3, 0.3],
+  'tree-box': [1.2, 1.2],
+  'school-bus': [1.3, 4.7],
+  'garden-shed': [2.2, 2.4],
+  greenhouse: [2.9, 1.8],
+  scarecrow: [0.4, 0.4],
+  'hay-bales': [1.6, 1.3],
+  'picnic-table': [1.4, 1.3],
+  bandstand: [3.4, 3.4],
+  'speaker-stack': [0.5, 0.4],
 };
+/** Things as long as their `span`: half-depth only. */
+const SPAN_SOLID: Partial<Record<PropKind, number>> = { 'picket-fence': 0.1, 'raised-bed': 1 };
+/** Things whose `span` is their whole size [w, h, d]. */
+const BOX_SOLID = new Set<PropKind>(['mural', 'fence', 'bleachers', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'low-wall', 'bike-rack']);
+
+/** Ground a prop blocks, or nothing if you can walk through it. Axis-aligned, so facings snap to 90°. */
+export function solidFor(p: PlacedProp): Rect | undefined {
+  if (p.kind === 'pond') {
+    const r = (p.span?.[0] ?? 6) * 0.44;
+    return { x: p.x - r, z: p.z - r, w: r * 2, d: r * 2 };
+  }
+  const deep = BOX_SOLID.has(p.kind) ? (p.span?.[2] ?? 1) / 2 : SPAN_SOLID[p.kind];
+  const half = deep !== undefined ? ([(p.span?.[0] ?? 6) / 2, deep] as const) : PROP_SOLID[p.kind];
+  if (!half) return;
+  const [hw, hd] = Math.abs(Math.sin(p.facing)) > 0.7 ? [half[1], half[0]] : half;
+  return { x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 };
+}

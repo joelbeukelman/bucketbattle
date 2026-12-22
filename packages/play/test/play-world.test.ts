@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+import { solidFor } from '@bb/world';
 import { createPlayWorld } from '../src/play-world';
+import { battleStage } from '../src/battle/stage-layout';
 
 const read = <T>(dir: string, parse: (raw: unknown) => T) =>
   readdirSync(`assets/data/${dir}`).map((f) => parse(JSON.parse(readFileSync(`assets/data/${dir}/${f}`, 'utf8'))));
@@ -35,5 +37,29 @@ describe('game data links up', () => {
   it('a broken link fails loudly', () => {
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, environmentId: 'env.nope' })).toThrow(/env\.nope/);
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, musicians: [] })).toThrow(/no character/);
+  });
+});
+
+describe('battles are staged where the musician was met', () => {
+  it('keeps the place around them and leaves nothing between camera and drummers', () => {
+    for (const world of worlds) {
+      const play = createPlayWorld({ world, ...sources });
+      for (const e of play.encounters) {
+        const { layout, position: [x, , z], yaw } = battleStage(play.layout, e);
+        expect(layout.props.length, e.id).toBeGreaterThan(10);
+        expect(layout.facades.length, e.id).toBeGreaterThan(50);
+        const solids = [
+          ...layout.blocks.flatMap((b) => b.lots.filter((l) => l.kind === 'building').map((l) => l.rect)),
+          ...layout.props.filter((p) => p.y < 3).flatMap((p) => solidFor(p) ?? []),
+        ];
+        // The camera stands about 7 m out; walk the view from there to both drummers.
+        for (let near = 0; near <= 7; near += 0.5)
+          for (const side of [-1.1, 0, 1.1]) {
+            const px = x + Math.sin(yaw) * near + Math.cos(yaw) * side;
+            const pz = z + Math.cos(yaw) * near - Math.sin(yaw) * side;
+            expect(solids.some((r) => px > r.x && px < r.x + r.w && pz > r.z && pz < r.z + r.d), `${e.id} blocked ${near} m out`).toBe(false);
+          }
+      }
+    }
   });
 });

@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-3. Dress what is still plain in level 2: the park and garden (random trees, box beds) and the towers. The widest view is close to budget (145 of 150 draw calls, 289k of 300k triangles), so make room first.
+3. Every location is built, in both views. The user wants to tweak the details of both next: go place by place with them.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
@@ -17,17 +17,34 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-22 — Session 13: school yard, skate park and court
-- Layout and paint follow REF-006. Court: hoops, bleachers, chain link, BOOM BAP mural. Skate park: curved quarter-pipe, funbox, rail, ledge, LOUD mural.
-  Yard: clock tower, flag, crest under Rudy, hopscotch, four square, picnic tables, low railing; a school bus at the kerb.
-- Generated from the lot (`packages/world/src/grounds.ts`), so level 1 and any map made in the studio get them too. Shapes: `packages/play/src/scene/grounds.ts`.
-- Interaction and motion: a basketball you can kick (it bounces, with sound), a waving flag, a second flock of pigeons.
-- Ramps are solid: you walk round them, not up them.
-- `checkWorld` now reports anyone who can't be reached on foot.
-- Facades and props are drawn in chunks of two blocks, so off-screen ones are skipped: the usual view got lighter even with the new equipment.
-- Large painted areas use muted versions of the art colours, so the musicians stay the brightest thing there (W2).
-- Scores (quality-bar): light 3, hero 3, surface 3, motion 2, feedback 2, robust 1 (still no real phone).
+## 2026-12-22 — Session 15: one school yard, skate park and court
+- Two sessions built these three lots at the same time (13 below, and a parallel one). User picked the parallel version plus session 13's music staff.
+- Now in the game: BOOM BAP court with side bleachers; LOUD skate park with curved quarter-pipe, funbox, rail and ledge; yard with crest, clock tower, tables, railing, and the staff leading from the south gate to Rudy.
+  The bus stands at the school's front door. Session 13's `yard-props.ts` is gone; its paint helper is `scene/painter.ts`, used by the garden and park.
+- Data: `packages/world/src/grounds.ts`; shapes: `packages/play/src/scene/grounds.ts`. Garden, park, plaza, music store and on-location battles are session 14's, unchanged.
+- A basketball you can kick (it bounces, with sound); a second flock of pigeons in the yard. Ramps are solid: you walk round them.
+- `checkWorld` reports anyone who can't be reached on foot, so the map editor warns about it too.
+- Large painted areas use muted art colours so musicians stay the brightest thing there (W2).
+- Manholes and hubcaps are flat now, which paid for the extra detail.
 - Picture: `docs/progress/2026-12-22/level-02-grounds.jpg`.
+- For next time: give parallel sessions different areas.
+
+## 2026-12-22 — Session 14: every location, in both views
+- User: build all the locations first, tweak details later. Garden (Casey), park (Dot) and the music-store corner (Click) are now built.
+- Garden: crop beds, hand-built shed, greenhouse, scarecrow, sunflowers, picket fence. Park: bandstand, fountain pond, paths, flower beds, some autumn trees (REF-006).
+  Dot moved from the park's corner to the bandstand steps. Music store: light-up dance floor, speaker stacks, neon note.
+- Battles now take place in the real map at the musician's spot (`battleStage()`, ADR-0006), so all seven have their own backdrop. New `EncounterDef.battleView` turns the camera, with a slider in the map editor.
+- Fixed: the steam effect crashed any scene without a steam vent; shopfront bases flickered up close.
+- Checks: 91 tests, typecheck, studio build, soak on both levels (level 1: 81 draw calls, 183k triangles; level 2: 133 and 269k; under 20 MB heap). All seven battles opened and played in a browser; the two bosses are locked in the soak, so they were only opened by hand.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1 (still no real phone).
+
+## 2026-12-22 — Session 13: the school yard, skate park and court
+- The three grey-box lots are furnished after REF-006: orange clock tower, painted walls, ramps with red coping, a full court. Plus a school bus, bikes, flag, fences and yard games.
+- W9 carried by hand-painted ground and walls: a music staff leads from the gate to Rudy, the court's centre circle is a record under Bap, sun rays surround Deuce.
+- Lots dress themselves from data (`packages/world/src/open-lots.ts`; shapes in `packages/play/src/scene/yard-props.ts`), so level 1's school block has them too. New open space `yard`; `plaza` stays for squares.
+- Facades and props now draw per block, so off-screen blocks are skipped. Numbers from the soak are in the commit message.
+- New test: every musician in both levels can be reached on foot from the spawn.
+- Score (own review): F1 2 · F2 2 · F3 3 · F4 2 · F5 2 · F6 1 (still no real phone).
 
 ## 2026-12-22 — Session 12: Rudy rebuilt
 - The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.

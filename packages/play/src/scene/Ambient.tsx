@@ -7,15 +7,25 @@ import { live } from '../store';
 import { audio } from '../sound';
 import { PropKit } from './props';
 
-/** Small life around the corner (F4): pigeons that scatter when you walk at them, steam, changing signals, the school flag, a ball to kick. */
+/** Small life around the corner (F4): pigeons that scatter when you walk at them, steam, changing signals. */
 export function Ambient() {
   return (
     <>
       <Pigeons />
+      <Balls />
+      <Scenery />
+    </>
+  );
+}
+
+/** The part of it that needs no player, so battles show it too. */
+export function Scenery() {
+  return (
+    <>
       <Steam />
       <Signals />
       <Flags />
-      <Balls />
+      <Fountains />
     </>
   );
 }
@@ -34,8 +44,8 @@ function Pigeons() {
   // One flock by the first musician, one picking at crumbs in every school yard.
   const homes = useMemo(() => {
     const at = encounters[0]?.at;
-    const yards = layout.props.filter((p) => p.kind === 'picnic-table').filter((_, i) => i % 2 === 0);
-    return [...(at ? [[at[0] + 6.4, at[1] + 0.5]] : []), ...yards.map((p) => [p.x - 4.6, p.z - 6.5])] as [number, number][];
+    const yards = layout.props.filter((p) => p.kind === 'yard-paint');
+    return [...(at ? [[at[0] + 6.4, at[1] + 0.5]] : []), ...yards.map((p) => [p.x + 2.4, p.z - 0.4])] as [number, number][];
   }, [encounters, layout]);
   const count = homes.length * FLOCK;
   const { bodyGeo, wingGeo } = useMemo(() => {
@@ -122,6 +132,7 @@ function Steam() {
   const ref = useRef<THREE.InstancedMesh>(null!);
   const vents = useMemo(() => layout.props.filter((p) => p.kind === 'steam-grate'), [layout]);
   useFrame(({ clock }) => {
+    if (!ref.current) return; // nothing of the kind on this map
     const t = clock.elapsedTime;
     vents.forEach((v, n) => {
       for (let i = 0; i < PUFFS; i++) {
@@ -142,40 +153,30 @@ function Steam() {
   );
 }
 
-const LENS = [
-  { on: new THREE.Color('#ff4a3a').multiplyScalar(2), off: new THREE.Color('#5a2622') },
-  { on: new THREE.Color('#ffc23a').multiplyScalar(2), off: new THREE.Color('#5a4520') },
-  { on: new THREE.Color('#4affa0').multiplyScalar(1.6), off: new THREE.Color('#1f4a36') },
-];
-/** Traffic lights actually cycle; colours are only uploaded when they change. */
-function Signals() {
+const DROPS = 26;
+/** Water arcing out of every pond's fountain. */
+function Fountains() {
   const { layout } = usePlay();
   const ref = useRef<THREE.InstancedMesh>(null!);
-  const signals = useMemo(() => layout.props.filter((p) => p.kind === 'signal'), [layout]);
-  const phase = useRef(-1);
-  useEffect(() => {
-    signals.forEach((p, n) => {
-      for (let i = 0; i < 3; i++) {
-        q.setFromEuler(e3.set(Math.PI / 2, 0, 0)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.facing));
-        p3.set(p.x + Math.sin(p.facing) * 0.27, p.y + 3.68 - i * 0.35, p.z + Math.cos(p.facing) * 0.27);
-        ref.current.setMatrixAt(n * 3 + i, m4.compose(p3, q, s3.setScalar(1)));
+  const ponds = useMemo(() => layout.props.filter((p) => p.kind === 'pond'), [layout]);
+  useFrame(({ clock }) => {
+    if (!ref.current) return; // nothing of the kind on this map
+    const t = clock.elapsedTime;
+    ponds.forEach((p, n) => {
+      for (let i = 0; i < DROPS; i++) {
+        const k = (t * 0.75 + i / DROPS) % 1;
+        const a = i * 2.4;
+        const out = 0.1 + k * 1.05;
+        ref.current.setMatrixAt(n * DROPS + i, m4.compose(p3.set(p.x + Math.cos(a) * out, p.y + 1.55 + k * 1.9 - k * k * 3.1, p.z + Math.sin(a) * out), q.identity(), s3.setScalar(0.09 * (1 - k * 0.4))));
       }
     });
     ref.current.instanceMatrix.needsUpdate = true;
-    phase.current = -1;
-  }, [signals]);
-  useFrame(({ clock }) => {
-    const c = clock.elapsedTime % 14;
-    const now = c < 6 ? 2 : c < 7.5 ? 1 : 0;
-    if (now === phase.current) return;
-    phase.current = now;
-    signals.forEach((_, n) => LENS.forEach((l, i) => ref.current.setColorAt(n * 3 + i, i === now ? l.on : l.off)));
-    ref.current.instanceColor!.needsUpdate = true;
   });
+  if (!ponds.length) return null;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, signals.length * 3]} frustumCulled={false}>
-      <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />
-      <meshBasicMaterial toneMapped={false} />
+    <instancedMesh ref={ref} args={[undefined, undefined, ponds.length * DROPS]} frustumCulled={false}>
+      <icosahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#cfeef0" emissive="#6fb0b8" emissiveIntensity={0.4} flatShading />
     </instancedMesh>
   );
 }
@@ -286,6 +287,46 @@ function Balls() {
   return (
     <instancedMesh ref={ref} args={[geo, undefined, balls.length]} castShadow frustumCulled={false}>
       <meshStandardMaterial vertexColors flatShading roughness={0.7} />
+    </instancedMesh>
+  );
+}
+
+const LENS = [
+  { on: new THREE.Color('#ff4a3a').multiplyScalar(2), off: new THREE.Color('#5a2622') },
+  { on: new THREE.Color('#ffc23a').multiplyScalar(2), off: new THREE.Color('#5a4520') },
+  { on: new THREE.Color('#4affa0').multiplyScalar(1.6), off: new THREE.Color('#1f4a36') },
+];
+/** Traffic lights actually cycle; colours are only uploaded when they change. */
+function Signals() {
+  const { layout } = usePlay();
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const signals = useMemo(() => layout.props.filter((p) => p.kind === 'signal'), [layout]);
+  const phase = useRef(-1);
+  useEffect(() => {
+    if (!ref.current) return;
+    signals.forEach((p, n) => {
+      for (let i = 0; i < 3; i++) {
+        q.setFromEuler(e3.set(Math.PI / 2, 0, 0)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.facing));
+        p3.set(p.x + Math.sin(p.facing) * 0.27, p.y + 3.68 - i * 0.35, p.z + Math.cos(p.facing) * 0.27);
+        ref.current.setMatrixAt(n * 3 + i, m4.compose(p3, q, s3.setScalar(1)));
+      }
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    phase.current = -1;
+  }, [signals]);
+  useFrame(({ clock }) => {
+    const c = clock.elapsedTime % 14;
+    const now = c < 6 ? 2 : c < 7.5 ? 1 : 0;
+    if (now === phase.current || !ref.current) return;
+    phase.current = now;
+    signals.forEach((_, n) => LENS.forEach((l, i) => ref.current.setColorAt(n * 3 + i, i === now ? l.on : l.off)));
+    ref.current.instanceColor!.needsUpdate = true;
+  });
+  if (!signals.length) return null;
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, signals.length * 3]} frustumCulled={false}>
+      <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />
+      <meshBasicMaterial toneMapped={false} />
     </instancedMesh>
   );
 }

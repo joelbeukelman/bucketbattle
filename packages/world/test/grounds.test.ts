@@ -11,7 +11,7 @@ describe('groundsFor', () => {
   it('dresses the court, the skate park and the yard', () => {
     expect(kinds(lot('court', 24, 24)).filter((k) => k === 'hoop')).toHaveLength(2);
     expect(kinds(lot('skate', 24, 24))).toEqual(expect.arrayContaining(['quarter-pipe', 'funbox', 'grind-rail', 'ledge']));
-    expect(kinds(lot('plaza', 20, 24))).toEqual(expect.arrayContaining(['clock-tower', 'flagpole', 'picnic-table']));
+    expect(kinds(lot('yard', 20, 24))).toEqual(expect.arrayContaining(['clock-tower', 'flagpole', 'picnic-table']));
     expect(kinds(lot('park', 48, 24))).toEqual([]);
   });
 
@@ -20,7 +20,7 @@ describe('groundsFor', () => {
   });
 
   it('stays inside lots of any size the map editor can make', () => {
-    for (const feature of ['court', 'skate', 'plaza'] as const)
+    for (const feature of ['court', 'skate', 'yard'] as const)
       for (let w = 4; w <= 48; w += 4)
         for (let d = 4; d <= 24; d += 4) {
           const { props, trees } = groundsFor(lot(feature, w, d));

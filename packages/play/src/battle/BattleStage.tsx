@@ -5,11 +5,14 @@ import { applyPose, buildCharacter, setSticks } from '@bb/characters';
 import { LIGHTING } from '@bb/engine';
 import type { CharacterDef } from '@bb/schema';
 import type { Pad } from '@bb/battle';
-import { usePlay, type PlacedEncounter } from '../play-world';
-import { openGround, palette, wallColor } from '../palette';
-import { ownMaterials } from '../scene/city-material';
+import { PlayProvider, usePlay, type PlacedEncounter } from '../play-world';
+import { palette } from '../palette';
+import { Scenery } from '../scene/Ambient';
+import { City } from '../scene/City';
+import { cityUniforms, ownMaterials } from '../scene/city-material';
 import { sunOffset, useToneMapping } from '../scene/Lighting';
 import { Stats } from '../scene/Stats';
+import { battleStage, STAGE_SCALE, type Stage } from './stage-layout';
 
 /** Seconds since each stick last struck and until it strikes next, read every frame. */
 export type Strokes = Record<Pad, { since: number; until: number }>;
@@ -56,68 +59,30 @@ function ToneMapping() {
   return null;
 }
 
-/** The place they were met, as a small stage: its ground, its trees, and the block's buildings in the haze. */
-function Place({ encounter }: { encounter: PlacedEncounter }) {
-  const { layout, environment: { surfaces, atmosphere } } = usePlay();
-  const { ground, trees, walls } = useMemo(() => {
-    const [x, z] = encounter.at;
-    const within = (r: { x: number; z: number; w: number; d: number }) => x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d;
-    const block = layout.blocks.find((b) => within(b.outer));
-    const lot = block?.lots.find((l) => within(l.rect));
-    const feature = lot?.kind === 'open' ? lot.feature : null;
-    const green = feature === 'park' || feature === 'garden';
-    return { ground: feature ? openGround[feature] : surfaces.sidewalk, trees: green ? 9 : feature === 'court' || feature === 'skate' ? 2 : 4, walls: wallColor(block?.def.theme ?? 'shops', 0.5) };
-  }, [layout, encounter, surfaces]);
-  const props = useMemo(() => {
-    const wobble = (i: number, k: number) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
-    const buildings = Array.from({ length: 11 }, (_, i) => {
-      const a = ((i - 5) / 11) * Math.PI * 1.15;
-      const h = 2.6 + wobble(i, 1) * 3.6;
-      return { x: Math.sin(a) * 15, z: -Math.cos(a) * 15 + 1, a: -a, h, w: 2.9 + wobble(i, 2) * 0.9 };
-    });
-    const greens = Array.from({ length: trees }, (_, i) => {
-      const a = ((i + 0.5) / trees - 0.5) * 2.1;
-      const r = 5 + wobble(i, 3) * 4;
-      return { x: Math.sin(a) * r, z: -Math.cos(a) * r, s: 0.8 + wobble(i, 4) * 0.5 };
-    });
-    return { buildings, greens };
-  }, [trees]);
+/** The place they were met: the same city, minus whatever would stand between the camera and the drummers. */
+function Place({ stage }: { stage: Stage }) {
+  const play = usePlay();
+  const value = useMemo(() => ({ ...play, layout: stage.layout }), [play, stage]);
+  useFrame(({ clock, camera }) => {
+    cityUniforms.uBBTime.value = clock.elapsedTime;
+    // Nothing to cut away here: with player and camera in one place the street's cutaway never fires.
+    cityUniforms.uBBCamera.value.copy(camera.position);
+    cityUniforms.uBBPlayer.value.copy(camera.position);
+  });
   return (
-    <>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.02}>
-        <circleGeometry args={[40, 48]} />
-        <meshStandardMaterial color={surfaces.asphalt} roughness={1} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[9.5, 48]} />
-        <meshStandardMaterial color={ground} roughness={1} />
-      </mesh>
-      {props.buildings.map((b, i) => (
-        <mesh key={i} position={[b.x, b.h / 2, b.z]} rotation-y={b.a}>
-          <boxGeometry args={[b.w, b.h, 3]} />
-          <meshStandardMaterial color={new THREE.Color(walls).multiplyScalar(0.72).lerp(new THREE.Color(atmosphere.color), (i % 3) * 0.14)} flatShading />
-        </mesh>
-      ))}
-      {props.greens.map((t, i) => (
-        <group key={i} position={[t.x, 0, t.z]} scale={t.s}>
-          <mesh position-y={0.7}>
-            <cylinderGeometry args={[0.09, 0.13, 1.4, 5]} />
-            <meshStandardMaterial color={palette.trunk} flatShading />
-          </mesh>
-          <mesh position-y={2} rotation-y={i}>
-            <icosahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={surfaces.canopy} flatShading />
-          </mesh>
-        </group>
-      ))}
-    </>
+    <PlayProvider value={value}>
+      <City tap={false} />
+      <Scenery />
+    </PlayProvider>
   );
 }
 
 /** Frames both drummers whatever the screen shape, leaning towards whoever is playing. */
-function BattleCamera({ performance }: { performance: MutableRefObject<Performance> }) {
+function BattleCamera({ performance, stage }: { performance: MutableRefObject<Performance>; stage: Stage }) {
   const lean = useRef(0);
   const glow = useRef<THREE.Mesh>(null!);
+  const toCity = useMemo(() => new THREE.Matrix4().compose(new THREE.Vector3(...stage.position), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), stage.yaw), new THREE.Vector3().setScalar(STAGE_SCALE)), [stage]);
+  const aim = useRef(new THREE.Vector3());
   useFrame(({ camera, size, clock }, dt) => {
     const cam = camera as THREE.PerspectiveCamera;
     const { turn } = performance.current;
@@ -127,13 +92,13 @@ function BattleCamera({ performance }: { performance: MutableRefObject<Performan
     const fit = Math.max(2.35 / 2 / half, 3.2 / 2 / (half * (size.width / size.height)));
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const x = reduced ? 0 : lean.current * 0.14;
-    cam.position.set(x * 2, 1.5, fit * (1 - Math.abs(reduced ? 0 : lean.current) * 0.05) + 0.4);
-    cam.lookAt(x, 0.98, 0);
+    cam.position.set(x * 2, 1.5, fit * (1 - Math.abs(reduced ? 0 : lean.current) * 0.05) + 0.4).applyMatrix4(toCity);
+    cam.lookAt(aim.current.set(x, 0.98, 0).applyMatrix4(toCity));
     glow.current.position.x = lean.current * SPREAD;
     (glow.current.material as THREE.MeshBasicMaterial).opacity = Math.abs(lean.current) * (0.5 + Math.sin(clock.elapsedTime * 6) * 0.06);
   });
   return (
-    <mesh ref={glow} rotation-x={-Math.PI / 2} position={[0, 0.01, 0.15]}>
+    <mesh ref={glow} rotation-x={-Math.PI / 2} position={[0, 0.03, 0.15]}>
       <circleGeometry args={[0.85, 40]} />
       <meshBasicMaterial color={palette.accent} transparent opacity={0} depthWrite={false} />
     </mesh>
@@ -141,23 +106,29 @@ function BattleCamera({ performance }: { performance: MutableRefObject<Performan
 }
 
 export function BattleStage({ encounter, performance }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance> }) {
-  const { player, world, environment: { light, atmosphere } } = usePlay();
+  const { player, world, layout, environment: { light, atmosphere } } = usePlay();
+  const stage = useMemo(() => battleStage(layout, encounter), [layout, encounter]);
+  // Lights aim at the drummers, not at the map's corner.
+  const target = useMemo(() => new THREE.Object3D(), []);
   const you = useMemo((): CharacterDef => ({ ...player, instrument: world.playerInstrument }), [player, world.playerInstrument]);
-  const sun = sunOffset(light, 6);
+  const sun = sunOffset(light, 12);
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, near: 0.1, far: 60, position: [0, 1.5, 5] }}>
+    <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, near: 0.5, far: 160, position: [0, 1.5, 5] }}>
       <color attach="background" args={[atmosphere.color]} />
-      <fog attach="fog" args={[atmosphere.color, 14, 46]} />
+      <fog attach="fog" args={[atmosphere.color, 26, 92]} />
       <hemisphereLight args={[light.skyColor, light.groundColor, light.fillIntensity]} />
-      {/* As in the studio: the sun keeps its side but comes from the front, so faces are lit. */}
-      <directionalLight position={[sun.x, sun.y, Math.abs(sun.z) * 1.5]} color={light.sunColor} intensity={light.sunIntensity} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-3} shadow-camera-right={3} shadow-camera-top={3} shadow-camera-bottom={-3} shadow-bias={-0.0005} />
-      <directionalLight position={[...LIGHTING.portraitFill.position]} color={LIGHTING.portraitFill.color} intensity={LIGHTING.portraitFill.intensity} />
-      <Place encounter={encounter} />
-      <Drummer def={encounter.character} x={-SPREAD} turn={0.42} side="them" performance={performance} />
-      <Drummer def={you} x={SPREAD} turn={-0.42} side="you" performance={performance} />
+      <Place stage={stage} />
+      <group position={stage.position} rotation-y={stage.yaw} scale={STAGE_SCALE}>
+        <primitive object={target} />
+        {/* As in the studio: the sun keeps its side but comes from the front, so faces are lit. */}
+        <directionalLight target={target} position={[sun.x, sun.y, Math.abs(sun.z) * 1.5]} color={light.sunColor} intensity={light.sunIntensity} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-camera-far={60} shadow-bias={-0.0005} shadow-normalBias={0.03} />
+        <directionalLight target={target} position={[...LIGHTING.portraitFill.position]} color={LIGHTING.portraitFill.color} intensity={LIGHTING.portraitFill.intensity} />
+        <Drummer def={encounter.character} x={-SPREAD} turn={0.42} side="them" performance={performance} />
+        <Drummer def={you} x={SPREAD} turn={-0.42} side="you" performance={performance} />
+        <BattleCamera performance={performance} stage={stage} />
+      </group>
       <Stats />
       <ToneMapping />
-      <BattleCamera performance={performance} />
     </Canvas>
   );
 }

@@ -70,6 +70,8 @@ export interface Tree {
   x: number;
   z: number;
   scale: number;
+  /** Autumn colour instead of the environment's canopy green (REF-006). */
+  autumn?: boolean;
 }
 
 export type FacadeTone =
@@ -87,19 +89,15 @@ export interface FacadePiece {
   d: number;
 }
 
-/** Fixed equipment of the open lots; placed by `groundsFor`, not authored. */
-export type SolidKind = 'mural' | 'fence' | 'bleachers' | 'quarter-pipe' | 'funbox' | 'grind-rail' | 'ledge' | 'low-wall' | 'bike-rack';
-export type GroundKind = SolidKind | 'court-paint' | 'skate-paint' | 'yard-paint' | 'hoop' | 'clock-tower' | 'flagpole' | 'tree-box' | 'picnic-table';
-
 export interface PlacedProp {
-  kind: PropKind | GroundKind;
+  kind: PropKind;
   x: number;
   y: number;
   z: number;
   /** Radians, 0 faces +z. */
   facing: number;
   v: number;
-  /** String lights: offset of the far end. Ground pieces: size [w, h, d] before turning. */
+  /** See `PropDef.span`. */
   span?: [number, number, number];
 }
 
