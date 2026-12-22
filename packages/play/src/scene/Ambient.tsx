@@ -160,7 +160,7 @@ function Pigeons() {
       <instancedMesh ref={bodies} args={[bodyGeo, undefined, count]} castShadow frustumCulled={false}>
         <meshStandardMaterial vertexColors flatShading roughness={0.9} />
       </instancedMesh>
-      <instancedMesh ref={wings} args={[wingGeo, undefined, count * 2]} castShadow frustumCulled={false}>
+      <instancedMesh ref={wings} args={[wingGeo, undefined, count * 2]} frustumCulled={false}>
         <meshStandardMaterial vertexColors flatShading roughness={0.9} />
       </instancedMesh>
     </>

@@ -20,16 +20,21 @@ export class PropKit {
   private e = new THREE.Euler();
   private s = new THREE.Vector3();
 
-  at(x: number, y: number, z: number, facing = 0, scale = 1) {
+  /** Height of the ground the piece stands on. Faces lying on it are never seen, so `add` leaves them out. */
+  private ground = NaN;
+
+  at(x: number, y: number, z: number, facing = 0, scale = 1, grounded = false) {
+    this.ground = grounded ? y : NaN;
     this.base.makeRotationY(facing).scale(this.s.setScalar(scale)).setPosition(x, y, z);
     return this;
   }
   add(geo: THREE.BufferGeometry, color: string, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], glow = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
+    let g = geo.index ? geo.toNonIndexed() : geo;
     if (g !== geo) geo.dispose();
     this.m.compose(new THREE.Vector3(...pos), this.q.setFromEuler(this.e.set(...rot)), new THREE.Vector3(1, 1, 1)).premultiply(this.base);
     g.applyMatrix4(this.m);
     g.deleteAttribute('uv');
+    g = dropUnderside(g, this.ground);
     this.c.set(color);
     if (glow) this.c.multiplyScalar(glow);
     const n = g.attributes.position!.count;
@@ -59,6 +64,26 @@ export class PropKit {
   }
 }
 
+/** Leave out triangles that face down and lie on (or under) the ground. */
+function dropUnderside(g: THREE.BufferGeometry, ground: number): THREE.BufferGeometry {
+  const pos = g.attributes.position!;
+  const nor = g.attributes.normal!;
+  const keep: number[] = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    const lying = [i, i + 1, i + 2].every((j) => pos.getY(j) < ground + 0.02 && nor.getY(j) < -0.9);
+    if (!lying) keep.push(i, i + 1, i + 2);
+  }
+  if (keep.length === pos.count) return g;
+  const out = new THREE.BufferGeometry();
+  for (const [name, from] of [['position', pos], ['normal', nor]] as const) {
+    const to = new Float32Array(keep.length * 3);
+    keep.forEach((j, n) => to.set([from.getX(j), from.getY(j), from.getZ(j)], n * 3));
+    out.setAttribute(name, new THREE.BufferAttribute(to, 3));
+  }
+  g.dispose();
+  return out;
+}
+
 const pick = (list: readonly string[], v: number) => list[Math.min(list.length - 1, Math.floor(v * list.length))]!;
 const NEON_PINK = '#ff4fa0';
 const NEON_CYAN = '#4fe3ff';
@@ -67,13 +92,14 @@ const NEON_CYAN = '#4fe3ff';
 const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'tip-bucket': 1.6, 'record-crate': 1.35, 'sandwich-board': 1.35, scarecrow: 1.25, coop: 1.25, wheelbarrow: 1.3, 'picnic-table': 1.2, 'hay-bales': 1.2, 'picnic-blanket': 1.3 };
 
 export function buildProp(k: PropKit, p: PlacedProp) {
-  k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind]);
+  // Things hung on a wall can be seen from below; everything else stands on the road or the pavement.
+  k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind], p.y < 0.35);
   if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p) || buildGardenProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':
       k.cyl(0.16, 0.2, 0.35, '#3b3a48', [0, 0, 0]);
-      k.cyl(0.06, 0.09, 4.3, '#3b3a48', [0, 0.3, 0], undefined, 6);
+      k.add(new THREE.CylinderGeometry(0.06, 0.09, 4.3, 6, 1, true), '#3b3a48', [0, 2.45, 0]);
       k.box(0.09, 0.09, 1.3, '#3b3a48', [0, 4.5, 0.55]);
       k.box(0.34, 0.14, 0.62, '#2f2e3a', [0, 4.42, 1.1]);
       k.box(0.24, 0.06, 0.5, '#ffd08a', [0, 4.36, 1.1], undefined, 1.7);
@@ -99,16 +125,17 @@ export function buildProp(k: PropKit, p: PlacedProp) {
       for (const sx of [-1, 1]) {
         k.box(0.06, 0.52, 0.1, c, [sx * 0.76, 0.84, -0.2]);
         for (const z of [1.28, -1.28]) {
-          k.cyl(0.36, 0.36, 0.24, '#26242e', [sx * 0.8 + 0.12, 0.36, z], [0, 0, Math.PI / 2], 9);
-          // Only the outward face of a hubcap ever shows, and cars are the costliest thing on the map.
+          // Only outward faces ever show, and cars are the costliest thing on the map.
+          k.add(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 9, 1, true), '#26242e', [sx * 0.8, 0.36, z], [0, 0, Math.PI / 2]);
+          k.add(new THREE.CircleGeometry(0.36, 9), '#26242e', [sx * 0.92, 0.36, z], [0, (sx * Math.PI) / 2, 0]);
           k.add(new THREE.CircleGeometry(0.18, 7), '#b8b4b0', [sx * 0.93, 0.36, z], [0, (sx * Math.PI) / 2, 0]);
         }
-        k.box(0.36, 0.16, 0.05, '#fff0c4', [sx * 0.62, 0.54, 2.06], undefined, 1);
-        k.box(0.36, 0.14, 0.05, '#c23a35', [sx * 0.62, 0.56, -2.07]);
+        k.add(new THREE.PlaneGeometry(0.36, 0.16), '#fff0c4', [sx * 0.62, 0.62, 2.085], undefined, 1);
+        k.add(new THREE.PlaneGeometry(0.36, 0.14), '#c23a35', [sx * 0.62, 0.63, -2.095], [0, Math.PI, 0]);
       }
       if (taxi) {
         k.box(0.7, 0.2, 0.26, '#fff0c4', [0, 1.42, -0.2], undefined, 1.1);
-        for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) k.box(0.02, 0.12, 0.2, i % 2 ? '#26242e' : '#f4ead2', [sx * 0.9, 0.62, -0.8 + i * 0.2]);
+        for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) k.add(new THREE.PlaneGeometry(0.2, 0.12), i % 2 ? '#26242e' : '#f4ead2', [sx * 0.91, 0.68, -0.8 + i * 0.2], [0, (sx * Math.PI) / 2, 0]);
       }
       break;
     }
@@ -258,15 +285,18 @@ export function trunkGeometry(color: string) {
 export function tankGeometry() {
   const k = new PropKit();
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) k.box(0.07, 0.34, 0.07, '#4a4048', [x * 0.32, 0, z * 0.32]);
-  k.cyl(0.48, 0.48, 0.46, '#a5724c', [0, 0.32, 0], undefined, 10);
-  for (const y of [0.4, 0.6]) k.cyl(0.495, 0.495, 0.02, '#4a4048', [0, y, 0], undefined, 10);
-  k.cyl(0.02, 0.54, 0.2, '#6d5a5c', [0, 0.78, 0], undefined, 10);
+  // Open tubes: the roof closes the top, and nobody sees a tank from below.
+  const tube = (r: number, h: number, color: string, y: number) => k.add(new THREE.CylinderGeometry(r, r, h, 10, 1, true), color, [0, y + h / 2, 0]);
+  tube(0.48, 0.46, '#a5724c', 0.32);
+  for (const y of [0.4, 0.6]) tube(0.495, 0.02, '#4a4048', y);
+  k.add(new THREE.ConeGeometry(0.54, 0.2, 10), '#6d5a5c', [0, 0.88, 0]);
   return k.build().lit;
 }
 export function acGeometry() {
   const k = new PropKit();
   k.box(1, 0.86, 1, '#c4bfb8', [0, 0.06, 0]);
-  k.cyl(0.36, 0.36, 0.06, '#4a4854', [0, 0.92, 0], undefined, 10);
+  k.add(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 10, 1, true), '#4a4854', [0, 0.95, 0]);
+  k.add(new THREE.CircleGeometry(0.36, 10).rotateX(-Math.PI / 2), '#4a4854', [0, 0.98, 0]);
   k.box(1.01, 0.1, 0.7, '#8f8a88', [0, 0.35, 0]);
   return k.build().lit;
 }

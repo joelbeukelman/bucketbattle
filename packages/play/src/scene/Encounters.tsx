@@ -55,6 +55,8 @@ export function StreetBand() {
 }
 
 const NOTES = 36;
+/** Everywhere a musician's notes drift, so they are skipped off screen. */
+const NOTE_SPACE = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 5);
 const NOTE_COLORS = ['#ff8a3a', '#ffd23f', '#4fd6c8', '#ff6f91'].map((c) => new THREE.Color(c));
 const m4 = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -114,6 +116,7 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
     pool.current.scale.setScalar(1 + s.pulse * 0.08);
     (pool.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + s.pulse * 0.16;
 
+    notes.current.visible = s.parts.some((n) => n.age < 1.7);
     s.parts.forEach((n, i) => {
       n.age += Math.min(rawDt, 1); // Real time, or notes pile up on slow devices.
       const k = Math.min(1, n.age / 1.7);
@@ -138,7 +141,7 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
         <ringGeometry args={[1.7, 1.8, 40]} />
         <meshBasicMaterial color={boss ? palette.boss : palette.accent} transparent depthWrite={false} />
       </mesh>
-      <instancedMesh ref={notes} args={[noteGeo, undefined, NOTES]} frustumCulled={false}>
+      <instancedMesh ref={notes} args={[noteGeo, undefined, NOTES]} boundingSphere={NOTE_SPACE}>
         <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
       </instancedMesh>
     </group>
