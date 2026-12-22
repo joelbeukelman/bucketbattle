@@ -13,7 +13,7 @@ import { useGame } from '../store';
  * The whole city, built from WorldLayout. Everything repeated is instanced, so draw
  * calls scale with the number of *kinds* of things, not their count (ARCHITECTURE §4.2).
  */
-export function City({ onGround }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void }) {
+export function City({ onGround, tap = true }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void; /** Off when it is only a backdrop. */ tap?: boolean }) {
   const { layout, environment: { surfaces } } = usePlay();
   const setTarget = useGame((s) => s.setTarget);
   const [buildings, opens] = useMemo(() => {
@@ -35,7 +35,7 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
         position={[bounds.w / 2, 0, bounds.d / 2]}
         receiveShadow
         onPointerDown={(e) => {
-          if (onGround || e.button !== 0) return;
+          if (!tap || onGround || e.button !== 0) return;
           e.stopPropagation();
           setTarget([e.point.x, e.point.z]);
         }}
@@ -52,7 +52,6 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
       <Facades facing={!onGround} />
       <RoofProps />
       <StreetProps />
-      <GardenBeds opens={opens} />
       <Markings />
       <Trees />
       {buildings.filter((b) => b.roofSign).map((b) => <LandmarkSigns key={`${b.seed}-${b.rect.x}-${b.rect.z}`} lot={b} />)}
@@ -225,19 +224,6 @@ function StreetProps() {
   );
 }
 
-/** Raised beds for garden lots. Everything on yards, courts and skate lots is a prop (packages/world open-lots). */
-function GardenBeds({ opens }: { opens: OpenLot[] }) {
-  const items = useMemo(
-    () =>
-      opens.filter((l) => l.feature === 'garden').flatMap((l) => {
-        const { w, d } = l.rect;
-        return Array.from({ length: 6 }, (_, i): BoxInstance => ({ x: l.rect.x + 4 + ((i % 3) * (w - 8)) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (d - 10), y: CURB_HEIGHT + 0.04, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' }));
-      }),
-    [opens],
-  );
-  return <Boxes items={items} castShadow receiveShadow cutaway />;
-}
-
 const patch = new THREE.Color();
 function Markings() {
   const { layout, environment: { surfaces } } = usePlay();
@@ -251,13 +237,16 @@ function Markings() {
 /** Hue, saturation and lightness steps around the environment's foliage colour, so no two neighbours match. */
 const CANOPY_SHIFTS: [number, number, number][] = [[0, 0, 0], [-0.04, 0.05, 0.06], [0.02, 0, -0.05], [-0.09, 0.15, 0.08], [0.01, -0.05, 0.04]];
 
+/** The odd tree has turned (REF-006). */
+const AUTUMN = '#b8623a';
+
 function Trees() {
   const { layout, environment: { surfaces } } = usePlay();
   const canopy = useMemo(treeGeometry, []);
   const trunk = useMemo(() => trunkGeometry(palette.trunk), []);
   const [tops, trunks] = useMemo(() => {
     const at = layout.trees.map((t, i) => ({ x: t.x, z: t.z, y: CURB_HEIGHT, w: t.scale * 1.15, h: t.scale * 1.15, d: t.scale * 1.15, rotationY: i * 1.7 }));
-    return [at.map((a, i) => ({ ...a, color: new THREE.Color(surfaces.canopy).offsetHSL(...CANOPY_SHIFTS[(i * 5) % CANOPY_SHIFTS.length]!) })), at.map((a) => ({ ...a, rotationY: 0 }))];
+    return [at.map((a, i) => ({ ...a, color: new THREE.Color(layout.trees[i]!.autumn ? AUTUMN : surfaces.canopy).offsetHSL(...CANOPY_SHIFTS[(i * 5) % CANOPY_SHIFTS.length]!) })), at.map((a) => ({ ...a, rotationY: 0 }))];
   }, [layout, surfaces.canopy]);
   return (
     <>

@@ -12,7 +12,7 @@ const CONCRETE = '#b3aaa2';
 const PAINT = ['#d9694f', '#e0a63f', '#3f8f8a', '#c8587a', '#4a6aa0', '#7a5a96'];
 
 /** Triangle-cheap flat paint. `up` lies on the ground (y in the points runs away from the viewer, -z). */
-function painter(k: PropKit) {
+export function painter(k: PropKit) {
   const lay = (g: THREE.BufferGeometry, color: string, x: number, y: number, z: number, up: boolean) => k.add(g, color, [x, y, z], up ? [-Math.PI / 2, 0, 0] : [0, 0, 0]);
   return {
     poly: (pts: P2[], color: string, at: [number, number, number], up = false) => lay(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))), color, ...at, up),

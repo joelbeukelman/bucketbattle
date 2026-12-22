@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-3. Garden and park lots are the last plain ones (box beds, scattered trees): dress them the same way in `open-lots.ts`.
+3. Every location is built, in both views. The user wants to tweak the details of both next: go place by place with them.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
@@ -16,6 +16,15 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 14: every location, in both views
+- User: build all the locations first, tweak details later. Garden (Casey), park (Dot) and the music-store corner (Click) are now built.
+- Garden: crop beds, hand-built shed, greenhouse, scarecrow, sunflowers, picket fence. Park: bandstand, fountain pond, paths, flower beds, some autumn trees (REF-006).
+  Dot moved from the park's corner to the bandstand steps. Music store: light-up dance floor, speaker stacks, neon note.
+- Battles now take place in the real map at the musician's spot (`battleStage()`, ADR-0006), so all seven have their own backdrop. New `EncounterDef.battleView` turns the camera, with a slider in the map editor.
+- Fixed: the steam effect crashed any scene without a steam vent; shopfront bases flickered up close.
+- Checks: 91 tests, typecheck, studio build, soak on both levels (level 1: 81 draw calls, 183k triangles; level 2: 133 and 269k; under 20 MB heap). All seven battles opened and played in a browser; the two bosses are locked in the soak, so they were only opened by hand.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1 (still no real phone).
 
 ## 2026-12-22 — Session 13: the school yard, skate park and court
 - The three grey-box lots are furnished after REF-006: orange clock tower, painted walls, ramps with red coping, a full court. Plus a school bus, bikes, flag, fences and yard games.

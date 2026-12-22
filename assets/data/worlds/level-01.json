@@ -91,7 +91,8 @@
       "label": "Gallon",
       "position": { "block": [1, 1], "offset": [2.6, 27.6] },
       "facing": 18,
-      "radius": 5
+      "radius": 5,
+      "battleView": -45
     }
   ],
   "props": [

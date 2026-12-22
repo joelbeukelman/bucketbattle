@@ -70,6 +70,8 @@ export interface Tree {
   x: number;
   z: number;
   scale: number;
+  /** Autumn colour instead of the environment's canopy green (REF-006). */
+  autumn?: boolean;
 }
 
 export type FacadeTone =

@@ -78,6 +78,11 @@ export const PropKind = z.enum([
   // School yard, skate park and court; open lots place these themselves.
   'clock-tower', 'flagpole', 'fence', 'mural-wall', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'hoop', 'court-lines', 'bleachers',
   'four-square', 'hopscotch', 'staff-mural', 'ground-sunburst', 'bike-rack', 'backpacks', 'basketball', 'skateboard', 'school-bus',
+  // Garden and park.
+  'path', 'path-circle', 'raised-bed', 'garden-shed', 'greenhouse', 'scarecrow', 'sunflowers', 'picket-fence', 'hay-bales', 'picnic-table',
+  'bandstand', 'pond', 'flower-bed', 'bushes', 'picnic-blanket',
+  // Outside the music store.
+  'dance-floor', 'speaker-stack', 'neon-note',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
@@ -90,7 +95,7 @@ export const PropDef = z.object({
   facing: z.number().default(0),
   /** 0..1 picks the colour variant. */
   variant: z.number().min(0).max(1).default(0),
-  /** String lights: offset [x, y, z] to the far end. Fences, walls, ramps, bleachers: [length, 0, 0]. Court lines: [length, 0, depth]. */
+  /** String lights: offset [x, y, z] to the far end. Fences, walls, ramps, bleachers: [length, 0, 0]. Ponds, beds, circles: [diameter, 0, 0]. Paths, court lines: [length, 0, depth]. */
   span: z.tuple([z.number(), z.number(), z.number()]).optional(),
 });
 export type PropDef = z.infer<typeof PropDef>;
@@ -102,6 +107,8 @@ export const EncounterDef = z.object({
   position: WorldPoint,
   facing: z.number().default(0),
   radius: z.number().positive().default(4),
+  /** Turns the battle camera, degrees; 0 looks the way the street camera does. Past ±45 the undetailed sides of buildings show. */
+  battleView: z.number().min(-45).max(45).default(0),
   /** A boss: only battles you once you have won this many battles on the same map. Everyone else is open, in any order. */
   boss: z.object({ wins: z.number().int().min(1) }).optional(),
 });

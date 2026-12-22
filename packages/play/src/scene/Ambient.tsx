@@ -12,9 +12,19 @@ export function Ambient() {
   return (
     <>
       <Pigeons />
+      <Scenery />
+    </>
+  );
+}
+
+/** The part of it that needs no player, so battles show it too. */
+export function Scenery() {
+  return (
+    <>
       <Steam />
       <Signals />
       <Flags />
+      <Fountains />
     </>
   );
 }
@@ -111,6 +121,7 @@ function Steam() {
   const ref = useRef<THREE.InstancedMesh>(null!);
   const vents = useMemo(() => layout.props.filter((p) => p.kind === 'steam-grate'), [layout]);
   useFrame(({ clock }) => {
+    if (!ref.current) return; // nothing of the kind on this map
     const t = clock.elapsedTime;
     vents.forEach((v, n) => {
       for (let i = 0; i < PUFFS; i++) {
@@ -127,6 +138,34 @@ function Steam() {
     <instancedMesh ref={ref} args={[undefined, undefined, vents.length * PUFFS]} frustumCulled={false}>
       <icosahedronGeometry args={[1, 0]} />
       <meshStandardMaterial color="#fff4e4" emissive="#b9a6c8" emissiveIntensity={0.25} flatShading transparent opacity={0.09} depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+const DROPS = 26;
+/** Water arcing out of every pond's fountain. */
+function Fountains() {
+  const { layout } = usePlay();
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const ponds = useMemo(() => layout.props.filter((p) => p.kind === 'pond'), [layout]);
+  useFrame(({ clock }) => {
+    if (!ref.current) return; // nothing of the kind on this map
+    const t = clock.elapsedTime;
+    ponds.forEach((p, n) => {
+      for (let i = 0; i < DROPS; i++) {
+        const k = (t * 0.75 + i / DROPS) % 1;
+        const a = i * 2.4;
+        const out = 0.1 + k * 1.05;
+        ref.current.setMatrixAt(n * DROPS + i, m4.compose(p3.set(p.x + Math.cos(a) * out, p.y + 1.55 + k * 1.9 - k * k * 3.1, p.z + Math.sin(a) * out), q.identity(), s3.setScalar(0.09 * (1 - k * 0.4))));
+      }
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  if (!ponds.length) return null;
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, ponds.length * DROPS]} frustumCulled={false}>
+      <icosahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#cfeef0" emissive="#6fb0b8" emissiveIntensity={0.4} flatShading />
     </instancedMesh>
   );
 }
@@ -183,6 +222,7 @@ function Signals() {
   const signals = useMemo(() => layout.props.filter((p) => p.kind === 'signal'), [layout]);
   const phase = useRef(-1);
   useEffect(() => {
+    if (!ref.current) return;
     signals.forEach((p, n) => {
       for (let i = 0; i < 3; i++) {
         q.setFromEuler(e3.set(Math.PI / 2, 0, 0)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.facing));
@@ -196,11 +236,12 @@ function Signals() {
   useFrame(({ clock }) => {
     const c = clock.elapsedTime % 14;
     const now = c < 6 ? 2 : c < 7.5 ? 1 : 0;
-    if (now === phase.current) return;
+    if (now === phase.current || !ref.current) return;
     phase.current = now;
     signals.forEach((_, n) => LENS.forEach((l, i) => ref.current.setColorAt(n * 3 + i, i === now ? l.on : l.off)));
     ref.current.instanceColor!.needsUpdate = true;
   });
+  if (!signals.length) return null;
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, signals.length * 3]} frustumCulled={false}>
       <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />

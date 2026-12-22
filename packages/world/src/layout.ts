@@ -77,8 +77,6 @@ export function layoutWorld(world: WorldDef): WorldLayout {
       if (lot.kind === 'building') {
         colliders.push(lot.rect);
         roofProps.push(...roofPropsFor(lot.rect, lot.height, lot.stories, lot.seed, !!lot.roofSign));
-      } else if (lot.feature === 'park' || lot.feature === 'garden') {
-        trees.push(...treesFor(lot.rect, lot.feature, lot.seed));
       } else {
         const dressed = dressOpenLot(lot, CURB_HEIGHT);
         lotProps.push(...dressed.props);
@@ -108,8 +106,8 @@ export function layoutWorld(world: WorldDef): WorldLayout {
     if (solid) colliders.push(solid);
   }
   const clearTrees = trees.filter((t) => !props.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
-  // A wall-mounted prop (the neon record) owns its patch of wall: no AC unit or flower box pokes through it.
-  const mounted = props.filter((p) => p.kind === 'neon-record');
+  // A wall-mounted prop (a neon sign) owns its patch of wall: no AC unit or flower box pokes through it.
+  const mounted = props.filter((p) => p.kind === 'neon-record' || p.kind === 'neon-note');
   const facades = blocks.flatMap((b) =>
     facadesFor(b)
       .filter((f) => !['metal', 'planter', 'leaf'].includes(f.tone) || !mounted.some((p) => Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z) < 2.2))
@@ -160,17 +158,6 @@ function roofPropsFor(r: Rect, height: number, stories: number, seed: number, ha
     props.push({ kind: 'tank', w: 2, d: 2, h: 3.2, y: height, x: rng.range(r.x + margin, r.x + r.w - margin - 2), z: r.z + r.d - margin - 2 });
   }
   return props;
-}
-
-function treesFor(r: Rect, feature: string, seed: number): Tree[] {
-  const rng = createRng(hashSeed('trees', seed));
-  const density = feature === 'park' ? 1 / 30 : 1 / 45;
-  const count = Math.round(r.w * r.d * density);
-  return Array.from({ length: count }, () => ({
-    x: rng.range(r.x + 2, r.x + r.w - 2),
-    z: rng.range(r.z + 2, r.z + r.d - 2),
-    scale: rng.range(0.8, 1.3),
-  }));
 }
 
 /** Street trees along the long sidewalks, gently varied per block. */
