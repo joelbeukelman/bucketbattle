@@ -54,11 +54,11 @@ describe('shipped battles', () => {
       expect(scoreRound(p, r, mash).score).toBeLessThan(m.battle.pass);
     }
   });
-  it('level 2: anyone in any order, then Rudy after 3 wins and Click after 5', () => {
+  it('level 2: anyone in any order, then Rudy after 3 wins and Dot after 5', () => {
     const { encounters } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
     const need = (won: string[]) => Object.fromEntries(encounters.map((e) => [e.label, winsNeeded(encounters, e, new Set(won.map((n) => encounters.find((x) => x.label === n)!.id)))]));
-    expect(need([])).toEqual({ Rudy: 3, Deuce: 0, Bap: 0, Casey: 0, Dot: 0, Click: 5 });
-    expect(need(['Bap', 'Dot', 'Casey'])).toMatchObject({ Rudy: 0, Click: 2 });
-    expect(need(['Bap', 'Dot', 'Casey', 'Deuce', 'Rudy']).Click).toBe(0);
+    expect(need([])).toEqual({ Rudy: 3, Deuce: 0, Bap: 0, Casey: 0, Dot: 5, Click: 0 });
+    expect(need(['Bap', 'Click', 'Casey'])).toMatchObject({ Rudy: 0, Dot: 2 });
+    expect(need(['Bap', 'Click', 'Casey', 'Deuce', 'Rudy']).Dot).toBe(0);
   });
 });

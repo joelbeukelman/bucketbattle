@@ -1,6 +1,6 @@
 # ADR-0006: Battles are call-and-response on two pads; bosses unlock by wins
 
-- Status: Accepted (open order and bosses: user decision, 2026-12-22). Tuning and choice of bosses are first drafts by Claude.
+- Status: Accepted (open order and bosses: user decision, 2026-12-22). Bosses on level 2 are Rudy and Dot (user decision). Tuning and unlock counts are first drafts by Claude.
 - Date: 2026-12-22
 
 ## Context

@@ -29,7 +29,7 @@ playing against the city, other kids, and eventually the machine-made sound.
 ## Level 2: the school yard
 - Picks up on the bucket corner and looks north: the school, its courts and the blocks around it, after school in golden light.
 - All six drummers are out, each in a place that suits them, and can be battled in any order the player walks to them.
-- Two are bosses (first draft): **Rudy** opens after 3 wins, **Click** after the other five.
+- Two are bosses (user decision): **Rudy** and **Dot**. Rudy opens after 3 wins, Dot after the other five (counts are a first draft).
 
 ## Themes the visuals should carry (see W9)
 - **Handmade vs. machine-made.** Human music and its spaces feel warm,

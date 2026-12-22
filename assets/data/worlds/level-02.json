@@ -117,7 +117,8 @@
       "label": "Dot",
       "position": { "block": [2, 2], "offset": [6, 23] },
       "facing": 45,
-      "radius": 5
+      "radius": 5,
+      "boss": { "wins": 5 }
     },
     {
       "id": "enc.level-02.kpop",
@@ -125,8 +126,7 @@
       "label": "Click",
       "position": { "block": [2, 3], "offset": [52, 9] },
       "facing": 90,
-      "radius": 5,
-      "boss": { "wins": 5 }
+      "radius": 5
     }
   ],
   "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" }

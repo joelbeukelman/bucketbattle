@@ -6,9 +6,7 @@
     "rounds": [
       "o..x..o.x...x...",
       "o..x..o.x.x.o...",
-      "o.x.o..xo.x.x...",
-      "o..x..o.x...x...|o..x..o.x.x.o...",
-      "o.x.o..xo.x.x...|o..xo..xo.x.o.x."
+      "o.x.o..xo.x.x..."
     ],
     "windowMs": 140,
     "pass": 0.6
