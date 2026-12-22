@@ -9,9 +9,9 @@ A 3D game where the player walks a city block grid, finds street musicians
 the player levels up. Premise: in a near future where AI has commodified music,
 a kid discovers they can make and perform it themselves (`docs/NARRATIVE.md`).
 
-**Current phase: 0–2 — foundations.** World + map view, and the Character & Model
-Studio (a stopgap between Blender and asset generation), now a hub with map and environment editors and a playtest. Battle mechanics are
-*not* being built yet — only the interfaces they will plug into.
+**Current phase: 0–2 foundations, plus the first of 3 (battles).** World + map view, and the Character & Model
+Studio (a stopgap between Blender and asset generation), now a hub with map and environment editors and a playtest. Battles have a
+first playable version (`packages/battle`, ADR-0006): any order, with bosses unlocked by wins.
 
 ## Where things are
 | Need | File |

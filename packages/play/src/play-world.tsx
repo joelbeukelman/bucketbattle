@@ -1,10 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { CharacterDef, EncounterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+import type { BattleConfig, CharacterDef, EncounterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
 import { layoutWorld, resolvePoint, type WorldLayout } from '@bb/world';
 
 export interface PlacedEncounter extends EncounterDef {
   at: [number, number];
   character: CharacterDef;
+  battle: BattleConfig;
 }
 
 /** Everything the scene and HUD read: one map, in one environment, with its cast resolved. */
@@ -43,8 +44,8 @@ export function createPlayWorld({ world, environments, musicians, characters, en
     encounters: world.encounters.map((e) => {
       const musician = musicians.find((m) => m.id === e.musicianId);
       const character = characters.find((c) => c.id === musician?.characterId);
-      if (!character) throw new Error(`no character for musician "${e.musicianId}"`);
-      return { ...e, at: resolvePoint(layout, e.position), character };
+      if (!musician || !character) throw new Error(`no character for musician "${e.musicianId}"`);
+      return { ...e, at: resolvePoint(layout, e.position), character, battle: musician.battle };
     }),
   };
 }

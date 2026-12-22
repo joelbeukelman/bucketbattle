@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { createMapProjection } from '@bb/world';
+import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { palette } from '../palette';
 import { drawMap } from './draw-map';
@@ -41,16 +42,20 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       ctx.clearRect(0, 0, size, size);
       ctx.drawImage(staticLayer, 0, 0, size, size);
       const pulse = (performance.now() / 600) % 1;
+      const { won } = useGame.getState();
       for (const e of encounters) {
+        const beaten = won.has(e.id);
         const [x, y] = proj.toMap(e.at[0], e.at[1]);
+        if (!beaten && !winsNeeded(encounters, e, won)) {
+          ctx.beginPath();
+          ctx.arc(x, y, 4 + pulse * (full ? 12 : 6), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255,210,63,${1 - pulse})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
         ctx.beginPath();
-        ctx.arc(x, y, 4 + pulse * (full ? 12 : 6), 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(255,210,63,${1 - pulse})`;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x, y, full ? 6 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = palette.musician;
+        ctx.arc(x, y, (full ? 6 : 4) * (e.boss ? 1.4 : 1), 0, Math.PI * 2);
+        ctx.fillStyle = beaten ? palette.beaten : e.boss ? palette.boss : palette.musician;
         ctx.fill();
       }
       const { x, z, heading } = live.player;

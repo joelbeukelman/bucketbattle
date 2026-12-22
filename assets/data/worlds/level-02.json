@@ -85,7 +85,7 @@
       "position": { "block": [1, 1], "offset": [35, 16] },
       "facing": 45,
       "radius": 5,
-      "levelRequired": 1
+      "boss": { "wins": 3 }
     },
     {
       "id": "enc.level-02.metal",
@@ -93,8 +93,7 @@
       "label": "Deuce",
       "position": { "block": [1, 2], "offset": [15, 16] },
       "facing": 45,
-      "radius": 5,
-      "levelRequired": 1
+      "radius": 5
     },
     {
       "id": "enc.level-02.rap",
@@ -102,8 +101,7 @@
       "label": "Bap",
       "position": { "block": [1, 2], "offset": [39, 15] },
       "facing": 45,
-      "radius": 5,
-      "levelRequired": 1
+      "radius": 5
     },
     {
       "id": "enc.level-02.country",
@@ -111,8 +109,7 @@
       "label": "Casey",
       "position": { "block": [0, 1], "offset": [18, 21] },
       "facing": 45,
-      "radius": 5,
-      "levelRequired": 1
+      "radius": 5
     },
     {
       "id": "enc.level-02.jazz",
@@ -120,8 +117,7 @@
       "label": "Dot",
       "position": { "block": [2, 2], "offset": [6, 23] },
       "facing": 45,
-      "radius": 5,
-      "levelRequired": 1
+      "radius": 5
     },
     {
       "id": "enc.level-02.kpop",
@@ -130,7 +126,8 @@
       "position": { "block": [2, 3], "offset": [52, 9] },
       "facing": 90,
       "radius": 5,
-      "levelRequired": 1
+      "boss": { "wins": 5 }
     }
-  ]
+  ],
+  "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" }
 }

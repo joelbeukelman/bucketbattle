@@ -163,6 +163,18 @@ export function addStride(rig: Rig, phase: number, amount = 1) {
   rig.Hips.position.y += (Math.cos(a) ** 2 - 1) * leg * 0.13 * amount;
 }
 
+/** Raise or drop each stick: 0 = on the drum, 1 = fully up. Needs a character built in the `drum` pose. */
+export function setSticks(rig: Rig, left: number, right: number) {
+  for (const [side, lift] of [['Left', left], ['Right', right]] as const) {
+    for (const part of ['Arm', 'ForeArm', 'Hand'] as const) {
+      const bone = rig[`${side}${part}`];
+      // Solved per character by solveDrumming(); absent when there is no instrument.
+      const keys = bone.userData.drum as DrumKeys | undefined;
+      if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, lift);
+    }
+  }
+}
+
 /** Pose the pivots. `t` (seconds) animates idle breathing and the drum loop. */
 export function applyPose(rig: Rig, pose: Pose, t = 0) {
   for (const b of BONES) {
@@ -192,14 +204,7 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     const beat = t * Math.PI * 1.67;
     const l = Math.max(0, Math.sin(beat));
     const r = Math.max(0, Math.sin(beat + Math.PI));
-    for (const [side, lift] of [['Left', l], ['Right', r]] as const) {
-      for (const part of ['Arm', 'ForeArm', 'Hand'] as const) {
-        const bone = rig[`${side}${part}`];
-        // Solved per character by solveDrumming(); absent when there is no instrument.
-        const keys = bone.userData.drum as DrumKeys | undefined;
-        if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, lift);
-      }
-    }
+    setSticks(rig, l, r);
     rig.Hips.position.y += Math.abs(Math.sin(beat)) * 0.005;
     rig.Head.rotation.x = Math.sin(beat * 2) * 0.04;
   }

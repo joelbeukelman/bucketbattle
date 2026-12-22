@@ -14,6 +14,8 @@ export const palette = {
   player: '#2fc6b8',
   musician: '#ff7a1a',
   accent: '#ffd23f',
+  boss: '#e63946',
+  beaten: '#8d8a86',
 } as const;
 
 export const wallTint: Record<BlockTheme, string> = {

@@ -16,6 +16,9 @@ export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'dre
 export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
+export type InstrumentKind = z.infer<typeof InstrumentKind>;
+export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() });
+
 export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),
   name: z.string(),
@@ -53,7 +56,7 @@ export const CharacterDef = z.object({
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
   shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional() }),
   accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional(), /** Chain thickness multiplier. */ size: z.number().min(0.3).max(2).default(1) })).default([]),
-  instrument: z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() }),
+  instrument: Instrument,
   /** Concept image this model is matched against in the studio (repo-relative). */
   reference: z.string().optional(),
   /** Change log, newest first. Claude appends an entry for every requested change. */

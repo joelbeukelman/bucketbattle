@@ -11,6 +11,7 @@ const FLOW: [Milestone, string, string][] = [
   ['opened-map', 'Check the map', 'Press M, or tap the round map.'],
   ['found-musician', 'Find a musician', 'Follow the yellow arrow at the screen edge.'],
   ['challenged', 'Challenge them', 'Press E, or tap A when you are close.'],
+  ['won', 'Win the battle', 'Listen, then play it back on the two pads, or the F and J keys.'],
 ];
 
 /** The real game, playing whatever is in the editors right now. */
@@ -22,13 +23,14 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
   const [run, setRun] = useState(0);
   const { play, error } = usePlayWorld(id, environmentId);
   const done = useGame((s) => s.milestones);
+  const won = useGame((s) => s.won);
   const problems = play ? checkWorld(world, play.layout).filter((i) => i.level === 'error') : [];
   const next = FLOW.find(([m]) => !done.has(m))?.[0];
 
   return (
     <main className="playtest">
       <div className={`play-frame ${frame}`}>
-        {play ? <Game key={`${id}-${run}`} play={play} /> : <p className="empty in-stage">This map can't be played: {error}. Undo the last change in the map editor.</p>}
+        {play ? <Game key={`${id}-${run}`} play={play} onNext={world.next ? () => void (location.hash = playHref(world.next!)) : undefined} /> : <p className="empty in-stage">This map can't be played: {error}. Undo the last change in the map editor.</p>}
       </div>
       <aside className="panel panel-play" aria-label="Playtest">
         <div className="note-block">
@@ -56,10 +58,6 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
                 <span>{done.has(m) ? 'Done' : how}</span>
               </li>
             ))}
-            <li className="later">
-              <b>Battle</b>
-              <span>Not built yet. The challenge button shows a message for now.</span>
-            </li>
           </ol>
         </div>
 
@@ -76,6 +74,11 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
                 </button>
               ))}
             </div>
+            {play.encounters.some((e) => e.boss) && play.encounters.some((e) => !e.boss && !won.has(e.id)) && (
+              <button className="btn small" onClick={() => play.encounters.filter((e) => !e.boss).forEach((e) => useGame.getState().win(e.id))}>
+                Beat everyone but the bosses
+              </button>
+            )}
           </div>
         )}
 

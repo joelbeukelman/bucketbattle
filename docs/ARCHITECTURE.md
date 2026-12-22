@@ -16,7 +16,7 @@ We build it in this order:
 | 0 | Repo, tooling, schemas, docs/skills system | Every later step has a home and a convention |
 | 1 | **World & Map** | Walkable 3D city grid from data, third-person controller, minimap + full map view, musician spawn points |
 | 2 | **Character & Model Studio** | Web tool to assemble, color, pose and export characters/props from modular parts; imports Blender GLBs |
-| 3 | Battle prototype | Call-and-response loop, audio timing, scoring (separate design pass first) |
+| 3 | Battle prototype | Call-and-response loop, audio timing, scoring, bosses (started 2026-12-22, ADR-0006) |
 | 4 | Progression | XP, levels, musician roster & difficulty curve, save data |
 | 5 | iOS | Capacitor wrapper, touch controls, haptics, App Store build |
 
@@ -29,7 +29,7 @@ We build it in this order:
 | Physics / collision | **Rapier** (`@react-three/rapier`) | WASM, fast, works on iOS; mostly used for character capsule vs. buildings |
 | State | **Zustand** | Tiny, works inside and outside React (game loop can read it) |
 | UI (studio + HUD) | React + CSS variables (design tokens) | Tokens shared with `VISUAL_PRINCIPLES.md` |
-| Audio (battle, later) | **Tone.js** on Web Audio | Sample-accurate scheduling, transport/BPM — essential for matching play |
+| Audio (battle) | **Web Audio** directly | Sample-accurate scheduling; Tone.js wasn't needed for two drum sounds (ADR-0006) |
 | Schemas | **Zod** | Runtime-validated JSON for worlds, characters, musicians; types for free |
 | Asset processing | **glTF-Transform** CLI (meshopt + KTX2) | Shrinks GLBs for mobile |
 | Testing | Vitest (logic), Playwright (screenshots / visual review) | |
@@ -53,7 +53,7 @@ bucketbattle/
 │  ├─ world/           # grid model, tile kit, block generator, instancing, map projection
 │  ├─ characters/      # rig spec, part slots, assembly, materials/palettes, animation retargeting
 │  ├─ ui/              # design tokens + shared React components
-│  └─ audio/           # (phase 3) Tone.js wrappers, beat clock, pattern player
+│  └─ battle/          # call-and-response rules, boss unlocking, synthesised drums (ADR-0006)
 ├─ assets/
 │  ├─ source/          # .blend files (Git LFS)
 │  ├─ glb/             # exported, processed GLBs (Git LFS)
@@ -69,12 +69,13 @@ bucketbattle/
 The city is a **grid of blocks**, each block a grid of **tiles** (e.g. 4 m cells).
 
 ```ts
-WorldDef   { id, name, cityKit: 'kit.nyc', blockSize: [w,d] (tiles), blocks: BlockDef[][], spawn, encounters: EncounterDef[] }
+WorldDef   { id, name, cityKit: 'kit.nyc', blockSize: [w,d] (tiles), blocks: BlockDef[][], spawn, encounters: EncounterDef[],
+             playerInstrument, next? }
 BlockDef   { theme: BlockTheme, seed, lots: LotDef[], landmark? }
 LotDef     { rect: [x,z,w,d] (tiles), kind: 'building'|'open', buildingId?|featureId?, stories?, roofSign? }
 StreetDef  { axis: 'x'|'z', index, class: 'avenue'|'street' }   // avenue 4 lanes, street 2 lanes
 TileRef    { tileId: 'tile.road.straight', rot: 0|90|180|270, variant? }
-EncounterDef { id, musicianId, position:[x,z], facing, radius, levelRequired }
+EncounterDef { id, musicianId, position:[x,z], facing, radius, boss?: {wins} }
 ```
 
 - Roads/sidewalks/intersections are derived from the block grid (streets run
@@ -161,7 +162,7 @@ Blender round-trip for every variation — and accept Blender work when it exist
 CharacterDef { id, name, baseRig: 'rig.humanoid.v1', body: {height, build, ...},
                parts: { [slot]: { partId, colors: {primary,...} } },
                animations: string[], instrument?: InstrumentId }
-MusicianDef  { id, character: CharacterDef|ref, style: 'bucket'|'sax'|..., tier, bpmRange, patternSet, dialogue }
+MusicianDef  { id, character: CharacterDef|ref, battle: BattleConfig }   // later: tier, dialogue
 ```
 
 ### 5.2 Studio features (MVP → later)
@@ -216,14 +217,12 @@ but **keep Three.js/R3F as the runtime** (ADR-0001). Our studio takes the same
 ideas into our own pipeline: live tweak panels (leva), a scene inspector, a
 reference-image overlay, and one-click export to our data formats.
 
-## 6. Hooks for future battle system (define now, build later)
-- `EncounterDef → MusicianDef → BattleConfig { rounds, bpm, patternLength, inputSet, timingWindowMs }`
-- Difficulty is a **function of (musician tier, player level)** producing a
-  `BattleConfig` — tuned in data, not code.
-- Scene transition contract: world pauses, battle scene mounts with both
-  characters, returns `BattleResult { won, score, xp }`.
-- Audio latency matters most here; iOS needs an audio-session plugin and a
-  calibration screen. Prototype early in phase 3.
+## 6. Battles (first playable version, ADR-0006)
+- `EncounterDef → MusicianDef.battle: BattleConfig { bpm, rounds: Pattern[], windowMs, pass }`, tuned in data, not code.
+- Any order; `EncounterDef.boss.wins` locks a boss until that many battles on the map are won.
+- The world pauses, `<Battle>` mounts over it with both hero models, and returns `BattleResult { won, score, rounds }`.
+- Later: difficulty from (musician tier, player level), XP, dialogue.
+- Audio latency matters most here; iOS needs an audio-session plugin and a calibration screen. Not yet tested on a phone.
 
 ## 7. Performance budget (iPhone 12-class, WKWebView, 60 fps target / 30 fps floor)
 | Metric | Budget |

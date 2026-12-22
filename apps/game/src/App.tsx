@@ -1,21 +1,51 @@
+import { useMemo, useState } from 'react';
 import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
 import { createPlayWorld, Game } from '@bb/play';
 
 const load = <T,>(files: Record<string, unknown>, parse: (raw: unknown) => T) => Object.values(files).map(parse);
 
 const worlds = load(import.meta.glob('../../../assets/data/worlds/*.json', { eager: true, import: 'default' }), (r) => WorldDef.parse(r));
-/** Levels aren't chained yet, so `?map=level-02` opens a later one directly. Anything else starts at level 1. */
-const wanted = new URLSearchParams(location.search).get('map') ?? 'level-01';
-const world = worlds.find((w) => w.id.endsWith(`.${wanted}`)) ?? worlds.find((w) => w.id.endsWith('.level-01'))!;
-
-/** The map being played, validated once at startup. Data-first: the scene only reads this. */
-const play = createPlayWorld({
-  world,
+const cast = {
   environments: load(import.meta.glob('../../../assets/data/environments/*.json', { eager: true, import: 'default' }), (r) => EnvironmentDef.parse(r)),
   characters: load(import.meta.glob('../../../assets/data/characters/*.json', { eager: true, import: 'default' }), (r) => CharacterDef.parse(r)),
   musicians: load(import.meta.glob('../../../assets/data/musicians/*.json', { eager: true, import: 'default' }), (r) => MusicianDef.parse(r)),
-});
+};
+const level = (id: string) => worlds.find((w) => w.id === id);
+
+/** Progress on this device: the level you're on and every battle won. Losing it only means starting over. */
+const SAVE = 'bb-progress-v1';
+interface Progress {
+  world: string;
+  won: string[];
+}
+function loadProgress(): Progress {
+  let saved: Partial<Progress> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(SAVE) ?? '{}') ?? {};
+  } catch {
+    // Unreadable or blocked storage: start fresh.
+  }
+  // `?map=level-02` opens a level directly.
+  const asked = worlds.find((w) => w.id.endsWith(`.${new URLSearchParams(location.search).get('map')}`));
+  return {
+    world: (asked ?? level(saved.world ?? '') ?? worlds.find((w) => w.id.endsWith('.level-01'))!).id,
+    won: Array.isArray(saved.won) ? saved.won.filter((x) => typeof x === 'string') : [],
+  };
+}
 
 export function App() {
-  return <Game play={play} />;
+  const [progress, setProgress] = useState(loadProgress);
+  const play = useMemo(() => createPlayWorld({ world: level(progress.world)!, ...cast }), [progress.world]);
+  const save = (next: Partial<Progress>) =>
+    setProgress((p) => {
+      const all = { ...p, ...next };
+      try {
+        localStorage.setItem(SAVE, JSON.stringify(all));
+      } catch {
+        // Playing still works without saving.
+      }
+      return all;
+    });
+  const { next } = play.world;
+  return <Game key={progress.world} play={play} won={progress.won} onWin={(won) => save({ won })} onNext={next ? () => save({ world: next }) : undefined} />;
 }

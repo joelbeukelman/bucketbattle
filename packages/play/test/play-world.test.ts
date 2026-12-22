@@ -28,6 +28,10 @@ describe('game data links up', () => {
     expect(sources.musicians.map((m) => m.characterId).sort()).toEqual(sources.characters.filter((c) => c.role === 'musician').map((c) => c.id).sort());
   });
 
+  it('levels lead to maps that exist', () => {
+    for (const w of worlds) if (w.next) expect(worlds.map((x) => x.id)).toContain(w.next);
+  });
+
   it('a broken link fails loudly', () => {
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, environmentId: 'env.nope' })).toThrow(/env\.nope/);
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, musicians: [] })).toThrow(/no character/);

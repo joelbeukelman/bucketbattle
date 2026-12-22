@@ -21,6 +21,10 @@ describe('checkWorld', () => {
     expect(next.spawn.position).toEqual({ ...world.encounters[0]!.position, block: [row + 1, col] });
   });
 
+  it('catches a boss nobody can unlock', () => {
+    expect(edit((w) => (w.encounters[0]!.boss = { wins: 1 }))[0]?.message).toMatch(/never be unlocked/);
+  });
+
   it('warns when a musician is behind a tree, seen from the camera', () => {
     const tree = layoutWorld(world).trees[0]!;
     expect(edit((w) => (w.encounters[0]!.position = [tree.x - 3, tree.z - 3])).map((i) => i.message)).toContain('Gallon is hidden by a tree (W2)');

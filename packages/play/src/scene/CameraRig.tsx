@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
 import { usePlay, type PlacedEncounter } from '../play-world';
+import { winsNeeded } from '@bb/battle';
 import { live, useGame } from '../store';
 import { cutawayUniforms } from './cutaway';
 
@@ -75,14 +76,15 @@ export function CameraRig() {
 }
 
 const ndc = new THREE.Vector3();
-/** U4: when the nearest musician the player hasn't met is off screen, point at them from the edge. Once all are met, just the nearest. */
+/** U4: from the screen edge, point at the nearest musician who can be battled and hasn't been beaten, new faces first. */
 function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }, encounters: PlacedEncounter[]) {
   const el = live.arrow;
   if (!el) return;
-  const { met } = useGame.getState();
+  const { met, won } = useGame.getState();
   let e: PlacedEncounter | undefined;
   let best = Infinity;
   for (const c of encounters) {
+    if (won.has(c.id) || winsNeeded(encounters, c, won)) continue;
     const d = Math.hypot(c.at[0] - live.player.x, c.at[1] - live.player.z) + (met.has(c.id) ? 1e6 : 0);
     if (d < best) [e, best] = [c, d];
   }

@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
 import { MapView } from './MapView';
 
+/** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
+let announced: ReadonlySet<string> = new Set();
+
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
-export function Hud() {
+export function Hud({ onNext }: { onNext?: () => void }) {
   const { encounters, world } = usePlay();
   const root = useRef<HTMLDivElement>(null);
   // Sized from the game's own box, not the window: the studio also runs it in a phone-sized frame.
@@ -19,10 +23,24 @@ export function Hud() {
   const toast = useGame((s) => s.toast);
   const encounter = encounters.find((e) => e.id === nearby);
 
+  const won = useGame((s) => s.won);
+  const needed = encounter ? winsNeeded(encounters, encounter, won) : 0;
+  const open = !!encounter && !needed;
+
+  // Coming back from a win that opened a boss: say so once.
+  const wins = useRef(announced);
+  useEffect(() => {
+    if (won === wins.current) return;
+    const before = wins.current;
+    announced = won;
+    wins.current = won;
+    if (won.size <= before.size) return;
+    const boss = encounters.find((e) => e.boss && !won.has(e.id) && !winsNeeded(encounters, e, won) && winsNeeded(encounters, e, before));
+    if (boss) useGame.getState().showToast(`${boss.label} is ready to battle you`);
+  }, [won, encounters]);
+
   const interact = () => {
-    if (!encounter) return;
-    useGame.getState().reach('challenged');
-    useGame.getState().showToast(`${encounter.label}: battle arrives in Phase 3`);
+    if (encounter && !needed) useGame.getState().setBattle(encounter.id);
   };
 
   useEffect(() => {
@@ -34,7 +52,7 @@ export function Hud() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter]);
+  }, [encounter, needed]);
 
   return (
     <div className="hud" ref={root}>
@@ -48,9 +66,22 @@ export function Hud() {
       <div className="hud-arrow" ref={(el) => void (live.arrow = el)} />
 
       {encounter && (
-        <div className="hud-prompt">
-          <strong>{encounter.label}</strong> is playing. Tap <span className="key">A</span> to battle
+        <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
+          {needed ? (
+            <>
+              <strong>{encounter.label}</strong> is a boss. Win {needed} more {needed === 1 ? 'battle' : 'battles'} first
+            </>
+          ) : (
+            <>
+              <strong>{encounter.label}</strong> {won.has(encounter.id) ? 'wants a rematch' : 'is playing'}. Tap <span className="key">A</span> to battle
+            </>
+          )}
         </div>
+      )}
+      {onNext && (
+        <button className="hud-next" onClick={onNext}>
+          Go to the next level
+        </button>
       )}
       {toast && <div className="hud-toast">{toast}</div>}
 
@@ -60,8 +91,8 @@ export function Hud() {
         </button>
         <button
           className="hud-btn hud-btn-a"
-          style={{ '--glow': encounter ? 1 : 0 } as CSSProperties}
-          disabled={!encounter}
+          style={{ '--glow': open ? 1 : 0 } as CSSProperties}
+          disabled={!open}
           onPointerDown={(e) => (e.stopPropagation(), interact())}
           aria-label="Battle"
         >

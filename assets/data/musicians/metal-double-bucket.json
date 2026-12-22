@@ -1,4 +1,14 @@
 {
   "id": "musician.metal.double-bucket",
-  "characterId": "02-metal"
+  "characterId": "02-metal",
+  "battle": {
+    "bpm": 104,
+    "rounds": [
+      "o.o.x...o.o.x...",
+      "o.oox...o.oox...",
+      "o.oox.o.o.oox.x."
+    ],
+    "windowMs": 140,
+    "pass": 0.6
+  }
 }

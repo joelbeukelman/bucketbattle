@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
-export type Milestone = 'walked' | 'opened-map' | 'found-musician' | 'challenged';
+export type Milestone = 'walked' | 'opened-map' | 'found-musician' | 'challenged' | 'won';
 
 interface GameState {
   milestones: Set<Milestone>;
@@ -11,11 +11,17 @@ interface GameState {
   nearbyEncounter: string | null;
   /** Encounters walked up to in this run; the edge arrow moves on to the next one. */
   met: Set<string>;
+  /** Battles won, by encounter id. Ids are unique across levels, so progress carries over. */
+  won: Set<string>;
+  /** The encounter being battled; the street pauses meanwhile. */
+  battle: string | null;
   mapOpen: boolean;
   discovered: Set<string>;
   toast: string | null;
   setTarget: (t: [number, number] | null) => void;
   setNearby: (id: string | null) => void;
+  win: (id: string) => void;
+  setBattle: (id: string | null) => void;
   toggleMap: (open?: boolean) => void;
   discover: (keys: string[]) => void;
   showToast: (msg: string) => void;
@@ -29,6 +35,8 @@ export const useGame = create<GameState>((set, get) => ({
   target: null,
   nearbyEncounter: null,
   met: new Set(),
+  won: new Set(),
+  battle: null,
   mapOpen: false,
   discovered: new Set(),
   toast: null,
@@ -38,6 +46,14 @@ export const useGame = create<GameState>((set, get) => ({
     if (!nearbyEncounter) return;
     get().reach('found-musician');
     if (!get().met.has(nearbyEncounter)) set({ met: new Set([...get().met, nearbyEncounter]) });
+  },
+  win: (id) => {
+    get().reach('won');
+    set({ won: new Set([...get().won, id]) });
+  },
+  setBattle: (battle) => {
+    if (battle) get().reach('challenged');
+    set({ battle, target: null });
   },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
@@ -65,9 +81,9 @@ export const live = {
   arrow: null as HTMLDivElement | null,
 };
 
-/** Back to the start of a run: nothing discovered, nobody nearby. */
-export function resetGame() {
-  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
+/** Back to the start of a run: nothing discovered, nobody nearby, only the given battles won. */
+export function resetGame(won: Iterable<string> = []) {
+  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), won: new Set(won), battle: null, mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

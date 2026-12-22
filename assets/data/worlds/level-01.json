@@ -91,8 +91,9 @@
       "label": "Gallon",
       "position": { "block": [1, 1], "offset": [1.5, 28.5] },
       "facing": 0,
-      "radius": 5,
-      "levelRequired": 0
+      "radius": 5
     }
-  ]
+  ],
+  "playerInstrument": { "kind": "bucket-stack", "color": "#2fc6b8", "color2": "#f6b91f" },
+  "next": "world.nyc.level-02"
 }
