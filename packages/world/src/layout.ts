@@ -1,6 +1,7 @@
 import type { StreetClass, WorldDef, WorldPoint } from '@bb/schema';
 import { generateLots } from './generate';
-import { facadesFor, PROP_SOLID, streetPropsFor } from './dressing';
+import { dressOpenLot } from './open-lots';
+import { facadesFor, solidFor, streetPropsFor } from './dressing';
 import { createRng, hashSeed } from './rng';
 import type { BlockLayout, Marking, PlacedProp, Rect, ResolvedLot, RoofProp, StreetLayout, Tree, WorldLayout } from './types';
 
@@ -70,13 +71,18 @@ export function layoutWorld(world: WorldDef): WorldLayout {
   const roofProps: RoofProp[] = [];
   const trees: Tree[] = [];
   const colliders: Rect[] = [];
+  const lotProps: PlacedProp[] = [];
   for (const b of blocks) {
     for (const lot of b.lots) {
       if (lot.kind === 'building') {
         colliders.push(lot.rect);
         roofProps.push(...roofPropsFor(lot.rect, lot.height, lot.stories, lot.seed, !!lot.roofSign));
-      } else if (lot.feature === 'park' || lot.feature === 'garden' || lot.feature === 'plaza') {
+      } else if (lot.feature === 'park' || lot.feature === 'garden') {
         trees.push(...treesFor(lot.rect, lot.feature, lot.seed));
+      } else {
+        const dressed = dressOpenLot(lot, CURB_HEIGHT);
+        lotProps.push(...dressed.props);
+        trees.push(...dressed.trees);
       }
     }
     trees.push(...sidewalkTrees(b, sidewalk));
@@ -89,14 +95,17 @@ export function layoutWorld(world: WorldDef): WorldLayout {
     return { kind: p.kind, x, y: CURB_HEIGHT + p.y, z, facing: (p.facing * Math.PI) / 180, v: p.variant, span: p.span };
   });
   // Nothing generated may crowd the spawn, a musician or an authored prop.
-  const keepClear = [world.spawn.position, ...world.encounters.map((e) => e.position), ...world.props.map((p) => p.position)].map(anchor);
-  const props = [...authored, ...blocks.flatMap((b) => streetPropsFor(b, streets, keepClear))];
+  const people = [world.spawn.position, ...world.encounters.map((e) => e.position)].map(anchor);
+  const crowds = (p: PlacedProp) => {
+    const r = solidFor(p);
+    return !!r && people.some(([x, z]) => Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d)) < 1.8);
+  };
+  // A parked bus needs its own length free, plus half a car.
+  const keepClear: [number, number, number?][] = [...people, ...authored.map((p): [number, number, number?] => [p.x, p.z, p.kind === 'school-bus' ? 7.2 : undefined])];
+  const props = [...authored, ...lotProps.filter((p) => !crowds(p)), ...blocks.flatMap((b) => streetPropsFor(b, streets, keepClear))];
   for (const p of props) {
-    const half = PROP_SOLID[p.kind];
-    if (!half) continue;
-    const turned = Math.abs(Math.sin(p.facing)) > 0.7;
-    const [hw, hd] = turned ? [half[1], half[0]] : half;
-    colliders.push({ x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 });
+    const solid = solidFor(p);
+    if (solid) colliders.push(solid);
   }
   const clearTrees = trees.filter((t) => !props.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
   // A wall-mounted prop (the neon record) owns its patch of wall: no AC unit or flower box pokes through it.
@@ -118,6 +127,8 @@ export function resolvePoint(layout: Pick<WorldLayout, 'blocks'>, p: WorldPoint)
   if (!b) throw new Error(`no block at [${row}, ${col}]`);
   return [b.outer.x + p.offset[0], b.outer.z + p.offset[1]];
 }
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 function offsets(classes: StreetClass[], blockSpan: number) {
   const starts: number[] = [];
@@ -153,7 +164,7 @@ function roofPropsFor(r: Rect, height: number, stories: number, seed: number, ha
 
 function treesFor(r: Rect, feature: string, seed: number): Tree[] {
   const rng = createRng(hashSeed('trees', seed));
-  const density = feature === 'park' ? 1 / 30 : feature === 'garden' ? 1 / 45 : 1 / 80;
+  const density = feature === 'park' ? 1 / 30 : 1 / 45;
   const count = Math.round(r.w * r.d * density);
   return Array.from({ length: count }, () => ({
     x: rng.range(r.x + 2, r.x + r.w - 2),

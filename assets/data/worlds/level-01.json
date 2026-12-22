@@ -24,7 +24,7 @@
             "landmark": "school",
             "roofSign": "SCHOOL"
           },
-          { "kind": "open", "rect": [7, 0, 5, 6], "feature": "plaza" }
+          { "kind": "open", "rect": [7, 0, 5, 6], "feature": "yard" }
         ]
       },
       {
@@ -95,6 +95,7 @@
     }
   ],
   "props": [
+    { "kind": "school-bus", "position": { "block": [0, 1], "offset": [41, 31.4] }, "y": -0.15, "facing": 90 },
     { "kind": "rug", "position": { "block": [1, 1], "offset": [2.7, 27.9] }, "facing": 18 },
     { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [4.3, 29.2] }, "variant": 0.4 },
     { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [7.4, 28.6] } },

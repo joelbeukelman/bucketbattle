@@ -1,6 +1,6 @@
 import type { PropKind } from '@bb/schema';
 import { createRng, hashSeed } from './rng';
-import type { BlockLayout, BuildingLot, FacadePiece, FacadeTone, PlacedProp, StreetLayout } from './types';
+import type { BlockLayout, BuildingLot, FacadePiece, FacadeTone, PlacedProp, Rect, StreetLayout } from './types';
 
 const CURB = 0.15;
 const STORY = 3.2;
@@ -168,12 +168,12 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
 }
 
 /** Lamps, signals, bins, hydrants and parked cars, derived from the grid (W12) and seeded per block. */
-export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keepClear: [number, number][]): PlacedProp[] {
+export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keepClear: [number, number, number?][]): PlacedProp[] {
   const rng = createRng(hashSeed('street-props', block.def.seed));
   const { x, z, w, d } = block.outer;
   const out: PlacedProp[] = [];
   const put = (kind: PropKind, px: number, pz: number, facing: number) => {
-    if (keepClear.some(([kx, kz]) => Math.hypot(kx - px, kz - pz) < 4.5)) return;
+    if (keepClear.some(([kx, kz, r = 4.5]) => Math.hypot(kx - px, kz - pz) < r)) return;
     out.push({ kind, x: px, y: CURB, z: pz, facing, v: rng.next() });
   };
   const inset = 0.55;
@@ -208,4 +208,23 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   bench: [0.9, 0.3],
   'record-crate': [0.47, 0.4],
   'sandwich-board': [0.47, 0.4],
+  'clock-tower': [1.9, 1.9],
+  flagpole: [0.5, 0.5],
+  funbox: [1.35, 3.4],
+  'grind-rail': [2.3, 0.15],
+  ledge: [2.1, 0.5],
+  hoop: [0.3, 0.8],
+  'bike-rack': [1.5, 0.9],
+  'school-bus': [1.25, 4.4],
 };
+/** Things as long as their `span`: half-depth only. */
+const SPAN_SOLID: Partial<Record<PropKind, number>> = { fence: 0.12, 'mural-wall': 0.25, 'quarter-pipe': 1.65, bleachers: 1.1 };
+
+/** Ground a prop blocks, or nothing if you can walk through it. Axis-aligned, so facings snap to 90°. */
+export function solidFor(p: PlacedProp): Rect | undefined {
+  const deep = SPAN_SOLID[p.kind];
+  const half = deep !== undefined ? ([(p.span?.[0] ?? 6) / 2, deep] as const) : PROP_SOLID[p.kind];
+  if (!half) return;
+  const [hw, hd] = Math.abs(Math.sin(p.facing)) > 0.7 ? [half[1], half[0]] : half;
+  return { x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 };
+}

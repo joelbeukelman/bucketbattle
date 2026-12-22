@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { CURB_HEIGHT, type BuildingLot, type OpenLot } from '@bb/world';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CURB_HEIGHT, type BlockLayout, type BuildingLot, type OpenLot } from '@bb/world';
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
@@ -45,13 +46,13 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
         <primitive object={asphalt} attach="material" />
       </mesh>
       <Islands />
-      <Boxes receiveShadow items={pads} />
+      <Boxes receiveShadow ground="asphalt" items={pads} />
       <Buildings buildings={buildings} />
       {/* Editors look from every side; the game's camera never sees the back of anything. */}
       <Facades facing={!onGround} />
       <RoofProps />
       <StreetProps />
-      <OpenFeatures opens={opens} />
+      <GardenBeds opens={opens} />
       <Markings />
       <Trees />
       {buildings.filter((b) => b.roofSign).map((b) => <LandmarkSigns key={`${b.seed}-${b.rect.x}-${b.rect.z}`} lot={b} />)}
@@ -134,12 +135,12 @@ function wallBox() {
   return g;
 }
 
-/** Windows, shopfronts, cornices, fire escapes: one instanced draw for matte, one for glowing glass. */
+/** Windows, shopfronts, cornices, fire escapes: one instanced draw per block for matte, one for all glowing glass. */
 function Facades({ facing }: { facing: boolean }) {
   const { layout } = usePlay();
   const [matte, glow] = useMemo(() => {
     const boxes = (list: typeof layout.facades) => list.map((p) => ({ ...p, color: facadeColor(p) }));
-    return [boxes(layout.facades.filter((p) => !glowing(p))), boxes(layout.facades.filter(glowing))];
+    return [byBlock(layout.blocks, layout.facades.filter((p) => !glowing(p))).map(boxes), boxes(layout.facades.filter(glowing))];
   }, [layout]);
   const ref = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(() => (facing ? cameraBox() : unitBox()), [facing]);
@@ -148,7 +149,7 @@ function Facades({ facing }: { facing: boolean }) {
   useLayoutEffect(() => fillInstances(ref.current, glow), [glow]);
   return (
     <>
-      <Boxes items={matte} facing={facing} cutaway castShadow receiveShadow />
+      {matte.map((items, i) => <Boxes key={i} items={items} facing={facing} cutaway castShadow receiveShadow />)}
       <instancedMesh ref={ref} args={[geometry, material, Math.max(1, glow.length)]} />
     </>
   );
@@ -184,55 +185,56 @@ function Kit({ geometry, items, castShadow, receiveShadow, cutaway, sway }: { ge
   return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, items.length)]} castShadow={castShadow} receiveShadow={receiveShadow} />;
 }
 
-/** All street furniture and stage dressing, merged: one lit draw, one glowing draw. */
+/** Split by nearest block, so whatever is off screen or out of the sun's view is skipped whole. */
+function byBlock<T extends { x: number; z: number }>(blocks: BlockLayout[], items: readonly T[]): T[][] {
+  const out: T[][] = blocks.map(() => []);
+  for (const it of items) {
+    let best = 0;
+    let near = Infinity;
+    blocks.forEach(({ outer: o }, i) => {
+      const d = Math.max(Math.abs(it.x - o.x - o.w / 2) - o.w / 2, Math.abs(it.z - o.z - o.d / 2) - o.d / 2);
+      if (d < near) [best, near] = [i, d];
+    });
+    out[best]!.push(it);
+  }
+  return out.filter((l) => l.length);
+}
+
+/** All street furniture and stage dressing, merged: one lit draw per block, one glowing draw for all. */
 function StreetProps() {
   const { layout } = usePlay();
-  const { lit, glow } = useMemo(() => {
-    const kit = new PropKit();
-    layout.props.forEach((p) => buildProp(kit, p));
-    return kit.build();
+  const { chunks, glow } = useMemo(() => {
+    const built = byBlock(layout.blocks, layout.props).map((props) => {
+      const kit = new PropKit();
+      props.forEach((p) => buildProp(kit, p));
+      return kit.build();
+    });
+    const glows = built.map((b) => b.glow).filter((g) => g.attributes.position);
+    const merged = glows.length ? mergeGeometries(glows)! : new THREE.BufferGeometry();
+    glows.forEach((g) => g.dispose());
+    return { chunks: built.map((b) => b.lit), glow: merged };
   }, [layout]);
-  useEffect(() => () => {
-    lit.dispose();
-    glow.dispose();
-  }, [lit, glow]);
+  useEffect(() => () => [...chunks, glow].forEach((g) => g.dispose()), [chunks, glow]);
   const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), { cutaway: true }), []);
   const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
   return (
     <>
-      <mesh geometry={lit} material={litMat} castShadow receiveShadow />
+      {chunks.map((lit, i) => <mesh key={i} geometry={lit} material={litMat} castShadow receiveShadow />)}
       <mesh geometry={glow} material={glowMat} />
     </>
   );
 }
 
-/** Simple massing for open lots: skate ramps, court lines/hoops, garden beds, plaza benches. */
-function OpenFeatures({ opens }: { opens: OpenLot[] }) {
-  const { paint } = usePlay().environment.surfaces;
-  const items = useMemo(() => {
-    const out: BoxInstance[] = [];
-    const y = CURB_HEIGHT + 0.04;
-    for (const l of opens) {
-      const { x, z, w, d } = center(l.rect);
-      if (l.feature === 'skate') {
-        out.push({ x: x - w / 4, z, y, w: 4, h: 1.2, d: d * 0.5, color: '#8f8c86', rotationY: 0 });
-        out.push({ x: x + w / 4, z: z - d / 4, y, w: 6, h: 0.6, d: 3, color: '#8f8c86' });
-        out.push({ x: x + w / 4, z: z + d / 4, y, w: 2, h: 0.9, d: 6, color: '#8f8c86' });
-      } else if (l.feature === 'court') {
-        out.push({ x, z, y, w: w - 4, h: 0.02, d: 0.15, color: paint });
-        out.push({ x: x - w / 2 + 2.5, z, y, w: 0.3, h: 3.2, d: 0.3, color: '#ececec' });
-        out.push({ x: x + w / 2 - 2.5, z, y, w: 0.3, h: 3.2, d: 0.3, color: '#ececec' });
-        // Fence posts frame the court.
-        for (const fz of [l.rect.z + 0.5, l.rect.z + l.rect.d - 0.5]) out.push({ x, z: fz, y, w: w - 1, h: 2.2, d: 0.08, color: '#6d6f73' });
-      } else if (l.feature === 'garden') {
-        for (let i = 0; i < 6; i++) out.push({ x: l.rect.x + 4 + (i % 3) * (w - 8) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (d - 10), y, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' });
-      } else if (l.feature === 'plaza') {
-        out.push({ x, z, y, w: 2, h: 3, d: 2, color: '#d08a6a' });
-        out.push({ x, z: z + 5, y, w: 4, h: 0.45, d: 0.8, color: '#7b6a5a' });
-      }
-    }
-    return out;
-  }, [opens, paint]);
+/** Raised beds for garden lots. Everything on yards, courts and skate lots is a prop (packages/world open-lots). */
+function GardenBeds({ opens }: { opens: OpenLot[] }) {
+  const items = useMemo(
+    () =>
+      opens.filter((l) => l.feature === 'garden').flatMap((l) => {
+        const { w, d } = l.rect;
+        return Array.from({ length: 6 }, (_, i): BoxInstance => ({ x: l.rect.x + 4 + ((i % 3) * (w - 8)) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (d - 10), y: CURB_HEIGHT + 0.04, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' }));
+      }),
+    [opens],
+  );
   return <Boxes items={items} castShadow receiveShadow cutaway />;
 }
 

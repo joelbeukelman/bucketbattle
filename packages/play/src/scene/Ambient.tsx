@@ -14,6 +14,7 @@ export function Ambient() {
       <Pigeons />
       <Steam />
       <Signals />
+      <Flags />
     </>
   );
 }
@@ -127,6 +128,46 @@ function Steam() {
       <icosahedronGeometry args={[1, 0]} />
       <meshStandardMaterial color="#fff4e4" emissive="#b9a6c8" emissiveIntensity={0.25} flatShading transparent opacity={0.09} depthWrite={false} />
     </instancedMesh>
+  );
+}
+
+/** School flags rippling on their poles. */
+function Flags() {
+  const { layout } = usePlay();
+  const poles = useMemo(() => layout.props.filter((p) => p.kind === 'flagpole'), [layout]);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(2.1, 1.25, 7, 2).toNonIndexed().translate(1.05, 0, 0);
+    const c = new THREE.Color();
+    const pos = g.attributes.position!;
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i += 3) {
+      c.set((pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 > 0 ? '#e0a63f' : '#2f7f86');
+      for (let j = 0; j < 3; j++) c.toArray(colors, (i + j) * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    g.userData.rest = Float32Array.from(pos.array);
+    return g;
+  }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useFrame(({ clock }) => {
+    const rest = geo.userData.rest as Float32Array;
+    const pos = geo.attributes.position!;
+    const t = clock.elapsedTime;
+    for (let i = 0; i < pos.count; i++) {
+      const x = rest[i * 3]!;
+      const wave = Math.sin(t * 4.2 - x * 2.6) * 0.17 * x;
+      pos.setXYZ(i, x * 0.96, rest[i * 3 + 1]! - x * x * 0.05 + Math.sin(t * 2.1 - x) * 0.03 * x, wave);
+    }
+    pos.needsUpdate = true;
+  });
+  return (
+    <>
+      {poles.map((p) => (
+        <mesh key={`${p.x},${p.z}`} geometry={geo} position={[p.x + 0.05, p.y + 7.4, p.z]} rotation-y={-0.35} castShadow>
+          <meshStandardMaterial vertexColors flatShading side={THREE.DoubleSide} roughness={0.9} />
+        </mesh>
+      ))}
+    </>
   );
 }
 

@@ -20,7 +20,7 @@ export const BlockTheme = z.enum([
 ]);
 export type BlockTheme = z.infer<typeof BlockTheme>;
 
-export const OpenFeature = z.enum(['court', 'skate', 'garden', 'plaza', 'park']);
+export const OpenFeature = z.enum(['court', 'skate', 'garden', 'plaza', 'park', 'yard']);
 export type OpenFeature = z.infer<typeof OpenFeature>;
 
 export const LandmarkKind = z.enum(['home', 'school', 'vinyl-shop', 'music-store']);
@@ -75,6 +75,9 @@ export type WorldPoint = z.infer<typeof WorldPoint>;
 export const PropKind = z.enum([
   'lamp', 'signal', 'car', 'hydrant', 'trash-can', 'newspaper-box', 'planter', 'bench',
   'rug', 'tip-bucket', 'record-crate', 'sandwich-board', 'boombox', 'neon-record', 'string-lights', 'steam-grate', 'manhole', 'chalk-notes',
+  // School yard, skate park and court; open lots place these themselves.
+  'clock-tower', 'flagpole', 'fence', 'mural-wall', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'hoop', 'court-lines', 'bleachers',
+  'four-square', 'hopscotch', 'staff-mural', 'ground-sunburst', 'bike-rack', 'backpacks', 'basketball', 'skateboard', 'school-bus',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
@@ -87,7 +90,7 @@ export const PropDef = z.object({
   facing: z.number().default(0),
   /** 0..1 picks the colour variant. */
   variant: z.number().min(0).max(1).default(0),
-  /** Far end of things that span two points (string lights): offset [x, y, z] in metres. */
+  /** String lights: offset [x, y, z] to the far end. Fences, walls, ramps, bleachers: [length, 0, 0]. Court lines: [length, 0, depth]. */
   span: z.tuple([z.number(), z.number(), z.number()]).optional(),
 });
 export type PropDef = z.infer<typeof PropDef>;

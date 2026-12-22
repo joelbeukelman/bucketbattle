@@ -25,7 +25,8 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
 - Facades and street furniture (seeded): `packages/world/src/dressing.ts`; authored props: `props` in the level JSON
-- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (all merge into two draws); wall and shop colours `packages/play/src/palette.ts`
+- What stands on yards, courts, skate lots and plazas: `packages/world/src/open-lots.ts`; their shapes: `packages/play/src/scene/yard-props.ts`
+- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (merged: one lit draw per block, one glowing draw for all); wall and shop colours `packages/play/src/palette.ts`
 - World materials go through `applyCity()` (`scene/city-material.ts`) so cutaway, clouds and sway agree everywhere
 - Light, haze, camera framing, street colours: `assets/data/environments/*.json` (`EnvironmentDef`, ADR-0005), not code
 - Level checks: `packages/world/src/check.ts`; editors: `apps/studio/src/{maps,environments}`
@@ -37,7 +38,7 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 3. Studio → Playtest walks the flow with unsaved edits. Then `pnpm dev` + `pnpm shots`, then `visual-review`.
 
 ## Adding a new code-built prop
-Add the kind to `PropKind` (schema), a case in `buildProp` (`scene/props.ts`), a footprint in `PROP_SOLID` if it blocks walking, then place it.
+Add the kind to `PropKind` (schema), a case in `buildProp` (`scene/props.ts`), a footprint in `PROP_SOLID` (or `SPAN_SOLID` for things as long as their span) if it blocks walking, then place it.
 Fixed camera: only +x, +y and +z faces are ever seen, so put detail there. Reference corner: block [1,1] of `level-01.json`.
 
 ## Adding a new tile/prop from Blender

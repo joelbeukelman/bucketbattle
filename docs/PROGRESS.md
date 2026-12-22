@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-3. Dress level 2's school yard and courts to the REF-009 bar: the statue, ramps and court are still plain boxes. Split facades by block first, triangles are near budget.
+3. Garden and park lots are the last plain ones (box beds, scattered trees): dress them the same way in `open-lots.ts`.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
@@ -16,6 +16,14 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 13: the school yard, skate park and court
+- The three grey-box lots are furnished after REF-006: orange clock tower, painted walls, ramps with red coping, a full court. Plus a school bus, bikes, flag, fences and yard games.
+- W9 carried by hand-painted ground and walls: a music staff leads from the gate to Rudy, the court's centre circle is a record under Bap, sun rays surround Deuce.
+- Lots dress themselves from data (`packages/world/src/open-lots.ts`; shapes in `packages/play/src/scene/yard-props.ts`), so level 1's school block has them too. New open space `yard`; `plaza` stays for squares.
+- Facades and props now draw per block, so off-screen blocks are skipped. Numbers from the soak are in the commit message.
+- New test: every musician in both levels can be reached on foot from the spawn.
+- Score (own review): F1 2 · F2 2 · F3 3 · F4 2 · F5 2 · F6 1 (still no real phone).
 
 ## 2026-12-22 — Session 12: Rudy rebuilt
 - The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.
