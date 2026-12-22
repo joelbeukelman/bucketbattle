@@ -8,7 +8,7 @@ Maintained by the `log-progress` skill.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Dress level 2's school yard and courts to the REF-009 bar: the statue, ramps and court are still plain boxes. Split facades by block first, triangles are near budget.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
-5. Rudy: user review of the rebuilt model; a back view would settle the back of the coat and hair.
+5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 
@@ -22,6 +22,7 @@ See `docs/ARCHITECTURE.md` §9.
 - New or redrawn parts, used only by Rudy: shako, `band-jacket`, `trousers`, hair `tied-back`, `platform-sneakers` (replaces `dress-shoes`). New data: `face.goatee`, `body.headWidth`, `hat.color3`.
 - 7.5k triangles in battle, 1.8k on the street. The other seven were re-shot and look the same.
 - Merged with session 11 below; Rudy was checked again under the new light.
+- User approved this Rudy (2026-12-22).
 
 ## 2026-12-22 — Session 11: the corner's look meets the studio, the cast and the battles
 - The two lines of work are one again (user: move the look over, keep the characters and battles). Sessions 5b and 6b below happened in parallel with 5–10.
