@@ -27,6 +27,9 @@ See `docs/ARCHITECTURE.md` §9.
 - Triangles are the tight budget now (248k of 300k). Before adding more detail everywhere, split facades by block so off-screen ones are culled.
 - **Placeholder:** the player model (`assets/data/players/placeholder.json`) is a stand-in, not a design decision.
 - Fixed: studio drumming sticks pointed up past the face; bucket players now sit at their kit.
+- **Unmerged parallel work:** `claude/dazzling-faraday-j6tobu` (larger studio, approved kid design, level 2, drumming battles) and
+  `claude/vibrant-johnson-3dd4lj` (rebuilt characters) split from the same commit and conflict with this branch in the game scene, studio viewport and level data.
+  The live studio link already serves the larger studio, so it was **not** republished from here; doing so would replace it with the older Workshop.
 
 ## 2026-12-21 — Session 5: quality bar (REF-009)
 - User set https://claude-opus-5-5.riba2534.cn/ as the quality bar. Logged as REF-009; new principles F1–F6 (provisional) and `quality-bar` skill
