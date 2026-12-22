@@ -92,24 +92,25 @@
       "position": { "block": [1, 1], "offset": [2.6, 27.6] },
       "facing": 18,
       "radius": 5,
-      "battleView": -45
+      "battleView": -45,
+      "battleShift": 2.2
     }
   ],
   "props": [
     { "kind": "school-bus", "position": { "block": [0, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 },
-    { "kind": "rug", "position": { "block": [1, 1], "offset": [2.7, 27.9] }, "facing": 18 },
+    { "kind": "rug", "position": { "block": [1, 1], "offset": [3.1, 27.95] }, "facing": 18 },
     { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [4.3, 29.2] }, "variant": 0.4 },
     { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [7.4, 28.6] } },
-    { "kind": "boombox", "position": { "block": [1, 1], "offset": [4.9, 27.5] }, "facing": 15 },
-    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [6.9, 27.35] }, "variant": 0.2 },
-    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [8, 27.35] }, "variant": 0.7 },
+    { "kind": "boombox", "position": { "block": [1, 1], "offset": [6.7, 27.45] }, "facing": 15 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [8.1, 27.6] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [9.3, 27.6] }, "variant": 0.7 },
     { "kind": "sandwich-board", "position": { "block": [1, 1], "offset": [11.4, 28.5] }, "facing": 25 },
-    { "kind": "neon-record", "position": { "block": [1, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
+    { "kind": "neon-record", "position": { "block": [1, 1], "offset": [3.9, 26.75] }, "y": 3.95 },
     {
       "kind": "string-lights",
       "position": { "block": [1, 1], "offset": [4, 26.9] },
-      "y": 3.95,
-      "span": [10.4, 0.1, 2.5]
+      "y": 3.8,
+      "span": [10.4, 0.25, 2.5]
     },
     {
       "kind": "string-lights",

@@ -17,6 +17,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-22 — Session 16: Gallon's battle view
+- The record shop now has a modelled front like the music store's: door with a small neon record, flyers, one window of hung records and sleeves, one with a neon record and turntable (`record-door`, `record-window` in `shop-props.ts`).
+- New `EncounterDef.battleShift` slides a battle sideways from the musician's spot (slider in the map editor). Gallon's is 2.2 m, so the shop, not the empty street, is behind the pair.
+- Battles keep more of what stands just behind the drummers: Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
+- The big neon over the awning is whole on a phone but still cut off by the top edge on wide screens; the door's neon covers for it.
+- Picture: `docs/progress/2026-12-22/bucket-corner-battle.jpg`.
+
 ## 2026-12-22 — Session 16: Click's shop window
 - First detail tweak (user: "Shop window"). The music store now has display bays with depth: drums and guitars in one, keyboard, records, lit drum machine and headphones in the other. Also a framed door with an open sign, gig posters and MUSIC over the awning.
 - `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows; Gallon's record shop is the obvious next one.

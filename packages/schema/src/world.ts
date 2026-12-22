@@ -84,7 +84,7 @@ export const PropKind = z.enum([
   // Outside the music store.
   'dance-floor', 'speaker-stack', 'neon-note', 'music-letters',
   // Its front; placed by the layout, one per bay.
-  'music-window', 'music-door',
+  'music-window', 'music-door', 'record-window', 'record-door',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
@@ -111,6 +111,8 @@ export const EncounterDef = z.object({
   radius: z.number().positive().default(4),
   /** Turns the battle camera, degrees; 0 looks the way the street camera does. Past ±45 the undetailed sides of buildings show. */
   battleView: z.number().min(-45).max(45).default(0),
+  /** Metres the battle is staged to the right of the spot, as the battle camera sees it, to put something better behind the drummers. */
+  battleShift: z.number().min(-4).max(4).default(0),
   /** A boss: only battles you once you have won this many battles on the same map. Everyone else is open, in any order. */
   boss: z.object({ wins: z.number().int().min(1) }).optional(),
 });

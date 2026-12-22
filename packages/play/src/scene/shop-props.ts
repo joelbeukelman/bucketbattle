@@ -12,7 +12,7 @@ const WOOD = '#a8703f';
 const BACK = '#d98a45';
 const POOL = '#ffd596';
 
-/** The music store's front. Local +z points out of the wall. Returns false when the kind isn't one of these. */
+/** Fronts of the music store and the record shop. Local +z points out of the wall. Returns false when the kind isn't one of these. */
 export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
   const facing = (r: number, h: number, color: string, at: V3, seg = 14, glow = 0) => k.add(new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2), color, at, undefined, glow);
   /** A drum lying on its side, head towards the street. */
@@ -48,23 +48,102 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
   };
   const pool = (x: number, y: number, r: number) => facing(r, 0.012, POOL, [x, y, 0.028], 18, 1);
 
+  /** Display bay: glowing back wall, floor on a panelled base, cream frame round the opening. */
+  const bay = (w: number, h: number, deep: number, c: { back: string; base: string; panel: string; floor: string; side: string }) => {
+    k.box(w, h, 0.02, c.back, [0, 0, 0.01], undefined, 0.95);
+    k.box(w + 0.16, 0.44, deep + 0.02, c.base, [0, -0.45, deep / 2]);
+    const panels = Math.round(w / 0.8);
+    for (let i = 0; i < panels; i++) k.box(w / panels - 0.16, 0.26, 0.03, c.panel, [-w / 2 + (w / panels) * (i + 0.5), -0.36, deep + 0.02]);
+    k.box(w + 0.26, 0.09, deep + 0.12, FRAME, [0, -0.03, deep / 2]);
+    k.box(w - 0.04, 0.03, deep - 0.08, c.floor, [0, 0.06, deep / 2]);
+    for (const s of [-1, 1]) {
+      k.box(0.09, h, 0.09, FRAME, [(s * w) / 2, 0.04, deep]);
+      k.box(0.04, h, deep, c.side, [(s * w) / 2, 0.04, deep / 2]);
+    }
+    k.box(w + 0.16, 0.1, deep + 0.06, FRAME, [0, h - 0.04, deep / 2]);
+  };
+  /** A record: black disc, coloured label, one paler groove. */
+  const record = (r: number, label: string, x: number, y: number, z: number) => {
+    facing(r, 0.02, DARK, [x, y, z], 16);
+    k.add(new THREE.RingGeometry(r * 0.66, r * 0.72, 16), '#6a5f80', [x, y, z + 0.012]);
+    facing(r * 0.36, 0.03, label, [x, y, z + 0.004], 10);
+  };
+  /** Album sleeve with one bold shape on it. */
+  const sleeve = (size: number, paper: string, ink: string, art: number, x: number, y: number, z: number) => {
+    k.box(size, size, 0.03, paper, [x, y, z]);
+    const c: V3 = [x, y + size / 2, z + 0.02];
+    if (art === 0) k.add(new THREE.CircleGeometry(size * 0.3, 12), ink, c);
+    else if (art === 1) for (const i of [-1, 0, 1]) k.add(new THREE.PlaneGeometry(size * 0.7, size * 0.13), ink, [x, c[1] + i * size * 0.24, c[2]]);
+    else if (art === 2) k.add(new THREE.CircleGeometry(size * 0.38, 3), ink, c, [0, 0, Math.PI / 2]);
+    else k.add(new THREE.RingGeometry(size * 0.17, size * 0.33, 12), ink, c);
+  };
+
   switch (p.kind) {
+    case 'record-window': {
+      const w = p.span?.[0] ?? 3.2;
+      const deep = 0.36;
+      bay(w, 1.75, deep, { back: '#2f7f86', base: '#8c2f4a', panel: '#ab4160', floor: '#5a3a2e', side: '#235c62' });
+      const inks: [string, string][] = [['#f0c75a', '#c8323a'], ['#f6ead0', '#3d5f9a'], ['#d9667a', '#f6ead0'], ['#3d4f86', '#f0c75a'], ['#e07a3a', '#2b2836'], ['#7a5aa0', '#f0c75a']];
+      const rack = (x: number, y: number, n: number, from: number) => {
+        k.box(n * 0.47 + 0.04, 0.05, 0.16, WOOD, [x, y - 0.05, 0.1]);
+        for (let i = 0; i < n; i++) sleeve(0.41, ...inks[(from + i) % 6]!, (from + i) % 4, x + (i - (n - 1) / 2) * 0.47, y, 0.09);
+      };
+      if (p.v < 0.5) {
+        // A neon record between two walls of sleeves, a turntable under it.
+        for (const s of [-1, 1]) for (const [i, y] of [0.34, 0.92].entries()) rack(s * w * 0.335, y, 2, i * 3 + (s > 0 ? 2 : 0));
+        facing(0.5, 0.04, DARK, [0, 1.08, 0.06], 20);
+        const ring = (r: number, t: number, c: string, g: number) => k.add(new THREE.TorusGeometry(r, t, 4, 20), c, [0, 1.08, 0.1], undefined, g);
+        ring(0.5, 0.03, '#ff4fa0', 2.2);
+        ring(0.33, 0.014, '#8a6ad0', 1);
+        facing(0.17, 0.03, '#f0b04a', [0, 1.08, 0.1], 12, 1.1);
+        k.box(0.04, 0.5, 0.04, '#4fe3ff', [0.45, 0.95, 0.14], [0, 0, 0.62], 2);
+        k.box(0.78, 0.2, 0.26, WOOD, [0, 0.09, 0.2]);
+        k.cyl(0.13, 0.13, 0.03, DARK, [-0.1, 0.29, 0.2], undefined, 12);
+        k.cyl(0.045, 0.045, 0.035, '#f0b04a', [-0.1, 0.29, 0.2], undefined, 8);
+        k.box(0.03, 0.03, 0.22, CHROME, [0.2, 0.33, 0.2], [0, -0.5, 0]);
+      } else {
+        // Records hung in a row over a rack of sleeves, a pair of shelf speakers at the ends.
+        ['#e0609a', '#f0b04a', '#4fb8c8', '#c8443a'].forEach((c, i) => record(0.25, c, (i - 1.5) * 0.66, 1.08, 0.05));
+        rack(0, 0.3, 4, 1);
+        for (const s of [-1, 1]) {
+          k.box(0.36, 0.62, 0.24, WOOD, [s * w * 0.42, 0.09, 0.18]);
+          facing(0.12, 0.03, DARK, [s * w * 0.42, 0.29, 0.31], 10);
+          facing(0.07, 0.03, DARK, [s * w * 0.42, 0.55, 0.31], 8);
+        }
+      }
+      return true;
+    }
+    case 'record-door': {
+      // Wooden door with one tall pane, a record on it for a sign; origin at the foot of the glass.
+      k.box(1.5, 0.12, 0.42, '#cbbd9f', [0, -0.35, 0.18]);
+      for (const s of [-1, 1]) k.box(0.13, 2, 0.12, FRAME, [s * 0.62, -0.23, 0.04]);
+      k.box(1.37, 0.13, 0.12, FRAME, [0, 1.75, 0.04]);
+      k.box(1.1, 0.62, 0.05, '#8c2f4a', [0, -0.2, 0.03]);
+      k.box(0.8, 0.36, 0.03, '#ab4160', [0, -0.07, 0.06]);
+      for (const s of [-1, 1]) k.box(0.13, 1.35, 0.05, '#8c2f4a', [s * 0.49, 0.42, 0.03]);
+      k.box(0.05, 0.42, 0.06, BRASS, [0.47, 0.5, 0.09]);
+      // The shop's neon in small: at the height of the drummers' faces, so it is whole in every battle frame.
+      record(0.32, '#f0b04a', 0, 1.13, 0.04);
+      k.add(new THREE.TorusGeometry(0.33, 0.028, 4, 20), '#ff4fa0', [0, 1.13, 0.07], undefined, 2.2);
+      k.box(0.035, 0.36, 0.03, '#4fe3ff', [0.27, 1, 0.1], [0, 0, 0.62], 2);
+      k.box(0.5, 0.17, 0.03, FRAME, [0, 0.55, 0.04]);
+      for (let i = 0; i < 4; i++) k.box(0.06, 0.08, 0.02, '#c8323a', [-0.15 + i * 0.1, 0.595, 0.06]);
+      // Taped-up flyers: a bucket and sticks one side, sound waves the other.
+      const flyer = (x: number, y: number, paper: string, tilt: number) => k.box(0.74, 1, 0.03, paper, [x, y, -0.09], [0, 0, tilt]);
+      flyer(-1.2, 0.5, '#f0c75a', 0.04);
+      k.box(0.32, 0.05, 0.02, FRAME, [-1.22, 1.12, -0.07]);
+      k.add(new THREE.CylinderGeometry(0.17, 0.12, 0.3, 8), '#c8323a', [-1.22, 0.95, -0.15]);
+      for (const s of [-1, 1]) k.box(0.035, 0.36, 0.02, DARK, [-1.22 - s * 0.05, 1.08, -0.02], [0, 0, s * 0.6]);
+      for (const y of [0.6, 0.69]) k.box(0.48, 0.045, 0.02, DARK, [-1.21, y, -0.07]);
+      flyer(1.2, 0.42, '#3a6f9a', -0.03);
+      [0.18, 0.4, 0.58, 0.3, 0.48, 0.22].forEach((h, i) => k.box(0.06, h, 0.02, i % 2 ? '#f0c75a' : FRAME, [0.97 + i * 0.095, 0.98 - h / 2, -0.07]));
+      return true;
+    }
     case 'music-window': {
       const w = p.span?.[0] ?? 3.2;
       const h = 1.75;
       const deep = 0.5;
-      // The bay: glowing back wall, floor on a panelled base, cream frame round the opening.
-      k.box(w, h, 0.02, BACK, [0, 0, 0.01], undefined, 0.95);
-      k.box(w + 0.16, 0.44, deep + 0.02, '#2f6f70', [0, -0.45, deep / 2]);
-      const panels = Math.round(w / 0.8);
-      for (let i = 0; i < panels; i++) k.box(w / panels - 0.16, 0.26, 0.03, '#3f8a88', [-w / 2 + (w / panels) * (i + 0.5), -0.36, deep + 0.02]);
-      k.box(w + 0.26, 0.09, deep + 0.12, FRAME, [0, -0.03, deep / 2]);
-      k.box(w - 0.04, 0.03, deep - 0.08, '#8a3f4a', [0, 0.06, deep / 2]);
-      for (const s of [-1, 1]) {
-        k.box(0.09, h, 0.09, FRAME, [(s * w) / 2, 0.04, deep]);
-        k.box(0.04, h, deep, '#a8603a', [(s * w) / 2, 0.04, deep / 2]);
-      }
-      k.box(w + 0.16, 0.1, deep + 0.06, FRAME, [0, h - 0.04, deep / 2]);
+      bay(w, h, deep, { back: BACK, base: '#2f6f70', panel: '#3f8a88', floor: '#8a3f4a', side: '#a8603a' });
       if (p.v < 0.5) {
         // Drums in the middle, guitars either side.
         pool(0, 0.72, 0.66);
