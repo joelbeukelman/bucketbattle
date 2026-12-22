@@ -3,7 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addStride, applyPose } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
+import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
+import { cut, turnTo } from '../battle/transition';
 import { live, teleport, useGame } from '../store';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { audio } from '../sound';
@@ -35,6 +37,8 @@ export function Player() {
         player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, at: e.at })),
         spawn,
+        // Put a battle's camera move at any point: `cut.skip = true` arrives at once.
+        cut,
       };
     }
   }, [encounters, spawn]);
@@ -60,20 +64,25 @@ export function Player() {
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
-    const { target, setTarget } = useGame.getState();
+    const { target, setTarget, battle } = useGame.getState();
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
     fwd.set(-Math.sin(yaw), -Math.cos(yaw));
     right.set(Math.cos(yaw), -Math.sin(yaw));
     dir.set(0, 0);
-    if (keys.has('w') || keys.has('arrowup')) dir.add(fwd);
-    if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
-    if (keys.has('d') || keys.has('arrowright')) dir.add(right);
-    if (keys.has('a') || keys.has('arrowleft')) dir.sub(right);
+    // Someone is facing you: stand still and look at them.
+    const facing = battle ? encounters.find((e) => e.id === battle) : undefined;
+    if (facing) p.heading = turnTo(p.heading, Math.atan2(facing.at[0] - p.x, facing.at[1] - p.z), 1 - Math.exp(-dt * 8));
+    else {
+      if (keys.has('w') || keys.has('arrowup')) dir.add(fwd);
+      if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
+      if (keys.has('d') || keys.has('arrowright')) dir.add(right);
+      if (keys.has('a') || keys.has('arrowleft')) dir.sub(right);
+    }
     const run = keys.has('shift') ? 1.6 : 1;
 
-    if (dir.lengthSq() === 0 && target) {
+    if (dir.lengthSq() === 0 && target && !facing) {
       dir.set(target[0] - p.x, target[1] - p.z);
       if (dir.length() < 0.3) {
         setTarget(null);
@@ -114,7 +123,12 @@ export function Player() {
     // Nearest encounter in range drives the interact prompt.
     const near = encounters.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.z) <= e.radius);
     const nearId = near?.id ?? null;
-    if (useGame.getState().nearbyEncounter !== nearId) useGame.getState().setNearby(nearId);
+    if (useGame.getState().nearbyEncounter !== nearId) {
+      const game = useGame.getState();
+      game.setNearby(nearId);
+      // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch.
+      if (near && !battle && !game.won.has(near.id) && !winsNeeded(encounters, near, game.won)) game.setBattle(near.id);
+    }
 
     // Reveal blocks around the player on the map (fog of war, W8).
     discoverTimer.current -= dt;

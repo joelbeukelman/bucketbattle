@@ -30,6 +30,7 @@ Format for each principle: **rule** — why — how to check it.
   looking along a diagonal, narrow-FOV perspective (≈ 20–25°) so the scene
   feels miniature, with pinch to zoom between a close view (REF-001) and an
   overview (REF-002). The player can't rotate it freely in v1. (REF-001, REF-002)
+  Battles are the exception: side by side, then first person, always reached by one unbroken camera move (ADR-0007, user decision 2026-12-22).
 - **W6 Flat-shaded low-poly, no busy textures.** World surfaces are colored
   through palettes and vertex colors; painted detail only for graphic
   elements (checker trim, lane lines, signs, murals). Facades may use **one shared
@@ -120,6 +121,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
 ## Change log
+- 2026-12-22: W5 exception for battles: side by side, then first person (user).
 - 2026-12-21: REF-009 added as the quality bar. New Finish section F1–F6 (provisional); C7, W5 and W6 unchanged.
 - 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).
 - 2026-12-21: Proposed under C7 (awaiting user OK): slight brightness change per facet, and a soft front fill light for character close-ups.

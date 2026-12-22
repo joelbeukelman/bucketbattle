@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { battleResult, createDrums, partAt, planBattle, roundOfHit, scoreRound, STEPS_PER_BAR, type BattlePlan, type BattleResult, type Drums, type Hit, type Pad, type Part, type RoundScore } from '@bb/battle';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { battleResult, createDrums, partAt, planBattle, roundOfHit, scoreRound, STEPS_PER_BAR, type BattlePlan, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
 import { BattleStage, restStrokes, type Performance } from './BattleStage';
+import { noTaps } from './Kit';
+import { povLayout, restPoint, tapArea, tapPoint } from './pov-layout';
+import { cut, flyToPov, useCut } from './transition';
 
 const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrowright: 'high' };
 const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J']];
@@ -17,23 +20,44 @@ interface Run {
 }
 
 /**
- * Drumming mode: they play a pattern, you play it back (BattleConfig → BattleResult, ARCHITECTURE §6).
+ * Face to face, then through your own eyes: they play a pattern, you play it back on the drums in front of you
+ * (BattleConfig → BattleResult, ARCHITECTURE §6; the camera moves are in transition.ts).
  * The audio clock is the only clock: sound, notes, animation and scoring all read it.
  */
 export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: PlacedEncounter; onWin: (r: BattleResult) => void; onLeave: () => void; onNext?: () => void }) {
   const { world } = usePlay();
   const { battle, character, label, boss } = encounter;
   const plan = useMemo(() => planBattle(battle), [battle]);
-  const [stage, setStage] = useState<'ready' | 'playing' | 'done'>('ready');
+  const [stage, setStage] = useState<'ready' | 'entering' | 'playing' | 'done'>('ready');
   const [at, setAt] = useState<{ round: number; part: Part }>({ round: 0, part: 'count' });
   const [scores, setScores] = useState<RoundScore[]>([]);
   const [live, setLive] = useState<RoundScore | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
+  /** Sound is awake: the beat can start as soon as the camera arrives. */
+  const [awake, setAwake] = useState(false);
+  const { view, leaving } = useCut();
   const run = useRef<Run | null>(null);
   const show = useRef<Performance>({ them: restStrokes(), you: restStrokes(), turn: null });
   const head = useRef<HTMLDivElement>(null);
   const beat = useRef<HTMLSpanElement>(null);
-  const pads = useRef<Partial<Record<Pad, HTMLButtonElement | null>>>({});
+  const taps = useRef(noTaps());
+  const root = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLDivElement>(null);
+  // The drums' tap areas follow the shape of the game's own box (the studio also runs it in a phone-sized frame).
+  const [aspect, setAspect] = useState(1.6);
+  const layout = useMemo(() => povLayout(aspect), [aspect]);
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const measure = () => el.clientHeight && setAspect(el.clientWidth / el.clientHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    cut.cover = cover.current;
+    return () => {
+      ro.disconnect();
+      cut.cover = null;
+    };
+  }, []);
   const card = useRef<HTMLDivElement>(null);
 
   const stop = useCallback(() => {
@@ -42,37 +66,62 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
     show.current = { them: restStrokes(), you: restStrokes(), turn: null };
   }, []);
   useEffect(() => stop, [stop]);
-  useEffect(() => card.current?.querySelector('button')?.focus(), [stage]);
+  // Walking away ends the battle at once; only the camera still has to get home.
+  useEffect(() => {
+    if (!leaving) return;
+    stop();
+    setStage('ready');
+  }, [leaving, stop]);
+  const asking = view === 'face' && (stage === 'ready' || stage === 'done');
+  useEffect(() => {
+    if (asking) card.current?.querySelector('button')?.focus();
+  }, [asking]);
 
   const start = async () => {
     stop();
     const drums = createDrums(useGame.getState().muted);
     const mine: Run = { drums, zero: Infinity, hits: [] };
     run.current = mine;
-    await drums.resume();
-    // Left, or started again, while the audio was waking up.
-    if (run.current !== mine) return drums.close();
-    mine.zero = drums.now() + 0.4;
+    setAwake(false);
     setScores([]);
     setLive(null);
     setResult(null);
     setAt({ round: 0, part: 'count' });
-    setStage('playing');
+    setStage('entering');
+    flyToPov(true);
+    useGame.getState().reach('challenged');
+    await drums.resume();
+    // Left, or started again, while the audio was waking up.
+    if (run.current !== mine) return drums.close();
+    setAwake(true);
   };
 
+  useEffect(() => {
+    const r = run.current;
+    if (stage !== 'entering' || view !== 'pov' || !awake || !r) return;
+    r.zero = r.drums.now() + 0.3;
+    setStage('playing');
+  }, [stage, view, awake]);
+
   const strike = useCallback(
-    (pad: Pad, stamp: number) => {
+    (pad: Pad, stamp: number, where: [number, number] = restPoint(pad)) => {
       const r = run.current;
-      const el = pads.current[pad];
-      el?.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1)' }], 140);
+      const tap = { time: performance.now(), at: where, mark: null as Mark | null };
+      taps.current[pad] = tap;
       if (!r || stage !== 'playing') return;
       r.drums.hit(world.playerInstrument.kind, pad);
       // Score when the finger landed, not when a busy frame got round to telling us.
       const late = Math.min(0.1, Math.max(0, (performance.now() - stamp) / 1000));
       const time = r.drums.now() - r.zero - late;
-      r.hits.push({ pad, time });
       const i = roundOfHit(plan, time);
-      if (i >= 0) setLive(scoreRound(plan, plan.rounds[i]!, r.hits.filter((h) => roundOfHit(plan, h.time) === i)));
+      const inRound = () => scoreRound(plan, plan.rounds[i]!, r.hits.filter((h) => roundOfHit(plan, h.time) === i));
+      const before = i >= 0 ? inRound().marks : [];
+      r.hits.push({ pad, time });
+      if (i < 0) return;
+      const score = inRound();
+      // The ripple on the drum says how well it matched.
+      tap.mark = score.marks.find((m, n) => m !== 'miss' && before[n] === 'miss') ?? null;
+      setLive(score);
     },
     [plan, stage, world.playerInstrument.kind],
   );
@@ -80,14 +129,15 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onLeave();
+      if (asking && e.key.toLowerCase() === 'e' && !e.repeat) return card.current?.querySelector('button')?.click();
       const pad = KEYS[e.key.toLowerCase()];
-      if (!pad || e.repeat) return;
+      if (!pad || e.repeat || useCut.getState().view !== 'pov') return;
       e.preventDefault();
       strike(pad, e.timeStamp);
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [strike, onLeave]);
+  }, [strike, onLeave, asking]);
 
   // Pausing the audio clock pauses everything.
   useEffect(() => {
@@ -174,6 +224,13 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, plan]);
 
+  // Let the last hit land, then step back beside them for the result.
+  useEffect(() => {
+    if (stage !== 'done') return;
+    const t = setTimeout(() => flyToPov(false), 500);
+    return () => clearTimeout(t);
+  }, [stage]);
+
   // Close the audio once the last hit has rung out.
   useEffect(() => {
     const ended = run.current;
@@ -184,24 +241,49 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
   }, [stage, stop]);
 
   const last = scores[scores.length - 1];
+  const drumming = view === 'pov' && stage === 'playing';
+  const onDrum = (pad: Pad, e: React.PointerEvent) => {
+    const box = root.current!.getBoundingClientRect();
+    strike(pad, e.timeStamp, tapPoint(layout, pad, e.clientX - box.left, e.clientY - box.top, box.width, box.height));
+  };
   return (
-    <div className={`battle ${stage}`} role="dialog" aria-label={`Battle with ${label}`}>
-      <div className="battle-stage">
-        <BattleStage encounter={encounter} performance={show} />
-        <div className="battle-top">
-          <button className="battle-leave" onClick={onLeave}>
-            Leave
-          </button>
-          <ol className="battle-rounds" aria-label="Rounds">
-            {plan.rounds.map((_, i) => (
-              <li key={i} className={scores[i] ? (scores[i]!.score >= battle.pass ? 'won' : 'lost') : i === at.round && stage === 'playing' ? 'now' : ''}>
-                {scores[i] ? percent(scores[i]!.score) : i + 1}
-              </li>
-            ))}
-          </ol>
-        </div>
-        {stage === 'playing' && (
-          <p className={`battle-call ${at.part}`} aria-live="polite">
+    <div className={`battle ${stage} ${leaving ? 'leaving' : ''}`} ref={root} role="dialog" aria-label={`Battle with ${label}`}>
+      <div className="battle-stage" ref={cover} style={{ opacity: 0 }}>
+        <BattleStage encounter={encounter} performance={show} taps={taps} />
+      </div>
+
+      <div className={`battle-drums ${view === 'pov' ? 'on' : ''}`}>
+        {PADS.map(([pad, name, key]) => {
+          const { left, top, width, height, cx, cy } = tapArea(layout, pad, aspect);
+          return (
+            <button key={pad} className="battle-drum" disabled={view !== 'pov'} style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }} onPointerDown={(e) => onDrum(pad, e)} onContextMenu={(e) => e.preventDefault()} aria-label={`${name} drum`}>
+              <span style={{ left: `${cx}%`, top: `${cy}%` }}>
+                {name}
+                <kbd>{key}</kbd>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className={`battle-deck ${drumming ? 'on' : ''}`}>
+        <Lane plan={plan} round={at.round} part={stage === 'playing' ? at.part : 'over'} score={live} head={head} />
+      </div>
+
+      <div className="battle-top">
+        <button className="battle-leave" onClick={onLeave}>
+          Leave
+        </button>
+        <ol className="battle-rounds" aria-label="Rounds">
+          {plan.rounds.map((_, i) => (
+            <li key={i} className={scores[i] ? (scores[i]!.score >= battle.pass ? 'won' : 'lost') : i === at.round && stage === 'playing' ? 'now' : ''}>
+              {scores[i] ? percent(scores[i]!.score) : i + 1}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {stage === 'playing' && (
+        <div className="battle-say">
+          <p key={at.part} className={`battle-call ${at.part}`} aria-live="polite">
             {at.part === 'count' ? (
               <>
                 {last ? (last.score >= battle.pass ? 'You took that one. ' : `${label} took that one. `) : 'Get ready. '}
@@ -215,59 +297,49 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
               'That’s it'
             )}
           </p>
-        )}
-        {stage !== 'playing' && (
-          <div className="battle-card" ref={card}>
-            {stage === 'ready' ? (
+          {at.part === 'reply' && <p className="battle-hint">Tap the drumheads to play</p>}
+        </div>
+      )}
+      {asking && (
+        <div className="battle-card" ref={card}>
+          {stage === 'ready' ? (
+            <>
+              <h2>{label}</h2>
+              <p className="battle-kind">{boss ? `${character.genre}, boss` : character.genre}</p>
+              <p>
+                {label} plays a beat, then you play it back. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
+              </p>
+              <div className="battle-actions">
+                <button className="primary" onClick={() => void start()}>
+                  Battle
+                </button>
+                <button onClick={onLeave}>Not now</button>
+              </div>
+            </>
+          ) : (
+            result && (
               <>
-                <h2>{label}</h2>
-                <p className="battle-kind">{boss ? `${character.genre}, boss` : character.genre}</p>
+                <h2>{result.won ? `You beat ${label}` : `${label} wins this time`}</h2>
                 <p>
-                  {label} plays a beat, then you play it back. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
+                  You took {result.rounds} of {plan.rounds.length} rounds, matching {percent(result.score)} of the beat.
                 </p>
                 <div className="battle-actions">
-                  <button className="primary" onClick={() => void start()}>
-                    Start
-                  </button>
+                  {result.won ? (
+                    <button className="primary" onClick={onNext ?? onLeave}>
+                      {onNext ? 'Go to the next level' : 'Back to the street'}
+                    </button>
+                  ) : (
+                    <button className="primary" onClick={() => void start()}>
+                      Try again
+                    </button>
+                  )}
+                  {(!result.won || onNext) && <button onClick={onLeave}>Back to the street</button>}
                 </div>
               </>
-            ) : (
-              result && (
-                <>
-                  <h2>{result.won ? `You beat ${label}` : `${label} wins this time`}</h2>
-                  <p>
-                    You took {result.rounds} of {plan.rounds.length} rounds, matching {percent(result.score)} of the beat.
-                  </p>
-                  <div className="battle-actions">
-                    {result.won ? (
-                      <button className="primary" onClick={onNext ?? onLeave}>
-                        {onNext ? 'Go to the next level' : 'Back to the street'}
-                      </button>
-                    ) : (
-                      <button className="primary" onClick={() => void start()}>
-                        Try again
-                      </button>
-                    )}
-                    {(!result.won || onNext) && <button onClick={onLeave}>Back to the street</button>}
-                  </div>
-                </>
-              )
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="battle-deck">
-        <Lane plan={plan} round={at.round} part={stage === 'playing' ? at.part : 'over'} score={live} head={head} />
-        <div className="battle-pads">
-          {PADS.map(([pad, name, key]) => (
-            <button key={pad} ref={(el) => void (pads.current[pad] = el)} className={`battle-pad ${pad}`} onPointerDown={(e) => strike(pad, e.timeStamp)} onContextMenu={(e) => e.preventDefault()}>
-              {name}
-              <kbd>{key}</kbd>
-            </button>
-          ))}
+            )
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { MapView } from './MapView';
 let announced: ReadonlySet<string> = new Set();
 
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
-export function Hud({ onNext }: { onNext?: () => void }) {
+export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades out while the camera flies into a battle. */ away?: boolean }) {
   const { encounters, world } = usePlay();
   const root = useRef<HTMLDivElement>(null);
   // Sized from the game's own box, not the window: the studio also runs it in a phone-sized frame.
@@ -46,10 +46,11 @@ export function Hud({ onNext }: { onNext?: () => void }) {
   }, [won, encounters]);
 
   const interact = () => {
-    if (encounter && !needed) useGame.getState().setBattle(encounter.id);
+    if (encounter && !needed && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
 
   useEffect(() => {
+    if (away) return;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
@@ -58,10 +59,10 @@ export function Hud({ onNext }: { onNext?: () => void }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, needed]);
+  }, [encounter, needed, away]);
 
   return (
-    <div className="hud" ref={root}>
+    <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
         <div className="hud-chip">{world.name}</div>
         <div className="hud-corner">

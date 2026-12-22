@@ -10,12 +10,20 @@ Maintained by the `log-progress` skill.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
-7. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
+7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 21: into their shoes
+- User (Figma frame 14:25774): battles are played in first person by tapping the drums themselves; the street is closer; walking up to someone zooms to side by side, accepting goes to first person, all animated.
+- All seven battles use it. Decisions and numbers: [ADR-0007](decisions/ADR-0007-battle-camera-and-first-person.md).
+- New: `battle/transition.ts` (the camera path), `battle/Kit.tsx` (your drums and sticks), `battle/pov-layout.ts` (where they are on screen). The two pad buttons are gone.
+- New `pnpm battle-check`: wins a battle by touching the drumheads. The soak now goes through all three views.
+- Dev: `__bb.cut.skip = true` in the console makes every camera move arrive at once, for screenshots.
+- Pictures: `docs/progress/2026-12-22/first-person-*.jpg`.
 
 ## 2026-12-22 — Session 20: room in the budget
 - PR #1 (sessions 5 to 19) is merged into `main`.

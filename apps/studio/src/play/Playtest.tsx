@@ -10,8 +10,8 @@ const FLOW: [Milestone, string, string][] = [
   ['walked', 'Start walking', 'Tap the street, or use WASD or the arrow keys.'],
   ['opened-map', 'Check the map', 'Press M, or tap the round map.'],
   ['found-musician', 'Find a musician', 'Follow the yellow arrow at the screen edge.'],
-  ['challenged', 'Challenge them', 'Press E, or tap A when you are close.'],
-  ['won', 'Win the battle', 'Listen, then play it back on the two pads, or the F and J keys.'],
+  ['challenged', 'Challenge them', 'Walk up to them, then choose Battle.'],
+  ['won', 'Win the battle', 'Listen, then tap the beat back on the two drums, or use the F and J keys.'],
 ];
 
 /** The real game, playing whatever is in the editors right now. */

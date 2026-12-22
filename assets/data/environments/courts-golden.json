@@ -14,7 +14,7 @@
     "fillIntensity": 2.5
   },
   "atmosphere": { "color": "#e2cfae", "fogNear": 160, "fogFar": 400 },
-  "camera": { "fov": 22, "pitch": 35, "distance": 84 },
+  "camera": { "fov": 22, "pitch": 35, "distance": 50 },
   "surfaces": {
     "asphalt": "#666763",
     "sidewalk": "#bdb8ad",

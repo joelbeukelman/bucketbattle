@@ -2,6 +2,7 @@
 
 - Status: Accepted (open order and bosses: user decision, 2026-12-22). Bosses on level 2 are Rudy and Dot (user decision). Tuning and unlock counts are first drafts by Claude.
 - Date: 2026-12-22
+- The two pad buttons were replaced by first-person drums in ADR-0007.
 
 ## Context
 User: walk up to a character on the map, click battle, enter the drumming mode. "The order is based on where they

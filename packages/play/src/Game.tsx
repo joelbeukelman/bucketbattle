@@ -16,10 +16,10 @@ import { useQuality } from './quality';
 import { audio } from './sound';
 import { QUALITY } from '@bb/engine';
 import { Battle } from './battle/Battle';
+import { cut, flyHome, flyToFace, resetCut, stepCut, useCut } from './battle/transition';
 import { live, resetGame, useGame } from './store';
 import './play.css';
 
-const leaveBattle = () => useGame.getState().setBattle(null);
 
 export interface GameProps {
   play: PlayWorld;
@@ -40,9 +40,11 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
   const fighting = play.encounters.find((e) => e.id === battle);
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
   const { world, spawn } = play;
+  const { street, leaving } = useCut();
   // Start a fresh run whenever the start point moves; other edits (light, colours) keep the run going.
   useLayoutEffect(() => {
     resetGame(won);
+    resetCut();
     Object.assign(live.player, { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);
   useEffect(() => enableCutaway(), []);
@@ -58,16 +60,35 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
       audio.dispose();
     };
   }, []);
+  // Fly in when someone faces you, and give the street back once the camera is home again.
+  const facing = !!fighting;
+  useEffect(() => {
+    if (!facing) return;
+    flyToFace();
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      stepCut(Math.max(0, now - last) / 1000);
+      last = now;
+      if (cut.zoomTo === 0 && cut.zoom === 0) useGame.getState().setBattle(null);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      resetCut();
+    };
+  }, [facing]);
   // The street stops drawing during a battle, so nothing else would turn its music down.
   useEffect(() => {
-    if (fighting) audio.setBandLevel(0);
-  }, [fighting]);
+    if (!street) audio.setBandLevel(0);
+  }, [street]);
 
   return (
     <div className="bb-game">
       <Canvas
-        // The street holds still during a battle.
-        frameloop={fighting ? 'never' : 'always'}
+        // Nothing to draw while the stage covers it.
+        frameloop={street ? 'always' : 'never'}
         shadows={{ type: THREE.PCFSoftShadowMap }}
         dpr={dpr}
         camera={{ fov: play.environment.camera.fov, near: 5, far: 900 }}
@@ -86,7 +107,8 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>
-        {fighting ? (
+        {street && <Hud onNext={allWon ? onNext : undefined} away={!!fighting && !leaving} />}
+        {fighting && (
           <Battle
             key={fighting.id}
             encounter={fighting}
@@ -94,11 +116,9 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
               useGame.getState().win(fighting.id);
               onWin?.([...useGame.getState().won]);
             }}
-            onLeave={leaveBattle}
+            onLeave={flyHome}
             onNext={allWon ? onNext : undefined}
           />
-        ) : (
-          <Hud onNext={allWon ? onNext : undefined} />
         )}
       </PlayProvider>
     </div>

@@ -221,7 +221,7 @@ reference-image overlay, and one-click export to our data formats.
 ## 6. Battles (first playable version, ADR-0006)
 - `EncounterDef → MusicianDef.battle: BattleConfig { bpm, rounds: Pattern[], windowMs, pass }`, tuned in data, not code.
 - Any order; `EncounterDef.boss.wins` locks a boss until that many battles on the map are won.
-- The world pauses, `<Battle>` mounts over it with both hero models, and returns `BattleResult { won, score, rounds }`.
+- Walking up to someone flies the camera from the street to side by side, then into first person (ADR-0007). `<Battle>` mounts over the street with both hero models and returns `BattleResult { won, score, rounds }`.
 - Later: difficulty from (musician tier, player level), XP, dialogue.
 - Audio latency matters most here; iOS needs an audio-session plugin and a calibration screen. Not yet tested on a phone.
 
