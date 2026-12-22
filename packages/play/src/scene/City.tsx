@@ -63,9 +63,9 @@ function center(r: { x: number; z: number; w: number; d: number }) {
   return { x: r.x + r.w / 2, z: r.z + r.d / 2, w: r.w, d: r.d };
 }
 
-function Boxes({ items, castShadow, receiveShadow, facing, ...opts }: { items: BoxInstance[]; castShadow?: boolean; receiveShadow?: boolean; /** Drop the three sides the fixed camera never sees. */ facing?: boolean } & CityMaterialOptions) {
+function Boxes({ items, castShadow, receiveShadow, facing, flat, ...opts }: { items: BoxInstance[]; castShadow?: boolean; receiveShadow?: boolean; /** Drop the three sides the fixed camera never sees. */ facing?: boolean; /** Paint: only the top. */ flat?: boolean } & CityMaterialOptions) {
   const ref = useRef<THREE.InstancedMesh>(null!);
-  const geometry = useMemo(() => (facing ? cameraBox() : unitBox()), [facing]);
+  const geometry = useMemo(() => (flat ? new THREE.PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 1, 0) : facing ? cameraBox() : unitBox()), [facing, flat]);
   const { cutaway, ground } = opts;
   const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ roughness: 0.9, ...(facing && { shadowSide: THREE.DoubleSide }) }), { cutaway, ground }), [cutaway, ground, facing]);
   useLayoutEffect(() => fillInstances(ref.current, items), [items]);
@@ -231,7 +231,7 @@ function Markings() {
     () => layout.markings.map((m) => ({ x: m.x + m.w / 2, z: m.z + m.d / 2, y: m.kind === 'patch' ? 0.002 : 0.01, w: m.w, d: m.d, h: 0.01, color: m.kind === 'center' ? surfaces.center : m.kind === 'patch' ? patch.set(surfaces.asphalt).offsetHSL(0, 0, Math.floor(m.x * 7) % 2 ? -0.04 : 0.04).clone() : surfaces.paint })),
     [layout, surfaces],
   );
-  return <Boxes items={items} receiveShadow />;
+  return <Boxes items={items} receiveShadow flat />;
 }
 
 /** Hue, saturation and lightness steps around the environment's foliage colour, so no two neighbours match. */
@@ -298,7 +298,7 @@ function LandmarkSigns({ lot }: { lot: BuildingLot }) {
         <planeGeometry args={[w, w / 4]} />
       </mesh>
       {/* Over the front door, sitting on the shop's sign band. */}
-      <mesh material={material} position={[cx, CURB_HEIGHT + (shop ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.28]} castShadow>
+      <mesh material={material} position={[cx, CURB_HEIGHT + (shop ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.28]}>
         <primitive object={board} attach="geometry" />
       </mesh>
     </>

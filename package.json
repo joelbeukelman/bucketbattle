@@ -11,6 +11,7 @@
     "validate:worlds": "tsx tools/validate-worlds.ts",
     "shots": "tsx tools/screenshot.ts",
     "soak": "tsx tools/soak.ts",
+    "sweep": "tsx tools/budget-sweep.ts",
     "prompts": "tsx tools/build-prompts.ts",
     "studio": "pnpm --filter @bb/studio dev",
     "studio:shots": "tsx tools/studio-shots.ts",

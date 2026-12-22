@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-3. Every location is built, in both views. The user wants to tweak the details of both next: go place by place with them.
+3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
@@ -17,12 +17,20 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-22 — Session 20: room in the budget
+- PR #1 (sessions 5 to 19) is merged into `main`.
+- Level 2 zoomed right out was over budget (151 draw calls, 317k triangles). Now 149 and 291k at worst on desktop, 139 and 273k on a phone shape. It looks the same.
+- How: faces lying on the ground are left out of every prop (`dropUnderside` in `props.ts`); cars, tanks and roof units lost hidden sides; road paint is flat; musicians' notes are skipped when off screen or not playing; roof-sign boards and pigeon wings cast no shadow.
+- New `pnpm sweep [url]`: visits the whole map zoomed out and fails when a view is over budget. The soak never saw those views.
+- Triangles have room; **draw calls don't** (149 of 150 on desktop). New dressing must go in `buildProp` shapes, which are merged and cost no calls.
+
 ## 2026-12-22 — Session 19: one record shop
 - Two sessions built the record shop at the same time again. User: combine them. The shop is session 17's; from the parallel one come the busker's things in the battle picture.
 - Battles keep more of what stands just behind the drummers (`stage-layout.ts`): Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
 - Gallon's rug, boombox and crates moved so they frame the battle and leave the display windows clear. The shop's lit windows upstairs are back.
 - Picture: `docs/progress/2026-12-22/bucket-corner-battle.jpg`.
 - **Level 2 zoomed all the way out is over budget** since the garden grew: 151 draw calls, 317k triangles (limits 150 and 300k). The soak's views stay inside. Trim before adding more there.
+
 ## 2026-12-22 — Session 18: Casey's garden
 - User: "Casey's garden". The theme comes from the name: Casey Jones and the train beat. Casey now plays on a plank stage in front of a star quilt, with a banjo, a washtub bass, hay bales and a railroad crossbuck.
 - Around it: a mine cart of flowers on old track, a vine arch at the gate, a hen coop with six strolling hens (`Hens` in `Ambient.tsx`), a wheelbarrow of pumpkins, grass tufts. The loose bales and one crop bed went.
