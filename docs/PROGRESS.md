@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-3. Dress level 2's school yard and courts to the REF-009 bar: the statue, ramps and court are still plain boxes. Split facades by block first, triangles are near budget.
+3. Dress what is still plain in level 2: the park and garden (random trees, box beds) and the towers. The widest view is close to budget (145 of 150 draw calls, 289k of 300k triangles), so make room first.
 4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
@@ -16,6 +16,18 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 13: school yard, skate park and court
+- Layout and paint follow REF-006. Court: hoops, bleachers, chain link, BOOM BAP mural. Skate park: curved quarter-pipe, funbox, rail, ledge, LOUD mural.
+  Yard: clock tower, flag, crest under Rudy, hopscotch, four square, picnic tables, low railing; a school bus at the kerb.
+- Generated from the lot (`packages/world/src/grounds.ts`), so level 1 and any map made in the studio get them too. Shapes: `packages/play/src/scene/grounds.ts`.
+- Interaction and motion: a basketball you can kick (it bounces, with sound), a waving flag, a second flock of pigeons.
+- Ramps are solid: you walk round them, not up them.
+- `checkWorld` now reports anyone who can't be reached on foot.
+- Facades and props are drawn in chunks of two blocks, so off-screen ones are skipped: the usual view got lighter even with the new equipment.
+- Large painted areas use muted versions of the art colours, so the musicians stay the brightest thing there (W2).
+- Scores (quality-bar): light 3, hero 3, surface 3, motion 2, feedback 2, robust 1 (still no real phone).
+- Picture: `docs/progress/2026-12-22/level-02-grounds.jpg`.
 
 ## 2026-12-22 — Session 12: Rudy rebuilt
 - The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.

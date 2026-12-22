@@ -25,7 +25,8 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
 - Facades and street furniture (seeded): `packages/world/src/dressing.ts`; authored props: `props` in the level JSON
-- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (all merge into two draws); wall and shop colours `packages/play/src/palette.ts`
+- Courts, skate parks and school yards (from the lot's size): `packages/world/src/grounds.ts`, shapes in `packages/play/src/scene/grounds.ts`
+- Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (merged into two draws per pair of blocks); wall and shop colours `packages/play/src/palette.ts`
 - World materials go through `applyCity()` (`scene/city-material.ts`) so cutaway, clouds and sway agree everywhere
 - Light, haze, camera framing, street colours: `assets/data/environments/*.json` (`EnvironmentDef`, ADR-0005), not code
 - Level checks: `packages/world/src/check.ts`; editors: `apps/studio/src/{maps,environments}`
