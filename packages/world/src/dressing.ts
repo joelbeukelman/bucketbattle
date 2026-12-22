@@ -168,12 +168,12 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
 }
 
 /** Lamps, signals, bins, hydrants and parked cars, derived from the grid (W12) and seeded per block. */
-export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keepClear: [number, number][]): PlacedProp[] {
+export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keepClear: [number, number, number?][]): PlacedProp[] {
   const rng = createRng(hashSeed('street-props', block.def.seed));
   const { x, z, w, d } = block.outer;
   const out: PlacedProp[] = [];
   const put = (kind: PropKind, px: number, pz: number, facing: number) => {
-    if (keepClear.some(([kx, kz]) => Math.hypot(kx - px, kz - pz) < 4.5)) return;
+    if (keepClear.some(([kx, kz, r = 4.5]) => Math.hypot(kx - px, kz - pz) < r)) return;
     out.push({ kind, x: px, y: CURB, z: pz, facing, v: rng.next() });
   };
   const inset = 0.55;
@@ -197,7 +197,13 @@ export function streetPropsFor(block: BlockLayout, streets: StreetLayout[], keep
 }
 
 /** Footprint half-sizes for things you bump into; everything else is walk-through. */
-export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
+export const PROP_SOLID: Partial<Record<PlacedProp['kind'], [number, number]>> = {
+  'school-bus': [1.3, 4.7],
+  hoop: [0.3, 0.3],
+  'clock-tower': [1.7, 1.7],
+  flagpole: [0.35, 0.35],
+  'tree-box': [1.2, 1.2],
+  'picnic-table': [1.3, 1],
   car: [0.95, 2.1],
   lamp: [0.12, 0.12],
   signal: [0.12, 0.12],

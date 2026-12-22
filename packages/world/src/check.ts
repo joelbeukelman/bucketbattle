@@ -22,6 +22,10 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
   spot('The start point', world.spawn.position);
   for (const e of world.encounters) spot(e.label, e.position);
 
+  // Ramps, fences and railings are solid: make sure nobody is walled in.
+  const reach = reachable(layout, resolvePoint(layout, world.spawn.position));
+  for (const e of world.encounters) if (!reach(...resolvePoint(layout, e.position), e.radius)) issues.push({ level: 'error', message: `${e.label} can't be reached on foot` });
+
   // Trees have no collider, so nothing else stops one growing through a musician.
   for (const e of world.encounters) {
     const [x, z] = resolvePoint(layout, e.position);
@@ -62,6 +66,43 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
     }),
   );
   return issues;
+}
+
+/** Flood fill from the start on a half-metre grid; answers whether any spot within `radius` of a point can be walked to. */
+function reachable({ bounds, colliders }: WorldLayout, [sx, sz]: [number, number]) {
+  const cell = 0.5;
+  const body = 0.55; // a little wider than the player
+  const cols = Math.ceil(bounds.w / cell);
+  const rows = Math.ceil(bounds.d / cell);
+  const at = (x: number, z: number) => Math.floor((z - bounds.z) / cell) * cols + Math.floor((x - bounds.x) / cell);
+  // 0 free, 1 solid, 2 reached
+  const grid = new Uint8Array(cols * rows);
+  for (const c of colliders) {
+    const x1 = Math.min(cols - 1, Math.floor((c.x + c.w + body - bounds.x) / cell - 0.5));
+    const z1 = Math.min(rows - 1, Math.floor((c.z + c.d + body - bounds.z) / cell - 0.5));
+    for (let z = Math.max(0, Math.ceil((c.z - body - bounds.z) / cell - 0.5)); z <= z1; z++)
+      for (let x = Math.max(0, Math.ceil((c.x - body - bounds.x) / cell - 0.5)); x <= x1; x++) grid[z * cols + x] = 1;
+  }
+  const queue: number[] = [];
+  const visit = (i: number) => {
+    if (grid[i] !== 0) return;
+    grid[i] = 2;
+    queue.push(i);
+  };
+  // The start itself may sit in a cell a wall just touches.
+  for (const dx of [0, -cell, cell]) for (const dz of [0, -cell, cell]) if (inside(bounds, sx + dx, sz + dz)) visit(at(sx + dx, sz + dz));
+  while (queue.length) {
+    const i = queue.pop()!;
+    const x = i % cols;
+    if (x > 0) visit(i - 1);
+    if (x < cols - 1) visit(i + 1);
+    if (i >= cols) visit(i - cols);
+    if (i < cols * (rows - 1)) visit(i + cols);
+  }
+  return (x: number, z: number, radius: number) => {
+    for (let dz = -radius; dz <= radius; dz += cell) for (let dx = -radius; dx <= radius; dx += cell) if (Math.hypot(dx, dz) <= radius && inside(bounds, x + dx, z + dz) && grid[at(x + dx, z + dz)] === 2) return true;
+    return false;
+  };
 }
 
 /** A world position as a block-anchored point on its nearest block, so it survives street-width changes. */

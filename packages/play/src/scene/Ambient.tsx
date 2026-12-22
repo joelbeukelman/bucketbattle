@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CURB_HEIGHT } from '@bb/world';
+import { CURB_HEIGHT, resolveCircle } from '@bb/world';
 import { usePlay } from '../play-world';
 import { live } from '../store';
 import { audio } from '../sound';
 import { PropKit } from './props';
 
-/** Small life around the corner (F4): pigeons that scatter when you walk at them, steam, changing signals. */
+/** Small life around the corner (F4): pigeons that scatter when you walk at them, steam, changing signals, the school flag, a ball to kick. */
 export function Ambient() {
   return (
     <>
       <Pigeons />
       <Steam />
       <Signals />
+      <Flags />
+      <Balls />
     </>
   );
 }
@@ -28,8 +30,14 @@ const FLOCK = 9;
 function Pigeons() {
   const bodies = useRef<THREE.InstancedMesh>(null!);
   const wings = useRef<THREE.InstancedMesh>(null!);
-  const at = usePlay().encounters[0]?.at;
-  const [cx, cz] = at ? [at[0] + 6.4, at[1] + 0.5] : [0, 0];
+  const { encounters, layout } = usePlay();
+  // One flock by the first musician, one picking at crumbs in every school yard.
+  const homes = useMemo(() => {
+    const at = encounters[0]?.at;
+    const yards = layout.props.filter((p) => p.kind === 'picnic-table').filter((_, i) => i % 2 === 0);
+    return [...(at ? [[at[0] + 6.4, at[1] + 0.5]] : []), ...yards.map((p) => [p.x - 4.6, p.z - 6.5])] as [number, number][];
+  }, [encounters, layout]);
+  const count = homes.length * FLOCK;
   const { bodyGeo, wingGeo } = useMemo(() => {
     const k = new PropKit();
     k.add(new THREE.IcosahedronGeometry(0.13, 0).scale(0.8, 0.8, 1.3), '#8a8fa3', [0, 0.15, 0]);
@@ -46,19 +54,22 @@ function Pigeons() {
     bodyGeo.dispose();
     wingGeo.dispose();
   }, [bodyGeo, wingGeo]);
-  const birds = useRef(
-    Array.from({ length: FLOCK }, (_, i) => {
+  const birds = useMemo(
+    () => Array.from({ length: count }, (_, i) => {
+      const [cx, cz] = homes[Math.floor(i / FLOCK)]!;
       const a = i * 2.4;
       const r = 0.5 + (i % 4) * 0.32;
       return { hx: cx + Math.cos(a) * r * 1.9, hz: cz + Math.sin(a) * r * 0.55, a: i * 1.9, fly: 0, dir: a, ph: i * 1.31 };
     }),
+    [homes, count],
   );
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
     const { x, z } = live.player;
+    if (!bodies.current) return;
     let startled = false;
-    birds.current.forEach((b, i) => {
+    birds.forEach((b, i) => {
       if (b.fly <= 0 && Math.hypot(b.hx - x, b.hz - z) < 2) {
         b.fly = 0.001;
         b.dir = Math.atan2(b.hx - x, b.hz - z);
@@ -92,12 +103,13 @@ function Pigeons() {
     bodies.current.instanceMatrix.needsUpdate = true;
     wings.current.instanceMatrix.needsUpdate = true;
   });
+  if (!count) return null;
   return (
     <>
-      <instancedMesh ref={bodies} args={[bodyGeo, undefined, FLOCK]} castShadow frustumCulled={false}>
+      <instancedMesh ref={bodies} args={[bodyGeo, undefined, count]} castShadow frustumCulled={false}>
         <meshStandardMaterial vertexColors flatShading roughness={0.9} />
       </instancedMesh>
-      <instancedMesh ref={wings} args={[wingGeo, undefined, FLOCK * 2]} castShadow frustumCulled={false}>
+      <instancedMesh ref={wings} args={[wingGeo, undefined, count * 2]} castShadow frustumCulled={false}>
         <meshStandardMaterial vertexColors flatShading roughness={0.9} />
       </instancedMesh>
     </>
@@ -164,6 +176,116 @@ function Signals() {
     <instancedMesh ref={ref} args={[undefined, undefined, signals.length * 3]} frustumCulled={false}>
       <cylinderGeometry args={[0.12, 0.12, 0.06, 8]} />
       <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
+/** The school flag, rippling out from its pole. All flags share one cloth. */
+function Flags() {
+  const { layout } = usePlay();
+  const poles = useMemo(() => layout.props.filter((p) => p.kind === 'flagpole'), [layout]);
+  const cloth = useMemo(() => {
+    const g = new THREE.PlaneGeometry(2.6, 1.5, 9, 3).translate(1.35, 0, 0);
+    const colors = new Float32Array(g.attributes.position!.count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < colors.length / 3; i++) {
+      const row = Math.floor(i / 10);
+      c.set(row < 1 ? '#e9ad45' : row < 3 ? '#3b5a86' : '#f3e6cb').toArray(colors, i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  }, []);
+  useEffect(() => () => cloth.dispose(), [cloth]);
+  useFrame(({ clock }) => {
+    if (!poles.length) return;
+    const p = cloth.attributes.position!;
+    const t = clock.elapsedTime;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const row = Math.floor(i / 10);
+      p.setZ(i, Math.sin(x * 2.4 - t * 5 + row * 0.35) * 0.14 * x);
+      p.setY(i, 0.75 - row * 0.5 - x * x * 0.05 + Math.sin(x * 1.7 - t * 4) * 0.04 * x);
+    }
+    p.needsUpdate = true;
+  });
+  return (
+    <>
+      {poles.map((p) => (
+        <mesh key={`${p.x},${p.z}`} geometry={cloth} position={[p.x, p.y + 6.5, p.z]} rotation-y={-0.35} castShadow>
+          <meshStandardMaterial vertexColors flatShading side={THREE.DoubleSide} roughness={0.85} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+const BALL = 0.34;
+const PAD = CURB_HEIGHT + 0.06;
+/** A basketball on every court. Walk into it and it goes; it finds its way home once you've left. */
+function Balls() {
+  const { layout } = usePlay();
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const balls = useMemo(
+    () => layout.props.filter((p) => p.kind === 'court-paint').map((p) => {
+      const home: [number, number] = [p.x + 4.2, p.z + 4.6];
+      return { home, x: home[0], y: 0, z: home[1], vx: 0, vy: 0, vz: 0, spin: new THREE.Quaternion() };
+    }),
+    [layout],
+  );
+  const geo = useMemo(() => {
+    const k = new PropKit();
+    k.add(new THREE.IcosahedronGeometry(BALL, 1), '#e07a32');
+    for (const r of [[0, 0, 0], [Math.PI / 2, 0, 0], [0, Math.PI / 2, 0]] as [number, number, number][]) k.add(new THREE.TorusGeometry(BALL * 0.97, 0.022, 3, 14), '#3a2a2c', [0, 0, 0], r);
+    return k.build().lit;
+  }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  useFrame((_, rawDt) => {
+    if (!balls.length) return;
+    const dt = Math.min(rawDt, 0.05);
+    const { x: px, z: pz } = live.player;
+    balls.forEach((b, i) => {
+      const dx = b.x - px;
+      const dz = b.z - pz;
+      const near = Math.hypot(dx, dz);
+      if (near < BALL + 0.55 && b.y < 1.2) {
+        const [ux, uz] = near > 0.01 ? [dx / near, dz / near] : [1, 0];
+        b.vx = ux * 8;
+        b.vz = uz * 8;
+        b.vy = 3.4;
+        audio.bounce(1);
+      }
+      if (b.vx || b.vz || b.vy || b.y > 0) {
+        b.vy -= 14 * dt;
+        b.y += b.vy * dt;
+        if (b.y <= 0) {
+          b.y = 0;
+          if (b.vy < -1.2) {
+            if (near < 20) audio.bounce(Math.min(1, -b.vy / 5));
+            b.vy *= -0.62;
+          } else b.vy = 0;
+        }
+        const drag = Math.exp(-dt * (b.y > 0 ? 0.25 : 0.9));
+        b.vx *= drag;
+        b.vz *= drag;
+        if (Math.hypot(b.vx, b.vz) < 0.15 && b.y === 0) b.vx = b.vz = 0;
+        const [wx, wz] = [b.x + b.vx * dt, b.z + b.vz * dt];
+        [b.x, b.z] = resolveCircle(wx, wz, BALL, layout.colliders, layout.bounds);
+        // Pushed out of a wall: come back off it.
+        if (Math.abs(b.x - wx) > 1e-4) b.vx = Math.abs(b.vx) * Math.sign(b.x - wx) * 0.7;
+        if (Math.abs(b.z - wz) > 1e-4) b.vz = Math.abs(b.vz) * Math.sign(b.z - wz) * 0.7;
+        const speed = Math.hypot(b.vx, b.vz);
+        if (speed > 0) b.spin.premultiply(q.setFromAxisAngle(p3.set(b.vz / speed, 0, -b.vx / speed), (speed * dt) / BALL));
+      } else if (Math.hypot(b.x - b.home[0], b.z - b.home[1]) > 9 && Math.hypot(px - b.home[0], pz - b.home[1]) > 45 && near > 45) {
+        [b.x, b.z] = b.home;
+      }
+      ref.current.setMatrixAt(i, m4.compose(p3.set(b.x, PAD + BALL + b.y, b.z), b.spin, s3.setScalar(1)));
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  if (!balls.length) return null;
+  return (
+    <instancedMesh ref={ref} args={[geo, undefined, balls.length]} castShadow frustumCulled={false}>
+      <meshStandardMaterial vertexColors flatShading roughness={0.7} />
     </instancedMesh>
   );
 }

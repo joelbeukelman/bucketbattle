@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PlacedProp } from '@bb/world';
 import { carPaint } from '../palette';
+import { buildGround } from './grounds';
 
 type V3 = [number, number, number];
 
@@ -64,6 +65,7 @@ const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'ti
 
 export function buildProp(k: PropKit, p: PlacedProp) {
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind]);
+  if (buildGround(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':

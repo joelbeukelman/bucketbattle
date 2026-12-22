@@ -1,4 +1,5 @@
 import type { StreetClass, WorldDef, WorldPoint } from '@bb/schema';
+import { groundsFor, spanFootprint } from './grounds';
 import { generateLots } from './generate';
 import { facadesFor, PROP_SOLID, streetPropsFor } from './dressing';
 import { createRng, hashSeed } from './rng';
@@ -69,14 +70,19 @@ export function layoutWorld(world: WorldDef): WorldLayout {
 
   const roofProps: RoofProp[] = [];
   const trees: Tree[] = [];
+  const grounds: PlacedProp[] = [];
   const colliders: Rect[] = [];
   for (const b of blocks) {
     for (const lot of b.lots) {
       if (lot.kind === 'building') {
         colliders.push(lot.rect);
         roofProps.push(...roofPropsFor(lot.rect, lot.height, lot.stories, lot.seed, !!lot.roofSign));
-      } else if (lot.feature === 'park' || lot.feature === 'garden' || lot.feature === 'plaza') {
+      } else if (lot.feature === 'park' || lot.feature === 'garden') {
         trees.push(...treesFor(lot.rect, lot.feature, lot.seed));
+      } else {
+        const g = groundsFor(lot);
+        grounds.push(...g.props);
+        trees.push(...g.trees);
       }
     }
     trees.push(...sidewalkTrees(b, sidewalk));
@@ -89,16 +95,23 @@ export function layoutWorld(world: WorldDef): WorldLayout {
     return { kind: p.kind, x, y: CURB_HEIGHT + p.y, z, facing: (p.facing * Math.PI) / 180, v: p.variant, span: p.span };
   });
   // Nothing generated may crowd the spawn, a musician or an authored prop.
-  const keepClear = [world.spawn.position, ...world.encounters.map((e) => e.position), ...world.props.map((p) => p.position)].map(anchor);
-  const props = [...authored, ...blocks.flatMap((b) => streetPropsFor(b, streets, keepClear))];
+  const keepClear = [world.spawn.position, ...world.encounters.map((e) => e.position),].map(anchor);
+  // A bus needs more kerb than a planter.
+  const clearing = [...keepClear, ...authored.map((p): [number, number, number] => [p.x, p.z, p.kind === 'school-bus' ? 7.5 : 4.5])];
+  const props = [
+    ...authored,
+    ...blocks.flatMap((b) => streetPropsFor(b, streets, clearing)),
+    // A musician moved onto a ramp in the editor wins: the ramp goes.
+    ...grounds.filter((p) => {
+      const r = footprint(p);
+      return !r || !keepClear.some(([x, z]) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.z - z, 0, z - r.z - r.d)) < 1.2);
+    }),
+  ];
   for (const p of props) {
-    const half = PROP_SOLID[p.kind];
-    if (!half) continue;
-    const turned = Math.abs(Math.sin(p.facing)) > 0.7;
-    const [hw, hd] = turned ? [half[1], half[0]] : half;
-    colliders.push({ x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 });
+    const r = footprint(p);
+    if (r) colliders.push(r);
   }
-  const clearTrees = trees.filter((t) => !props.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
+  const clearTrees = trees.filter((t) => !props.some((p) => !FLAT.has(p.kind) && Math.hypot(p.x - t.x, p.z - t.z) < 1.4) && !keepClear.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < 3));
   // A wall-mounted prop (the neon record) owns its patch of wall: no AC unit or flower box pokes through it.
   const mounted = props.filter((p) => p.kind === 'neon-record');
   const facades = blocks.flatMap((b) =>
@@ -108,6 +121,17 @@ export function layoutWorld(world: WorldDef): WorldLayout {
   );
 
   return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props };
+}
+
+/** Tree boxes hold their tree, and paint lies under everything. */
+const FLAT = new Set<PlacedProp['kind']>(['tree-box', 'court-paint', 'skate-paint', 'yard-paint']);
+
+function footprint(p: PlacedProp): Rect | undefined {
+  const half = spanFootprint(p) ?? PROP_SOLID[p.kind];
+  if (!half) return undefined;
+  const turned = Math.abs(Math.sin(p.facing)) > 0.7;
+  const [hw, hd] = turned ? [half[1], half[0]] : half;
+  return { x: p.x - hw, z: p.z - hd, w: hw * 2, d: hd * 2 };
 }
 
 /** Resolve a WorldPoint (absolute or block-anchored) to world metres. */

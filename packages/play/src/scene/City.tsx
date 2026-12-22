@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { CURB_HEIGHT, type BuildingLot, type OpenLot } from '@bb/world';
+import { CURB_HEIGHT, type BlockLayout, type BuildingLot, type OpenLot, type WorldLayout } from '@bb/world';
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
@@ -45,13 +45,13 @@ export function City({ onGround }: { onGround?: (x: number, z: number, ray: THRE
         <primitive object={asphalt} attach="material" />
       </mesh>
       <Islands />
-      <Boxes receiveShadow items={pads} />
+      <Boxes receiveShadow items={pads} ground="asphalt" />
       <Buildings buildings={buildings} />
       {/* Editors look from every side; the game's camera never sees the back of anything. */}
       <Facades facing={!onGround} />
       <RoofProps />
       <StreetProps />
-      <OpenFeatures opens={opens} />
+      <GardenBeds opens={opens} />
       <Markings />
       <Trees />
       {buildings.filter((b) => b.roofSign).map((b) => <LandmarkSigns key={`${b.seed}-${b.rect.x}-${b.rect.z}`} lot={b} />)}
@@ -134,22 +134,46 @@ function wallBox() {
   return g;
 }
 
-/** Windows, shopfronts, cornices, fire escapes: one instanced draw for matte, one for glowing glass. */
+/** Split into pairs of neighbouring blocks, so whatever is off screen (and out of the shadow) is never drawn. Smaller chunks cost too many draw calls zoomed out. */
+function byArea<T extends { x: number; z: number }>(blocks: BlockLayout[], items: readonly T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const it of items) {
+    let best = 0;
+    let least = Infinity;
+    blocks.forEach(({ outer: o }, i) => {
+      const dist = Math.max(o.x - it.x, it.x - o.x - o.w, o.z - it.z, it.z - o.z - o.d);
+      if (dist < least) [best, least] = [i, dist];
+    });
+    const { row, col } = blocks[best]!;
+    const key = `${row},${col >> 1}`;
+    const g = groups.get(key);
+    if (g) g.push(it);
+    else groups.set(key, [it]);
+  }
+  return [...groups.values()];
+}
+
+/** Windows, shopfronts, cornices, fire escapes: per block, one instanced draw for matte, one for glowing glass. */
 function Facades({ facing }: { facing: boolean }) {
   const { layout } = usePlay();
+  const groups = useMemo(() => byArea(layout.blocks, layout.facades), [layout]);
+  // Above 1 only slightly, so lit windows glow without washing out.
+  const glass = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1, 0.92) }), { cutaway: true }), []);
+  return <>{groups.map((g, i) => <AreaFacades key={i} pieces={g} facing={facing} glass={glass} />)}</>;
+}
+
+function AreaFacades({ pieces, facing, glass }: { pieces: WorldLayout['facades']; facing: boolean; glass: THREE.Material }) {
   const [matte, glow] = useMemo(() => {
-    const boxes = (list: typeof layout.facades) => list.map((p) => ({ ...p, color: facadeColor(p) }));
-    return [boxes(layout.facades.filter((p) => !glowing(p))), boxes(layout.facades.filter(glowing))];
-  }, [layout]);
+    const boxes = (list: typeof pieces) => list.map((p) => ({ ...p, color: facadeColor(p) }));
+    return [boxes(pieces.filter((p) => !glowing(p))), boxes(pieces.filter(glowing))];
+  }, [pieces]);
   const ref = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(() => (facing ? cameraBox() : unitBox()), [facing]);
-  // Above 1 only slightly, so lit windows glow without washing out.
-  const material = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1, 0.92) }), { cutaway: true }), []);
-  useLayoutEffect(() => fillInstances(ref.current, glow), [glow]);
+  useLayoutEffect(() => fillInstances(ref.current, glow), [glow, geometry]);
   return (
     <>
       <Boxes items={matte} facing={facing} cutaway castShadow receiveShadow />
-      <instancedMesh ref={ref} args={[geometry, material, Math.max(1, glow.length)]} />
+      <instancedMesh ref={ref} args={[geometry, glass, Math.max(1, glow.length)]} />
     </>
   );
 }
@@ -184,56 +208,47 @@ function Kit({ geometry, items, castShadow, receiveShadow, cutaway, sway }: { ge
   return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, items.length)]} castShadow={castShadow} receiveShadow={receiveShadow} />;
 }
 
-/** All street furniture and stage dressing, merged: one lit draw, one glowing draw. */
+/** Street furniture, stage dressing and the open lots' equipment, merged per block: one lit draw, one glowing draw. */
 function StreetProps() {
   const { layout } = usePlay();
-  const { lit, glow } = useMemo(() => {
-    const kit = new PropKit();
-    layout.props.forEach((p) => buildProp(kit, p));
-    return kit.build();
-  }, [layout]);
-  useEffect(() => () => {
+  const chunks = useMemo(
+    () =>
+      byArea(layout.blocks, layout.props).map((props) => {
+        const kit = new PropKit();
+        props.forEach((p) => buildProp(kit, p));
+        return kit.build();
+      }),
+    [layout],
+  );
+  useEffect(() => () => chunks.forEach(({ lit, glow }) => {
     lit.dispose();
     glow.dispose();
-  }, [lit, glow]);
+  }), [chunks]);
   const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), { cutaway: true }), []);
   const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
   return (
     <>
-      <mesh geometry={lit} material={litMat} castShadow receiveShadow />
-      <mesh geometry={glow} material={glowMat} />
+      {chunks.map(({ lit, glow }, i) => (
+        <group key={i}>
+          <mesh geometry={lit} material={litMat} castShadow receiveShadow />
+          {glow.attributes.position && <mesh geometry={glow} material={glowMat} />}
+        </group>
+      ))}
     </>
   );
 }
 
-/** Simple massing for open lots: skate ramps, court lines/hoops, garden beds, plaza benches. */
-function OpenFeatures({ opens }: { opens: OpenLot[] }) {
-  const { paint } = usePlay().environment.surfaces;
+/** Raised beds for community gardens; the other open lots are dressed by `groundsFor`. */
+function GardenBeds({ opens }: { opens: OpenLot[] }) {
   const items = useMemo(() => {
     const out: BoxInstance[] = [];
     const y = CURB_HEIGHT + 0.04;
-    for (const l of opens) {
-      const { x, z, w, d } = center(l.rect);
-      if (l.feature === 'skate') {
-        out.push({ x: x - w / 4, z, y, w: 4, h: 1.2, d: d * 0.5, color: '#8f8c86', rotationY: 0 });
-        out.push({ x: x + w / 4, z: z - d / 4, y, w: 6, h: 0.6, d: 3, color: '#8f8c86' });
-        out.push({ x: x + w / 4, z: z + d / 4, y, w: 2, h: 0.9, d: 6, color: '#8f8c86' });
-      } else if (l.feature === 'court') {
-        out.push({ x, z, y, w: w - 4, h: 0.02, d: 0.15, color: paint });
-        out.push({ x: x - w / 2 + 2.5, z, y, w: 0.3, h: 3.2, d: 0.3, color: '#ececec' });
-        out.push({ x: x + w / 2 - 2.5, z, y, w: 0.3, h: 3.2, d: 0.3, color: '#ececec' });
-        // Fence posts frame the court.
-        for (const fz of [l.rect.z + 0.5, l.rect.z + l.rect.d - 0.5]) out.push({ x, z: fz, y, w: w - 1, h: 2.2, d: 0.08, color: '#6d6f73' });
-      } else if (l.feature === 'garden') {
-        for (let i = 0; i < 6; i++) out.push({ x: l.rect.x + 4 + (i % 3) * (w - 8) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (d - 10), y, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' });
-      } else if (l.feature === 'plaza') {
-        out.push({ x, z, y, w: 2, h: 3, d: 2, color: '#d08a6a' });
-        out.push({ x, z: z + 5, y, w: 4, h: 0.45, d: 0.8, color: '#7b6a5a' });
-      }
-    }
+    for (const l of opens)
+      if (l.feature === 'garden')
+        for (let i = 0; i < 6; i++) out.push({ x: l.rect.x + 4 + ((i % 3) * (l.rect.w - 8)) / 2, z: l.rect.z + 5 + Math.floor(i / 3) * (l.rect.d - 10), y, w: 5, h: 0.4, d: 2.5, color: '#7a5b45' });
     return out;
-  }, [opens, paint]);
-  return <Boxes items={items} castShadow receiveShadow cutaway />;
+  }, [opens]);
+  return items.length ? <Boxes items={items} castShadow receiveShadow cutaway /> : null;
 }
 
 const patch = new THREE.Color();

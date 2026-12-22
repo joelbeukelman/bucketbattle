@@ -128,13 +128,13 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
 
   return (
     <group position={[at[0], CURB_HEIGHT, at[1]]} rotation-y={heading}>
-      <primitive object={built.root} dispose={null} scale={PEOPLE_SCALE} position-y={0.03} />
+      <primitive object={built.root} dispose={null} scale={PEOPLE_SCALE} position-y={0.06} />
       {/* Warm light pool faked with an additive disc: a real point light costs every lit pixel. */}
-      <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.05, 0.3]}>
+      <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.095, 0.3]}>
         <circleGeometry args={[2.1, 32]} />
         <meshBasicMaterial color={boss ? palette.boss : '#ffb347'} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
-      <mesh ref={ring} visible={!locked} rotation-x={-Math.PI / 2} position={[0, 0.06, 0.3]}>
+      <mesh ref={ring} visible={!locked} rotation-x={-Math.PI / 2} position={[0, 0.1, 0.3]}>
         <ringGeometry args={[1.7, 1.8, 40]} />
         <meshBasicMaterial color={boss ? palette.boss : palette.accent} transparent depthWrite={false} />
       </mesh>

@@ -87,14 +87,19 @@ export interface FacadePiece {
   d: number;
 }
 
+/** Fixed equipment of the open lots; placed by `groundsFor`, not authored. */
+export type SolidKind = 'mural' | 'fence' | 'bleachers' | 'quarter-pipe' | 'funbox' | 'grind-rail' | 'ledge' | 'low-wall' | 'bike-rack';
+export type GroundKind = SolidKind | 'court-paint' | 'skate-paint' | 'yard-paint' | 'hoop' | 'clock-tower' | 'flagpole' | 'tree-box' | 'picnic-table';
+
 export interface PlacedProp {
-  kind: PropKind;
+  kind: PropKind | GroundKind;
   x: number;
   y: number;
   z: number;
   /** Radians, 0 faces +z. */
   facing: number;
   v: number;
+  /** String lights: offset of the far end. Ground pieces: size [w, h, d] before turning. */
   span?: [number, number, number];
 }
 

@@ -118,7 +118,8 @@
     { "kind": "lamp", "position": { "block": [1, 1], "offset": [14.4, 29.4] } },
     { "kind": "steam-grate", "position": { "block": [1, 1], "offset": [-6, 36.5] } },
     { "kind": "planter", "position": { "block": [1, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
-    { "kind": "hydrant", "position": { "block": [1, 1], "offset": [0.7, 24.5] } }
+    { "kind": "hydrant", "position": { "block": [1, 1], "offset": [0.7, 24.5] } },
+    { "kind": "school-bus", "position": { "block": [0, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 }
   ],
   "playerInstrument": { "kind": "bucket-stack", "color": "#2fc6b8", "color2": "#f6b91f" },
   "next": "world.nyc.level-02"

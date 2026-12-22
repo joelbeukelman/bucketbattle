@@ -74,7 +74,7 @@ export type WorldPoint = z.infer<typeof WorldPoint>;
 /** Things that dress a street. Lamps, signals, cars… are also placed automatically from the grid. */
 export const PropKind = z.enum([
   'lamp', 'signal', 'car', 'hydrant', 'trash-can', 'newspaper-box', 'planter', 'bench',
-  'rug', 'tip-bucket', 'record-crate', 'sandwich-board', 'boombox', 'neon-record', 'string-lights', 'steam-grate', 'manhole', 'chalk-notes',
+  'rug', 'tip-bucket', 'record-crate', 'sandwich-board', 'boombox', 'neon-record', 'string-lights', 'steam-grate', 'manhole', 'chalk-notes', 'school-bus',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
