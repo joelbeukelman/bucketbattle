@@ -25,7 +25,8 @@ See `docs/ARCHITECTURE.md` §9.
 - Every musician plays their own battle's last round on the street (`streetGroove`), on the battle's drum sounds; you hear the nearest one. Muting covers battles too.
 - Gallon moved about a metre in from the kerb and turned 18° so his rug and boombox fit; level 2 starts on the same spot. His things are drawn larger to suit 2× people.
 - Dropped as superseded: the placeholder player, the seated busker pose, the A-button drum fill (A opens the battle).
-- Checks: SOAKLINE
+- Checks: 86 tests, typecheck, both builds, soak on both levels, now going in and out of battles (level 1: 64 draw calls, 245k triangles; level 2: 107 and 268k; about 18 MB heap).
+- Fixed: every battle left its renderer in memory, because all canvases shared the character materials (`ownMaterials()`).
 - Score is unchanged from 6b (F6 still 1): no real phone has run it.
 
 ## 2026-12-22 — Session 6b (parallel): the busker corner at the REF-009 bar
