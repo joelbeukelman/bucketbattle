@@ -82,7 +82,7 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
       for (const sx of [1, -1]) add(rig.Head, torus(d.headH * 0.062, d.headH * 0.018, { radial: hero ? 5 : 3, tubular: hero ? 10 : 6 }), m, [sx * (d.headW * 0.485 + d.headH * 0.07 * e), d.headH * (0.4 - 0.135 * e - 0.045), d.headD * 0.0], [0, sx * 0.5, 0]);
     } else if (a.kind === 'sash') {
       // Over the character's right shoulder to the left hip, front and back.
-      for (const back of [false, true]) strap(d, rig, m, [d.torsoW * 0.44, d.hipY + d.torsoLen * 0.06], [-d.torsoW * 0.32, d.shoulderY + H * 0.002], H * 0.04, { back, lift: 0.009, steps: hero ? 12 : 6 });
+      for (const back of [false, true]) strap(d, rig, m, [d.torsoW * 0.44, d.hipY + d.torsoLen * 0.06], [-d.torsoW * 0.2, d.shoulderY - H * 0.002], H * 0.04, { back, lift: 0.004, steps: hero ? 12 : 6 });
     } else if (a.kind === 'headphones') {
       // Worn round the neck: band behind, cups resting on the collarbones.
       const shellMat = mat(a.color, 'gloss');

@@ -18,7 +18,7 @@ const KINDS: Record<Slot, readonly string[]> = {
 /** Which color fields each slot uses, with labels people recognize. */
 const COLORS: Record<Slot, [string, string][]> = {
   hair: [['color', 'Color']],
-  hat: [['color', 'Color'], ['color2', 'Trim / patch']],
+  hat: [['color', 'Color'], ['color2', 'Trim / patch'], ['color3', 'Crest']],
   top: [['color', 'Body'], ['color2', 'Secondary'], ['color3', 'Accent'], ['under', 'Layer under']],
   bottom: [['color', 'Color'], ['color2', 'Stripe / rips / camo']],
   socks: [['color', 'Color'], ['color2', 'Stripe 1'], ['color3', 'Stripe 2']],
@@ -30,6 +30,7 @@ const SLOT_LABEL: Record<Slot, string> = { hair: 'Hair', hat: 'Hat', top: 'Top',
 const BODY: [keyof CharacterDef['body'], string, number, number, number][] = [
   ['height', 'Height (m)', 1.2, 2.1, 0.01],
   ['headScale', 'Head size', 0.7, 1.5, 0.01],
+  ['headWidth', 'Head width', 0.7, 1.3, 0.01],
   ['earScale', 'Ear size', 0.5, 1.8, 0.01],
   ['build', 'Limb thickness', 0.6, 1.6, 0.01],
   ['shoulders', 'Shoulder width', 0.7, 1.4, 0.01],
@@ -53,6 +54,7 @@ export function Controls({ def, update }: { def: CharacterDef; update: (fn: (d: 
           <ColorField label="Brows" value={def.face.brows} onChange={(v) => update((d) => void (d.face.brows = v))} />
         </div>
         <Check label="Beard" checked={def.face.beard} onChange={(v) => update((d) => void (d.face.beard = v))} />
+        <Check label="Goatee" checked={def.face.goatee} onChange={(v) => update((d) => void (d.face.goatee = v))} />
       </Section>
 
       {(Object.keys(KINDS) as Slot[]).map((slot) => {

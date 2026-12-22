@@ -7,12 +7,12 @@ import { z } from 'zod';
  */
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'expected #rrggbb');
 
-export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids', 'afro']);
+export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids', 'afro', 'tied-back']);
 export const HatKind = z.enum(['none', 'snapback-back', 'beanie', 'cowboy', 'shako', 'headband']);
 export const TopKind = z.enum(['hoodie', 'tee', 'raglan', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
 export const BottomKind = z.enum(['shorts', 'baggy-shorts', 'skinny-jeans', 'cargo-pants', 'trousers']);
 export const SockKind = z.enum(['none', 'tube', 'striped']);
-export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'dress-shoes']);
+export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'platform-sneakers']);
 export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
@@ -30,6 +30,8 @@ export const CharacterDef = z.object({
     height: z.number().min(1.2).max(2.1),
     /** 1 = default big stylized head; >1 bigger. */
     headScale: z.number().min(0.7).max(1.5).default(1),
+    /** Head width against its height: < 1 is a narrow face. */
+    headWidth: z.number().min(0.7).max(1.3).default(1),
     /** Limb thickness multiplier. Lanky kids are < 1. */
     build: z.number().min(0.6).max(1.6).default(1),
     shoulders: z.number().min(0.7).max(1.4).default(1),
@@ -47,10 +49,12 @@ export const CharacterDef = z.object({
       /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
       mouth: z.number().min(-1).max(1).default(-1),
       beard: z.boolean().default(false),
+      /** A tuft on the chin only. */
+      goatee: z.boolean().default(false),
     })
     .default({}),
   hair: z.object({ kind: HairKind, color: Hex }),
-  hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional() }),
+  hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
   top: z.object({ kind: TopKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), under: Hex.optional() }),
   bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional(), /** Shorts length multiplier. */ length: z.number().min(0.5).max(1.4).default(1) }),
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),

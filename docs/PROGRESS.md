@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 1. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 2. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
 3. Level 2 map: user review of the layout and of the golden-hour light. `?map=level-02` opens it directly.
-4. Marching turnaround (user) → crop → match the model.
+4. Rudy: user review of the rebuilt model; a back view would settle the back of the coat and hair.
 5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
 
 6. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
@@ -16,6 +16,11 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 11: Rudy rebuilt
+- The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.
+- New or redrawn parts, used only by Rudy: shako, `band-jacket`, `trousers`, hair `tied-back`, `platform-sneakers` (replaces `dress-shoes`). New data: `face.goatee`, `body.headWidth`, `hat.color3`.
+- 7.5k triangles in battle, 1.8k on the street. The other seven were re-shot and look the same.
 
 ## 2026-12-22 — Session 10: battles and bosses
 - User decision: walk up, tap battle, drum. Any order, except bosses that have to be unlocked (ADR-0006).

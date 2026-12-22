@@ -65,7 +65,7 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     headBase,
     neckLen,
     headH,
-    headW: headH * (hero ? 0.95 : 0.9),
+    headW: headH * (hero ? 0.95 : 0.9) * b.headWidth,
     headD: headH * (hero ? 0.88 : 0.84),
     shoulderX,
     hipX: shoulderX * (hero ? 0.64 : 0.56),

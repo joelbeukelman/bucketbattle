@@ -172,11 +172,13 @@
       "id": "05-marching",
       "name": "Marching",
       "genre": "Marching band",
-      "have": [],
-      "look": "teen marching-band drummer, medium brown skin, very tall dark-green shako hat with red and gold bands, dark-green military band jacket with gold frogging, white diagonal sash, black trousers with a red side stripe, black shoes",
-      "identity": "teen boy, medium brown skin, very tall dark-green shako hat, dark-green band jacket with gold frogging, white diagonal sash, black trousers with red stripe",
+      "have": [
+        "turnaround"
+      ],
+      "look": "teen marching-band drummer, medium brown skin, chin goatee, black hair tied back at the nape, very tall black faceted shako hat tipped back with an orange band and red triangle crest, dark-green military coat with rows of gold braid, big gold fringed epaulettes, red collar, white diagonal sash, oversized bright-green turned-back cuffs with a red edge, slim black trousers with a red side stripe bunched at the ankle, black platform sneakers with cream and red striped soles",
+      "identity": "teen boy, medium brown skin, chin goatee, tall black shako hat with orange band and red triangle crest, dark-green coat with gold braid and fringed gold epaulettes, white diagonal sash, bright-green cuffs, black trousers with red stripe, striped platform sneakers",
       "instrument": "large orange marching snare on a carrier harness with gold-tipped drumsticks",
-      "note": ""
+      "note": "Turnaround ✅ faceted, consistent front, 3/4 and side. The fourth view is a second side view, so there is no back view: the model's back is Claude's reading of the sides. Look updated from this image (2026-12-22): black hat with a crest instead of green with bands, goatee, epaulettes, green cuffs, platform sneakers. The rainbow shimmer on the cuffs is kept as a hint."
     },
     {
       "id": "06-kpop",

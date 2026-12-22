@@ -17,6 +17,7 @@ CROPS = {
     '03-country': (0.28, 0.49),   # view 2: front
     '02-metal': (0.40, 0.61),     # view 2: front
     '00-busker': (0.06, 0.28),    # view 1: 3/4 (view 2 is off-model: no beanie, different skin tone)
+    '05-marching': (0.32, 0.50),  # view 2: front
 }
 
 for char, (x0, x1) in CROPS.items():

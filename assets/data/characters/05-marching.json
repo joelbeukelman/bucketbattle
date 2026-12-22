@@ -5,23 +5,41 @@
   "body": {
     "height": 1.62,
     "headScale": 1,
+    "headWidth": 0.84,
     "build": 0.9,
     "shoulders": 1,
     "legs": 1,
     "earScale": 1.1,
     "neck": 1
   },
-  "skin": "#7a4a2e",
-  "face": { "brows": "#1d1a19", "lids": 0.4, "beard": false },
-  "hair": { "kind": "buzz", "color": "#1a1410" },
-  "hat": { "kind": "shako", "color": "#1f4d36", "color2": "#c9a227" },
-  "top": { "kind": "band-jacket", "color": "#1f4d36", "color2": "#c9a227" },
-  "bottom": { "kind": "trousers", "color": "#121212", "color2": "#b3262e", "length": 1 },
+  "skin": "#87502f",
+  "face": { "brows": "#17120f", "lids": 0.82, "beard": false, "goatee": true },
+  "hair": { "kind": "tied-back", "color": "#15110f" },
+  "hat": { "kind": "shako", "color": "#222326", "color2": "#f7941d", "color3": "#f0142c" },
+  "top": {
+    "kind": "band-jacket",
+    "color": "#12392e",
+    "color2": "#e6b22a",
+    "color3": "#1fc46a",
+    "under": "#cf1520"
+  },
+  "bottom": { "kind": "trousers", "color": "#17181b", "color2": "#e01f2b", "length": 1 },
   "socks": { "kind": "none", "color": "#333333" },
-  "shoes": { "kind": "dress-shoes", "color": "#111111", "sole": "#111111" },
+  "shoes": {
+    "kind": "platform-sneakers",
+    "color": "#1d1e21",
+    "color2": "#d8402c",
+    "sole": "#f0dcae",
+    "laces": "#f4f1ea"
+  },
   "accessories": [{ "kind": "sash", "color": "#f2f0ea", "size": 1 }],
   "instrument": { "kind": "marching-snare", "color": "#e07b2e", "color2": "#c9a227" },
+  "reference": "docs/references/images/char-05-marching-front.jpg",
   "history": [
+    {
+      "date": "2026-12-22",
+      "note": "Rebuilt from the new turnaround: black faceted shako with an orange and red crest, tied-back hair, goatee, fringed epaulettes, bright green cuffs, slim bunched trousers, striped platform shoes."
+    },
     {
       "date": "2026-12-21",
       "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."

@@ -17,7 +17,7 @@ and are simplified per REF-004 (map). Names are placeholders. Once
 | 2 | **Metal** | very long straight black hair, black beanie, square sunglasses, black graphic tee, ripped teal jeans, wristbands | black / denim / hot multicolor graphic | sticks only, then a double-bucket "kit" | fast 16ths, double-kick bursts |
 | 3 | **Country** | cowboy hat, red plaid shirt, rolled jeans, boots | red plaid / denim / mustard | snare on a strap | train beat, shuffles |
 | 4 | **Jazz** | purple knit beanie, two long braids, white tee, suspenders, cuffed shorts, striped socks, suede boots | white / black / purple | brushes + snare | swing ride patterns, ghost notes |
-| 5 | **Marching** | tall shako hat with plume band, military jacket, white sash | forest green / black / gold | big slung marching snare | rudiments: flams, rolls, paradiddles |
+| 5 | **Marching** | very tall tipped-back black shako with an orange and red crest, gold fringed epaulettes, green coat, white sash, bright green cuffs, goatee | forest green / black / gold, bright green cuffs | big slung marching snare | rudiments: flams, rolls, paradiddles |
 | 6 | **K-pop** | white headband, messy curls, 90s colorblock jacket, backpack, hi-tops | teal / pink / yellow | sticks + practice pad, choreographed stick tricks | tight, quantized pop patterns with call-and-response breaks |
 
 ## Names

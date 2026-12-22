@@ -245,6 +245,16 @@ export function patches(at: (a: number, y: number) => THREE.Vector3, cells: { a:
   return g;
 }
 
+/** One flat-ish polygon through points in space, fanned from the first: crests cut to fit a surface. */
+export function facets(points: THREE.Vector3[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  for (let i = 1; i < points.length - 1; i++) for (const p of [points[0]!, points[i]!, points[i + 1]!]) pos.push(p.x, p.y, p.z);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Flat strap through points: suspenders, sashes, zips. `out` gives the outward direction at each point. */
 export function ribbon(points: THREE.Vector3[], out: THREE.Vector3[], width: number, thick: number): THREE.BufferGeometry {
   const pos: number[] = [];

@@ -262,6 +262,10 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
   lip(-0.06, my + 0.004, 0.06, my + 0.004);
   lip(0.06, my + 0.004, 0.185, corner);
   lip(-0.185, corner, -0.06, my + 0.004);
+  if (def.face.goatee) {
+    // Tuft on the point of the chin, jutting forward.
+    add(head, loft([{ y: -h * 0.11, rx: h * 0.045, rz: h * 0.04, z: dd * 0.42 }, { y: -h * 0.06, rx: h * 0.08, rz: h * 0.06, z: dd * 0.39 }, { y: h * 0.0, rx: h * 0.1, rz: h * 0.075, z: dd * 0.35 }, { y: h * 0.06, rx: h * 0.06, rz: h * 0.04, z: dd * 0.36 }], { segments: hero ? 7 : 4, jitter: hero ? 0.2 : 0 }), mat(hair, 'cloth'));
+  }
   if (def.face.beard) {
     const cz = dd * 0.2;
     add(head, loft([{ y: -h * 0.1, rx: w * 0.06, rz: dd * 0.05, z: cz + dd * 0.05 }, { y: -h * 0.03, rx: w * 0.16, rz: dd * 0.13, z: cz + dd * 0.02 }, { y: h * 0.06, rx: w * 0.24, rz: dd * 0.2, z: cz }, { y: h * 0.12, rx: w * 0.2, rz: dd * 0.24, z: cz - dd * 0.03 }], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
@@ -340,6 +344,14 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
       const a = Math.PI * (0.3 + (1.4 * i) / (side - 1));
       const front = Math.cos(a) > 0.1;
       lock(h * (front ? 1.05 : 1.2) * (0.88 + r() * 0.2), h * 0.058, [Math.sin(a) * w * 0.545, h * 0.72, Math.cos(a) * dd * 0.55], [-Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06]);
+    }
+  } else if (kind === 'tied-back') {
+    // Pulled into a knot under the hat, two blunt tails falling to the shoulders. Sideburns in front of the ears.
+    const z = -dd * 0.56;
+    add(head, loft([{ y: h * 0.1, rx: h * 0.17, rz: h * 0.1, n: 3 }, { y: h * 0.2, rx: h * 0.2, rz: h * 0.13, n: 3 }, { y: h * 0.32, rx: h * 0.14, rz: h * 0.1, n: 3 }], { segments: hero ? 8 : 5, jitter: 0.06 }), m, [0, 0, z]);
+    for (const sx of [1, -1]) {
+      add(head, loft([{ y: -h * 0.42, rx: h * 0.125, rz: h * 0.05, n: 3.4 }, { y: -h * 0.12, rx: h * 0.1, rz: h * 0.07, n: 3.2 }, { y: 0, rx: h * 0.06, rz: h * 0.06, n: 3 }].filter((_, i) => hero || i !== 1), { segments: hero ? 7 : 4, jitter: 0.08 }), m, [sx * h * 0.1, h * 0.2, z - h * 0.03], [0.12, 0, sx * 0.4]);
+      if (hero) add(head, plate([[-h * 0.05, -h * 0.17], [h * 0.03, -h * 0.13], [h * 0.05, h * 0.16], [-h * 0.05, h * 0.16]], h * 0.02, 0.9, h * 0.03), m, [sx * w * 0.485, h * 0.44, dd * 0.2], [0, sx * 1.25, 0]);
     }
   } else if (kind === 'afro') {
     // One big hand-cut ball, set back so the hairline and face stay clear.
