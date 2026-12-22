@@ -1,26 +1,40 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { formatData } from './format-data';
 
-const charactersDir = resolve(__dirname, '../../assets/data/characters');
+const dataDir = resolve(__dirname, '../../assets/data');
 
-/** Dev-only: POST /__studio/save writes a validated CharacterDef back into the repo. */
-function saveCharacters(): Plugin {
+/**
+ * Dev-only: POST /__studio/save/<kind> writes a validated document back into the repo. It only
+ * ever overwrites the file that already holds that id, so a bad id can't create or reach other files.
+ */
+function saveData(): Plugin {
   return {
-    name: 'bb-save-characters',
+    name: 'bb-save-data',
     configureServer(server) {
       server.middlewares.use('/__studio/save', (req, res) => {
         if (req.method !== 'POST') return void res.writeHead(405).end();
         let body = '';
         req.on('data', (c) => (body += c));
         req.on('end', async () => {
-          // Load the schema through Vite: the config itself runs in plain Node, which can't import TS packages.
-          const { CharacterDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
-          const parsed = CharacterDef.safeParse(JSON.parse(body));
-          if (!parsed.success) return void res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify(parsed.error.issues));
-          writeFileSync(`${charactersDir}/${parsed.data.id}.json`, JSON.stringify(parsed.data, null, 2) + '\n');
-          res.writeHead(200).end('saved');
+          try {
+            // Load the schema through Vite: the config itself runs in plain Node, which can't import TS packages.
+            const { CharacterDef, EnvironmentDef, WorldDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
+            const kind = req.url!.slice(1);
+            const schema = { characters: CharacterDef, environments: EnvironmentDef, worlds: WorldDef }[kind];
+            if (!schema) return void res.writeHead(404).end(`unknown kind "${kind}"`);
+            const parsed = schema.safeParse(JSON.parse(body));
+            if (!parsed.success) return void res.writeHead(400).end(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+            const dir = `${dataDir}/${kind}`;
+            const file = readdirSync(dir).find((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')).id === parsed.data.id);
+            if (!file) return void res.writeHead(404).end(`no file holds "${parsed.data.id}"`);
+            writeFileSync(`${dir}/${file}`, formatData(parsed.data));
+            res.writeHead(200).end(`assets/data/${kind}/${file}`);
+          } catch (e) {
+            res.writeHead(400).end((e as Error).message);
+          }
         });
       });
     },
@@ -29,7 +43,9 @@ function saveCharacters(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), saveCharacters()],
+  plugins: [react(), saveData()],
   server: { host: true, port: 5174 },
+  // Loaded on demand; found late, it would make the dev server reload the page on the first export.
+  optimizeDeps: { include: ['@bb/characters > three/examples/jsm/exporters/GLTFExporter.js'] },
   build: { chunkSizeWarningLimit: 2000 },
 });

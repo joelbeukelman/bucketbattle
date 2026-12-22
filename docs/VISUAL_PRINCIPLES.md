@@ -14,6 +14,8 @@ Format for each principle: **rule** — why — how to check it.
   sparing accents. Musicians and their stage spot carry saturated color plus a
   marker (light pool or icon) at map zoom. (REF-002, REF-003) — check: squint
   test on a phone-size screenshot finds every musician.
+  In the city everyone (and their instruments) is drawn at 2× scale; the player is a younger, shorter kid, so they stand just under a
+  musician's height. (User decision 2026-12-21; the 1.6× was for the grey-box player, which was modelled taller)
 - **W3 Themed blocks split into lots, no visible repetition.** Each block is a
   raised island with one dominant theme (school, shops, houses, court, park…)
   that holds several **lots**, each with its own building or feature
@@ -110,14 +112,21 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 - **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets;
   big round glossy action buttons. (REF-002)
 - **U3 Map matches the world.** Map colors are derived from the world's palette.
+- **U5 Studio chrome follows the bklmn binary kit** (user decision, 2026-12-21). White page, black
+  ink, Geist for names and Geist Mono for everything else, hairlines instead of cards, very large
+  section names. Color belongs to the work on stage, never to the chrome. Built in `packages/ui`;
+  it applies to the studio, not to the game's HUD.
 - **U4 HUD on the edges, world in the middle.** Stats top corners, actions bottom;
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
 ## Change log
 - 2026-12-21: REF-009 added as the quality bar. New Finish section F1–F6 (provisional); C7, W5 and W6 unchanged.
+- 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).
+- 2026-12-21: Proposed under C7 (awaiting user OK): slight brightness change per facet, and a soft front fill light for character close-ups.
 - 2026-10-29: C7 clarified: facets are enforced on the 3D model, not the concept art (user choice).
 - 2026-10-29: C7 added: hard-faceted poly for all characters (user: "poly not smooth").
 - 2026-10-29: initial provisional set.
 - 2026-10-29: REF-006–008 added. Revised W3 (lots), W6 (trim sheet), W8 (diorama map); added W10–W12.
 - 2026-10-29: W9 added (provisional) from the narrative premise.
+- 2026-12-21: U5 added (studio chrome).
 - 2026-10-29: REF-001–005 added. Confirmed W1–W4, C1–C3, U2; added W5–W8, C4–C6, U4.

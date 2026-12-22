@@ -1,10 +1,11 @@
+import type { BattleConfig } from '@bb/schema';
+
 export type Hand = 'L' | 'R';
-export type Voice = 'low' | 'tap' | 'ping';
 export interface Hit {
-  /** Step in the bar (16ths). */
+  /** Step in the loop (16ths). */
   step: number;
   hand: Hand;
-  voice: Voice;
+  pad: 'low' | 'high';
   accent?: boolean;
 }
 export interface Groove {
@@ -13,25 +14,25 @@ export interface Groove {
   hits: Hit[];
 }
 
-/** The busker's street groove: a syncopated two-hand bucket pattern. */
-export const BUCKET_GROOVE: Groove = {
-  bpm: 104,
-  steps: 16,
-  hits: [
-    { step: 0, hand: 'R', voice: 'low', accent: true },
-    { step: 2, hand: 'L', voice: 'tap' },
-    { step: 3, hand: 'R', voice: 'low' },
-    { step: 4, hand: 'L', voice: 'tap', accent: true },
-    { step: 6, hand: 'R', voice: 'low' },
-    { step: 7, hand: 'L', voice: 'tap' },
-    { step: 8, hand: 'R', voice: 'low' },
-    { step: 10, hand: 'R', voice: 'low', accent: true },
-    { step: 11, hand: 'L', voice: 'tap' },
-    { step: 12, hand: 'L', voice: 'tap', accent: true },
-    { step: 14, hand: 'R', voice: 'ping' },
-    { step: 15, hand: 'L', voice: 'tap' },
-  ],
-};
+/**
+ * What a musician plays on the street: the hardest round of their own battle, so you hear what you're walking
+ * into, with quiet taps filling the gaps between its notes. Low = left hand, high = right, as in the battle.
+ */
+export function streetGroove({ bpm, rounds }: Pick<BattleConfig, 'bpm' | 'rounds'>): Groove {
+  const steps = rounds.at(-1)!.replace(/\|/g, '');
+  const hits: Hit[] = [];
+  for (let step = 0; step < steps.length; step++) {
+    const c = steps[step];
+    if (c === 'o') hits.push({ step, hand: 'L', pad: 'low', accent: true });
+    else if (c === 'x') hits.push({ step, hand: 'R', pad: 'high', accent: true });
+    else if (step % 2 === 0) {
+      // Fill with the hand that has just rested.
+      const hand = hits.at(-1)?.hand === 'R' ? 'L' : 'R';
+      hits.push({ step, hand, pad: hand === 'L' ? 'low' : 'high' });
+    }
+  }
+  return { bpm, steps: steps.length, hits };
+}
 
 export const stepSeconds = (g: Groove) => 60 / g.bpm / 4;
 

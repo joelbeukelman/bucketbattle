@@ -9,7 +9,8 @@ description: Screenshot the running Bucket Battle game or studio and check it ag
 2. Capture: `pnpm shots`, which runs `tools/screenshot.ts` and writes spawn / busker / occluded /
    overview / map at desktop 1440×900 and phone 390×844 to `docs/progress/<date>/`.
    Add a scene to that script when you change something it doesn't cover. It uses the
-   dev-only `window.__bb` hook (`teleport`, `encounters`, `spawn`) from `apps/game/src/scene/Player.tsx`.
+   dev-only `window.__bb` hook (`teleport`, `encounters`, `spawn`) from `packages/play/src/scene/Player.tsx`.
+   Studio: `pnpm studio`, then `pnpm studio:shots [name…]`; `OUT=<folder>` picks where, `PHONE=1` shoots 390×844.
    Then **look at every image** with the Read tool before judging.
 3. Run the checks, citing principle IDs:
    - **W1** grayscale copy still reads (convert with sharp/canvas).

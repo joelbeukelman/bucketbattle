@@ -1,2 +1,4 @@
 export * from './world';
 export * from './character';
+export * from './musician';
+export * from './environment';

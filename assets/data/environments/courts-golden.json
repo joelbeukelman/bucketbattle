@@ -1,0 +1,27 @@
+{
+  "id": "env.courts.golden",
+  "name": "Courts golden hour",
+  "summary": "Late-afternoon gold over the skate park and courts.",
+  "map": "world.nyc.level-02",
+  "focus": { "block": [1, 2], "offset": [27, 15] },
+  "light": {
+    "sunColor": "#ffcb80",
+    "sunIntensity": 3.8,
+    "sunAzimuth": -40,
+    "sunElevation": 32,
+    "skyColor": "#b4c0ee",
+    "groundColor": "#94784f",
+    "fillIntensity": 2.5
+  },
+  "atmosphere": { "color": "#e2cfae", "fogNear": 160, "fogFar": 400 },
+  "camera": { "fov": 22, "pitch": 35, "distance": 84 },
+  "surfaces": {
+    "asphalt": "#666763",
+    "sidewalk": "#bdb8ad",
+    "roof": "#8a7f80",
+    "center": "#e3c04a",
+    "paint": "#e8e5dc",
+    "canopy": "#76834a"
+  },
+  "finish": { "exposure": 1.2, "cloudColor": "#c4c4e6", "rimColor": "#ffd9a0", "glow": 0.35 }
+}

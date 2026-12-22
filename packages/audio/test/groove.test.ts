@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BUCKET_GROOVE as g, handLift, hitsBetween, stepSeconds } from '../src/groove';
+import { handLift, hitsBetween, stepSeconds, streetGroove } from '../src/groove';
+
+const rounds = ['o...o...o...o...', 'o...x...o.o.x...|o..xo...o.x.x...'];
+const g = streetGroove({ bpm: 84, rounds });
 
 describe('groove', () => {
+  it('plays the last round of the battle, louder than the fills around it', () => {
+    const line = Array(g.steps).fill('.');
+    for (const h of g.hits) if (h.accent) line[h.step] = h.pad === 'low' ? 'o' : 'x';
+    expect(line.join('')).toBe(rounds[1]!.replace('|', ''));
+  });
+
   it('puts the stick on the bucket exactly at each hit', () => {
     for (const h of g.hits) expect(handLift(g, h.hand, h.step * stepSeconds(g))).toBeCloseTo(0);
   });

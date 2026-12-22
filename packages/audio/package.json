@@ -4,5 +4,11 @@
   "private": true,
   "type": "module",
   "main": "src/index.ts",
-  "scripts": { "typecheck": "tsc -p ." }
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@bb/battle": "workspace:*",
+    "@bb/schema": "workspace:*"
+  }
 }

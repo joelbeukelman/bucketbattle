@@ -206,6 +206,6 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   'newspaper-box': [0.3, 0.3],
   planter: [0.7, 0.35],
   bench: [0.9, 0.3],
-  'record-crate': [0.35, 0.3],
-  'sandwich-board': [0.35, 0.3],
+  'record-crate': [0.47, 0.4],
+  'sandwich-board': [0.47, 0.4],
 };

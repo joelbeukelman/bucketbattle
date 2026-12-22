@@ -7,19 +7,24 @@ import { z } from 'zod';
  */
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'expected #rrggbb');
 
-export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids']);
+export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids', 'afro']);
 export const HatKind = z.enum(['none', 'snapback-back', 'beanie', 'cowboy', 'shako', 'headband']);
-export const TopKind = z.enum(['hoodie', 'tee', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
+export const TopKind = z.enum(['hoodie', 'tee', 'raglan', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
 export const BottomKind = z.enum(['shorts', 'baggy-shorts', 'skinny-jeans', 'cargo-pants', 'trousers']);
 export const SockKind = z.enum(['none', 'tube', 'striped']);
 export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'dress-shoes']);
-export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches']);
+export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
+
+export type InstrumentKind = z.infer<typeof InstrumentKind>;
+export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() });
 
 export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),
   name: z.string(),
   genre: z.string(),
+  /** Exactly one character is the one you play; everyone else is a musician to battle. */
+  role: z.enum(['musician', 'player']).default('musician'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),
@@ -31,6 +36,7 @@ export const CharacterDef = z.object({
     /** Leg share of height multiplier. */
     legs: z.number().min(0.8).max(1.25).default(1),
     earScale: z.number().min(0.5).max(1.8).default(1),
+    neck: z.number().min(0.5).max(2).default(1),
   }),
   skin: Hex,
   face: z
@@ -38,17 +44,19 @@ export const CharacterDef = z.object({
       brows: Hex.default('#1d1a19'),
       /** 0 = wide open, 1 = eyes half covered (the deadpan heavy-lid look). */
       lids: z.number().min(0).max(1).default(0.45),
+      /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
+      mouth: z.number().min(-1).max(1).default(-1),
       beard: z.boolean().default(false),
     })
     .default({}),
   hair: z.object({ kind: HairKind, color: Hex }),
   hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional() }),
   top: z.object({ kind: TopKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), under: Hex.optional() }),
-  bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional() }),
+  bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional(), /** Shorts length multiplier. */ length: z.number().min(0.5).max(1.4).default(1) }),
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
-  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional() }),
-  accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional() })).default([]),
-  instrument: z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() }),
+  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional() }),
+  accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional(), /** Chain thickness multiplier. */ size: z.number().min(0.3).max(2).default(1) })).default([]),
+  instrument: Instrument,
   /** Concept image this model is matched against in the studio (repo-relative). */
   reference: z.string().optional(),
   /** Change log, newest first. Claude appends an entry for every requested change. */

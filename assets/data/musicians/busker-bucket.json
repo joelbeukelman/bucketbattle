@@ -1,0 +1,14 @@
+{
+  "id": "musician.busker.bucket",
+  "characterId": "00-busker",
+  "battle": {
+    "bpm": 84,
+    "rounds": [
+      "o...o...o...o...",
+      "o...x...o...x...",
+      "o...x...o.o.x..."
+    ],
+    "windowMs": 140,
+    "pass": 0.6
+  }
+}

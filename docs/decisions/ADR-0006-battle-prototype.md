@@ -1,0 +1,28 @@
+# ADR-0006: Battles are call-and-response on two pads; bosses unlock by wins
+
+- Status: Accepted (open order and bosses: user decision, 2026-12-22). Tuning and choice of bosses are first drafts by Claude.
+- Date: 2026-12-22
+
+## Context
+User: walk up to a character on the map, click battle, enter the drumming mode. "The order is based on where they
+navigate tho we should have some bosses you have to unlock." Unlocking needs battles that can be won, so the
+battle prototype (phase 3) starts now.
+
+## Decision
+- **Order.** Every encounter is open from the start. `EncounterDef.boss = { wins }` locks one until that many
+  battles on the same map are won. This replaces the unused `levelRequired`. `checkWorld()` rejects a boss that can never open.
+  `WorldDef.next` opens another level once every battle is won.
+- **Battle.** `MusicianDef.battle`: bpm, timing window, pass mark, and rounds as pattern strings (`o` low, `x` high, `.` rest,
+  16 steps a bar). Each round: a bar of count-in, their pattern, then yours. Most rounds wins. Extra taps cost points, so
+  mashing loses (test-enforced for every shipped battle).
+- **`packages/battle`** holds the rules as pure functions plus the drum sounds. The view is in `packages/play/src/battle`:
+  its own canvas with both hero models, while the street canvas stops rendering.
+- **The audio clock is the only clock.** Sound is scheduled ahead on it; notes, sticks and scoring read it.
+- **Plain Web Audio, not Tone.js** (ADR-0001 suggested it): two synthesised sounds per drum and a scheduler are about 100 lines,
+  with no download. Revisit if music gets layers.
+- `WorldDef.playerInstrument` is what Pocket drums on: buckets on level 1, a snare on level 2.
+- Progress (`won`, current level) is saved in `localStorage` by `apps/game`; the studio's playtest always starts fresh.
+
+## Consequences
+- Tuning a battle means editing one JSON file.
+- Still open: latency calibration on a real phone, XP, dialogue, editing beats in the studio.

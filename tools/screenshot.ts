@@ -33,6 +33,15 @@ await Promise.all(Object.entries(viewports).map(async ([name, viewport]) => {
   await settle(page, 7000); // the camera leans in; software rendering runs at ~2 fps
   await page.screenshot({ path: `${out}/busker-${name}.png` });
 
+  // Closest zoom with the player off to the side, to judge the musician model itself.
+  await page.evaluate(([x, z]) => (window as any).__bb.teleport(x + 2, z - 1), busker);
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
+  await settle(page);
+  await page.screenshot({ path: `${out}/busker-close-${name}.png` });
+  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, 303); // back to the default distance
+  await settle(page, 300);
+
   // Behind a row of shops (north sidewalk of the busker's block): the cutaway (W11) must reveal the player.
   await page.evaluate(([x, z]) => (window as any).__bb.teleport(x - 1.5 + 27, z - 28.5 + 1.5), busker);
   await settle(page, 5000);

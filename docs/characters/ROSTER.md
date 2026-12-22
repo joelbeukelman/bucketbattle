@@ -20,13 +20,38 @@ and are simplified per REF-004 (map). Names are placeholders. Once
 | 5 | **Marching** | tall shako hat with plume band, military jacket, white sash | forest green / black / gold | big slung marching snare | rudiments: flams, rolls, paradiddles |
 | 6 | **K-pop** | white headband, messy curls, 90s colorblock jacket, backpack, hi-tops | teal / pink / yellow | sticks + practice pad, choreographed stick tricks | tight, quantized pop patterns with call-and-response breaks |
 
+## Names
+_Chosen by Claude at the user's request ("Name them all", 2026-12-21). File IDs keep the genre (`01-rap`)._
+
+| ID | Name | Why |
+|---|---|---|
+| `00-busker` | **Gallon** | the five-gallon bucket, the street drummer's first drum |
+| `01-rap` | **Bap** | the snare in boom-bap |
+| `02-metal` | **Deuce** | two buckets, double-bass style |
+| `03-country` | **Casey** | the train beat, by way of railroad legend Casey Jones |
+| `04-jazz` | **Dot** | the dotted note that makes a rhythm swing |
+| `05-marching` | **Rudy** | rudiments: flams, rolls, paradiddles |
+| `06-kpop` | **Click** | the click track: never a hair off time |
+| `07-kid` | **Pocket** | "in the pocket": when the timing locks in. Also the smallest, with the backpack |
+
+"Tap" was ruled out for the kid: the game's prompt already says "Tap A to battle".
+
+## Pocket, the kid (player)
+_Designed by Claude, approved by the user (2026-12-21). Data: `07-kid.json`, `role: "player"`._
+
+The youngest and smallest in the cast, on the way to school with music in their head and no drum yet.
+- **Pencils in the afro**: the silhouette hook (C1). They tap on everything; the pencils are their first pair of sticks.
+- **Headphones off the ears, round the neck**: cool white and pale blue, the one machine-made thing they own (W9). They have stopped listening and started hearing.
+- **Hand-cut yellow burst** on a cream and coral baseball tee: handmade, imperfect, loud.
+- **Teal backpack, striped socks and high-tops**: teal is the player colour on the map, and the backpack is what you see while walking away from the camera.
+- **Face**: eyes wide open and a small smile, where everyone they battle is half-lidded and deadpan.
+- **No instrument** until the bucket corner. Gender is left open (they/them).
+
 ## Open
 - ~~Buckets vs. drums~~: answered. Level 1 is a **bucket street performer** on a
   corner (separate from the six kids; age and look TBD). Each later level brings a new drum
   type and setting, so the six kids' drums above stand, and each kid becomes a
   level with its own instrument and stage.
 - Map each kid to a level order + stage (court, subway, rooftop, school band room…).
-- The player character: one more kid built in the character builder, who
-  starts at home and walks past the bucket corner toward school.
 - More views per character (front, side, back, 3/4, T-pose) would help both
   modeling and AI image-to-3D. See ARCHITECTURE §5.4.

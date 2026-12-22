@@ -1,5 +1,5 @@
 /**
- * Build the Character Workshop and turn it into an Artifact-ready page:
+ * Build the studio and turn it into an Artifact-ready page:
  *   apps/studio/dist/artifact.html  (page fragment: title, styles, root, module script)
  *   apps/studio/dist/assets/*       (JS, CSS, concept images, published alongside)
  * Usage: pnpm studio:publish, then publish artifact.html with the files under dist/assets.
@@ -13,7 +13,8 @@ const html = readFileSync(`${dist}/index.html`, 'utf8');
 const tags = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="\.\/assets\/[^"]+"[^>]*>(?:<\/script>)?/g)].map((m) => m[0]);
 const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)?.[0] ?? '';
 const page = [
-  '<title>Character Workshop</title>',
+  '<title>Bucket Battle Studio</title>',
+  '<meta name="claude:search" content="Studio for Bucket Battle, a 3D game about street musicians who battle by call and response. Edit the seven characters, the city maps and the light and camera environments, and playtest the current game flow with unsaved edits. Edits stay in the browser; Copy JSON hands them back to the repo.">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   fonts,
   ...tags,

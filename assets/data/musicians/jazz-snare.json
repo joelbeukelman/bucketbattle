@@ -1,0 +1,14 @@
+{
+  "id": "musician.jazz.snare",
+  "characterId": "04-jazz",
+  "battle": {
+    "bpm": 92,
+    "rounds": [
+      "x...x..xx...x..x",
+      "x...x..xx..ox..x",
+      "x..ox..xx.o.x..x"
+    ],
+    "windowMs": 140,
+    "pass": 0.6
+  }
+}

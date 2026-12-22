@@ -2,7 +2,7 @@
  * Soak test (see .claude/skills/quality-bar). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm soak [rounds=5] [url]
- * Repeats the same tour (every encounter, battle button, sound toggle, walking, zoom, map open/close) and fails on
+ * Repeats the same tour (every encounter, starting and leaving its battle, sound toggle, walking, zoom, map open/close) and fails on
  * page/console errors, a non-finite player position, a blown render budget, or GPU/JS
  * memory that keeps growing after the first (warm-up) round.
  */
@@ -39,8 +39,15 @@ for (let r = 0; r < rounds; r++) {
     await page.evaluate(([px, pz]) => (window as any).__bb.teleport(px, pz), [x + 1.5, z + 1.5] as const);
     if (i > 0) {
       await page.waitForTimeout(700); // let the prompt appear
-      await page.keyboard.press('e');
       for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
+      // Into the battle and out again: it swaps the whole street canvas for the stage. Locked bosses stay on the street.
+      if (await page.locator('.hud-btn-a').isEnabled()) {
+        await page.keyboard.press('e');
+        await page.locator('.battle-card .primary').click();
+        await page.waitForTimeout(600);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.hud');
+      }
     }
     const key = 'wasd'[i % 4]!;
     await page.keyboard.down(key);

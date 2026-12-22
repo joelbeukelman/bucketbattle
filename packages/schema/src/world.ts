@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Instrument } from './character';
 
 /** Asset/entity IDs follow `<kind>.<family>.<name>` (CLAUDE.md conventions). */
 export const AssetId = z.string().regex(/^[a-z]+(\.[a-z0-9-]+)+$/, 'expected <kind>.<family>.<name>');
@@ -98,7 +99,8 @@ export const EncounterDef = z.object({
   position: WorldPoint,
   facing: z.number().default(0),
   radius: z.number().positive().default(4),
-  levelRequired: z.number().int().min(0).default(0),
+  /** A boss: only battles you once you have won this many battles on the same map. Everyone else is open, in any order. */
+  boss: z.object({ wins: z.number().int().min(1) }).optional(),
 });
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
@@ -107,6 +109,8 @@ export const WorldDef = z
     id: z.string(),
     name: z.string(),
     cityKit: AssetId,
+    /** `EnvironmentDef.id`: light, atmosphere, camera and surface colours the game plays this map in. */
+    environment: AssetId,
     /** Metres per tile. Change only via ADR. */
     tileSize: z.number().positive().default(4),
     /** Block interior size in tiles (excluding sidewalk). */
@@ -120,6 +124,10 @@ export const WorldDef = z
     spawn: z.object({ position: WorldPoint, facing: z.number().default(0) }),
     encounters: z.array(EncounterDef).default([]),
     props: z.array(PropDef).default([]),
+    /** What the player drums on in this level's battles: each level brings a new drum (NARRATIVE). */
+    playerInstrument: Instrument,
+    /** `WorldDef.id` that opens once every battle here is won. */
+    next: AssetId.optional(),
   })
   .superRefine((w, ctx) => {
     const cols = w.blocks[0]!.length;

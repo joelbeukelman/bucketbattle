@@ -1,0 +1,21 @@
+{
+  "name": "@bb/play",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@bb/audio": "workspace:*",
+    "@bb/battle": "workspace:*",
+    "@bb/characters": "workspace:*",
+    "@bb/engine": "workspace:*",
+    "@bb/schema": "workspace:*",
+    "@bb/world": "workspace:*",
+    "@react-three/fiber": "^8.18.0",
+    "react": "^18.3.1",
+    "three": "~0.170.0",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": { "@types/react": "^18.3.12", "@types/three": "~0.170.0", "vite": "^5.4.11" }
+}
