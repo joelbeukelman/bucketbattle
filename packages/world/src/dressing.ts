@@ -239,6 +239,10 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   'school-bus': [1.3, 4.7],
   'garden-shed': [2.2, 2.4],
   greenhouse: [2.9, 1.8],
+  coop: [1.3, 0.9],
+  wheelbarrow: [0.7, 1.2],
+  // Stands at 45°: only its middle blocks, so you can slip past either end.
+  'quilt-stage': [0.9, 0.9],
   scarecrow: [0.4, 0.4],
   'hay-bales': [1.6, 1.3],
   'picnic-table': [1.4, 1.3],
@@ -246,7 +250,7 @@ export const PROP_SOLID: Partial<Record<PropKind, [number, number]>> = {
   'speaker-stack': [0.5, 0.4],
 };
 /** Things as long as their `span`: half-depth only. */
-const SPAN_SOLID: Partial<Record<PropKind, number>> = { 'picket-fence': 0.1, 'raised-bed': 1 };
+const SPAN_SOLID: Partial<Record<PropKind, number>> = { 'picket-fence': 0.1, 'raised-bed': 1, 'rail-planter': 0.8 };
 /** Things whose `span` is their whole size [w, h, d]. */
 const BOX_SOLID = new Set<PropKind>(['mural', 'fence', 'bleachers', 'quarter-pipe', 'funbox', 'grind-rail', 'ledge', 'low-wall', 'bike-rack']);
 

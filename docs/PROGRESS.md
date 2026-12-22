@@ -17,11 +17,18 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-22 — Session 18: one record shop
+## 2026-12-22 — Session 19: one record shop
 - Two sessions built the record shop at the same time again. User: combine them. The shop is session 17's; from the parallel one come the busker's things in the battle picture.
 - Battles keep more of what stands just behind the drummers (`stage-layout.ts`): Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
 - Gallon's rug, boombox and crates moved so they frame the battle and leave the display windows clear. The shop's lit windows upstairs are back.
 - Picture: `docs/progress/2026-12-22/bucket-corner-battle.jpg`.
+- **Level 2 zoomed all the way out is over budget** since the garden grew: 151 draw calls, 317k triangles (limits 150 and 300k). The soak's views stay inside. Trim before adding more there.
+## 2026-12-22 — Session 18: Casey's garden
+- User: "Casey's garden". The theme comes from the name: Casey Jones and the train beat. Casey now plays on a plank stage in front of a star quilt, with a banjo, a washtub bass, hay bales and a railroad crossbuck.
+- Around it: a mine cart of flowers on old track, a vine arch at the gate, a hen coop with six strolling hens (`Hens` in `Ambient.tsx`), a wheelbarrow of pumpkins, grass tufts. The loose bales and one crop bed went.
+- Shapes: `packages/play/src/scene/garden-props.ts`; placement: `garden()` in `open-lots.ts`. Level 1's garden gets it too, with the stage empty.
+- The quilt is a shade softer than the characters' clothes (W2).
+- Soak: level 1 85 draw calls, 191k triangles; level 2 137 and 287k. **Level 2 is close to the 300k budget:** make room (raised beds and trees are the biggest) before adding much to the park.
 
 ## 2026-12-22 — Session 17: the record shop
 - User: "Do the record shop". Same kit as Click's store in its own colours (teal and plum): a gramophone among album covers, then a gold record with a turntable and listening gear. RECORDS over the awning, posters by the door. Both levels.

@@ -81,6 +81,8 @@ export const PropKind = z.enum([
   // Garden and park.
   'path', 'path-circle', 'raised-bed', 'garden-shed', 'greenhouse', 'scarecrow', 'sunflowers', 'picket-fence', 'hay-bales', 'picnic-table',
   'bandstand', 'pond', 'flower-bed', 'bushes', 'picnic-blanket',
+  // Casey's corner of the garden.
+  'plank-deck', 'quilt-stage', 'rail-planter', 'garden-arch', 'coop', 'wheelbarrow', 'meadow',
   // Outside the music store.
   'dance-floor', 'speaker-stack', 'neon-note', 'music-letters', 'vinyl-letters',
   // Shopfronts of the music store and the record shop; placed by the layout, one per bay.

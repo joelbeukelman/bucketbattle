@@ -41,21 +41,27 @@ export function dressOpenLot(lot: OpenLot, curb: number): { props: PlacedProp[];
     picket(18.5, 23.5, 47.6, 23.5);
     at('path', 24, 12, 0, [w - 0.6, 0, 2.6]);
     at('path', 15, 18, 0, [2.6, 0, d / 2]);
-    at('path-circle', 15, 18, 0, [7, 0, 0]);
     at('garden-shed', 6, 6.5);
-    at('hay-bales', 9.4, 14.8, 0.2);
-    at('picnic-table', 5.6, 19.4);
+    // The stage: a deck where people play, a quilt behind it, both turned to the camera (W5).
+    at('plank-deck', 14.7, 17.7, Q / 2, [6.6, 0, 5.4]);
+    at('quilt-stage', 12.5, 15.5, Q / 2);
+    at('garden-arch', 15, 23.5, 0, [3.6, 0, 0]);
+    at('coop', 4, 16.4, 0.35);
+    at('rail-planter', 13.6, 8, 0, [5, 0, 0]);
+    at('wheelbarrow', 20.7, 19.4, 0.7);
+    for (const [u, v, a, b] of [[6.5, 19.4, 10, 6.5], [6, 11.6, 9, 2], [19.8, 15.4, 3, 3], [28, 10.2, 18, 1.2], [31, 18.4, 18, 1.4], [43.5, 18.5, 6.5, 8], [38.5, 7, 2, 7]] as const) at('meadow', u, v, 0, [a * sx, 0, b * sz]);
+    at('picnic-table', 42.6, 17.2);
     at('sunflowers', 24, 1.5, 0, [20 * sx, 0, 0]);
     at('scarecrow', 21, 8.9, 0.5);
     at('greenhouse', 41.5, 5.5);
     const crops = [0.1, 0.3, 0.5, 0.7, 0.9];
     let n = 0;
-    for (const v of [4.6, 7.8]) for (const u of [14.5, 27.5, 34]) at('raised-bed', u, v, 0, [4.6 * sx, 0, 0], crops[n++ % 5]);
+    for (const v of [4.6, 7.8]) for (const u of [14.5, 27.5, 34]) if (u > 20 || v < 6) at('raised-bed', u, v, 0, [4.6 * sx, 0, 0], crops[n++ % 5]);
     at('raised-bed', 21, 4.6, 0, [4.6 * sx, 0, 0], 0.5);
     for (const v of [16.4, 20.4]) for (const u of [24.5, 31, 37.5]) at('raised-bed', u, v, 0, [4.6 * sx, 0, 0], crops[n++ % 5]);
-    at('bench', 42.5, 17, Q);
+    at('bench', 41.5, 9.4);
     at('flower-bed', 43.5, 21, 0, [3, 0, 0], 0.4);
-    for (const [u, v, s, autumn] of [[2.6, 2.4, 1, true], [45.4, 9.4, 0.9, false], [2.4, 22, 0.8, false], [45.8, 21.8, 0.9, true], [37.8, 9.8, 0.7, false]] as const) trees.push({ x: x + u * sx, z: z + v * sz, scale: s, autumn });
+    for (const [u, v, s, autumn] of [[11, 2, 1, true], [45.4, 9.4, 0.9, false], [2.4, 22, 0.8, false], [45.8, 21.8, 0.9, true], [37.8, 9.8, 0.7, false]] as const) trees.push({ x: x + u * sx, z: z + v * sz, scale: s, autumn });
   }
 
   /** City park: bandstand on a sandy round, a fountain pond, lawns between paths, trees around the rim. */

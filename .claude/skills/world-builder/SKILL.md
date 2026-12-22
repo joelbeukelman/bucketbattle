@@ -25,7 +25,7 @@ description: Conventions for building the Bucket Battle city — WorldDef/BlockD
 - Map projection (minimap + full map): `packages/world/src/map.ts`
 - Level data: `assets/data/worlds/*.json`; tests: `packages/world/test/`
 - Facades and street furniture (seeded): `packages/world/src/dressing.ts`; authored props: `props` in the level JSON
-- What stands on open lots (yard, court, skate, plaza, garden, park): `packages/world/src/grounds.ts` (yard, skate, court) and `open-lots.ts` (the rest); shapes: `packages/play/src/scene/grounds.ts` and `green-props.ts`
+- What stands on open lots (yard, court, skate, plaza, garden, park): `packages/world/src/grounds.ts` (yard, skate, court) and `open-lots.ts` (the rest); shapes: `packages/play/src/scene/grounds.ts` and `green-props.ts`, `garden-props.ts`
 - Battles use the same place: `packages/play/src/battle/stage-layout.ts`. After moving a musician or tall prop, look at the battle too (`battleView` turns its camera, `battleShift` slides it sideways)
 - Renderer: `packages/play/src/scene/City.tsx` (instanced); prop shapes `scene/props.ts` (merged: one lit draw per block, one glowing draw for all); wall and shop colours `packages/play/src/palette.ts`
 - World materials go through `applyCity()` (`scene/city-material.ts`) so cutaway, clouds and sway agree everywhere
