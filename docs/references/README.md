@@ -25,6 +25,7 @@ Each entry is added with the `add-reference` skill. Keep the format:
 | REF-006 | Diorama: school district slab | world (structure) |
 | REF-007 | Voxel-style dense grid | world (structure) |
 | REF-008 | Low-poly grid with avenues | world (structure) |
+| REF-009 | **Quality bar**: Pelican on a Bike (3D web demo) | finish, mood, gameplay feel, process |
 
 ---
 
@@ -157,6 +158,30 @@ Each entry is added with the `add-reference` skill. Keep the format:
 - Avoid: palm trees and red dirt in `kit.nyc`. Save them for other city kits (Dubai/LA-like).
 - Principles touched: W11, W12
 
+### REF-009 — Quality bar: Pelican on a Bike (3D web demo)
+- Source: https://claude-opus-5-5.riba2534.cn/ (user, 2026-12-21: "the quality bar I want to achieve"),
+  screenshots `images/ref-009-pelican-bike-finish.jpg`; code and process notes: https://github.com/riba2534/claude-opus-5-5-demo
+- Article (user): https://kian-brooks.medium.com/one-sentence-3d-games-shipped-to-production-dissecting-the-claude-opus-5-5-benchmark-d1031f0bc808.
+  **Not read**: Medium's bot check blocks automated access. The process below comes from the repo the article is about.
+- Area: mood, gameplay feel, process
+- Observed (look): one hero, large and always lit, against a simple layered background. Time of day drives
+  **everything together**: sky gradient, sun, ambient, fog, exposure, bloom. Dusk is peach sky with
+  violet shadows; night is near-black with warm lamp pools and a soft fill light on the hero. Low-poly trees and palms sit fine
+  beside it. Detail is concentrated on the hero (spokes, chain, basket). Speckled asphalt and painted road marks.
+- Observed (motion and feedback): cloth scarf, moving sea and clouds, gulls, fireflies, dust. The character looks around;
+  feet and hands stay on pedals and bars (IK). Camera modes blend; jumps, catches and bells answer with particles and sound;
+  music tempo follows pedalling. Left alone, it plays itself.
+- Observed (code): no image or audio files, everything generated. Small warm-tinted grade + vignette + light grain. Bloom
+  threshold about 0.9–1.05, so only bright things glow. Tight shadow box around the hero (15 m). Quality tiers, and
+  resolution that adapts to measured frame rate.
+- Process (author's notes, self-reported): one-sentence prompt, but the model then researched the subject, drew track layouts as
+  top-down pictures first, tested in a headless browser with simulated keys, ran a 320 s soak watching memory, had a
+  separate reviewer find 12 problems before release, and fixed a live black-screen bug by reproducing it on purpose.
+- Take: the level of finish and the process → principles F1–F6 and the `quality-bar` skill.
+- Avoid: its smooth, shiny PBR character style (ours is hard-faceted, C7); its low free camera (ours is W5); crowded
+  desktop HUD with key hints; copying code (the repo has no licence).
+- Principles touched: F1–F6 (new, provisional); C7, W5, W6 unchanged
+
 ---
 
 ## Character sheets (generated from `docs/characters/PROMPT-MATRIX.md`)
@@ -172,6 +197,7 @@ and show on the run sheet. The descriptions in prompt-kit.json were rewritten to
 | `images/char-04-jazz-turnaround.jpg` | Jazz | ✅ Outfit consistent. Smooth face OK (C7); stray cap brim in side view. |
 | `images/char-03-country-turnaround.jpg` | Country | ✅ Most faceted of the batch. Beard kept by choice. |
 | `images/char-02-metal-turnaround.jpg` | Metal | ✅ Consistent, flat clean planes;  No side view. |
+| `images/char-05-marching-turnaround.jpg` | Marching (Rudy) | ✅ Faceted and consistent (user, 2026-12-22). Take: tipped-back hat with crest, fringe, green cuffs, striped soles. ⚠️ No back view: the fourth figure repeats the side. |
 | `images/char-00-busker-turnaround.jpg` | Bucket Busker | ⚠️ View 2 off-model; reference cropped from the 3/4 view. |
 | `images/char-*-apose-front.jpg` | K-pop, Jazz, Country, Metal, Rap | ✅ K-pop, Jazz, Country clean. ⚠️ Metal arms hang low; Rap turned 3/4 (but well faceted). |
 | `images/explore/char-00-busker-*.jpg` | Bucket Busker | ❌ Smooth/Pixar shading (breaks C7). Kept as outfit reference: patched beanie, mustard patch bomber, camo cargos. A-pose and expressions worked well compositionally. |

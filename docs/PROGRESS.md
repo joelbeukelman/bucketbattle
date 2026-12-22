@@ -4,16 +4,174 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-1. Iterate characters by chat in the Character Workshop (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
-2. Map rendition: pixel-art textures (C4) instead of flat colors; tune chibi proportions against REF-004.
-3. Export: skinned GLB per character (GLTFExporter + real SkinnedMesh bound to the Mixamo-named pivots), then drop the busker model into the game at the bucket corner.
-4. Marching turnaround (user) → crop → match the model.
-5. Play-test the grey-box city on a phone; confirm how futuristic the city is (W9).
+1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
+2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
+3. Every location is built, in both views. The user wants to tweak the details of both next: go place by place with them.
+4. Street versions: decide whether they still need pixel-art textures (C4) now that proportions and budget are right; at street size the pixels would be about 1 px.
+5. Optional: a back view of Rudy would settle the back of the coat and hair.
+6. Confirm how futuristic the city is (W9).
+7. Battles: user review of the feel, the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-22 — Session 19: one record shop
+- Two sessions built the record shop at the same time again. User: combine them. The shop is session 17's; from the parallel one come the busker's things in the battle picture.
+- Battles keep more of what stands just behind the drummers (`stage-layout.ts`): Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
+- Gallon's rug, boombox and crates moved so they frame the battle and leave the display windows clear. The shop's lit windows upstairs are back.
+- Picture: `docs/progress/2026-12-22/bucket-corner-battle.jpg`.
+- **Level 2 zoomed all the way out is over budget** since the garden grew: 151 draw calls, 317k triangles (limits 150 and 300k). The soak's views stay inside. Trim before adding more there.
+## 2026-12-22 — Session 18: Casey's garden
+- User: "Casey's garden". The theme comes from the name: Casey Jones and the train beat. Casey now plays on a plank stage in front of a star quilt, with a banjo, a washtub bass, hay bales and a railroad crossbuck.
+- Around it: a mine cart of flowers on old track, a vine arch at the gate, a hen coop with six strolling hens (`Hens` in `Ambient.tsx`), a wheelbarrow of pumpkins, grass tufts. The loose bales and one crop bed went.
+- Shapes: `packages/play/src/scene/garden-props.ts`; placement: `garden()` in `open-lots.ts`. Level 1's garden gets it too, with the stage empty.
+- The quilt is a shade softer than the characters' clothes (W2).
+- Soak: level 1 85 draw calls, 191k triangles; level 2 137 and 287k. **Level 2 is close to the 300k budget:** make room (raised beds and trees are the biggest) before adding much to the park.
+
+## 2026-12-22 — Session 17: the record shop
+- User: "Do the record shop". Same kit as Click's store in its own colours (teal and plum): a gramophone among album covers, then a gold record with a turntable and listening gear. RECORDS over the awning, posters by the door. Both levels.
+- The shop's door moved to the far end, so a window is behind the drummers at the corner.
+- New `EncounterDef.battleShift` slides a battle sideways from the musician's spot (slider in the map editor). Gallon uses 2.5 m, which puts the shop behind both drummers instead of the empty street.
+- Fixed: the landmark sign's lettering smeared over its top edge.
+
+## 2026-12-22 — Session 16: Click's shop window
+- First detail tweak (user: "Shop window"). The music store now has display bays with depth: drums and guitars in one, keyboard, records, lit drum machine and headphones in the other. Also a framed door with an open sign, gig posters and MUSIC over the awning.
+- `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows.
+
+## 2026-12-22 — Session 15: one school yard, skate park and court
+- Two sessions built these three lots at the same time (13 below, and a parallel one). User picked the parallel version plus session 13's music staff.
+- Now in the game: BOOM BAP court with side bleachers; LOUD skate park with curved quarter-pipe, funbox, rail and ledge; yard with crest, clock tower, tables, railing, and the staff leading from the south gate to Rudy.
+  The bus stands at the school's front door. Session 13's `yard-props.ts` is gone; its paint helper is `scene/painter.ts`, used by the garden and park.
+- Data: `packages/world/src/grounds.ts`; shapes: `packages/play/src/scene/grounds.ts`. Garden, park, plaza, music store and on-location battles are session 14's, unchanged.
+- A basketball you can kick (it bounces, with sound); a second flock of pigeons in the yard. Ramps are solid: you walk round them.
+- `checkWorld` reports anyone who can't be reached on foot, so the map editor warns about it too.
+- Large painted areas use muted art colours so musicians stay the brightest thing there (W2).
+- Manholes and hubcaps are flat now, which paid for the extra detail.
+- Picture: `docs/progress/2026-12-22/level-02-grounds.jpg`.
+- For next time: give parallel sessions different areas.
+
+## 2026-12-22 — Session 14: every location, in both views
+- User: build all the locations first, tweak details later. Garden (Casey), park (Dot) and the music-store corner (Click) are now built.
+- Garden: crop beds, hand-built shed, greenhouse, scarecrow, sunflowers, picket fence. Park: bandstand, fountain pond, paths, flower beds, some autumn trees (REF-006).
+  Dot moved from the park's corner to the bandstand steps. Music store: light-up dance floor, speaker stacks, neon note.
+- Battles now take place in the real map at the musician's spot (`battleStage()`, ADR-0006), so all seven have their own backdrop. New `EncounterDef.battleView` turns the camera, with a slider in the map editor.
+- Fixed: the steam effect crashed any scene without a steam vent; shopfront bases flickered up close.
+- Checks: 91 tests, typecheck, studio build, soak on both levels (level 1: 81 draw calls, 183k triangles; level 2: 133 and 269k; under 20 MB heap). All seven battles opened and played in a browser; the two bosses are locked in the soak, so they were only opened by hand.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1 (still no real phone).
+
+## 2026-12-22 — Session 13: the school yard, skate park and court
+- The three grey-box lots are furnished after REF-006: orange clock tower, painted walls, ramps with red coping, a full court. Plus a school bus, bikes, flag, fences and yard games.
+- W9 carried by hand-painted ground and walls: a music staff leads from the gate to Rudy, the court's centre circle is a record under Bap, sun rays surround Deuce.
+- Lots dress themselves from data (`packages/world/src/open-lots.ts`; shapes in `packages/play/src/scene/yard-props.ts`), so level 1's school block has them too. New open space `yard`; `plaza` stays for squares.
+- Facades and props now draw per block, so off-screen blocks are skipped. Numbers from the soak are in the commit message.
+- New test: every musician in both levels can be reached on foot from the spawn.
+- Score (own review): F1 2 · F2 2 · F3 3 · F4 2 · F5 2 · F6 1 (still no real phone).
+
+## 2026-12-22 — Session 12: Rudy rebuilt
+- The user chose Rudy and Dot as bosses, then supplied the Marching turnaround. Rudy is rebuilt from it; the whole cast except Pocket now has a turnaround.
+- New or redrawn parts, used only by Rudy: shako, `band-jacket`, `trousers`, hair `tied-back`, `platform-sneakers` (replaces `dress-shoes`). New data: `face.goatee`, `body.headWidth`, `hat.color3`.
+- 7.5k triangles in battle, 1.8k on the street. The other seven were re-shot and look the same.
+- Merged with session 11 below; Rudy was checked again under the new light.
+- User approved this Rudy (2026-12-22).
+
+## 2026-12-22 — Session 11: the corner's look meets the studio, the cast and the battles
+- The two lines of work are one again (user: move the look over, keep the characters and battles). Sessions 5b and 6b below happened in parallel with 5–10.
+- The scene lives in `packages/play`, so the studio's 3D views and playtest show the finished look too. Characters, battles, unlocking and saves are unchanged.
+- Light is data: `EnvironmentDef.finish` (exposure, cloud colour, edge light, glow) replaces the `MOODS` presets, with sliders in the environment editor.
+  New `env.corner.golden`, used by level 1. The other three were re-lit, because tone mapping is now Neutral everywhere, battles included.
+- Every musician plays their own battle's last round on the street (`streetGroove`), on the battle's drum sounds; you hear the nearest one. Muting covers battles too.
+- Gallon moved about a metre in from the kerb and turned 18° so his rug and boombox fit; level 2 starts on the same spot. His things are drawn larger to suit 2× people.
+- Dropped as superseded: the placeholder player, the seated busker pose, the A-button drum fill (A opens the battle).
+- Checks: 86 tests, typecheck, both builds, soak on both levels, now going in and out of battles (level 1: 64 draw calls, 245k triangles; level 2: 107 and 268k; about 18 MB heap).
+- Fixed: every battle left its renderer in memory, because all canvases shared the character materials (`ownMaterials()`).
+- Score is unchanged from 6b (F6 still 1): no real phone has run it.
+
+## 2026-12-22 — Session 6b (parallel): the busker corner at the REF-009 bar
+- The real busker model plays on the corner, seated at buckets, with hands, notes and light pulse driven by the same audio clock you hear (`packages/audio`, all synthesized).
+- World: brick facades, windows, shopfronts, awnings, fire escapes, street furniture, parked cars, road patches, rounded kerbs, tanks/AC. All seeded in
+  `packages/world/src/dressing.ts`, so every block gained it; the corner's own props are authored in `level-01.json`.
+- Light comes from `MOODS.golden` (`packages/engine`), tone mapping is now Neutral (ACES crushed the shadows). Post: tilt-shift + bloom. Studio keeps neutral light.
+- Motion and feedback: pigeons that scatter, steam, cycling signals, cloud shadows, tree sway, walk cycle, footsteps, camera lean-in near a musician, A-button fill, mute button.
+- Quality tiers `clean | mood | full` (`apps/game/src/quality.ts`): phones start on `mood`; steps down after 3 s under 27 fps; `?q=` pins a tier, `?mood=clear` swaps the light.
+- Checks: 37 tests, typecheck, soak (63 draw calls, 248k triangles, 13 MB heap). Battle toast, sound, mute, pigeons and auto step-down each checked in a browser.
+- Score (own review): F1 2 · F2 2 · F3 2 · F4 2 · F5 2 · F6 1, because no real phone has run it; software rendering here says nothing about frame rate.
+- Triangles are the tight budget now (248k of 300k). Before adding more detail everywhere, split facades by block so off-screen ones are culled.
+- Fixed: studio drumming sticks pointed up past the face; bucket players now sit at their kit.
+
+## 2026-12-21 — Session 5b (parallel): quality bar (REF-009)
+- User set https://claude-opus-5-5.riba2534.cn/ as the quality bar. Logged as REF-009; new principles F1–F6 (provisional) and `quality-bar` skill
+  (build loop + scorecard). `visual-review` now scores finish and runs the soak.
+- New `pnpm soak` (`tools/soak.ts`); `__bbStats` also reports geometries and textures. Passes on the current game; confirmed it fails on a planted leak.
+- Baseline from the soak (phone viewport): 22 draw calls, 22k triangles, 9 MB heap, against budgets of 150 / 300k / 300 MB. Triangles and draw calls are not what holds the look back.
+- Baseline score of the busker corner (`docs/progress/2026-12-21/busker-desktop.png`): F1 1 · F2 1 · F3 1 · F4 0 · F5 1 · F6 1.
+  Biggest gaps: near-black shadows, blank walls and roofs, nothing moving.
+- Not done: the linked Medium article couldn't be read (bot check); the process notes come from the repo it describes.
+- Environment: added the demo and article hosts to the allowed list.
+
+## 2026-12-22 — Session 10: battles and bosses
+- User decision: walk up, tap battle, drum. Any order, except bosses that have to be unlocked (ADR-0006).
+- New `packages/battle` and a battle view in `packages/play`: listen, play it back on two pads (F/J), best of 3 rounds, bosses best of 5.
+- Rudy (3 wins) and Dot (5 wins) are the bosses: the user's choice, replacing Claude's first pick of Click. Counts are Claude's draft. Locked bosses stand idle beside their drum; unlocked ones get a red ring and bigger map dot.
+- Beating Gallon opens level 2; wins are saved on the device. The map editor sets bosses; the playtest covers winning and can skip to the bosses.
+- Perf in battle: 20–38 draw calls, 16–20k triangles. Played through in a desktop browser with scripted taps; not on a real phone, and nobody has judged the sound yet.
+
+## 2026-12-21 — Session 9: the school map
+- `level-02.json`, "The School Yard": level 1's streets moved one block north (a test keeps the shared blocks identical). Pocket starts on
+  Gallon's corner. Rudy is in the school plaza, Deuce at the skate park, Bap on the court, Casey in the garden, Dot in the park, Click outside the music store.
+- It plays in `env.courts.golden` (after school), which now belongs to this map. Still a first draft.
+- The edge arrow leads to the nearest musician not met yet (it only knew the first one). `checkWorld()` warns when a tree hides a musician.
+- `levelRequired` is 1 for all six and unused: the order to battle them in is a user decision.
+- Perf: 49 draw calls desktop / 33 phone, ~35k triangles.
+
+## 2026-12-21 — Session 8: the kid
+- The player is a designed character, **The Kid** (`07-kid.json`; reasons in ROSTER). Claude's proposal, made without a brief; the user approved it ("Keep this kid").
+- `CharacterDef.role` (`musician` | `player`), `face.mouth` (frown to smile). New parts: afro, raglan tee, headphones, pencils.
+- Walk cycle (`addStride`): the game drives it by distance covered so feet keep pace with the ground; also a studio pose and a GLB clip.
+- The capsule is gone: game, playtest and the map editor's start marker all draw the kid. Everyone in the city now shares one 2× scale.
+- Baggy shorts hang from the thigh in one piece (`hang`) instead of tearing at the knee; street ears have backs.
+- The whole cast has names (table in ROSTER): Gallon, Bap, Deuce, Casey, Dot, Rudy, Click, and Pocket for the kid. IDs still use the genre.
+- Kid: 6.4k triangles in battle, 1.7k on the street.
+
+## 2026-12-21 — Session 7: studio hub
+- The Character Workshop is now one page of a **studio** (user ask): a hub with the live cast, a map editor, an environment
+  editor and a playtest that runs the real game on unsaved edits, with a checklist of the flow up to the first challenge.
+- `packages/play`: the game's scene, HUD and state moved out of `apps/game` so the studio renders the same thing (ADR-0005). The game looks the same as before.
+- `EnvironmentDef` + three environments: `env.city.day` (the look so far), `env.corner.dusk`, `env.courts.golden` (both first drafts, no map ships with them).
+- `checkWorld()`: unreachable people, overlapping lots, repeated neighbours. A musician file for every character, so all seven can be placed.
+- Studio chrome rebuilt after the bklmn binary kit in `packages/ui` (U5). That repo is private and this one is public: nothing was copied, the look was re-authored.
+- Data files rewritten once in the format "Save to repo" writes, so later diffs stay small.
+- Street versions: about 4 heads tall like REF-004 (were 3), **1.7–1.95k triangles** (were 2.7–3.4k); the 2k budget is now test-enforced.
+  Only visible skin is modelled; eyes, mouth and badges are flat decals (`decal()`), profiles lose near-straight points (`simplify()`).
+- GLB export: `pnpm glb [id…]` or the buttons in the local studio. Skinned, vertex colours, `idle` and `drum` loops; a test loads it back.
+  The hosted page can't start downloads, so the buttons are hidden there.
+- Checked in a browser, dev and production builds: drag, undo, add a musician, save, discard, and the whole playtest flow. Not tried on a real phone.
+
+## 2026-12-21 — Session 6: character fidelity pass
+- All seven models rebuilt against the concept art (user: "up the fidelity… closer to our reference art work"): sculpted heads
+  (half-lidded eyes, wedge nose, lips, cupped ears), hands with fingers, garments drawn as profiles (flared hems, hoods,
+  zips, collars, cuffs), shaped shoes with laces and treads, linked chains, ribbed beanies, plaits, dreads, creased cowboy hat.
+- New modelling tool: `loft()` in `geometry.ts` (stacked cross-sections, flat facets, optional colour per facet). Plaid, camo and
+  Rap's cuffs are now facet colours; the plaid canvas texture is gone.
+- Hero proportions re-measured off the turnarounds: head 0.235 H, longer torso, bigger shoes.
+- New data fields: `shoes.laces`, `accessories[].size` (chain thickness).
+- `LIGHTING.portraitFill`: soft front light for close-ups, studio only for now; the city lighting is unchanged.
+- Perf: hero 6–13k tris (budget 15k), 4–6 draw calls. Map ~2.7–3.4k tris: over the 2k target in ARCHITECTURE §7, as before
+  this pass (~2.9k). Test now caps map at 3.5k.
+- Marching is matched to REF-005 only; it still has no turnaround.
+- Rap refined further against the turnaround (style anchor, C7): new hood, printed forearms (`patches()`), tall socks, blunt-toed shoes, curb chain.
+  Jaw, nose, ears, mouth and brows changed for all seven. New data: `body.neck`, `bottom.length`.
+
+## 2026-12-21 — Session 5: busker in the game
+- The grey-box busker is replaced by the studio's map-rendition model, drumming, built from `00-busker.json` at load (ADR-0002).
+  New `MusicianDef` (`packages/schema/src/musician.ts`, `assets/data/musicians/`) links `EncounterDef.musicianId` → character; battle fields come later.
+- Busker now faces the street (0°) instead of away from the camera (225°).
+- Drumming pose: `packages/characters/src/drumming.ts` solves the arms per character so the stick tips land on the drum, both renditions, test-enforced.
+  Snares and practice pad hang lower and further forward so elbows can drop.
+- User decision: camera 30% closer (default 110 → 77 m, closest 60 → 42 m) and musicians at 2× in the city (W2; 1.4× was tried first, still too small); player at 1.6× to match, collision radius follows. Data stays in real metres; the scale is applied in `Encounters.tsx`.
+- Metal's two buckets sit on low metal stands (`double-bucket`), so the sticks reach at battle size; matches the brief's "rigged as a double-bass kit".
+- Perf: 21 draw calls desktop / 15 phone, ~24k triangles. `pnpm shots` gained a `busker-close` scene.
 
 ## 2026-12-21 — Session 4b: 3D code review fixes (art-threejs / art-r3f)
 - Characters: new `packages/characters/src/consolidate.ts` merges ~100 part meshes into one SkinnedMesh per finish on

@@ -1,0 +1,33 @@
+# ADR-0006: Battles are call-and-response on two pads; bosses unlock by wins
+
+- Status: Accepted (open order and bosses: user decision, 2026-12-22). Bosses on level 2 are Rudy and Dot (user decision). Tuning and unlock counts are first drafts by Claude.
+- Date: 2026-12-22
+
+## Context
+User: walk up to a character on the map, click battle, enter the drumming mode. "The order is based on where they
+navigate tho we should have some bosses you have to unlock." Unlocking needs battles that can be won, so the
+battle prototype (phase 3) starts now.
+
+## Decision
+- **Order.** Every encounter is open from the start. `EncounterDef.boss = { wins }` locks one until that many
+  battles on the same map are won. This replaces the unused `levelRequired`. `checkWorld()` rejects a boss that can never open.
+  `WorldDef.next` opens another level once every battle is won.
+- **Battle.** `MusicianDef.battle`: bpm, timing window, pass mark, and rounds as pattern strings (`o` low, `x` high, `.` rest,
+  16 steps a bar). Each round: a bar of count-in, their pattern, then yours. Most rounds wins. Extra taps cost points, so
+  mashing loses (test-enforced for every shipped battle).
+- **`packages/battle`** holds the rules as pure functions plus the drum sounds. The view is in `packages/play/src/battle`:
+  its own canvas with both hero models, while the street canvas stops rendering.
+- **The audio clock is the only clock.** Sound is scheduled ahead on it; notes, sticks and scoring read it.
+- **Plain Web Audio, not Tone.js** (ADR-0001 suggested it): two synthesised sounds per drum and a scheduler are about 100 lines,
+  with no download. Revisit if music gets layers.
+- `WorldDef.playerInstrument` is what Pocket drums on: buckets on level 1, a snare on level 2.
+- Progress (`won`, current level) is saved in `localStorage` by `apps/game`; the studio's playtest always starts fresh.
+
+- **Where (added 2026-12-22, session 14).** A battle is staged in the real map, at the musician's spot, not on a separate set.
+  `battleStage()` (`packages/play/src/battle/stage-layout.ts`) trims the same `WorldLayout` the street draws: far blocks go, and so does anything
+  between camera and drummers. `EncounterDef.battleView` turns the camera (±45°, because only two sides of buildings are detailed) and `battleShift` slides it sideways.
+  So dressing a place once dresses both views.
+
+## Consequences
+- Tuning a battle means editing one JSON file.
+- Still open: latency calibration on a real phone, XP, dialogue, editing beats in the studio.

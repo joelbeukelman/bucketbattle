@@ -2,6 +2,7 @@
   "id": "world.nyc.level-01",
   "name": "Level 1 — The Bucket Corner",
   "cityKit": "kit.nyc",
+  "environment": "env.corner.golden",
   "tileSize": 4,
   "blockSize": [12, 6],
   "sidewalk": 3,
@@ -11,49 +12,75 @@
   },
   "blocks": [
     [
-      { "theme": "towers", "seed": 101, "maxStories": 16 },
+      { "theme": "towers", "seed": 101, "maxStories": 16, "lots": [] },
       {
-        "theme": "school", "seed": 102,
+        "theme": "school",
+        "seed": 102,
         "lots": [
-          { "kind": "building", "rect": [0, 0, 7, 6], "stories": 4, "landmark": "school", "roofSign": "SCHOOL" },
-          { "kind": "open", "rect": [7, 0, 5, 6], "feature": "plaza" }
+          {
+            "kind": "building",
+            "rect": [0, 0, 7, 6],
+            "stories": 4,
+            "landmark": "school",
+            "roofSign": "SCHOOL"
+          },
+          { "kind": "open", "rect": [7, 0, 5, 6], "feature": "yard" }
         ]
       },
       {
-        "theme": "skate", "seed": 103,
+        "theme": "skate",
+        "seed": 103,
         "lots": [
           { "kind": "open", "rect": [0, 0, 6, 6], "feature": "skate" },
           { "kind": "open", "rect": [6, 0, 6, 6], "feature": "court" }
         ]
       },
-      { "theme": "towers", "seed": 104, "maxStories": 14 }
+      { "theme": "towers", "seed": 104, "maxStories": 14, "lots": [] }
     ],
     [
-      { "theme": "apartments", "seed": 201, "maxStories": 6 },
+      { "theme": "apartments", "seed": 201, "maxStories": 6, "lots": [] },
       {
-        "theme": "shops", "seed": 202, "maxStories": 4,
+        "theme": "shops",
+        "seed": 202,
+        "maxStories": 4,
         "lots": [
-          { "kind": "building", "rect": [0, 3, 3, 3], "stories": 3, "landmark": "vinyl-shop", "roofSign": "VINYL" }
+          {
+            "kind": "building",
+            "rect": [0, 3, 3, 3],
+            "stories": 3,
+            "landmark": "vinyl-shop",
+            "roofSign": "VINYL"
+          }
         ]
       },
-      { "theme": "park", "seed": 203 },
+      { "theme": "park", "seed": 203, "lots": [] },
       {
-        "theme": "shops", "seed": 204, "maxStories": 4,
+        "theme": "shops",
+        "seed": 204,
+        "maxStories": 4,
         "lots": [
-          { "kind": "building", "rect": [9, 0, 3, 3], "stories": 2, "landmark": "music-store", "roofSign": "MUSIC" }
+          {
+            "kind": "building",
+            "rect": [9, 0, 3, 3],
+            "stories": 2,
+            "landmark": "music-store",
+            "roofSign": "MUSIC"
+          }
         ]
       }
     ],
     [
       {
-        "theme": "home", "seed": 301, "maxStories": 3,
+        "theme": "home",
+        "seed": 301,
+        "maxStories": 3,
         "lots": [
           { "kind": "building", "rect": [3, 3, 3, 3], "stories": 3, "landmark": "home", "roofSign": "HOME" }
         ]
       },
-      { "theme": "houses", "seed": 302, "maxStories": 3 },
-      { "theme": "garden", "seed": 303 },
-      { "theme": "apartments", "seed": 304, "maxStories": 6 }
+      { "theme": "houses", "seed": 302, "maxStories": 3, "lots": [] },
+      { "theme": "garden", "seed": 303, "lots": [] },
+      { "theme": "apartments", "seed": 304, "maxStories": 6, "lots": [] }
     ]
   ],
   "spawn": { "position": { "block": [2, 0], "offset": [21, 28.5] }, "facing": 180 },
@@ -61,11 +88,42 @@
     {
       "id": "enc.level-01.busker",
       "musicianId": "musician.busker.bucket",
-      "label": "Bucket Busker",
-      "position": { "block": [1, 1], "offset": [1.5, 28.5] },
-      "facing": 225,
+      "label": "Gallon",
+      "position": { "block": [1, 1], "offset": [2.6, 27.6] },
+      "facing": 18,
       "radius": 5,
-      "levelRequired": 0
+      "battleView": -45,
+      "battleShift": 2.5
     }
-  ]
+  ],
+  "props": [
+    { "kind": "school-bus", "position": { "block": [0, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 },
+    { "kind": "rug", "position": { "block": [1, 1], "offset": [3.2, 27.95] }, "facing": 18 },
+    { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [4.3, 29.2] }, "variant": 0.4 },
+    { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [7.4, 28.6] } },
+    { "kind": "boombox", "position": { "block": [1, 1], "offset": [7.05, 27.6] }, "facing": 15 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [8.5, 27.6] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [9.7, 27.6] }, "variant": 0.7 },
+    { "kind": "sandwich-board", "position": { "block": [1, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "vinyl-letters", "position": { "block": [1, 1], "offset": [5.12, 26.88] }, "y": 2.52 },
+    { "kind": "neon-record", "position": { "block": [1, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
+    {
+      "kind": "string-lights",
+      "position": { "block": [1, 1], "offset": [4, 26.9] },
+      "y": 3.95,
+      "span": [10.4, 0.1, 2.5]
+    },
+    {
+      "kind": "string-lights",
+      "position": { "block": [1, 1], "offset": [14.4, 29.4] },
+      "y": 4.05,
+      "span": [5.5, -0.2, -2.5]
+    },
+    { "kind": "lamp", "position": { "block": [1, 1], "offset": [14.4, 29.4] } },
+    { "kind": "steam-grate", "position": { "block": [1, 1], "offset": [-6, 36.5] } },
+    { "kind": "planter", "position": { "block": [1, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
+    { "kind": "hydrant", "position": { "block": [1, 1], "offset": [0.7, 24.5] } }
+  ],
+  "playerInstrument": { "kind": "bucket-stack", "color": "#2fc6b8", "color2": "#f6b91f" },
+  "next": "world.nyc.level-02"
 }

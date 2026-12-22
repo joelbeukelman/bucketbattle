@@ -1,63 +1,44 @@
 {
   "id": "00-busker",
-  "name": "Bucket Busker",
-  "genre": "Level 1 opener",
+  "name": "Gallon",
+  "genre": "Buckets",
   "body": {
     "height": 1.68,
-    "headScale": 1.0,
+    "headScale": 0.98,
     "build": 0.9,
     "shoulders": 1.05,
-    "legs": 1.0,
-    "earScale": 1.25
+    "legs": 1,
+    "earScale": 1.25,
+    "neck": 1
   },
   "skin": "#8a5a3c",
-  "face": {
-    "lids": 0.5
-  },
-  "hair": {
-    "kind": "buzz",
-    "color": "#1a1410"
-  },
-  "hat": {
-    "kind": "beanie",
-    "color": "#262b3f",
-    "color2": "#e94fb0"
-  },
+  "face": { "brows": "#1d1a19", "lids": 0.5, "beard": false },
+  "hair": { "kind": "buzz", "color": "#1a1410" },
+  "hat": { "kind": "beanie", "color": "#262b3f", "color2": "#e94fb0" },
   "top": {
     "kind": "bomber",
-    "color": "#c88a2e",
-    "color2": "#2a2a2a",
-    "color3": "#2a2a2a",
-    "under": "#1f4a3e"
+    "color": "#c67d1e",
+    "color2": "#2d2b33",
+    "color3": "#35323a",
+    "under": "#1f4340"
   },
-  "bottom": {
-    "kind": "cargo-pants",
-    "color": "#5a6b3a",
-    "color2": "#3a4527"
-  },
-  "socks": {
-    "kind": "none",
-    "color": "#333333"
-  },
+  "bottom": { "kind": "cargo-pants", "color": "#56623a", "color2": "#3a4527", "length": 1 },
+  "socks": { "kind": "none", "color": "#333333" },
   "shoes": {
     "kind": "hi-tops",
     "color": "#1c1c1c",
     "color2": "#d6262e",
-    "sole": "#f4f1ea"
+    "sole": "#f4f1ea",
+    "laces": "#e23a2e"
   },
-  "accessories": [
-    {
-      "kind": "patches",
-      "color": "#e94fb0"
-    }
-  ],
-  "instrument": {
-    "kind": "bucket-stack",
-    "color": "#e3492f",
-    "color2": "#2a8fb3"
-  },
+  "accessories": [{ "kind": "patches", "color": "#e94fb0", "size": 1 }],
+  "instrument": { "kind": "bucket-stack", "color": "#e3492f", "color2": "#2a8fb3" },
   "reference": "docs/references/images/char-00-busker-front.jpg",
   "history": [
+    {
+      "date": "2026-12-21",
+      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+    },
     {
       "date": "2026-10-29",
       "note": "First studio model, matched to the front crop of the accepted turnaround."

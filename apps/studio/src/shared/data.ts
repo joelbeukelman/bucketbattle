@@ -1,0 +1,28 @@
+import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+
+/**
+ * Every data file the studio edits, plus the concept crops, bundled at build time. In dev, changing
+ * a JSON file (by hand or by Claude) hot-reloads the studio with it.
+ */
+const load = <T extends { id: string }>(files: Record<string, unknown>, parse: (raw: unknown) => T): T[] =>
+  Object.values(files)
+    .map(parse)
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+export const characterFiles = load(import.meta.glob('../../../../assets/data/characters/*.json', { eager: true, import: 'default' }), (r) => CharacterDef.parse(r));
+export const worldFiles = load(import.meta.glob('../../../../assets/data/worlds/*.json', { eager: true, import: 'default' }), (r) => WorldDef.parse(r));
+export const environmentFiles = load(import.meta.glob('../../../../assets/data/environments/*.json', { eager: true, import: 'default' }), (r) => EnvironmentDef.parse(r));
+export const musicians = load(import.meta.glob('../../../../assets/data/musicians/*.json', { eager: true, import: 'default' }), (r) => MusicianDef.parse(r));
+
+const refs = import.meta.glob('../../../../docs/references/images/char-*.jpg', { eager: true, query: '?url', import: 'default' });
+
+/** Concept images by repo-relative path (`docs/references/images/…`). */
+export const referenceUrls: Record<string, string> = Object.fromEntries(Object.entries(refs).map(([path, url]) => [path.replace(/^(\.\.\/)+/, ''), url as string]));
+
+/** Every concept image for a character (turnaround, front crop, A-pose, expressions…). */
+export function imagesFor(id: string) {
+  return Object.entries(referenceUrls)
+    .filter(([path]) => path.includes(`/char-${id}-`))
+    .map(([path, url]) => ({ path, url, label: path.split(`char-${id}-`)[1]!.replace('.jpg', '') }))
+    .sort((a, b) => (a.label === 'front' ? -1 : b.label === 'front' ? 1 : a.label.localeCompare(b.label)));
+}

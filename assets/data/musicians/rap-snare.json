@@ -1,0 +1,14 @@
+{
+  "id": "musician.rap.snare",
+  "characterId": "01-rap",
+  "battle": {
+    "bpm": 88,
+    "rounds": [
+      "o...x...o.o.x...",
+      "o..ox...o.o.x...",
+      "o...x..o..o.x..x"
+    ],
+    "windowMs": 140,
+    "pass": 0.6
+  }
+}

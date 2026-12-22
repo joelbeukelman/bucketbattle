@@ -19,7 +19,7 @@ order is:
 | Task | Load | Notes for this project |
 |---|---|---|
 | Any Three.js code in `apps/*` or `packages/*` (geometry, materials, lighting, disposal, instancing, mobile) | `art-threejs` | Rules target three r182+ (TSL, WebGPU); we're on **three ~0.170 with WebGL**, so skip the TSL/WebGPU/WebXR rules until we upgrade. |
-| React Three Fiber components, `useFrame`, drei, zustand | `art-r3f` | Matches what we already do: mutate refs in `useFrame`, keep per-frame values out of React state (`live` objects in `apps/game/src/store.ts`). |
+| React Three Fiber components, `useFrame`, drei, zustand | `art-r3f` | Matches what we already do: mutate refs in `useFrame`, keep per-frame values out of React state (`live` objects in `packages/play/src/store.ts`). |
 | Mesh topology, UVs, LODs, glTF export checks, retopology of AI image-to-3D output | `art-3d-modeling` | Its "quads for anything that deforms" applies to Blender/sculpted characters. Our procedural studio meshes are faceted primitives by design (C7). |
 | General modeling technique (hard surface vs organic, edge flow) | `art-modeling` | — |
 | Blender interface, workflows, export | `art-blender` | Its export presets are for Unity/Unreal. **Ours are in `asset-pipeline`**: glTF binary, +Y up, 1 unit = 1 m, origin at feet. |
