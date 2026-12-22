@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PlacedProp } from '@bb/world';
 import { carPaint } from '../palette';
+import { buildGardenProp } from './garden-props';
 import { buildGreenProp } from './green-props';
 import { buildGround } from './grounds';
 import { buildShopProp } from './shop-props';
@@ -63,11 +64,11 @@ const NEON_PINK = '#ff4fa0';
 const NEON_CYAN = '#4fe3ff';
 
 /** Things people own or handle are drawn larger, like the people (PEOPLE_SCALE), or they'd look like toys beside them. */
-const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'tip-bucket': 1.6, 'record-crate': 1.35, 'sandwich-board': 1.35, scarecrow: 1.25, 'picnic-table': 1.2, 'hay-bales': 1.2, 'picnic-blanket': 1.3 };
+const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'tip-bucket': 1.6, 'record-crate': 1.35, 'sandwich-board': 1.35, scarecrow: 1.25, coop: 1.25, wheelbarrow: 1.3, 'picnic-table': 1.2, 'hay-bales': 1.2, 'picnic-blanket': 1.3 };
 
 export function buildProp(k: PropKit, p: PlacedProp) {
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind]);
-  if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p)) return;
+  if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p) || buildGardenProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':

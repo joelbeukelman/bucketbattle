@@ -6,6 +6,7 @@ import { usePlay } from '../play-world';
 import { live } from '../store';
 import { audio } from '../sound';
 import { PropKit } from './props';
+import { buildHen } from './garden-props';
 
 /** Small life around the corner (F4): pigeons that scatter when you walk at them, steam, changing signals. */
 export function Ambient() {
@@ -26,6 +27,7 @@ export function Scenery() {
       <Signals />
       <Flags />
       <Fountains />
+      <Hens />
     </>
   );
 }
@@ -35,6 +37,45 @@ const q = new THREE.Quaternion();
 const e3 = new THREE.Euler();
 const p3 = new THREE.Vector3();
 const s3 = new THREE.Vector3();
+
+const HENS = 6;
+/** Hens strolling and pecking round every coop. */
+function Hens() {
+  const { layout } = usePlay();
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const coops = useMemo(() => layout.props.filter((p) => p.kind === 'coop'), [layout]);
+  const { geometry, material } = useMemo(() => {
+    const k = new PropKit();
+    buildHen(k);
+    return { geometry: k.build().lit, material: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 }) };
+  }, []);
+  useEffect(() => () => {
+    geometry.dispose();
+    material.dispose();
+  }, [geometry, material]);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    coops.forEach((c, n) => {
+      for (let i = 0; i < HENS; i++) {
+        // Walk a slow loop, stopping for a peck: phase eases forward in steps.
+        const t = clock.elapsedTime * 0.16 + i * 1.7;
+        const step = Math.floor(t) + THREE.MathUtils.smoothstep(t % 1, 0, 0.5);
+        const a = step * 1.15 + i * 2.1;
+        const [rx, rz] = [0.7 + (i % 3) * 0.35, 0.6 + (i % 2) * 0.3];
+        const x = c.x + 0.9 + (i % 3) * 1.25 + Math.cos(a) * rx;
+        const z = c.z + 2.4 + (i % 2) * 1.6 + Math.sin(a) * rz;
+        const still = t % 1 > 0.5;
+        const peck = still ? Math.max(0, Math.sin(clock.elapsedTime * 7 + i)) * 0.75 : 0;
+        const bob = still ? 0 : Math.abs(Math.sin(clock.elapsedTime * 9 + i)) * 0.04;
+        q.setFromEuler(e3.set(peck, Math.atan2(-Math.sin(a) * rx, Math.cos(a) * rz), 0, 'YXZ'));
+        ref.current.setMatrixAt(n * HENS + i, m4.compose(p3.set(x, c.y + bob, z), q, s3.setScalar(1.15 + (i % 3) * 0.12)));
+      }
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  if (!coops.length) return null;
+  return <instancedMesh ref={ref} args={[geometry, material, coops.length * HENS]} castShadow receiveShadow frustumCulled={false} />;
+}
 
 const FLOCK = 9;
 function Pigeons() {

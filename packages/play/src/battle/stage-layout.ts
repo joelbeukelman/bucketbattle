@@ -9,7 +9,7 @@ const STEP_OUT = 0.9;
 const REACH = 62;
 
 /** Painted ground can't block the view. */
-const FLAT = new Set<PlacedProp['kind']>(['rug', 'chalk-notes', 'manhole', 'steam-grate', 'court-paint', 'skate-paint', 'yard-paint', 'path', 'path-circle', 'picnic-blanket', 'dance-floor']);
+const FLAT = new Set<PlacedProp['kind']>(['rug', 'chalk-notes', 'manhole', 'steam-grate', 'court-paint', 'skate-paint', 'yard-paint', 'path', 'path-circle', 'plank-deck', 'meadow', 'picnic-blanket', 'dance-floor']);
 
 export interface Stage {
   /** Where the two drummers stand, and which way local +z (towards the camera) points. */

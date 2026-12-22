@@ -17,6 +17,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-22 — Session 18: Casey's garden
+- User: "Casey's garden". The theme comes from the name: Casey Jones and the train beat. Casey now plays on a plank stage in front of a star quilt, with a banjo, a washtub bass, hay bales and a railroad crossbuck.
+- Around it: a mine cart of flowers on old track, a vine arch at the gate, a hen coop with six strolling hens (`Hens` in `Ambient.tsx`), a wheelbarrow of pumpkins, grass tufts. The loose bales and one crop bed went.
+- Shapes: `packages/play/src/scene/garden-props.ts`; placement: `garden()` in `open-lots.ts`. Level 1's garden gets it too, with the stage empty.
+- The quilt is a shade softer than the characters' clothes (W2).
+- Soak: level 1 85 draw calls, 191k triangles; level 2 137 and 287k. **Level 2 is close to the 300k budget:** make room (raised beds and trees are the biggest) before adding much to the park.
+
 ## 2026-12-22 — Session 17: the record shop
 - User: "Do the record shop". Same kit as Click's store in its own colours (teal and plum): a gramophone among album covers, then a gold record with a turntable and listening gear. RECORDS over the awning, posters by the door. Both levels.
 - The shop's door moved to the far end, so a window is behind the drummers at the corner.
