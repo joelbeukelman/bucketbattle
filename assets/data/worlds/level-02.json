@@ -134,6 +134,7 @@
     { "kind": "dance-floor", "position": { "block": [2, 3], "offset": [52.5, 9] }, "span": [2.6, 0, 6] },
     { "kind": "speaker-stack", "position": { "block": [2, 3], "offset": [51.8, 4.9] }, "facing": 90 },
     { "kind": "speaker-stack", "position": { "block": [2, 3], "offset": [51.8, 13.1] }, "facing": 90 },
+    { "kind": "music-letters", "position": { "block": [2, 3], "offset": [50.88, 9] }, "y": 2.52, "facing": 90 },
     { "kind": "neon-note", "position": { "block": [2, 3], "offset": [50.7, 9] }, "y": 3.9, "facing": 90 },
     { "kind": "sandwich-board", "position": { "block": [2, 3], "offset": [52.6, 16] }, "facing": 60 },
     { "kind": "school-bus", "position": { "block": [1, 1], "offset": [41, 31.4] }, "y": -0.15, "facing": 90 },

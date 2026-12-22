@@ -15,6 +15,15 @@ export function facadesFor(block: BlockLayout): FacadePiece[] {
   return buildings.flatMap((b) => facade(b, buildings.filter((o) => o !== b)));
 }
 
+/** What stands in or on the shop windows that ask for more than boxes: one prop per bay, flush with the glass. */
+export function shopDisplays(facades: readonly FacadePiece[]): PlacedProp[] {
+  return facades.flatMap((f) => {
+    if (!f.display) return [];
+    const east = f.d > f.w;
+    return { ...f.display, x: east ? f.x + f.w / 2 : f.x, y: f.y, z: east ? f.z : f.z + f.d / 2, facing: east ? Math.PI / 2 : 0, span: [east ? f.d : f.w, 0, 0] as [number, number, number] };
+  });
+}
+
 type Face = 'x' | 'z';
 
 function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
@@ -119,15 +128,22 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
     const n = Math.max(1, Math.floor((len - 0.6) / 2.9));
     const gap = len / n;
     const door = rng.int(0, n - 1);
+    const music = b.landmark === 'music-store';
     for (let i = 0; i < n; i++) {
       const u = gap * (i + 0.5);
       const w = gap - 0.55;
       if (i === door) {
         on(face, 'sign', u, CURB, 1.5, 2.35, 0.08, color);
         on(face, 'shopglass', u, CURB + 0.35, 1, 1.75, 0.12, rng.next());
+        if (music) out[out.length - 1]!.display = { kind: 'music-door', v: 0 };
       } else {
         on(face, 'frame', u, CURB + 0.42, w + 0.2, 1.95, 0.08);
         on(face, 'shopglass', u, CURB + 0.52, w, 1.75, 0.11, rng.next());
+        if (music) {
+          // Neighbouring windows never show the same things (W3).
+          out[out.length - 1]!.display = { kind: 'music-window', v: i % 2 ? 0.75 : 0.25 };
+          continue;
+        }
         // Window display: a low shelf with a few things standing on it, dark against the light.
         on(face, 'door', u, CURB + 0.52, w, 0.16, 0.13, rng.next());
         for (let k = 0; k < 4; k++) if (rng.chance(0.8)) on(face, 'awning', u + (k - 1.5) * (w / 4.4), CURB + 0.68, w / 6, rng.range(0.25, 0.6), 0.13, rng.next());

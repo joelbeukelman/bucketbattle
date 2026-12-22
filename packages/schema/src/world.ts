@@ -82,7 +82,9 @@ export const PropKind = z.enum([
   'path', 'path-circle', 'raised-bed', 'garden-shed', 'greenhouse', 'scarecrow', 'sunflowers', 'picket-fence', 'hay-bales', 'picnic-table',
   'bandstand', 'pond', 'flower-bed', 'bushes', 'picnic-blanket',
   // Outside the music store.
-  'dance-floor', 'speaker-stack', 'neon-note',
+  'dance-floor', 'speaker-stack', 'neon-note', 'music-letters',
+  // Its front; placed by the layout, one per bay.
+  'music-window', 'music-door',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 

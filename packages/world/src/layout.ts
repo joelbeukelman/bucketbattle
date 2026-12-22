@@ -1,7 +1,7 @@
 import type { StreetClass, WorldDef, WorldPoint } from '@bb/schema';
 import { generateLots } from './generate';
 import { dressOpenLot } from './open-lots';
-import { facadesFor, solidFor, streetPropsFor } from './dressing';
+import { facadesFor, shopDisplays, solidFor, streetPropsFor } from './dressing';
 import { createRng, hashSeed } from './rng';
 import type { BlockLayout, Marking, PlacedProp, Rect, ResolvedLot, RoofProp, StreetLayout, Tree, WorldLayout } from './types';
 
@@ -114,7 +114,7 @@ export function layoutWorld(world: WorldDef): WorldLayout {
       .map((f) => ({ ...f, theme: b.def.theme })),
   );
 
-  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props };
+  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props: [...props, ...shopDisplays(facades)] };
 }
 
 /** Resolve a WorldPoint (absolute or block-anchored) to world metres. */

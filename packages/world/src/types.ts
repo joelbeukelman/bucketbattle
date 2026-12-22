@@ -87,6 +87,8 @@ export interface FacadePiece {
   w: number;
   h: number;
   d: number;
+  /** A shop bay that gets a modelled display on top (see `shopDisplays`). */
+  display?: { kind: PropKind; v: number };
 }
 
 export interface PlacedProp {

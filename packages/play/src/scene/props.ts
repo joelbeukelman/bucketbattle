@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { PlacedProp } from '@bb/world';
 import { carPaint } from '../palette';
 import { buildGreenProp } from './green-props';
+import { buildShopProp } from './shop-props';
 import { buildYardProp } from './yard-props';
 
 type V3 = [number, number, number];
@@ -66,7 +67,7 @@ const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'ti
 
 export function buildProp(k: PropKit, p: PlacedProp) {
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind]);
-  if (buildYardProp(k, p) || buildGreenProp(k, p)) return;
+  if (buildYardProp(k, p) || buildGreenProp(k, p) || buildShopProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':

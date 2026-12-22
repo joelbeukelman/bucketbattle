@@ -17,6 +17,10 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-22 — Session 15: Click's shop window
+- First detail tweak (user: "Shop window"). The music store now has display bays with depth: drums and guitars in one, keyboard, records, lit drum machine and headphones in the other. Also a framed door with an open sign, gig posters and MUSIC over the awning.
+- `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows; Gallon's record shop is the obvious next one.
+
 ## 2026-12-22 — Session 14: every location, in both views
 - User: build all the locations first, tweak details later. Garden (Casey), park (Dot) and the music-store corner (Click) are now built.
 - Garden: crop beds, hand-built shed, greenhouse, scarecrow, sunflowers, picket fence. Park: bandstand, fountain pond, paths, flower beds, some autumn trees (REF-006).
