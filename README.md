@@ -21,6 +21,12 @@ pnpm build
 pnpm shots            # with `pnpm dev` running: screenshots → docs/progress/<date>/
 ```
 
+## Who can open it
+
+The deployed game is private: `middleware.js` sends signed-out visitors to
+binary.bklmn.xyz to sign in, then back. It's a copy of `lock/middleware.js` in the hub's repo
+(`bklmn.binary`), so change it there first. Local dev has no lock.
+
 ## Layout
 | Path | What |
 |---|---|
