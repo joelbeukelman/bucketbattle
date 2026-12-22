@@ -5,10 +5,11 @@ import type { EnvironmentDef } from '@bb/schema';
 import { usePlay, type PlacedEncounter } from '../play-world';
 import { winsNeeded } from '@bb/battle';
 import { live, useGame } from '../store';
-import { cityUniforms } from './city-material';
+import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion } from '../battle/transition';
+import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
-const CAMERA = { yaw: Math.PI / 4, minDist: 42, maxDist: 260, lean: 0.64 };
+const CAMERA = { yaw: Math.PI / 4, minDist: 26, maxDist: 260, lean: 0.8 };
 /** Portrait phones see less width at the same FOV; pull back so the street stays in view. */
 const PORTRAIT_PULLBACK = 1.45;
 
@@ -28,12 +29,9 @@ export function CameraRig() {
   const focus = useRef(new THREE.Vector3(live.player.x, 0, live.player.z));
   const tmp = useRef(new THREE.Vector3());
   const offset = useRef(new THREE.Vector3());
+  const shot = useRef(cameraPose());
 
   useEffect(() => void (dist.current = framing.distance), [framing.distance]);
-  useEffect(() => {
-    (camera as THREE.PerspectiveCamera).fov = framing.fov;
-    camera.updateProjectionMatrix();
-  }, [camera, framing.fov]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -71,17 +69,26 @@ export function CameraRig() {
     focus.current.lerp(tmp.current, 1 - Math.exp(-dt * (near ? 3 : 6)));
     zoom.current += (dist.current - zoom.current) * (1 - Math.exp(-dt * 10));
     // Players who zoomed in already keep their own framing.
-    const d = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 45, 70));
+    const d = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 30, 44));
     live.cameraDist = d * (size.width < size.height ? PORTRAIT_PULLBACK : 1);
-    live.focus.x = focus.current.x;
-    live.focus.z = focus.current.z;
     isoOffset(framing, d, size.width < size.height, offset.current);
-    camera.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
-    camera.lookAt(focus.current.x, 1, focus.current.z);
+    const { street } = cut;
+    street.target.set(focus.current.x, 1, focus.current.z);
+    street.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
+    street.fov = framing.fov;
+    // On the way into a battle both canvases follow the same path, so the stage can take over mid-move.
+    const flying = cut.zoom > 0 && !reducedMotion();
+    const view = flying ? crane(street, cut.stage, cut.zoom, shot.current) : street;
+    aimCamera(camera, view);
+    if (flying) live.cameraDist = view.position.distanceTo(view.target);
+    live.focus.x = view.target.x;
+    live.focus.z = view.target.z;
     live.cameraYaw = CAMERA.yaw;
 
+    // The cutaway opens the way for the camera as it comes down, then closes: the stage has its own clear view.
     cityUniforms.uBBCamera.value.copy(camera.position);
-    cityUniforms.uBBPlayer.value.set(p.x, 1, p.z);
+    cityUniforms.uBBPlayer.value.set(p.x, 1, p.z).lerp(cut.stage.target, flying ? ramp(cut.zoom) : 0);
+    cityUniforms.uBBRadius.value = CUTAWAY_RADIUS * (flying ? 1 - ramp(cut.zoom, 0.7, 1) : 1);
 
     updateEdgeArrow(camera, size, encounters);
   });

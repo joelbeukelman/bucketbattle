@@ -45,7 +45,7 @@ export const EnvironmentDef = z
       /** Degrees above the ground (W5: about 30-35). */
       pitch: z.number().min(20).max(60),
       /** Default follow distance in metres; players can still zoom. */
-      distance: z.number().min(42).max(260),
+      distance: z.number().min(26).max(260),
     }),
     surfaces: Surfaces,
     /** Finish that follows the light (F1). Optional in files, so older environments keep loading. */

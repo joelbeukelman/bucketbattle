@@ -6,6 +6,7 @@ import { handLift, hitsBetween, streetGroove } from '@bb/audio';
 import { winsNeeded } from '@bb/battle';
 import { CURB_HEIGHT } from '@bb/world';
 import { usePlay, type PlacedEncounter } from '../play-world';
+import { cut, ramp } from '../battle/transition';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { quality } from '../quality';
 import { audio } from '../sound';
@@ -49,7 +50,8 @@ export function StreetBand() {
       playing.current = best.id;
       audio.setBand(grooves.get(best.id)!, best.character.instrument.kind);
     }
-    audio.setBandLevel(Math.max(0, 1 - nearest / 38) ** 1.6);
+    // They stop playing to face you.
+    audio.setBandLevel(Math.max(0, 1 - nearest / 38) ** 1.6 * (1 - ramp(cut.zoom, 0, 0.5)));
   });
   return null;
 }

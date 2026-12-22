@@ -13,7 +13,7 @@ interface GameState {
   met: Set<string>;
   /** Battles won, by encounter id. Ids are unique across levels, so progress carries over. */
   won: Set<string>;
-  /** The encounter being battled; the street pauses meanwhile. */
+  /** The musician you are face to face with, or battling. Nobody walks meanwhile. */
   battle: string | null;
   mapOpen: boolean;
   discovered: Set<string>;
@@ -54,8 +54,7 @@ export const useGame = create<GameState>((set, get) => ({
     set({ won: new Set([...get().won, id]) });
   },
   setBattle: (battle) => {
-    if (battle) get().reach('challenged');
-    set({ battle, target: null });
+    set({ battle, target: null, ...(battle && { mapOpen: false }) });
   },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
@@ -81,7 +80,7 @@ export const live = {
   player: { x: 0, z: 0, heading: 0 },
   cameraYaw: Math.PI / 4,
   /** Smoothed camera distance and look-at point; the shadow box fits to them. */
-  cameraDist: 77,
+  cameraDist: 46,
   focus: { x: 0, z: 0 },
   arrow: null as HTMLDivElement | null,
 };

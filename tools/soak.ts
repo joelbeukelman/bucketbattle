@@ -35,19 +35,24 @@ const samples: { calls: number; triangles: number; geometries: number; textures:
 for (let r = 0; r < rounds; r++) {
   let calls = 0;
   let triangles = 0;
+  const peak = (s: { calls: number; triangles: number }) => {
+    calls = Math.max(calls, s.calls);
+    triangles = Math.max(triangles, s.triangles);
+  };
   for (const [i, [x, z]] of stops.entries()) {
     await page.evaluate(([px, pz]) => (window as any).__bb.teleport(px, pz), [x + 1.5, z + 1.5] as const);
     if (i > 0) {
-      await page.waitForTimeout(700); // let the prompt appear
-      for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
-      // Into the battle and out again: it swaps the whole street canvas for the stage. Locked bosses stay on the street.
-      if (await page.locator('.hud-btn-a').isEnabled()) {
-        await page.keyboard.press('e');
+      // Walking up to someone flies into the battle: side by side, first person, and out again. Locked bosses stay on the street.
+      await page.waitForSelector('.battle, .hud-prompt.locked');
+      if (await page.locator('.battle').count()) {
         await page.locator('.battle-card .primary').click();
-        await page.waitForTimeout(600);
+        await page.waitForSelector('.battle.playing');
+        await page.waitForTimeout(1100); // stats for first person
+        peak(await page.evaluate(() => (window as any).__bbStats));
         await page.keyboard.press('Escape');
-        await page.waitForSelector('.hud');
+        await page.waitForSelector('.battle', { state: 'detached' });
       }
+      for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
     }
     const key = 'wasd'[i % 4]!;
     await page.keyboard.down(key);
@@ -61,8 +66,7 @@ for (let r = 0; r < rounds; r++) {
     await page.waitForTimeout(1100); // stats refresh once per second
     const s = await page.evaluate(() => ({ ...(window as any).__bbStats, p: (window as any).__bb.player() }));
     if (![s.p.x, s.p.z, s.p.heading].every(Number.isFinite)) errors.push(`round ${r}: player position is not finite`);
-    calls = Math.max(calls, s.calls);
-    triangles = Math.max(triangles, s.triangles);
+    peak(s);
   }
   await cdp.send('HeapProfiler.collectGarbage');
   const { usedSize } = await cdp.send('Runtime.getHeapUsage');

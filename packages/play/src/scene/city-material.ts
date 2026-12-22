@@ -18,8 +18,11 @@ export const cityUniforms = {
   uBBCloudTint: { value: new THREE.Color('#6f7bc0') },
 };
 
+/** Metres around the line of sight that are cut away. */
+export const CUTAWAY_RADIUS = 4;
+
 export function enableCutaway() {
-  cityUniforms.uBBRadius.value = 4;
+  cityUniforms.uBBRadius.value = CUTAWAY_RADIUS;
   return () => void (cityUniforms.uBBRadius.value = 0);
 }
 

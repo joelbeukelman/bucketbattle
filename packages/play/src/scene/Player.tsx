@@ -3,7 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addStride, applyPose } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
+import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
+import { cut } from '../battle/transition';
+import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
 import { live, teleport, useGame } from '../store';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { audio } from '../sound';
@@ -11,7 +14,6 @@ import { useStreetCharacter } from './street-character';
 
 const SPEED = 5.5; // m/s
 const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
-const STRIDE = 2; // metres per two steps: matches the leg swing, so feet don't skate
 const keys = new Set<string>();
 // Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
 const fwd = new THREE.Vector2();
@@ -23,7 +25,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 export function Player() {
   const { encounters, layout, spawn, player } = usePlay();
   const built = useStreetCharacter(player, 'idle');
-  const gait = useRef({ phase: 0, amount: 0 });
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
 
@@ -35,6 +36,9 @@ export function Player() {
         player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, at: e.at })),
         spawn,
+        // Put a battle's camera move at any point: `cut.skip = true` arrives at once.
+        cut,
+        step: stepBattle,
       };
     }
   }, [encounters, spawn]);
@@ -60,20 +64,23 @@ export function Player() {
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
-    const { target, setTarget } = useGame.getState();
+    const { target, setTarget, battle } = useGame.getState();
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
     fwd.set(-Math.sin(yaw), -Math.cos(yaw));
     right.set(Math.cos(yaw), -Math.sin(yaw));
     dir.set(0, 0);
-    if (keys.has('w') || keys.has('arrowup')) dir.add(fwd);
-    if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
-    if (keys.has('d') || keys.has('arrowright')) dir.add(right);
-    if (keys.has('a') || keys.has('arrowleft')) dir.sub(right);
+    // Face to face with someone, the walk is not yours to steer: see battle/walk.ts.
+    if (!battle) {
+      if (keys.has('w') || keys.has('arrowup')) dir.add(fwd);
+      if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
+      if (keys.has('d') || keys.has('arrowright')) dir.add(right);
+      if (keys.has('a') || keys.has('arrowleft')) dir.sub(right);
+    }
     const run = keys.has('shift') ? 1.6 : 1;
 
-    if (dir.lengthSq() === 0 && target) {
+    if (dir.lengthSq() === 0 && target && !battle) {
       dir.set(target[0] - p.x, target[1] - p.z);
       if (dir.length() < 0.3) {
         setTarget(null);
@@ -88,9 +95,9 @@ export function Player() {
       [p.x, p.z] = resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
       const travelled = Math.hypot(p.x - before[0]!, p.z - before[1]!);
       moving = travelled > 1e-4;
-      const steps = Math.floor(gait.current.phase * 2);
-      gait.current.phase += travelled / STRIDE;
-      if (Math.floor(gait.current.phase * 2) !== steps) audio.footstep();
+      const steps = Math.floor(gait.phase * 2);
+      gait.phase += travelled / STRIDE;
+      if (Math.floor(gait.phase * 2) !== steps) audio.footstep();
       if (moving) useGame.getState().reach('walked');
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;
@@ -101,12 +108,11 @@ export function Player() {
     }
 
     // Step up onto block islands.
-    const onBlock = layout.blocks.some((b) => p.x >= b.outer.x && p.x <= b.outer.x + b.outer.w && p.z >= b.outer.z && p.z <= b.outer.z + b.outer.d);
+    const onBlock = onKerb(layout, p.x, p.z);
     const g = ref.current;
-    const step = gait.current;
-    step.amount += ((moving ? 1 : 0) - step.amount) * Math.min(1, dt * 14);
+    if (!battle) gait.amount += ((moving ? 1 : 0) - gait.amount) * Math.min(1, dt * 14);
     applyPose(built.rig, 'idle', clock.elapsedTime);
-    addStride(built.rig, step.phase, step.amount);
+    addStride(built.rig, gait.phase, gait.amount);
     // Ease up and down kerbs.
     g.position.set(p.x, THREE.MathUtils.lerp(g.position.y, onBlock ? CURB_HEIGHT : 0, 1 - Math.exp(-dt * 18)), p.z);
     g.rotation.y = p.heading;
@@ -114,7 +120,13 @@ export function Player() {
     // Nearest encounter in range drives the interact prompt.
     const near = encounters.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.z) <= e.radius);
     const nearId = near?.id ?? null;
-    if (useGame.getState().nearbyEncounter !== nearId) useGame.getState().setNearby(nearId);
+    // Not during a battle: first person stands outside the ring, and walking back in is not a new meeting.
+    if (!battle && useGame.getState().nearbyEncounter !== nearId) {
+      const game = useGame.getState();
+      game.setNearby(nearId);
+      // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch.
+      if (near && !game.won.has(near.id) && !winsNeeded(encounters, near, game.won)) game.setBattle(near.id);
+    }
 
     // Reveal blocks around the player on the map (fog of war, W8).
     discoverTimer.current -= dt;

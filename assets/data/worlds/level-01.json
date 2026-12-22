@@ -89,22 +89,20 @@
       "id": "enc.level-01.busker",
       "musicianId": "musician.busker.bucket",
       "label": "Gallon",
-      "position": { "block": [1, 1], "offset": [2.6, 27.6] },
-      "facing": 18,
-      "radius": 5,
-      "battleView": -45,
-      "battleShift": 2.5
+      "position": { "block": [1, 1], "offset": [7.4, 29.6] },
+      "facing": 45,
+      "radius": 5
     }
   ],
   "props": [
     { "kind": "school-bus", "position": { "block": [0, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 },
-    { "kind": "rug", "position": { "block": [1, 1], "offset": [3.2, 27.95] }, "facing": 18 },
-    { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [4.3, 29.2] }, "variant": 0.4 },
-    { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [7.4, 28.6] } },
-    { "kind": "boombox", "position": { "block": [1, 1], "offset": [7.05, 27.6] }, "facing": 15 },
-    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [8.5, 27.6] }, "variant": 0.2 },
-    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [9.7, 27.6] }, "variant": 0.7 },
-    { "kind": "sandwich-board", "position": { "block": [1, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "rug", "position": { "block": [1, 1], "offset": [7.7, 29.5] }, "facing": 45 },
+    { "kind": "tip-bucket", "position": { "block": [1, 1], "offset": [5.9, 30.1] }, "variant": 0.4 },
+    { "kind": "chalk-notes", "position": { "block": [1, 1], "offset": [4.3, 29.2] } },
+    { "kind": "boombox", "position": { "block": [1, 1], "offset": [5.0, 27.7] }, "facing": 25 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [11.0, 27.4] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [1, 1], "offset": [12.2, 27.4] }, "variant": 0.7 },
+    { "kind": "sandwich-board", "position": { "block": [1, 1], "offset": [13.4, 28.7] }, "facing": 25 },
     { "kind": "vinyl-letters", "position": { "block": [1, 1], "offset": [5.12, 26.88] }, "y": 2.52 },
     { "kind": "neon-record", "position": { "block": [1, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
     {

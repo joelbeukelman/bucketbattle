@@ -76,7 +76,7 @@
       }
     ]
   ],
-  "spawn": { "position": { "block": [2, 1], "offset": [2.6, 27.6] }, "facing": 180 },
+  "spawn": { "position": { "block": [2, 1], "offset": [7.4, 29.6] }, "facing": 180 },
   "encounters": [
     {
       "id": "enc.level-02.marching",
@@ -126,8 +126,7 @@
       "label": "Click",
       "position": { "block": [2, 3], "offset": [52.4, 9] },
       "facing": 90,
-      "radius": 5,
-      "battleView": 40
+      "radius": 5
     }
   ],
   "props": [
@@ -138,9 +137,9 @@
     { "kind": "neon-note", "position": { "block": [2, 3], "offset": [50.7, 9] }, "y": 3.9, "facing": 90 },
     { "kind": "sandwich-board", "position": { "block": [2, 3], "offset": [52.6, 16] }, "facing": 60 },
     { "kind": "school-bus", "position": { "block": [1, 1], "offset": [13, 31.4] }, "y": -0.15, "facing": 90 },
-    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [6.9, 27.6] }, "variant": 0.2 },
-    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [8, 27.6] }, "variant": 0.7 },
-    { "kind": "sandwich-board", "position": { "block": [2, 1], "offset": [11.4, 28.5] }, "facing": 25 },
+    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [11.0, 27.4] }, "variant": 0.2 },
+    { "kind": "record-crate", "position": { "block": [2, 1], "offset": [12.2, 27.4] }, "variant": 0.7 },
+    { "kind": "sandwich-board", "position": { "block": [2, 1], "offset": [13.4, 28.7] }, "facing": 25 },
     { "kind": "vinyl-letters", "position": { "block": [2, 1], "offset": [5.12, 26.88] }, "y": 2.52 },
     { "kind": "neon-record", "position": { "block": [2, 1], "offset": [3.9, 26.75] }, "y": 4.3 },
     {

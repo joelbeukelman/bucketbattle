@@ -3,13 +3,26 @@ import type { PlacedEncounter } from '../play-world';
 
 /** People in a battle are life-size; on the street they are drawn larger. This makes a 1.6 m drummer as tall as they are on the map. */
 export const STAGE_SCALE = 1.37;
-/** The pair stands a little out from the musician's spot, so walls and awnings stay behind them. */
-const STEP_OUT = 0.9;
+/** Half the space between the two drummers, in stage units. */
+export const SPREAD = 0.82;
 /** How far around the spot the city is kept: past this it is haze. */
 const REACH = 62;
 
 /** Painted ground can't block the view. */
 const FLAT = new Set<PlacedProp['kind']>(['rug', 'chalk-notes', 'manhole', 'steam-grate', 'court-paint', 'skate-paint', 'yard-paint', 'path', 'path-circle', 'plank-deck', 'meadow', 'picnic-blanket', 'dance-floor']);
+
+/** The middle of the stage in city metres, and which way its local +z (towards the camera) points. */
+export interface StageSpot {
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+/** The musician stays exactly where they were met; the player's place is beside them. */
+export function stageSpot({ at, battleView = 0 }: Pick<PlacedEncounter, 'at' | 'battleView'>): StageSpot {
+  const yaw = Math.PI / 4 + (battleView * Math.PI) / 180;
+  return { x: at[0] + Math.cos(yaw) * SPREAD * STAGE_SCALE, z: at[1] - Math.sin(yaw) * SPREAD * STAGE_SCALE, yaw };
+}
 
 export interface Stage {
   /** Where the two drummers stand, and which way local +z (towards the camera) points. */
@@ -21,14 +34,12 @@ export interface Stage {
 
 /**
  * Battles happen where the musician was met (user decision: "both views" show the same places). The camera
- * looks the way the street camera does (W5), since only those sides of buildings are detailed; `battleView` turns it a little.
+ * looks the way the street camera does (W5), since only those sides of buildings are detailed
+ * and the view must not swing round on the way in. `battleView` turns it, for a place that can't work otherwise.
  */
-export function battleStage(layout: WorldLayout, encounter: Pick<PlacedEncounter, 'at' | 'battleView' | 'battleShift'>): Stage {
-  const yaw = Math.PI / 4 + ((encounter.battleView ?? 0) * Math.PI) / 180;
+export function battleStage(layout: WorldLayout, encounter: Pick<PlacedEncounter, 'at' | 'battleView'>): Stage {
+  const { x, z, yaw } = stageSpot(encounter);
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-  const shift = encounter.battleShift ?? 0;
-  const x = encounter.at[0] + sin * STEP_OUT + cos * shift;
-  const z = encounter.at[1] + cos * STEP_OUT - sin * shift;
   /** Metres towards the camera, and to the side. */
   const view = (px: number, pz: number) => ({ near: (px - x) * sin + (pz - z) * cos, side: (px - x) * cos - (pz - z) * sin });
   const close = (px: number, pz: number, pad = 0) => Math.hypot(px - x, pz - z) < REACH + pad;

@@ -70,7 +70,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
             <p>The glow only shows in the playtest and the game.</p>
           </Section>
           <Section title="Camera">
-            <Slider label="Distance" min={42} max={260} step={1} format={metres} value={cam.distance} onChange={(v) => update((e) => void (e.camera.distance = v))} />
+            <Slider label="Distance" min={26} max={260} step={1} format={metres} value={cam.distance} onChange={(v) => update((e) => void (e.camera.distance = v))} />
             <Slider label="Tilt" min={20} max={60} step={1} format={degrees} value={cam.pitch} onChange={(v) => update((e) => void (e.camera.pitch = v))} />
             <Slider label="Lens" min={15} max={35} step={1} format={degrees} value={cam.fov} onChange={(v) => update((e) => void (e.camera.fov = v))} />
           </Section>
