@@ -25,7 +25,7 @@ battle prototype (phase 3) starts now.
 
 - **Where (added 2026-12-22, session 14).** A battle is staged in the real map, at the musician's spot, not on a separate set.
   `battleStage()` (`packages/play/src/battle/stage-layout.ts`) trims the same `WorldLayout` the street draws: far blocks go, and so does anything
-  between camera and drummers. `EncounterDef.battleView` turns the camera (±45°, because only two sides of buildings are detailed).
+  between camera and drummers. `EncounterDef.battleView` turns the camera (±45°, because only two sides of buildings are detailed) and `battleShift` slides it sideways.
   So dressing a place once dresses both views.
 
 ## Consequences

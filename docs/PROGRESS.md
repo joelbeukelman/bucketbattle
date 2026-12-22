@@ -17,16 +17,21 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-22 — Session 16: Gallon's battle view
-- The record shop now has a modelled front like the music store's: door with a small neon record, flyers, one window of hung records and sleeves, one with a neon record and turntable (`record-door`, `record-window` in `shop-props.ts`).
-- New `EncounterDef.battleShift` slides a battle sideways from the musician's spot (slider in the map editor). Gallon's is 2.2 m, so the shop, not the empty street, is behind the pair.
-- Battles keep more of what stands just behind the drummers: Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
-- The big neon over the awning is whole on a phone but still cut off by the top edge on wide screens; the door's neon covers for it.
+## 2026-12-22 — Session 18: one record shop
+- Two sessions built the record shop at the same time again. User: combine them. The shop is session 17's; from the parallel one come the busker's things in the battle picture.
+- Battles keep more of what stands just behind the drummers (`stage-layout.ts`): Gallon's boombox and crates, Click's second speaker stack. The other five are unchanged.
+- Gallon's rug, boombox and crates moved so they frame the battle and leave the display windows clear. The shop's lit windows upstairs are back.
 - Picture: `docs/progress/2026-12-22/bucket-corner-battle.jpg`.
+
+## 2026-12-22 — Session 17: the record shop
+- User: "Do the record shop". Same kit as Click's store in its own colours (teal and plum): a gramophone among album covers, then a gold record with a turntable and listening gear. RECORDS over the awning, posters by the door. Both levels.
+- The shop's door moved to the far end, so a window is behind the drummers at the corner.
+- New `EncounterDef.battleShift` slides a battle sideways from the musician's spot (slider in the map editor). Gallon uses 2.5 m, which puts the shop behind both drummers instead of the empty street.
+- Fixed: the landmark sign's lettering smeared over its top edge.
 
 ## 2026-12-22 — Session 16: Click's shop window
 - First detail tweak (user: "Shop window"). The music store now has display bays with depth: drums and guitars in one, keyboard, records, lit drum machine and headphones in the other. Also a framed door with an open sign, gig posters and MUSIC over the awning.
-- `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows; Gallon's record shop is the obvious next one.
+- `FacadePiece.display` marks a shop bay that gets a modelled display; `shopDisplays()` turns it into props (shapes in `packages/play/src/scene/shop-props.ts`). Other shops keep the simple box windows.
 
 ## 2026-12-22 — Session 15: one school yard, skate park and court
 - Two sessions built these three lots at the same time (13 below, and a parallel one). User picked the parallel version plus session 13's music staff.

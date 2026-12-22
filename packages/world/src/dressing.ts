@@ -127,8 +127,10 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
     const color = rng.next();
     const n = Math.max(1, Math.floor((len - 0.6) / 2.9));
     const gap = len / n;
-    const door = rng.int(0, n - 1);
-    const modelled = b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'record' : undefined;
+    const modelled = b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'vinyl' : null;
+    const any = rng.int(0, n - 1);
+    // The record shop's door is at the far end: the corner is where people play, so a window goes there.
+    const door = modelled === 'vinyl' ? n - 1 : any;
     for (let i = 0; i < n; i++) {
       const u = gap * (i + 0.5);
       const w = gap - 0.55;
@@ -143,7 +145,7 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
           // Neighbouring windows never show the same things (W3).
           out[out.length - 1]!.display = { kind: `${modelled}-window`, v: i % 2 ? 0.75 : 0.25 };
           // The record shop still draws the plain display's random numbers, so its lit windows upstairs stay put.
-          if (modelled === 'record') {
+          if (modelled === 'vinyl') {
             rng.next();
             for (let k = 0; k < 4; k++) if (rng.chance(0.8)) for (let draw = 0; draw < 2; draw++) rng.next();
           }
