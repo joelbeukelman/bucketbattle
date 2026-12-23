@@ -1,7 +1,7 @@
 /**
  * Film the cast drumming, to judge the arms in motion (docs/characters/DRUMMING.md).
  * Usage: pnpm drum-film [id…]   (default: every musician)
- * Writes OUT/drumming.mp4 with sound: full speed, then a quarter speed; and OUT/drumming-strip.jpg, one accent frame by frame.
+ * Writes OUT/drumming.mp4 with sound: BARS (5) at full speed, then a slow half bar; and OUT/drumming-strip.jpg, one accent frame by frame.
  * PATTERN, BPM and TURN (degrees) change what they play and the view. STRIP=1 skips the film; SIZE and EVERY set the strip's width per player and seconds per row. Needs ffmpeg.
  */
 import { spawn, execFileSync } from 'node:child_process';
@@ -28,10 +28,10 @@ const bar = (4 * 60) / bpm;
 if (!process.env.STRIP) {
   await open(columns * 270, rows * 460, columns);
   // [real seconds shown, speed]
-  const parts = [[bar, 1], [bar / 2, 0.25]] as const;
+  const parts = [[bar * Number(process.env.BARS ?? 5), 1], [bar / 2, 0.25]] as const;
   const names = defs.map((d, i) => `drawtext=text='${d.name.replace(/[^\w ]/g, '')} - ${d.drumming ?? 'street'}':fontsize=20:fontcolor=white:x=${(i % columns) * 270}+(270-text_w)/2:y=${Math.floor(i / columns) * 460 + 14}`).join(',');
   const silent = `${out}/silent.mp4`;
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', `${FPS}`, '-c:v', 'mjpeg', '-i', '-', '-vf', names, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', `${FPS}`, '-c:v', 'mjpeg', '-i', '-', '-vf', names, '-c:v', 'libx264', '-crf', '27', '-pix_fmt', 'yuv420p', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
   const rate = 22050;
   const sound = new Float32Array(Math.ceil(rate * (parts.reduce((n, [s, v]) => n + s / v, 0) + 0.5)));
   let at = 0;

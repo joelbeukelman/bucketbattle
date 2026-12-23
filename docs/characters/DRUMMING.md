@@ -9,7 +9,8 @@ The style in one line: **the arm leads, the stick whips, and height is loudness.
 4. **Bounce, then hover.** After a hit the stick rebounds and floats low until the next wind-up. No hands frozen in the air.
 5. **No time, no height.** Quick notes stay small and wristy, however loud.
 6. **Go big.** Accents bring the hand to shoulder height or above, out to the side where the front view sees it. (User: "go bigger on the whole cast", 2026-12-23.)
-7. **The body joins in.** The chest opens to the raised arm, the chin lifts and drops with the hit. The chest is home whenever either stick lands.
+7. **The body joins in.** The chest opens to the raised arm, and is home whenever either stick lands.
+8. **The head is its own.** It never follows the sticks; it stays level while the chest moves under it. It listens to the music, a little late, and changes its mind every bar or so: nod, sway, slow roll, look away, sink in, or nothing much. (User: heads tied to the hands looked too mechanical, 2026-12-23. `head.test.ts`)
 
 What it is based on: motion capture of drummers (Sofia Dahl) shows the preparatory height setting how loud a stroke is, and the hand leading upwards with the stick lagging behind it; the Moeller method teaches the same whip. We exaggerate both. Timings and sizes are ours, set by eye.
 
@@ -19,12 +20,14 @@ What it is based on: motion capture of drummers (Sofia Dahl) shows the preparato
 | Style | Who | Reads as |
 |---|---|---|
 | `street` | Gallon, Pocket | big honest strokes from the elbow |
-| `lazy` | Bap | loose and late, the stick far behind the hand; the head does the rest |
+| `lazy` | Bap | loose and late, the stick far behind the hand |
 | `windmill` | Deuce | sticks up past the head, whole body behind it |
 | `shuffle` | Casey | tight on the drum, accents swing wide to the side |
 | `swing` | Dot | round and loose, the stick falls out of a floating hand |
 | `parade` | Rudy | sticks upright, a freeze at the top, straight down as one piece |
 | `pop` | Click | jumps to the pose, locks, snaps down |
+
+Each style also has a `head`: what that head likes to do, how big, how late and how quickly (`packages/characters/src/head.ts`). Deuce headbangs in half time, Bap and Dot roll and drift, Click locks from side to side, Rudy barely moves.
 
 Patterns without accents are played a bit bigger than plain hits, so the style still shows.
 

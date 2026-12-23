@@ -112,7 +112,6 @@ function Performer({ index, pools, rings, encounter, locked }: { index: number; 
     if (!locked) {
       playSticks(built.rig, strokeAt(groove, 'L', now), strokeAt(groove, 'R', now));
       addGroove(built.rig, (now * groove.bpm) / 60, 0.7);
-      built.rig.Head.rotation.x += s.pulse * 0.1;
     }
     // Notices you: turns the head toward the player when they come close.
     let want = Math.atan2(live.player.x - at[0], live.player.z - at[1]) - heading;
@@ -120,7 +119,7 @@ function Performer({ index, pools, rings, encounter, locked }: { index: number; 
     if (near && !met.current) life.play(locked ? 'shrug' : 'nod');
     met.current = near;
     life.mood = near ? 'happy' : locked ? 'rest' : 'groove';
-    life.step(dt, { look: near ? { yaw: want, pitch: 0 } : null });
+    life.step(dt, { look: near ? { yaw: want, pitch: 0 } : null, music: locked ? null : { beats: (now * groove.bpm) / 60, amount: near ? 0.6 : 1 } });
     built.rig.Head.rotation.x -= 0.16; // The camera looks down; lift the chin so the face reads.
 
     const wave = (t * 0.7) % 1;

@@ -108,7 +108,7 @@ function Drummer() {
     const g = glance.current;
     if ((g.in -= dt) < 0) Object.assign(g, g.at ? { in: 3 + Math.random() * 3, at: 0 } : { in: 2, at: 1 });
     life.mood = g.at ? 'happy' : 'groove';
-    life.step(dt, { look: g.at ? { yaw: 1, pitch: 0 } : { yaw: 0, pitch: -0.15 } });
+    life.step(dt, { look: g.at ? { yaw: 1, pitch: 0 } : { yaw: 0, pitch: -0.15 }, music: { beats: (now * groove.bpm) / 60, amount: g.at ? 0.6 : 1 } });
   });
   return <primitive object={root} dispose={null} position-x={HIM.x} rotation-y={HIM.turn} />;
 }

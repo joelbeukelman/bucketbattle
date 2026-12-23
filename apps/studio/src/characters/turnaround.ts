@@ -261,7 +261,7 @@ function reel(r: Reel) {
       applyPose(rig, 'drum', 0);
       playSticks(rig, strokeAt(groove, 'L', t), strokeAt(groove, 'R', t));
       life.mood = 'groove';
-      life.step(Math.max(0, t - last), { look: { yaw: 0, pitch: -0.1 } });
+      life.step(Math.max(0, t - last), { look: { yaw: 0, pitch: -0.1 }, music: { beats: (t * r.pattern.bpm) / 60, amount: 1 } });
       const x = (i % r.columns) * w;
       const y = r.height - (Math.floor(i / r.columns) + 1) * h;
       renderer.setViewport(x, y, w, h);

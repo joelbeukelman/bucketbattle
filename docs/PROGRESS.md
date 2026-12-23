@@ -26,6 +26,7 @@ See `docs/ARCHITECTURE.md` §9.
 - Before, every hit had the same small lift. Now height shows loudness, the arm leads and the stick whips, quick notes stay small. Used on the street, home screen and in battles (`playSticks`; replaces `setSticks` and `handLift`).
 - `drumming` in the character JSON picks one of seven styles.
 - User then asked for bigger on the whole cast: accents reach shoulder to head height, plain hits and the body move more.
+- User: heads tied to the hands looked mechanical. Heads now move to the music on their own (`head.ts`, `music` in `life.step`), with habits per style.
 - New tool `pnpm drum-film` films the cast with sound.
 - Checked: tests (new `strokes.test.ts`), typecheck, three full battles, soak. Not tried on a real phone.
 

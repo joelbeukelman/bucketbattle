@@ -214,15 +214,10 @@ export function addStride(rig: Rig, phase: number, amount = 1, run = 0) {
   rig.Hips.position.y += ((Math.cos(a) ** 2 - 1) * 0.13 + Math.cos(a) ** 2 * run * 0.1) * leg * amount;
 }
 
-/** Feel the beat while the hands are busy: head, neck and one tapping foot. `beats` counts quarter notes. The chest stays put, so sticks still land. */
+/** One foot taps along. `beats` counts quarter notes. The head has its own way with music: `music` in life.ts. */
 export function addGroove(rig: Rig, beats: number, amount = 1) {
   // Down on the beat, floating back up.
   const down = Math.exp(-(beats - Math.floor(beats)) * 3.2);
-  const side = Math.cos(beats * Math.PI);
-  rig.Neck.rotation.x += (down * 0.16 - 0.05) * amount;
-  rig.Head.rotation.x += (down * 0.14 - 0.05) * amount;
-  rig.Head.rotation.z += side * 0.09 * amount;
-  rig.Neck.rotation.y += side * 0.06 * amount;
   rig.LeftFoot.rotation.x -= (1 - down) * 0.3 * amount;
 }
 

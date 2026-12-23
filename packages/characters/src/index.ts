@@ -13,6 +13,7 @@ import { STYLES } from './strokes';
 export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
 export { playSticks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
+export type { Music } from './head';
 export { restArms } from './arms';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';

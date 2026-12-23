@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { DrummingStyle } from '@bb/schema';
+import type { HeadStyle } from './head';
 import type { Rig } from './rig';
 
 /** Where one hand is between two hits. Loudness: about 0.3 a grace tap, 0.6 plain, 1 an accent. */
@@ -27,25 +28,27 @@ export interface Style {
   hold: number;
   /** 0 = arm and stick move as one, 1 = the stick trails far behind the arm both ways. */
   whip: number;
-  /** How much the chest and head join in. */
+  /** How much the chest joins in. */
   body: number;
+  /** What the head does meanwhile: to the music, not to the sticks. */
+  head: HeadStyle;
 }
 
 export const STYLES: Record<DrummingStyle, Style> = {
   // Big honest strokes from the elbow.
-  street: { raise: [0.1, 0.29, 0.02], tilt: 2, elbow: 1, plain: 0.46, wind: 0.48, hold: 0.12, whip: 0.7, body: 1.5 },
+  street: { raise: [0.1, 0.29, 0.02], tilt: 2, elbow: 1, plain: 0.46, wind: 0.48, hold: 0.12, whip: 0.7, body: 1.5, head: { moves: ['nod', 'nod', 'sway', 'away', 'still'], size: 1, late: 0.12, speed: 8 } },
   // Low and late, mostly wrist; the head does the rest.
-  lazy: { raise: [0.12, 0.2, 0.04], tilt: 1.7, elbow: 0.9, plain: 0.42, wind: 0.55, hold: 0, whip: 1, body: 1.9 },
+  lazy: { raise: [0.12, 0.2, 0.04], tilt: 1.7, elbow: 0.9, plain: 0.42, wind: 0.55, hold: 0, whip: 1, body: 1.9, head: { moves: ['sway', 'roll', 'sink', 'nod', 'away'], size: 1.15, late: 0.25, speed: 6 } },
   // Over the head, sticks tipped right back.
-  windmill: { raise: [0.16, 0.48, -0.02], tilt: 2.5, elbow: 1.6, plain: 0.4, wind: 0.56, hold: 0.1, whip: 0.8, body: 1.8 },
+  windmill: { raise: [0.16, 0.48, -0.02], tilt: 2.5, elbow: 1.6, plain: 0.4, wind: 0.56, hold: 0.1, whip: 0.8, body: 1.8, head: { moves: ['bang', 'bang', 'roll', 'sink', 'still'], size: 1, late: 0.05, speed: 11 } },
   // A train: tight, close to the drum, accents flick out to the side.
-  shuffle: { raise: [0.2, 0.19, 0.02], tilt: 1.6, elbow: 1.5, plain: 0.36, wind: 0.38, hold: 0, whip: 0.6, body: 1.3 },
+  shuffle: { raise: [0.2, 0.19, 0.02], tilt: 1.6, elbow: 1.5, plain: 0.36, wind: 0.38, hold: 0, whip: 0.6, body: 1.3, head: { moves: ['sway', 'nod', 'away', 'still'], size: 0.85, late: 0.1, speed: 8 } },
   // Round and loose, the hand floats up and the stick falls out of it.
-  swing: { raise: [0.2, 0.27, 0.04], tilt: 1.9, elbow: 1.5, plain: 0.46, wind: 0.62, hold: 0, whip: 1, body: 1.6 },
+  swing: { raise: [0.2, 0.27, 0.04], tilt: 1.9, elbow: 1.5, plain: 0.46, wind: 0.62, hold: 0, whip: 1, body: 1.6, head: { moves: ['roll', 'sway', 'away', 'sink'], size: 1.1, late: 0.2, speed: 6 } },
   // Parade drill: forearms up, sticks upright, a freeze, then straight down as one piece.
-  parade: { raise: [0.13, 0.33, 0.08], tilt: 1.57, elbow: 1.3, plain: 0.52, wind: 0.44, hold: 0.42, whip: 0.05, body: 0.6 },
+  parade: { raise: [0.13, 0.33, 0.08], tilt: 1.57, elbow: 1.3, plain: 0.52, wind: 0.44, hold: 0.42, whip: 0.05, body: 0.6, head: { moves: ['still', 'still', 'away', 'nod'], size: 0.5, late: 0.05, speed: 9 } },
   // Popping: jumps to the pose, locks, snaps down.
-  pop: { raise: [0.2, 0.28, 0.08], tilt: 2.1, elbow: 2, plain: 0.48, wind: 0.4, hold: 0.48, whip: 0.3, body: 1.1 },
+  pop: { raise: [0.2, 0.28, 0.08], tilt: 2.1, elbow: 2, plain: 0.48, wind: 0.4, hold: 0.48, whip: 0.3, body: 1.1, head: { moves: ['lock', 'lock', 'nod', 'sway', 'still'], size: 1, late: 0, speed: 14 } },
 };
 
 /** A joint's way from the drum (`down`) to the top of an accent. It bends by way of `lift`, straight above the drum, so the stick never cuts through it. */
@@ -102,7 +105,7 @@ export function strokeShape(style: Style, s: Stroke): { arm: number; fore: numbe
   };
 }
 
-/** Pose both arms, chest and head for this moment. Needs a character built in the `drum` pose. `body` 0 keeps the chest still. */
+/** Pose both arms and the chest for this moment. Needs a character built in the `drum` pose. `body` 0 keeps the chest still. */
 export function playSticks(rig: Rig, left: Stroke, right: Stroke, body = 1) {
   const style = rig.LeftArm.userData.style as Style | undefined;
   // No instrument, nothing solved.
@@ -121,11 +124,11 @@ export function playSticks(rig: Rig, left: Stroke, right: Stroke, body = 1) {
   const [l, r] = lift as [number, number];
   const still = ease(Math.min(left.since, left.until, right.since, right.until) / 0.12);
   const much = style.body * body;
-  rig.Spine2.rotation.x -= Math.max(l, r) * 0.09 * still * much;
-  rig.Spine2.rotation.y += (r - l) * 0.1 * still * much;
-  // Chin up with the sticks, down with the hit.
-  const hit = Math.exp(-Math.min(left.since, right.since) / 0.09);
-  rig.Neck.rotation.x += (hit * 0.1 - Math.max(l, r) * 0.12) * much;
-  rig.Head.rotation.x += hit * 0.1 * much;
-  rig.Head.rotation.z += (l - r) * 0.08 * much;
+  const back = Math.max(l, r) * 0.09 * still * much;
+  const open = (r - l) * 0.1 * still * much;
+  rig.Spine2.rotation.x -= back;
+  rig.Spine2.rotation.y += open;
+  // The head is not on strings: it stays level while the chest moves under it (head.ts moves it).
+  rig.Neck.rotation.x += back;
+  rig.Neck.rotation.y -= open;
 }

@@ -108,6 +108,8 @@ function verdict(life: Life, seen: { winner: Performance['winner'] }, winner: Pe
   setTimeout(() => life.play(winner === me ? (me === 'you' ? 'cheer' : 'pump') : me === 'you' ? 'shrug' : 'nod'), 1100);
 }
 
+const feel = (beats: number | null, amount: number) => (beats === null || reducedMotion() ? null : { beats, amount });
+
 /** Where the player stands, in stage units: what the musician looks at. */
 const you = new THREE.Vector3();
 
@@ -136,7 +138,7 @@ function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; s
     life.mood = winner ? (winner === 'them' ? 'smug' : 'happy') : turn === 'them' ? 'focus' : turn === 'you' ? 'curious' : 'smug';
     // Eyes on the drum while they play, on you the rest of the time.
     const away = Math.atan2(you.x - THEM.x, you.z) - root.rotation.y;
-    life.step(dt, { look: turn === 'them' ? { yaw: 0, pitch: -0.22 } : { yaw: turnTo(0, away, 1), pitch: 0 } });
+    life.step(dt, { look: turn === 'them' ? { yaw: 0, pitch: -0.22 } : { yaw: turnTo(0, away, 1), pitch: 0 }, music: feel(beats, turn === 'them' ? 1 : 0.6) });
   });
   return <primitive object={root} dispose={null} />;
 }
@@ -180,7 +182,7 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
     verdict(life, seen.current, winner, 'you');
     life.mood = winner ? (winner === 'you' ? 'thrilled' : 'wince') : 'happy';
     const across = turnTo(0, Math.atan2(THEM.x - root.position.x, -root.position.z) - root.rotation.y, 1);
-    life.step(dt, { look: turn === 'you' ? null : { yaw: across, pitch: 0 } });
+    life.step(dt, { look: turn === 'you' ? null : { yaw: across, pitch: 0 }, music: feel(beats, playing) });
     // Buckets are put down in front of you, and picked up again before you walk off.
     for (const o of standing) {
       o.visible = out > 0;

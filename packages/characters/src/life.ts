@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MOODS, REST, setFace, type Face, type Mood } from './face';
 import { rng } from './geometry';
+import { createHead, type Music } from './head';
 import type { BoneName, Rig } from './rig';
 
 type Turn = [x: number, y: number, z: number];
@@ -88,9 +89,9 @@ export interface Life {
   flash: (mood: Mood, seconds?: number) => void;
   /**
    * Call every frame after posing the body. `look` is where to look, in radians off straight ahead (left and up are positive);
-   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back.
+   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back. `music` moves the head in its own time.
    */
-  step: (dt: number, o?: { look?: { yaw: number; pitch: number } | null; still?: boolean }) => void;
+  step: (dt: number, o?: { look?: { yaw: number; pitch: number } | null; still?: boolean; music?: Music | null }) => void;
 }
 
 const q = new THREE.Quaternion();
@@ -111,6 +112,7 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
   let move: { is: Move; t: number } | null = null;
   let quiet = 2.5 + rand() * 4;
   let last: Gesture | null = null;
+  const feel = createHead(rng(`${seed} head`));
 
   const life: Life = {
     mood: 'rest',
@@ -125,7 +127,7 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
     flash(mood, seconds = 0.9) {
       flash = { mood, left: seconds };
     },
-    step(rawDt, { look = null, still = true } = {}) {
+    step(rawDt, { look = null, still = true, music = null } = {}) {
       const dt = Math.min(rawDt, 0.1);
 
       if (!still) quiet = max(quiet, 3);
@@ -157,6 +159,8 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
         rig.LeftFoot.rotation.x += hop * 3;
         rig.RightFoot.rotation.x += hop * 3;
       }
+
+      feel(rig, dt, music);
 
       // Eyes land on something first, then the head turns after them.
       const yaw = THREE.MathUtils.clamp(look?.yaw ?? 0, -1.25, 1.25);
