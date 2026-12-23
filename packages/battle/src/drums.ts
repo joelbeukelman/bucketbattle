@@ -1,4 +1,4 @@
-import type { BackingNote, InstrumentKind } from '@bb/schema';
+import type { BackingVoice, InstrumentKind } from '@bb/schema';
 import { loadBand, playNote } from './band';
 import type { Pad } from './rhythm';
 import { hitsFor, layerFor, loadHits } from './samples';
@@ -39,9 +39,9 @@ const soon = (job: Promise<unknown>) => Promise.race([job, new Promise((r) => se
 
 export interface Drums extends DrumKit {
   /** A note of the backing, `length` seconds long. */
-  note: (voice: BackingNote['voice'], midi: number, at: number, length: number) => void;
-  /** Get the backing's notes ready. Waits as long as `load` does. */
-  loadBand: () => Promise<void>;
+  note: (voice: BackingVoice, midi: number, at: number, length: number) => void;
+  /** Get these players' notes ready. Waits as long as `load` does. */
+  loadBand: (voices: readonly BackingVoice[]) => Promise<void>;
   /** What the player hears right now, in seconds on the audio clock. */
   now: () => number;
   pause: () => void;
@@ -112,7 +112,7 @@ export function createDrums(muted = false): Drums {
   return {
     ...createKit(ctx, out),
     note: (voice, midi, at, length) => playNote(ctx, out, voice, midi, at, length),
-    loadBand: () => soon(loadBand(ctx)),
+    loadBand: (voices) => soon(loadBand(ctx, voices)),
     now: () => ctx.currentTime - (ctx.outputLatency || 0),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),

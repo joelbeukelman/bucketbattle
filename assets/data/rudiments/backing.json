@@ -16,5 +16,40 @@
     "stepsPerBeat": 4,
     "bass": "A1 = - A2 - - G2 - - - E2 = D2 - C2 - A1 = - A2 - - G2 - F#2 = - - D2 - E2 -",
     "keys": "- - - - G3+C4+E4 - - - - - - G3+C4+E4 - - - - - - - - F#3+C4+E4 - - - - - - F#3+C4+E4 - - F#3+C4+E4 -"
+  },
+  {
+    "id": "gallop",
+    "stepsPerBeat": 4,
+    "chug": "E2 - E2 E2 E2 - E2 E2 E2 - E2 E2 - - - - E2 - E2 E2 E2 - E2 E2 - - - - - - - -",
+    "guitar": "- - - - - - - - - - - - G2 = A2 = - - - - - - - - C3 = = = B2 = = -",
+    "pick": "E1 = = - E1 = = - E1 = = - G1 = A1 = E1 = = - E1 = = - C2 = = = B1 = = -"
+  },
+  {
+    "id": "single-stroke-four",
+    "stepsPerBeat": 3,
+    "guitar": "E2 = = = = - - - - G2 = F#2 E2 = = = = - A2 = = G2 = -",
+    "chug": "- - - - - - E2 - E2 - - - - - - - - - - - - - - -",
+    "pick": "E1 = = = = - E1 - E1 G1 = F#1 E1 = = = = - A1 = = G1 = -"
+  },
+  {
+    "id": "sextuplets",
+    "stepsPerBeat": 3,
+    "guitar": "E2 = = = = - - - - - - - C3 = = = = - D3 = = = = -",
+    "chug": "- - - - - - E2 E2 E2 E2 - - - - - - - - - - - - - -",
+    "pick": "E1 = = = = - E1 = = E1 = - C2 = = = = - D2 = = = = -"
+  },
+  {
+    "id": "single-stroke-seven",
+    "stepsPerBeat": 3,
+    "chug": "E2 - - - - - E2 - - - - - E2 - - - - - E2 - - - - -",
+    "guitar": "- - - E2 = = - - - G2 = = - - - A2 = = - - - A#2 = B2",
+    "pick": "E1 = - E1 = = E1 = - G1 = = E1 = - A1 = = E1 = - A#1 = B1"
+  },
+  {
+    "id": "herta",
+    "stepsPerBeat": 3,
+    "chug": "E2 E2 E2 E2 E2 E2 - - - - - - E2 E2 E2 E2 E2 E2 - - - - - -",
+    "guitar": "- - - - - - A#2 = A2 G2 = - - - - - - - C3 = = B2 = D3",
+    "pick": "E1 = - E1 = - A#1 = A1 G1 = - E1 = - E1 = - C2 = = B1 = D2"
   }
 ]

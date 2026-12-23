@@ -67,7 +67,7 @@ export function Directory({ characterId }: { characterId?: string }) {
         <Check label="Click" checked={click} onChange={toggleClick} />
         <Check label="Backing" checked={band} onChange={toggleBand} />
         <p className="note">
-          Two bars each. Top line is the right hand, bottom line the left. Big dots are accents; a small dot just before a big one is the quiet tap of a flam. Gallon’s lessons have a backing so far.
+          Two bars each. Top line is the right hand, bottom line the left. Big dots are accents; a small dot just before a big one is the quiet tap of a flam. Gallon’s and Deuce’s lessons have a backing so far.
         </p>
       </div>
       {groupsOf(all, by, characterId).map((g) => (

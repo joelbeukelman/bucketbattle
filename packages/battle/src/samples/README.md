@@ -23,10 +23,16 @@ Both drum sources are **CC0 1.0** (public domain; free to use and share, no cred
 
 ## Backing
 
-Single notes, named by MIDI number: `bass-45` is A2, `keys-67` is G4. Mono 16-bit FLAC, 20 kHz (bass) and 24 kHz (keys), tuned to pitch.
+Single notes, named by MIDI number: `bass-45` is A2, `keys-67` is G4. Mono 16-bit FLAC, 16 to 24 kHz, tuned to pitch.
+`guitar-41` is a whole power chord with F2 at the bottom, and `chug-40-1` to `-3` are three takes of a muted one on E2.
 `src/band.ts` plays the notes in between by speeding the nearest one up or down. What they play is in `assets/data/rudiments/backing.json`.
 
 | Voice | Source | Licence |
 |---|---|---|
 | `bass` | D. Smolken's 1958 Rubner double bass, plucked: https://github.com/sfzinstruments/dsmolken.double-bass | CC0 1.0 |
 | `keys` | VCSL Upright Piano, Knight: https://github.com/sgossner/VCSL | CC0 1.0 |
+| `pick` | Black and Blue Basses (`darkblack`), overdriven by us: https://github.com/sfzinstruments/karoryfer.black-and-blue-basses | CC0 1.0 |
+| `guitar`, `chug` | Emily guitar, recorded direct: https://github.com/sfzinstruments/karoryfer.emilyguitar | CC0 1.0 |
+
+The guitar's notes were stacked into power chords (root, fifth, octave) **before** the distortion, as an amp would hear them, then
+filtered like a speaker cabinet. The chugs are the same chord with the highs and the ring taken off first.

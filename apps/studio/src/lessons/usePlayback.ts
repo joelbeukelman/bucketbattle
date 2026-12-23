@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createDrums, playTrack, type Drums, type Pad, type Track, type TrackPlayer } from '@bb/battle';
+import { createDrums, playersOf, playTrack, type Drums, type Pad, type Track, type TrackPlayer } from '@bb/battle';
 import type { InstrumentKind } from '@bb/schema';
 
 /**
@@ -37,7 +37,7 @@ export function usePlayback(onFrame: (time: number) => void) {
       const mine = createDrums();
       drums.current = mine;
       setPlaying(name);
-      await Promise.all([mine.resume(), mine.load(kit), track.cues.some((c) => 'voice' in c) && mine.loadBand()]);
+      await Promise.all([mine.resume(), mine.load(kit), mine.loadBand(playersOf(track))]);
       // Something else was started, or stopped, while the audio was waking up.
       if (drums.current === mine) player.current = playTrack(mine, kit, track);
     },
@@ -66,7 +66,7 @@ export function usePlayback(onFrame: (time: number) => void) {
   }, [playing]);
 
   const set = useCallback((track: Track) => {
-    if (track.cues.some((c) => 'voice' in c)) void drums.current?.loadBand();
+    void drums.current?.loadBand(playersOf(track));
     player.current?.set(track);
   }, []);
   return { playing, start, stop, hit, set };

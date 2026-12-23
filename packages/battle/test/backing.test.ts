@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BackingDef, backingNotes, CurriculumDef, GrooveDef, lessonsOf, midiOf, RudimentDef } from '@bb/schema';
 import { describe, expect, it } from 'vitest';
-import { lessonTrack, loopTrack, nearest, planLesson, type Cue } from '../src';
+import { lessonTrack, loopTrack, nearest, planLesson, playersOf, type Cue } from '../src';
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../../../assets/data/rudiments/${f}.json`, import.meta.url), 'utf8'));
 const backings = BackingDef.array().parse(read('backing'));
@@ -10,9 +10,9 @@ const lessons = lessonsOf(curriculum, [...RudimentDef.array().parse(read('pas-40
 const isNote = (c: Cue): c is Extract<Cue, { voice: string }> => 'voice' in c;
 
 describe('backing', () => {
-  it('covers every lesson Gallon teaches, and only real lessons', () => {
-    const gallon = curriculum.courses.find((c) => c.characterId === '00-busker')!;
-    expect(gallon.lessons.map((l) => l.pattern).filter((id) => !backings.some((b) => b.id === id))).toEqual([]);
+  it('covers every lesson Gallon and Deuce teach, and only real lessons', () => {
+    const theirs = curriculum.courses.filter((c) => ['00-busker', '02-metal'].includes(c.characterId)).flatMap((c) => c.lessons.map((l) => l.pattern));
+    expect(theirs.filter((id) => !backings.some((b) => b.id === id))).toEqual([]);
     for (const b of backings) expect(lessons.some((l) => l.id === b.id), b.id).toBe(true);
   });
 
@@ -25,6 +25,9 @@ describe('backing', () => {
       { voice: 'keys', midi: 55, beat: 0.25, length: 0.25 },
       { voice: 'keys', midi: 60, beat: 0.25, length: 0.25 },
     ]);
+    expect(playersOf(loopTrack({ ...lessons[0]!, bpm: 60 }, 8, true, b))).toEqual(['bass', 'keys']);
+    expect(BackingDef.safeParse({ id: 'x', stepsPerBeat: 4 }).success).toBe(false);
+    expect(BackingDef.safeParse({ ...b, base: b.bass }).success).toBe(false);
     expect(BackingDef.safeParse({ ...b, bass: 'A1' }).success).toBe(false);
     expect(BackingDef.safeParse({ ...b, bass: `H1 = - - ${rest}` }).success).toBe(false);
     expect(BackingDef.safeParse({ ...b, bass: `= - - - ${rest}` }).success).toBe(false);
@@ -32,6 +35,13 @@ describe('backing', () => {
 
   it('only asks for notes close to a recorded one, so nothing sounds stretched', () => {
     for (const b of backings) for (const n of backingNotes(b)) expect(Math.abs(nearest(n.voice, n.midi) - n.midi), `${b.id} ${n.voice} ${n.midi}`).toBeLessThanOrEqual(4);
+  });
+
+  it('has one guitarist, who mutes the strings or lets them ring', () => {
+    for (const b of backings) {
+      const [chug, guitar] = (['chug', 'guitar'] as const).map((v) => backingNotes(b).filter((n) => n.voice === v));
+      for (const c of chug!) expect(guitar!.some((g) => c.beat < g.beat + g.length - 1e-6 && g.beat < c.beat + c.length - 1e-6), `${b.id} beat ${c.beat}`).toBe(false);
+    }
   });
 
   it('comes in after the count, ends with the lesson, and stays out of the scoring', () => {

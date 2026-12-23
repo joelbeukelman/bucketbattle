@@ -1,4 +1,4 @@
-import { BACKING_BEATS, backingNotes, rudimentBeats, rudimentStrokes, type BackingDef, type BackingNote, type CurriculumDef, type LessonDef } from '@bb/schema';
+import { BACKING_BEATS, backingNotes, rudimentBeats, rudimentStrokes, type BackingDef, type BackingVoice, type CurriculumDef, type LessonDef } from '@bb/schema';
 import type { BattlePlan, Hit, Note, Pad, Round } from './rhythm';
 
 /** Left hand plays the left drum, right hand the right one. */
@@ -95,7 +95,7 @@ export function lessonProblems(lesson: Timed, { turn }: Tier): string[] {
 const LOUD = { grace: 0.35, plain: 0.6, accent: 1 };
 
 /** A sound to play: a drum, a click of the metronome, or a note of the backing. */
-export type Cue = { at: number } & ({ pad: Pad; loudness: number } | { click: 'bar' | 'beat' } | { voice: BackingNote['voice']; midi: number; length: number });
+export type Cue = { at: number } & ({ pad: Pad; loudness: number } | { click: 'bar' | 'beat' } | { voice: BackingVoice; midi: number; length: number });
 /** What to play. With a `period`, it goes round for ever. */
 export interface Track {
   cues: Cue[];
@@ -125,6 +125,9 @@ export function lessonTrack(plan: LessonPlan, click: boolean, backing?: BackingD
   const beats = Math.round(plan.rounds.at(-1)!.end / plan.beat);
   return { cues: [...plan.rounds.flatMap((r) => drumCues(r.notes, r.call)), ...clicks(click ? beats : 4, plan.beat), ...(backing ? backingCues(backing, plan.beat, 4 * plan.beat, beats - 4) : [])] };
 }
+
+/** Who plays the track's backing, if it has one. */
+export const playersOf = (track: Track): BackingVoice[] => [...new Set(track.cues.flatMap((c) => ('voice' in c ? [c.voice] : [])))];
 
 /** The cues due from `from` up to `to`, in seconds since the start. */
 export function cuesBetween({ cues, period }: Track, from: number, to: number): Cue[] {

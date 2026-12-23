@@ -32,8 +32,10 @@ So don't reword the prompt again on `v6-mini`.
 So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Not yet possible from a cloud session: Suno's
 hosts are blocked by the network settings, and each download needs the user's yes.
 
-**Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. Gallon's three lessons use
-our own loops in `assets/data/rudiments/backing.json`, on CC0 recorded bass and piano. They follow the lesson's speed exactly.
+**Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. Gallon's and Deuce's lessons use
+our own loops in `assets/data/rudiments/backing.json`, on CC0 recordings (sources in `packages/battle/src/samples/README.md`). They follow the
+lesson's speed exactly. The user liked Gallon's by ear. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
+may fetch 500 KB at most, drum and band together (tested).
 
 How the tools work:
 - `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.

@@ -16,29 +16,44 @@ export const BACKING_BEATS = 8;
 /** Steps separated by spaces: a note (`A1`), notes together (`G3+C4+E4`), `=` hold the last one, `-` silence. */
 const Part = z.string().refine((p) => p.split(' ').every((s, i, all) => s === '-' || (s === '=' ? i > 0 && all[i - 1] !== '-' : s.split('+').every((n) => NOTE.test(n) && NAMES.includes(NOTE.exec(n)![1]!)))), 'expected steps like A1, G3+C4, = or -');
 
-/** Bass and keys to play a lesson over. Written in beats, so it follows the lesson's speed. Never drums: those are the player's. */
+/**
+ * Who can play a backing. `bass` is a double bass and `pick` an overdriven electric one; `keys` is a piano; `guitar` is a distorted
+ * power chord, written as its lowest note, and `chug` the same chord muted with the palm.
+ */
+export const BackingVoice = z.enum(['bass', 'keys', 'pick', 'guitar', 'chug']);
+export type BackingVoice = z.infer<typeof BackingVoice>;
+
+/** A small band to play a lesson over. Written in beats, so it follows the lesson's speed. Never drums: those are the player's. */
 export const BackingDef = z
   .object({
     /** The lesson's id. */
     id: z.string(),
     stepsPerBeat: z.union([z.literal(3), z.literal(4)]),
-    bass: Part,
-    keys: Part,
+    bass: Part.optional(),
+    keys: Part.optional(),
+    pick: Part.optional(),
+    guitar: Part.optional(),
+    chug: Part.optional(),
   })
-  .refine((b) => [b.bass, b.keys].every((p) => p.split(' ').length === BACKING_BEATS * b.stepsPerBeat), `each part must be ${BACKING_BEATS} beats long`);
+  .strict()
+  .refine((b) => voicesOf(b).length > 0, 'nobody is playing')
+  .refine((b) => voicesOf(b).every((v) => b[v]!.split(' ').length === BACKING_BEATS * b.stepsPerBeat), `each part must be ${BACKING_BEATS} beats long`);
 export type BackingDef = z.infer<typeof BackingDef>;
 
+export const voicesOf = (b: { [V in BackingVoice]?: string }): BackingVoice[] => BackingVoice.options.filter((v) => b[v]);
+
 export interface BackingNote {
-  voice: 'bass' | 'keys';
+  voice: BackingVoice;
   midi: number;
   /** In beats. */
   beat: number;
   length: number;
 }
 
-export function backingNotes({ stepsPerBeat, bass, keys }: BackingDef): BackingNote[] {
-  return ([['bass', bass], ['keys', keys]] as const).flatMap(([voice, part]) => {
-    const steps = part.split(' ');
+export function backingNotes(backing: BackingDef): BackingNote[] {
+  const { stepsPerBeat } = backing;
+  return voicesOf(backing).flatMap((voice) => {
+    const steps = backing[voice]!.split(' ');
     return steps.flatMap((s, i) => {
       if (s === '-' || s === '=') return [];
       let end = i + 1;
