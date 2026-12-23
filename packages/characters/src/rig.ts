@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { CharacterDef, Rendition } from '@bb/schema';
 import type { DrumKeys } from './drumming';
 import type { Ring } from './geometry';
+import { REST, setFace } from './face';
+import { eyeLayout, mouthLayout } from './parts/body';
 
 /** Every measurement the part builders need, derived once from body params + rendition. */
 export interface Dims {
@@ -92,7 +94,10 @@ export const BONES = [
   'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
   'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot',
 ] as const;
-export type BoneName = (typeof BONES)[number];
+/** Joints of the face, all on the head: see `setFace` in face.ts. */
+export const FACE = ['LeftEye', 'LeftLid', 'LeftCheek', 'LeftBrow', 'RightEye', 'RightLid', 'RightCheek', 'RightBrow', 'MouthLeft', 'MouthRight', 'Jaw'] as const;
+export const JOINTS = [...BONES, ...FACE] as const;
+export type BoneName = (typeof JOINTS)[number];
 /** Pivots while building (Groups), bones after consolidation (SkinnedMesh skeleton). */
 export type Rig = Record<BoneName, THREE.Object3D>;
 
@@ -119,7 +124,20 @@ export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, TH
   const spine = bone('Spine', hips, 0, d.hipY + d.torsoLen * 0.1);
   const chest = bone('Spine2', spine, 0, d.hipY + d.torsoLen * 0.6);
   const neck = bone('Neck', chest, 0, d.shoulderY);
-  bone('Head', neck, 0, d.headBase);
+  const head = bone('Head', neck, 0, d.headBase);
+  const eye = eyeLayout(d);
+  const mouth = mouthLayout(d);
+  for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
+    const x = sx * eye.x;
+    const y = d.headBase + eye.y;
+    bone(`${side}Eye`, head, x, y, eye.z);
+    // Lids close from their own edge of the eye, so they only need scaling.
+    bone(`${side}Lid`, head, x, y + eye.r * 1.12, eye.z);
+    bone(`${side}Cheek`, head, x, y - eye.r * 1.12, eye.z);
+    bone(`${side}Brow`, head, x, y + eye.r, eye.z);
+    bone(`Mouth${side}`, head, sx * mouth.x, d.headBase + mouth.y, mouth.side);
+  }
+  bone('Jaw', head, 0, d.headBase + mouth.y, mouth.front);
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const armY = d.shoulderY - d.armR * 1.3;
     const arm = bone(`${side}Arm`, chest, sx * d.shoulderX, armY);
@@ -142,25 +160,52 @@ export const WALK_LOOP = 0.8;
 /**
  * Add a step cycle on top of the current pose. `phase` counts strides (two steps each), `amount` fades it in and
  * out (0 = standing), so the game can drive it by distance covered and the feet keep pace with the ground.
+ * `run` 0..1 turns the walk into a run: elbows up, knees higher, more lean and bounce.
  */
-export function addStride(rig: Rig, phase: number, amount = 1) {
+export function addStride(rig: Rig, phase: number, amount = 1, run = 0) {
   const a = phase * Math.PI * 2;
-  for (const [side, off] of [['Left', 0], ['Right', Math.PI]] as const) {
+  for (const [side, off, sx] of [['Left', 0, 1], ['Right', Math.PI, -1]] as const) {
     const swing = Math.sin(a + off);
     // The knee folds while its leg travels forward.
     const lift = Math.max(0, Math.cos(a + off));
-    rig[`${side}UpLeg`].rotation.x -= (swing * 0.62 + lift * 0.22) * amount;
-    rig[`${side}Leg`].rotation.x += (0.12 + lift * 1.05) * amount;
+    rig[`${side}UpLeg`].rotation.x -= (swing * (0.62 + run * 0.16) + lift * (0.22 + run * 0.3)) * amount;
+    rig[`${side}Leg`].rotation.x += (0.12 + lift * (1.05 + run * 0.4)) * amount;
     rig[`${side}Foot`].rotation.x += (swing * 0.2 - lift * 0.15) * amount;
-    rig[`${side}Arm`].rotation.x += swing * 0.6 * amount;
-    rig[`${side}ForeArm`].rotation.x -= (0.55 - swing * 0.25) * amount;
+    // Arms drive from the shoulder and trail at the elbow and wrist, a moment behind the legs.
+    const late = Math.sin(a + off - 0.35);
+    const arm = rig[`${side}Arm`].rotation;
+    arm.x += late * (0.72 + run * 0.2) * amount;
+    arm.z += sx * (0.1 + Math.max(0, late) * 0.12) * amount;
+    rig[`${side}ForeArm`].rotation.x -= (0.5 + run * 0.75 - Math.sin(a + off - 0.8) * 0.38) * amount;
+    rig[`${side}Hand`].rotation.x += Math.sin(a + off - 1.2) * 0.25 * amount;
   }
-  rig.Spine.rotation.x += 0.07 * amount;
-  rig.Spine.rotation.y += Math.sin(a) * 0.09 * amount;
-  rig.Head.rotation.y -= Math.sin(a) * 0.07 * amount;
+  // Hips and shoulders turn against each other; the head stays on where you're going.
+  const twist = Math.sin(a);
+  const roll = Math.cos(a) * 0.05 * amount;
+  rig.Hips.rotation.y -= twist * 0.1 * amount;
+  rig.Hips.rotation.z += roll;
+  rig.Spine.rotation.x += (0.08 + run * 0.14) * amount;
+  rig.Spine.rotation.y += twist * 0.26 * amount;
+  rig.Spine.rotation.z -= roll * 1.7;
+  rig.Neck.rotation.x -= (0.05 + run * 0.1) * amount;
+  rig.Head.rotation.y -= twist * 0.16 * amount;
+  rig.Head.rotation.z += roll * 0.7;
+  rig.Head.rotation.x += Math.cos(a * 2 - 0.5) * 0.04 * amount;
   // Highest as the legs pass each other, lowest at full stretch.
   const leg = rig.LeftLeg.position.length() + rig.LeftFoot.position.length();
-  rig.Hips.position.y += (Math.cos(a) ** 2 - 1) * leg * 0.13 * amount;
+  rig.Hips.position.y += ((Math.cos(a) ** 2 - 1) * 0.13 + Math.cos(a) ** 2 * run * 0.1) * leg * amount;
+}
+
+/** Feel the beat while the hands are busy: head, neck and one tapping foot. `beats` counts quarter notes. The chest stays put, so sticks still land. */
+export function addGroove(rig: Rig, beats: number, amount = 1) {
+  // Down on the beat, floating back up.
+  const down = Math.exp(-(beats - Math.floor(beats)) * 3.2);
+  const side = Math.cos(beats * Math.PI);
+  rig.Neck.rotation.x += (down * 0.16 - 0.05) * amount;
+  rig.Head.rotation.x += (down * 0.14 - 0.05) * amount;
+  rig.Head.rotation.z += side * 0.09 * amount;
+  rig.Neck.rotation.y += side * 0.06 * amount;
+  rig.LeftFoot.rotation.x -= (1 - down) * 0.3 * amount;
 }
 
 /** Raise or drop each stick: 0 = on the drum, 1 = fully up. Needs a character built in the `drum` pose. */
@@ -175,26 +220,56 @@ export function setSticks(rig: Rig, left: number, right: number) {
   }
 }
 
-/** Pose the pivots. `t` (seconds) animates idle breathing and the drum loop. */
+/** Shift the pelvis sideways and lean the legs back, so the feet stay planted. */
+function sway(rig: Rig, x: number) {
+  const leg = -rig.LeftLeg.position.y - rig.LeftFoot.position.y;
+  const lean = Math.asin(x / leg);
+  rig.Hips.position.x += x;
+  for (const side of ['Left', 'Right'] as const) {
+    rig[`${side}UpLeg`].rotation.z -= lean;
+    rig[`${side}Foot`].rotation.z += lean;
+  }
+}
+
+/** Pose the pivots, with a face at rest. `t` (seconds) animates idle breathing and the drum loop. */
 export function applyPose(rig: Rig, pose: Pose, t = 0) {
-  for (const b of BONES) {
+  for (const b of JOINTS) {
     rig[b].rotation.set(0, 0, 0);
     rig[b].position.copy(rig[b].userData.rest as THREE.Vector3);
   }
-  const breathe = Math.sin(t * 2.1) * 0.015;
+  setFace(rig, REST);
+  const breathe = Math.sin(t * 2.1);
   // Drumming keeps the chest still so the solved stick tips stay on the drum.
-  if (pose === 'idle' || pose === 'apose') rig.Spine2.rotation.x = breathe;
   if (pose === 'apose') {
+    rig.Spine2.rotation.x = breathe * 0.015;
     rig.LeftArm.rotation.z = Math.PI / 4;
     rig.RightArm.rotation.z = -Math.PI / 4;
     rig.LeftUpLeg.rotation.z = 0.06;
     rig.RightUpLeg.rotation.z = -0.06;
   } else if (pose === 'idle') {
-    rig.LeftArm.rotation.z = 0.12;
-    rig.RightArm.rotation.z = -0.12;
-    rig.LeftForeArm.rotation.x = -0.15;
-    rig.RightForeArm.rotation.x = -0.15;
-    rig.Head.rotation.y = Math.sin(t * 0.7) * 0.08;
+    // Weight rolls from foot to foot, the shoulders tip the other way and loose arms follow late.
+    // Every speed is a multiple of 0.7, so the loop closes (IDLE_LOOP).
+    const w = Math.sin(t * 0.7);
+    const late = Math.sin(t * 0.7 - 0.7);
+    rig.LeftUpLeg.rotation.y = 0.16;
+    rig.RightUpLeg.rotation.y = -0.16;
+    sway(rig, w * rig.Hips.position.y * 0.075);
+    rig.Hips.rotation.y = late * 0.05;
+    rig.Spine.rotation.z = w * 0.09;
+    rig.Spine.rotation.x = -0.02;
+    rig.Spine2.rotation.x = -breathe * 0.028;
+    rig.Spine2.rotation.y = -late * 0.05;
+    rig.Head.rotation.z = -w * 0.07;
+    rig.Head.rotation.x = breathe * 0.012;
+    rig.Head.rotation.y = Math.sin(t * 0.7 + 1) * 0.08;
+    for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
+      const arm = rig[`${side}Arm`];
+      arm.rotation.z = sx * (0.15 + breathe * 0.02) - late * 0.07;
+      arm.rotation.x = 0.06 + Math.sin(t * 0.7 + sx) * 0.07;
+      arm.position.y += breathe * rig.Hips.position.y * 0.006;
+      rig[`${side}ForeArm`].rotation.x = -0.32 - Math.sin(t * 1.4 + sx) * 0.07;
+      rig[`${side}Hand`].rotation.set(-0.08 + Math.sin(t * 1.4 + sx - 0.6) * 0.08, 0, sx * -0.1);
+    }
   } else if (pose === 'walk') {
     rig.LeftArm.rotation.z = 0.12;
     rig.RightArm.rotation.z = -0.12;
@@ -205,7 +280,6 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     const l = Math.max(0, Math.sin(beat));
     const r = Math.max(0, Math.sin(beat + Math.PI));
     setSticks(rig, l, r);
-    rig.Hips.position.y += Math.abs(Math.sin(beat)) * 0.005;
     rig.Head.rotation.x = Math.sin(beat * 2) * 0.04;
   }
 }

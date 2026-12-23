@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BONES, type Rig } from './rig';
+import { JOINTS, type Rig } from './rig';
 import { finishMaterial, noise, type Finish } from './geometry';
 
 /**
@@ -15,15 +15,15 @@ import { finishMaterial, noise, type Finish } from './geometry';
 export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
   root.updateMatrixWorld(true);
 
-  // Bones mirror the pivot hierarchy. BONES lists parents before children.
-  const nameOf = new Map<THREE.Object3D, string>(BONES.map((b) => [pivots[b], b]));
-  const bones = {} as Record<(typeof BONES)[number], THREE.Bone>;
-  for (const name of BONES) {
+  // Bones mirror the pivot hierarchy. JOINTS lists parents before children.
+  const nameOf = new Map<THREE.Object3D, string>(JOINTS.map((b) => [pivots[b], b]));
+  const bones = {} as Record<(typeof JOINTS)[number], THREE.Bone>;
+  for (const name of JOINTS) {
     const pivot = pivots[name];
     const bone = new THREE.Bone();
     bone.name = pivot.name;
     bone.position.copy(pivot.position);
-    bone.userData.rest = pivot.position.clone();
+    Object.assign(bone.userData, pivot.userData);
     const parentName = pivot.parent ? nameOf.get(pivot.parent) : undefined;
     if (parentName) bones[parentName as keyof typeof bones].add(bone);
     bones[name] = bone;
@@ -65,7 +65,7 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
     b.geos.push(g);
   };
 
-  BONES.forEach((name, i) => {
+  JOINTS.forEach((name, i) => {
     for (const child of pivots[name].children) if (child instanceof THREE.Mesh) take(child, i);
   });
   const instrument = root.getObjectByName('instrument');
@@ -84,7 +84,7 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
 
   root.add(bones.Hips);
   root.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(BONES.map((b) => bones[b]));
+  const skeleton = new THREE.Skeleton(JOINTS.map((b) => bones[b]));
   for (const b of buckets.values()) {
     const geo = mergeGeometries(b.geos, false);
     b.geos.forEach((g) => g.dispose());

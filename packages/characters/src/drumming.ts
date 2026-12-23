@@ -48,12 +48,12 @@ export function solveDrumming(rig: Rig, d: Dims, strikes: Strikes) {
     }
     const down = solveArm(shoulder, wrist, d, sx, (w) => tip.clone().sub(w).normalize());
 
-    // Raised: wrist lifts slightly and the stick tilts up around it.
+    // Raised: the whole forearm comes up and out, and the stick tilts back around the wrist.
     const dir = tip.clone().sub(wrist).normalize();
     const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize();
-    const lifted = pitch - 0.8;
+    const lifted = pitch - 1.05;
     const upDir = flat.multiplyScalar(Math.cos(lifted)).setY(-Math.sin(lifted));
-    const up = solveArm(shoulder, wrist.clone().add(new THREE.Vector3(0, d.H * 0.03, 0)), d, sx, () => upDir);
+    const up = solveArm(shoulder, wrist.clone().add(new THREE.Vector3(sx * d.H * 0.014, d.H * 0.07, -d.H * 0.01)), d, sx, () => upDir);
 
     (['Arm', 'ForeArm', 'Hand'] as const).forEach((part, i) => {
       rig[`${side}${part}`].userData.drum = { down: down[i]!, up: up[i]! } satisfies DrumKeys;
