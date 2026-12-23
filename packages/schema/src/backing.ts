@@ -17,10 +17,26 @@ export const BACKING_BEATS = 8;
 const Part = z.string().refine((p) => p.split(' ').every((s, i, all) => s === '-' || (s === '=' ? i > 0 && all[i - 1] !== '-' : s.split('+').every((n) => NOTE.test(n) && NAMES.includes(NOTE.exec(n)![1]!)))), 'expected steps like A1, G3+C4, = or -');
 
 /**
- * Who can play a backing. `bass` is a double bass and `pick` an overdriven electric one; `keys` is a piano; `guitar` is a distorted
- * power chord, written as its lowest note, and `chug` the same chord muted with the palm.
+ * Who can play a backing. Three are whole chords, written as their lowest note: `guitar` is a distorted power chord, `chug` the same
+ * muted with the palm, and `strum` a major chord on an acoustic guitar.
  */
-export const BackingVoice = z.enum(['bass', 'keys', 'pick', 'guitar', 'chug']);
+const VOICES = [
+  'bass', // double bass
+  'electric', // clean electric bass
+  'pick', // overdriven electric bass
+  'tuba',
+  'keys', // piano
+  'dust', // the same piano off a worn record
+  'guitar',
+  'chug',
+  'strum',
+  'strumstick', // a small three-string cousin of the banjo
+  'trombone',
+  'trumpet', // muted
+  'synth', // short plucks
+  'swell', // a synth chord that fades in after every beat
+] as const;
+export const BackingVoice = z.enum(VOICES);
 export type BackingVoice = z.infer<typeof BackingVoice>;
 
 /** A small band to play a lesson over. Written in beats, so it follows the lesson's speed. Never drums: those are the player's. */
@@ -29,11 +45,7 @@ export const BackingDef = z
     /** The lesson's id. */
     id: z.string(),
     stepsPerBeat: z.union([z.literal(3), z.literal(4)]),
-    bass: Part.optional(),
-    keys: Part.optional(),
-    pick: Part.optional(),
-    guitar: Part.optional(),
-    chug: Part.optional(),
+    ...(Object.fromEntries(VOICES.map((v) => [v, Part.optional()])) as Record<BackingVoice, z.ZodOptional<typeof Part>>),
   })
   .strict()
   .refine((b) => voicesOf(b).length > 0, 'nobody is playing')

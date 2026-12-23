@@ -32,9 +32,9 @@ So don't reword the prompt again on `v6-mini`.
 So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Not yet possible from a cloud session: Suno's
 hosts are blocked by the network settings, and each download needs the user's yes.
 
-**Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. Gallon's and Deuce's lessons use
+**Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. All 38 lessons use
 our own loops in `assets/data/rudiments/backing.json`, on CC0 recordings (sources in `packages/battle/src/samples/README.md`). They follow the
-lesson's speed exactly. The user liked Gallon's by ear. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
+lesson's speed exactly. The user liked Gallon's by ear; ask about the others. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
 may fetch 500 KB at most, drum and band together (tested).
 
 How the tools work:
@@ -56,13 +56,13 @@ Steady tempo, 4/4, no tempo changes, no rubato, starts on beat one without an in
 
 | Who | Sound |
 |---|---|
-| Gallon | street funk: upright bass, clavinet stabs, hand claps |
-| Bap | boom-bap: dusty piano loop, deep bass, vinyl crackle |
+| Gallon | street funk: upright bass, piano stabs |
+| Bap | boom-bap: dusty piano with vinyl crackle, deep electric bass |
 | Deuce | palm-muted guitar riff, distorted bass, half-time feel |
-| Casey | acoustic guitar and banjo, walking bass, train feel |
+| Casey | strummed acoustic guitar and strumstick, walking bass, train feel |
 | Click | bright synth plucks, sidechained pads, tight and quantized |
 | Dot | walking upright bass, muted trumpet, soft piano chords |
-| Rudy | low brass and sousaphone vamp, parade energy |
+| Rudy | tuba on the beat, trombones answering, parade energy |
 
 Describe a sound, never a living artist or an existing song. Rudiments on a triplet grid (`stepsPerBeat` 3 or 6)
 need a shuffle or 12/8 feel; the rest need a straight one.

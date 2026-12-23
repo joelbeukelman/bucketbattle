@@ -11,15 +11,16 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
-8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge Deuce's backing loops by ear, then loops for the other five courses (see the backing-tracks skill), then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), then put the lessons and their backing into the game's battles (see the backing-tracks skill), then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-23 — Session 25: Gallon's and Deuce's backing
+## 2026-12-23 — Session 25: a backing for every lesson
 - User on Gallon's loops: "loops sound good". Deuce's five followed: palm-muted and ringing power chords with an overdriven bass, in E. The gallop riff gallops along; the sixes are on a triplet grid.
+- Then the other 30 in one batch: Casey in G (strummed guitar, strumstick, double bass), Bap in A and D minor (dusty piano, electric bass), Click (swelling synth chords and plucks), Rudy in B flat (tuba and trombones), Dot (walking bass, piano, muted trumpet). Levels set by measurement in every lesson.
 - Each lesson fetches only its own band. The 1 MB limit on the samples folder became 500 KB per lesson, which is what a phone feels.
 - User: simple loops for Gallon's lessons; open-source music is fine, with Suno (now Pro) for anything custom.
 - Three two-bar loops of double bass and piano, played from CC0 recordings. Written in beats in `backing.json`, so they follow the lesson's speed; no drums in them, ever.

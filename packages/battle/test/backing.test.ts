@@ -10,10 +10,8 @@ const lessons = lessonsOf(curriculum, [...RudimentDef.array().parse(read('pas-40
 const isNote = (c: Cue): c is Extract<Cue, { voice: string }> => 'voice' in c;
 
 describe('backing', () => {
-  it('covers every lesson Gallon and Deuce teach, and only real lessons', () => {
-    const theirs = curriculum.courses.filter((c) => ['00-busker', '02-metal'].includes(c.characterId)).flatMap((c) => c.lessons.map((l) => l.pattern));
-    expect(theirs.filter((id) => !backings.some((b) => b.id === id))).toEqual([]);
-    for (const b of backings) expect(lessons.some((l) => l.id === b.id), b.id).toBe(true);
+  it('covers every lesson once', () => {
+    expect(backings.map((b) => b.id).sort()).toEqual(lessons.map((l) => l.id).sort());
   });
 
   it('reads notes, chords, holds and rests', () => {

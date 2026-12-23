@@ -2,11 +2,41 @@ import type { BackingVoice } from '@bb/schema';
 import { loadSample } from './samples';
 
 /** The recorded notes, as MIDI numbers. The ones between are the nearest, sped up or slowed down a little. */
-export const RECORDED: Record<BackingVoice, readonly number[]> = { bass: [34, 38, 45, 48], keys: [55, 59, 63, 67], pick: [28, 33, 38], guitar: [41, 45, 49], chug: [40] };
+export const RECORDED: Record<BackingVoice, readonly number[]> = {
+  bass: [34, 38, 45, 48],
+  electric: [28, 33, 38],
+  pick: [28, 33, 38],
+  tuba: [29, 34, 39],
+  keys: [55, 59, 63, 67],
+  dust: [51, 59, 67],
+  guitar: [41, 45, 49],
+  chug: [40],
+  strum: [43, 48, 50],
+  strumstick: [55, 61, 67, 73],
+  trombone: [46, 53, 60],
+  trumpet: [60, 68, 74],
+  synth: [60, 68, 76],
+  swell: [55, 61, 67],
+};
 /** Voices that repeat a note fast take turns between a few recordings of it, or they'd sound like a machine. */
 const TAKES: Partial<Record<BackingVoice, number>> = { chug: 3 };
 /** Under the drums, never over them. */
-const LEVEL: Record<BackingVoice, number> = { bass: 0.3, keys: 0.1, pick: 0.12, guitar: 0.07, chug: 0.14 };
+const LEVEL: Record<BackingVoice, number> = {
+  bass: 0.3,
+  electric: 0.17,
+  pick: 0.12,
+  tuba: 0.24,
+  keys: 0.1,
+  dust: 0.08,
+  guitar: 0.07,
+  chug: 0.14,
+  strum: 0.18,
+  strumstick: 0.2,
+  trombone: 0.1,
+  trumpet: 0.15,
+  synth: 0.12,
+  swell: 0.055,
+};
 const RELEASE = 0.06;
 
 const filesOf = (voice: BackingVoice, midi: number) => {
