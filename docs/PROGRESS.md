@@ -11,11 +11,18 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
+8. Rudiments: user review of the matrix in `docs/RUDIMENTS.md`, then a first Suno track once the connector is added, then triplets, flams and drags in `packages/battle`.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 22: rudiments and backing tracks, groundwork
+- User: base lessons and battles on real drum rudiments, over AI-made backing tracks of 8 to 16 bars, with rematches as you level up.
+- New: the 40 rudiments as data (`assets/data/rudiments/pas-40.json`, `RudimentDef`) and `docs/RUDIMENTS.md`, with a proposed matrix (Gallon plus six drummers, five tiers). Not decided; the game doesn't use any of it yet.
+- New skill `backing-tracks` for Suno. Not run: the connector wasn't added yet.
+- A drummer still needs to check the points listed in `docs/RUDIMENTS.md`.
 
 ## 2026-12-22 — Session 21: into their shoes
 - User (Figma frame 14:25774): battles are played in first person by tapping the drums themselves; the street is closer; walking up to someone zooms to side by side, accepting goes to first person, all animated.

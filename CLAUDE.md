@@ -22,6 +22,7 @@ first playable version (`packages/battle`, ADR-0006): any order, with bosses unl
 | Reference links/screenshots + what we took from each | `docs/references/README.md` |
 | Why we chose X over Y | `docs/decisions/ADR-*.md` |
 | Story premise, level structure | `docs/NARRATIVE.md` |
+| The 40 drum rudiments, and the proposed boss/tier matrix | `docs/RUDIMENTS.md`; data: `assets/data/rudiments/pas-40.json` |
 | Character roster & design briefs; image-gen prompts | `docs/characters/ROSTER.md`; prompts: `prompt-kit.json` → `pnpm prompts` → `PROMPT-MATRIX.md` |
 | What happened, session by session; what's next | `docs/PROGRESS.md` |
 | Repeatable workflows | `.claude/skills/*/SKILL.md` |
