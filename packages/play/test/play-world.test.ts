@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
 import { solidFor } from '@bb/world';
-import { createPlayWorld } from '../src/play-world';
+import { createPlayWorld, tierReached } from '../src/play-world';
 import { battleStage } from '../src/battle/stage-layout';
 
 const read = <T>(dir: string, parse: (raw: unknown) => T) =>
@@ -28,7 +28,24 @@ describe('game data links up', () => {
     const setlist = (id: string) => Object.fromEntries(createPlayWorld({ world: worlds.find((w) => w.id.endsWith(id))!, ...sources }).encounters.map((e) => [e.label, e.battle.lessons.map((l) => l.id)]));
     expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'single-stroke-roll', 'single-paradiddle'] });
     expect(setlist('level-02')).toEqual({ Deuce: ['gallop'], Casey: ['train'], Bap: ['boom-boom-bap'], Click: ['triple-paradiddle'], Rudy: ['flam', 'flam-accent'], Dot: ['triplets'] });
-    for (const world of worlds) for (const e of createPlayWorld({ world, ...sources }).encounters) expect(e.battle.backings.every(Boolean), e.id).toBe(true);
+    for (const world of worlds) for (const tier of world.tiers) for (const e of createPlayWorld({ world, tier, ...sources }).encounters) expect(e.battle.backings.every(Boolean), e.id).toBe(true);
+  });
+
+  it('beating everyone moves a level up a tier, on the same map; old saves still count', () => {
+    const world = worlds.find((w) => w.tiers.length > 1)!;
+    const ids = (tier: number) => createPlayWorld({ world, tier, ...sources }).encounters.map((e) => e.id);
+    expect(tierReached(world, [])).toBe(1);
+    expect(ids(1)).toEqual(world.encounters.map((e) => e.id));
+    expect(tierReached(world, ids(1).slice(1))).toBe(1);
+    expect(tierReached(world, ids(1))).toBe(2);
+    expect(tierReached(world, [...ids(1), ...ids(2)])).toBe(3);
+    expect(tierReached(world, world.tiers.flatMap(ids))).toBe(5);
+    expect(createPlayWorld({ world, tier: 2, ...sources }).layout).toBe(createPlayWorld({ world, tier: 1, ...sources }).layout);
+  });
+
+  it('together the levels teach every lesson once', () => {
+    const taught = worlds.flatMap((world) => world.tiers.flatMap((tier) => createPlayWorld({ world, tier, ...sources }).encounters.flatMap((e) => e.battle.lessons.map((l) => l.id))));
+    expect(taught.sort()).toEqual(sources.lessons.map((l) => l.id).sort());
   });
 
   it('every environment works on the map it is framed for', () => {

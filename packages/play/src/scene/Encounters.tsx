@@ -23,8 +23,9 @@ export function Encounters() {
   const won = useGame((s) => s.won);
   return (
     <>
-      {encounters.map((e) => (
-        <Performer key={e.id} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
+      {encounters.map((e, i) => (
+        // Not by id: that changes with the tier, and the same people keep standing there.
+        <Performer key={i} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
       ))}
     </>
   );

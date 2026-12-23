@@ -20,6 +20,8 @@ export interface PlacedEncounter extends EncounterDef {
 /** Everything the scene and HUD read: one map, in one environment, with its cast resolved. */
 export interface PlayWorld {
   world: WorldDef;
+  /** The one of `world.tiers` being played. */
+  tier: number;
   environment: EnvironmentDef;
   layout: WorldLayout;
   spawn: [number, number];
@@ -37,21 +39,38 @@ export interface PlaySources {
   /** Every lesson of the curriculum, patterns filled in (`lessonsOf`). */
   lessons: LessonDef[];
   backings: BackingDef[];
+  /** One of `world.tiers`; the first if left out. */
+  tier?: number;
   /** Play the map in this environment instead of its own (`WorldDef.environment`). */
   environmentId?: string;
 }
 
+/** Names one battle in saved progress. The first tier keeps the plain id, as it was before levels had several. */
+const battleId = (world: WorldDef, id: string, tier: number) => (tier === world.tiers[0] ? id : `${id}@${tier}`);
+
+/** The tier a player has reached: the first with somebody left to beat, or the last. */
+export const tierReached = (world: WorldDef, won: readonly string[]) => world.tiers.find((t) => !world.encounters.every((e) => won.includes(battleId(world, e.id, t)))) ?? world.tiers.at(-1)!;
+
+/** Moving up a tier keeps the city: a new layout would rebuild all of it. */
+const layouts = new WeakMap<WorldDef, WorldLayout>();
+function layoutOf(world: WorldDef): WorldLayout {
+  const layout = layouts.get(world) ?? layoutWorld(world);
+  layouts.set(world, layout);
+  return layout;
+}
+
 /** Links data files into a PlayWorld. Broken links fail loudly, before anything renders. */
-export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, environmentId = world.environment }: PlaySources): PlayWorld {
+export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, tier = world.tiers[0]!, environmentId = world.environment }: PlaySources): PlayWorld {
   const environment = environments.find((e) => e.id === environmentId);
   if (!environment) throw new Error(`no environment "${environmentId}"`);
   const player = characters.find((c) => c.role === 'player');
   if (!player) throw new Error('no character has the role "player"');
-  const tier = curriculum.tiers[world.tier];
-  if (!tier) throw new Error(`the curriculum has no tier ${world.tier}`);
-  const layout = layoutWorld(world);
+  const length = curriculum.tiers[tier];
+  if (!length) throw new Error(`the curriculum has no tier ${tier}`);
+  const layout = layoutOf(world);
   return {
     world,
+    tier,
     environment,
     player,
     layout,
@@ -60,10 +79,10 @@ export function createPlayWorld({ world, environments, musicians, characters, cu
       const musician = musicians.find((m) => m.id === e.musicianId);
       const character = characters.find((c) => c.id === musician?.characterId);
       if (!musician || !character) throw new Error(`no character for musician "${e.musicianId}"`);
-      const mine = lessons.filter((l) => l.characterId === character.id && l.tier === world.tier);
-      if (!mine.length) throw new Error(`${character.id} teaches nothing in tier ${world.tier}`);
-      const battle = { ...musician.battle, tier, lessons: mine, backings: mine.map((l) => backings.find((b) => b.id === l.id)) };
-      return { ...e, at: resolvePoint(layout, e.position), character, battle };
+      const mine = lessons.filter((l) => l.characterId === character.id && l.tier === tier);
+      if (!mine.length) throw new Error(`${character.id} teaches nothing in tier ${tier}`);
+      const battle = { ...musician.battle, tier: length, lessons: mine, backings: mine.map((l) => backings.find((b) => b.id === l.id)) };
+      return { ...e, id: battleId(world, e.id, tier), at: resolvePoint(layout, e.position), character, battle };
     }),
   };
 }

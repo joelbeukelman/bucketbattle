@@ -28,7 +28,9 @@ export interface GameProps {
   won?: string[];
   /** Every battle won so far, after each win. */
   onWin?: (won: string[]) => void;
-  /** Go on to `world.next`; offered once every battle here is won. */
+  /** Everybody here is beaten and the player is back on the street: play the next of `world.tiers`. */
+  onTier?: (tier: number) => void;
+  /** Go on to `world.next`; offered once every battle of the last tier is won. */
   onNext?: () => void;
 }
 
@@ -36,11 +38,13 @@ export interface GameProps {
  * The whole playable game for one PlayWorld. `apps/game` ships it full-screen; the studio's
  * playtest mounts the same component. Mount one at a time: input and per-frame state are shared.
  */
-export function Game({ play, won, onWin, onNext }: GameProps) {
+export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
   const battle = useGame((s) => s.battle);
   const fighting = play.encounters.find((e) => e.id === battle);
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
-  const { world, spawn } = play;
+  const { world, spawn, tier } = play;
+  const nextTier = world.tiers[world.tiers.indexOf(tier) + 1];
+  const finished = allWon && nextTier === undefined;
   const { street, leaving } = useCut();
   // Start a fresh run whenever the start point moves; other edits (light, colours) keep the run going.
   useLayoutEffect(() => {
@@ -49,6 +53,11 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
     Object.assign(live.player, { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);
   useEffect(() => enableCutaway(), []);
+  useEffect(() => {
+    if (!allWon || battle || nextTier === undefined || !onTier) return;
+    onTier(nextTier);
+    useGame.getState().showToast('Everyone has new lessons for you');
+  }, [allWon, battle, nextTier]);
   const dpr = useQuality((s) => Math.min(window.devicePixelRatio, QUALITY[s.tier].dpr) * s.scale);
   useEffect(() => {
     // Browsers only allow sound after a gesture; any tap or key counts.
@@ -109,7 +118,7 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>
-        {street && <Hud onNext={allWon ? onNext : undefined} away={!!fighting && !leaving} />}
+        {street && <Hud onNext={finished ? onNext : undefined} away={!!fighting && !leaving} />}
         {fighting && (
           <Battle
             key={fighting.id}
@@ -119,7 +128,8 @@ export function Game({ play, won, onWin, onNext }: GameProps) {
               onWin?.([...useGame.getState().won]);
             }}
             onLeave={flyHome}
-            onNext={allWon ? onNext : undefined}
+            newLessons={allWon && nextTier !== undefined}
+            onNext={finished ? onNext : undefined}
           />
         )}
       </PlayProvider>

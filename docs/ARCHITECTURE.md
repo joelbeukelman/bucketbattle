@@ -219,7 +219,7 @@ ideas into our own pipeline: live tweak panels (leva), a scene inspector, a
 reference-image overlay, and one-click export to our data formats.
 
 ## 6. Battles (first playable version, ADR-0006)
-- What a musician plays is their course in `rudiments/curriculum.json`: the lessons of the level's tier (`WorldDef.tier`), over their band (`backing.json`). `MusicianDef.battle` only holds the pass mark.
+- What a musician plays is their course in `rudiments/curriculum.json`: the lessons of the tier the level has reached (`WorldDef.tiers`; beating everyone opens the next, `tierReached`), over their band (`backing.json`). `MusicianDef.battle` only holds the pass mark.
 - One battle: the first lesson slowly with just the click, then each lesson as a full track with the band (`planBattle`, `battleTrack` in `packages/battle/src/lesson.ts`). The number of rounds is always odd; most rounds wins.
 - Any order; `EncounterDef.boss.wins` locks a boss until that many battles on the map are won.
 - Walking up to someone flies the camera from the street to side by side, then into first person (ADR-0007). `<Battle>` mounts over the street with both hero models and returns `BattleResult { won, score, rounds }`.

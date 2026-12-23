@@ -10,7 +10,7 @@ let announced: ReadonlySet<string> = new Set();
 
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
 export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades out while the camera flies into a battle. */ away?: boolean }) {
-  const { encounters, world } = usePlay();
+  const { encounters, world, tier } = usePlay();
   const root = useRef<HTMLDivElement>(null);
   // Sized from the game's own box, not the window: the studio also runs it in a phone-sized frame.
   const [box, setBox] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -64,7 +64,10 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
-        <div className="hud-chip">{world.name}</div>
+        <div className="hud-chip">
+          {world.name}
+          {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
+        </div>
         <div className="hud-corner">
           <button className="hud-sound" onClick={toggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

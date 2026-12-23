@@ -21,7 +21,10 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
   const environmentId = chosen ?? world.environment;
   const [frame, setFrame] = useState<'fill' | 'phone'>('fill');
   const [run, setRun] = useState(0);
-  const { play, error } = usePlayWorld(id, environmentId);
+  const [reached, setTier] = useState(world.tiers[0]!);
+  // Another map may not teach the tier you were on.
+  const tier = world.tiers.includes(reached) ? reached : world.tiers[0]!;
+  const { play, error } = usePlayWorld(id, environmentId, tier);
   const done = useGame((s) => s.milestones);
   const won = useGame((s) => s.won);
   const problems = play ? checkWorld(world, play.layout).filter((i) => i.level === 'error') : [];
@@ -30,12 +33,13 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
   return (
     <main className="playtest">
       <div className={`play-frame ${frame}`}>
-        {play ? <Game key={`${id}-${run}`} play={play} onNext={world.next ? () => void (location.hash = playHref(world.next!)) : undefined} /> : <p className="empty in-stage">This map can't be played: {error}. Undo the last change in the map editor.</p>}
+        {play ? <Game key={`${id}-${run}`} play={play} onTier={setTier} onNext={world.next ? () => void (location.hash = playHref(world.next!)) : undefined} /> : <p className="empty in-stage">This map can't be played: {error}. Undo the last change in the map editor.</p>}
       </div>
       <aside className="panel panel-play" aria-label="Playtest">
         <div className="note-block">
           <h2>{world.name}</h2>
           <Select label="Environment" value={environmentId} options={envs.map((e) => [e.id, e.id === world.environment ? `${e.name} (this map's own)` : e.name] as const)} onChange={(e) => void (location.hash = playHref(id, e === world.environment ? undefined : e))} />
+          {world.tiers.length > 1 && <Select label="Lessons" value={String(tier)} options={world.tiers.map((t) => [String(t), `Tier ${t}`] as const)} onChange={(t) => setTier(Number(t))} />}
           <div className="rowwrap">
             <Segmented label="Screen" value={frame} options={[['fill', 'Full'], ['phone', 'Phone']]} onChange={setFrame} />
             <button className="btn small" onClick={() => setRun(run + 1)}>

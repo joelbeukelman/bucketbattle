@@ -24,13 +24,13 @@ interface Run {
  * over their band (Setlist → BattleResult, ARCHITECTURE §6; the camera moves are in transition.ts).
  * The audio clock is the only clock: sound, notes, animation and scoring all read it.
  */
-export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: PlacedEncounter; onWin: (r: BattleResult) => void; onLeave: () => void; onNext?: () => void }) {
+export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }: { encounter: PlacedEncounter; onWin: (r: BattleResult) => void; onLeave: () => void; onNext?: () => void; /** This win opens the next tier. */ newLessons?: boolean }) {
   const { world } = usePlay();
   const { battle, character, label, boss } = encounter;
   const plan = useMemo(() => planBattle(battle.lessons, battle.tier), [battle]);
   const track = useMemo(() => battleTrack(plan, battle.backings), [plan, battle]);
   const [stage, setStage] = useState<'ready' | 'entering' | 'playing' | 'done'>('ready');
-  const [at, setAt] = useState<{ round: number; part: Part }>({ round: 0, part: 'count' });
+  const [at, setAt] = useState<{ round: number; part: Part; page: number }>({ round: 0, part: 'count', page: 0 });
   const [scores, setScores] = useState<RoundScore[]>([]);
   const [live, setLive] = useState<RoundScore | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
@@ -88,7 +88,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
     setScores([]);
     setLive(null);
     setResult(null);
-    setAt({ round: 0, part: 'count' });
+    setAt({ round: 0, part: 'count', page: 0 });
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
@@ -165,10 +165,13 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
       const t = time();
       const { round, part } = partAt(plan, t);
       const now = plan.rounds[round]!;
-      if (`${round}${part}` !== shown) {
-        shown = `${round}${part}`;
-        setAt({ round, part });
-        if (part === 'call') setLive(null);
+      const pages = pagesOf(now);
+      const along = part === 'count' ? 0 : Math.min(0.9999, Math.max(0, (t - (part === 'reply' ? now.reply : now.call)) / (now.reply - now.call))) * pages;
+      const page = Math.floor(along);
+      if (`${round}${part}${page}` !== shown) {
+        if (!shown.startsWith(`${round}${part}`) && part === 'call') setLive(null);
+        shown = `${round}${part}${page}`;
+        setAt({ round, part, page });
       }
       // A round is settled once its last note can no longer be hit.
       if (scored < plan.rounds.length && t > plan.rounds[scored]!.end + plan.rounds[scored]!.window) {
@@ -200,9 +203,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
         p.you[pad] = { since: last ? Math.max(0, t - last.time) : 9, until: 9 };
       }
       if (head.current) {
-        const from = part === 'reply' ? now.reply : now.call;
-        const k = part === 'count' ? 0 : (t - from) / (now.reply - now.call);
-        head.current.style.left = `${Math.min(1, Math.max(0, k)) * 100}%`;
+        head.current.style.left = `${(along - page) * 100}%`;
         head.current.style.opacity = part === 'count' ? '0' : '1';
       }
       if (beat.current) beat.current.textContent = String(Math.min(4, Math.max(1, Math.floor((t - now.start) / now.beat) + 1)));
@@ -255,7 +256,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
         })}
       </div>
       <div className={`battle-deck ${drumming ? 'on' : ''}`}>
-        <Lane key={at.round} round={plan.rounds[at.round]!} part={stage === 'playing' ? at.part : 'over'} score={live} head={head} />
+        <Lane key={at.round} round={plan.rounds[at.round]!} page={at.page} part={stage === 'playing' ? at.part : 'over'} score={live} head={head} />
       </div>
 
       <div className="battle-top">
@@ -317,7 +318,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
               <>
                 <h2>{result.won ? `You beat ${label}` : `${label} wins this time`}</h2>
                 <p>
-                  You took {result.rounds} of {plan.rounds.length} rounds, matching {percent(result.score)} of the beat.
+                  You took {result.rounds} of {plan.rounds.length} rounds, matching {percent(result.score)} of the beat.{result.won && newLessons && ' Everyone has new lessons for you now.'}
                 </p>
                 <div className="battle-actions">
                   {result.won ? (
@@ -342,10 +343,18 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]!);
 
+/** The lane shows two bars at a time: more would be too small to read on a phone. */
+const PAGE = 2;
+const pagesOf = ({ bars }: LessonRound) => Math.ceil(bars / PAGE);
+
 /** The pattern as two rows of dots, high drum above low. It fills in as you play. */
-function Lane({ round, part, score, head }: { round: LessonRound; part: Part; score: RoundScore | null; head: React.RefObject<HTMLDivElement> }) {
-  const { notes, bars, beat } = round;
+function Lane({ round, page, part, score, head }: { round: LessonRound; page: number; part: Part; score: RoundScore | null; head: React.RefObject<HTMLDivElement> }) {
+  const { notes, beat } = round;
+  const bars = Math.min(PAGE, round.bars);
   const length = bars * 4 * beat;
+  const from = page * length;
+  /** Room for the quiet tap of a flam on the first beat. */
+  const early = beat / 8;
   // Dots shrink before two on one drum would touch.
   const gap = useMemo(() => Math.min(...(['low', 'high'] as const).flatMap((pad) => notes.filter((n) => n.pad === pad).map((n, i, all) => (i ? n.time - all[i - 1]!.time : Infinity)))), [notes]);
   // During the count-in the coming pattern stays hidden: you hear it first.
@@ -356,8 +365,8 @@ function Lane({ round, part, score, head }: { round: LessonRound; part: Part; sc
         <i key={i} className={i % 4 ? '' : 'bar'} style={{ left: `${(i / (bars * 4)) * 100}%` }} />
       ))}
       {show &&
-        notes.map((n, i) => (
-          <b key={i} className={`${n.pad} ${n.grace ? 'grace' : ''} ${part === 'reply' ? (score?.marks[i] ?? 'miss') : 'heard'}`} style={{ left: `${(n.time / length) * 100}%`, '--gap': `${(gap / length) * 88}%` } as React.CSSProperties} />
+        notes.map((n, i) => n.time >= from - early && n.time < from + length - early && (
+          <b key={i} className={`${n.pad} ${n.grace ? 'grace' : ''} ${part === 'reply' ? (score?.marks[i] ?? 'miss') : 'heard'}`} style={{ left: `${((n.time - from) / length) * 100}%`, '--gap': `${(gap / length) * 88}%` } as React.CSSProperties} />
         ))}
       <div ref={head} className="battle-head" />
     </div>

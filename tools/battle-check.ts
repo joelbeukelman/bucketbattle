@@ -1,13 +1,13 @@
 /**
  * Battle check. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm battle-check [name] [url]
+ *   pnpm battle-check [name][@tier] [url]
  * Walks up to a musician of level 2 (Deuce, who has the shortest battle, unless you name someone else), accepts, and wins by touching the 3D drumheads on the beat, on a phone-sized screen.
  * Fails on errors, a tap that misses its drum, a camera move that never arrives, or a band that doesn't play. Takes about a minute.
  */
 import { chromium } from 'playwright';
 
-const who = process.argv[2] ?? 'Deuce';
+const [who = '', tier = 1] = (process.argv[2] ?? 'Deuce').split('@').map((x, i) => (i ? Number(x) : x)) as [string, number?];
 const url = process.argv[3] ?? `http://localhost:5173/?q=clean&map=level-0${who === 'Gallon' ? 1 : 2}`;
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -17,7 +17,8 @@ page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
 // Bosses only play once the others are beaten.
 const others = ['marching', 'metal', 'rap', 'country', 'kpop'].map((id) => `enc.level-02.${id}`);
-await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), who === 'Dot' ? others : who === 'Rudy' ? others.slice(1) : []);
+const at = (t: number) => (t > 1 ? `@${t}` : '');
+await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), [...Array.from({ length: tier - 1 }, (_, i) => [...others, 'enc.level-02.jazz'].map((id) => id + at(i + 1))).flat(), ...(who === 'Dot' ? others : who === 'Rudy' ? others.slice(1) : []).map((id) => id + at(tier))]);
 // Count open audio, to see that leaving a battle really ends it.
 await page.addInitScript(() => {
   const all: AudioContext[] = [];
@@ -90,6 +91,8 @@ if (result?.startsWith('You beat')) {
   await page.locator('.battle-card .primary').click();
   await page.waitForSelector('.battle', { state: 'detached' });
   await page.waitForSelector('.hud:not(.away)');
+  // Beating Dot opens the next tier: the same people, new battles.
+  if (who === 'Dot' && tier < 5) await page.waitForFunction((end) => (window as any).__bb.encounters.every((e: any) => e.id.endsWith(end)), at(tier + 1), { timeout: 5000 }).catch(() => errors.push('beating Dot did not open the next tier'));
 } else errors.push(`expected a win, got "${result}" (${rounds})`);
 await browser.close();
 
