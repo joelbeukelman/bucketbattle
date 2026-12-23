@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CharacterDef } from '@bb/schema';
+import type { CharacterDef, WorldDef } from '@bb/schema';
 import { randomLook } from '@bb/characters';
 import { PlayProvider, type PlayWorld } from '../play-world';
 import { SoundIcon, BackIcon } from '../hud/icons';
+import { fansOf, playerDrums, starCount, type Gear } from '../career';
 import { latest, lookOf, POCKET, useSaves, type SavedGame } from '../saves';
 import { audio, play, setMuted } from '../sound';
 import { useGame } from '../store';
@@ -22,6 +23,8 @@ export interface HomeProps {
   onStart: (who: string) => void;
   /** Came here from the pause menu to change how this game's player looks. */
   dressing?: SavedGame;
+  /** The level `dressing` is on. */
+  drum?: WorldDef['playerInstrument'];
   onReady: () => void;
 }
 
@@ -33,14 +36,15 @@ type Screen =
   /** `id` is the character being changed; none means a new one, kept as a draft until it's done. */
   | { at: 'create'; id?: string; from: 'menu' | 'who' | 'game' };
 
-const wins = (n: number) => (n === 0 ? 'no wins yet' : n === 1 ? '1 win' : `${n} wins`);
+const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const progress = (g: SavedGame) => (g.won.length ? `${plural(starCount(g), 'star')}, ${plural(fansOf(g), 'fan')}` : 'no wins yet');
 const day = 86_400_000;
 const when = (t: number) => {
   const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / day + 0.5);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 };
 
-export function Home({ play: world, levelName, onPlay, onStart, dressing, onReady }: HomeProps) {
+export function Home({ play: world, levelName, onPlay, onStart, dressing, drum = world.world.playerInstrument, onReady }: HomeProps) {
   const saves = useSaves();
   const { games, characters, draft } = saves;
   const pocket = world.player;
@@ -54,6 +58,9 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, onRead
   const panel = useRef<HTMLDivElement>(null);
   const spin = useRef(0);
   const muted = useGame((s) => s.muted);
+  const [gear, setGear] = useState<Gear | undefined>(dressing?.gear);
+  /** What you have won stays yours in every game. */
+  const fans = Math.max(0, ...games.map(fansOf));
   const recent = latest(games);
   const last = recent[0];
 
@@ -121,7 +128,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, onRead
     const id = keep();
     setReaction({ gesture: 'cheer', mood: 'thrilled' });
     if (screen.from === 'game') {
-      saves.update(dressing!.id, { who: id });
+      saves.update(dressing!.id, { who: id, gear });
       return onPlay(dressing!.id);
     }
     if (!screen.id) return onStart(id);
@@ -180,6 +187,8 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, onRead
               onBack={back}
               done={screen.from === 'game' ? 'Back to the game' : screen.id ? 'Save changes' : 'Start playing'}
               onDone={finish}
+              fans={fans}
+              kit={gear && { gear, onGear: setGear, drums: playerDrums(drum, gear) }}
               onKeep={
                 screen.from !== 'game' && !screen.id
                   ? () => {
@@ -202,7 +211,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, onRead
                     <button className="bb-big primary" onClick={() => onPlay(last.id)}>
                       Continue
                       <small>
-                        {lookOf(last.who, characters, pocket).name}, {levelName(last.world)}, {wins(last.won.length)}
+                        {lookOf(last.who, characters, pocket).name}, {levelName(last.world)}, {progress(last)}
                       </small>
                     </button>
                   )}
@@ -280,7 +289,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, onRead
                               <b>{look.name}</b>
                               {levelName(g.world)}
                               <br />
-                              {wins(g.won.length)}, played {when(g.updated)}
+                              {progress(g)}, played {when(g.updated)}
                             </span>
                           </button>
                           <Delete what={`${look.name}’s game`} onDelete={() => saves.remove(g.id)} />

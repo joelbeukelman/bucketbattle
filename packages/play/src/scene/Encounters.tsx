@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { cloneElement, forwardRef, useEffect, useMemo, useRef, type MutableRefObject, type ReactElement } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addGroove, applyPose, createLife, setSticks, type Gesture } from '@bb/characters';
@@ -21,11 +21,16 @@ import { useStreetCharacter } from './street-character';
 export function Encounters() {
   const { encounters } = usePlay();
   const won = useGame((s) => s.won);
+  const pools = useRef<THREE.InstancedMesh>(null!);
+  const rings = useRef<THREE.InstancedMesh>(null!);
   return (
     <>
+      {/* Warm light pools faked with additive discs, not a real light, which costs every lit pixel. All in one draw, and the rings in another. */}
+      <Discs ref={pools} count={encounters.length} geometry={<circleGeometry args={[2.1, 32]} />} blending={THREE.AdditiveBlending} />
+      <Discs ref={rings} count={encounters.length} geometry={<ringGeometry args={[1.7, 1.8, 40]} />} blending={THREE.NormalBlending} />
       {encounters.map((e, i) => (
         // Not by id: that changes with the tier, and the same people keep standing there.
-        <Performer key={i} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
+        <Performer key={i} index={i} pools={pools} rings={rings} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
       ))}
     </>
   );
@@ -68,15 +73,14 @@ const q = new THREE.Quaternion();
 const e3 = new THREE.Euler();
 const p3 = new THREE.Vector3();
 const s3 = new THREE.Vector3();
+const tint = new THREE.Color();
 
-function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: boolean }) {
+function Performer({ index, pools, rings, encounter, locked }: { index: number; pools: MutableRefObject<THREE.InstancedMesh>; rings: MutableRefObject<THREE.InstancedMesh>; encounter: PlacedEncounter; locked: boolean }) {
   const { id, at, facing, boss, battle } = encounter;
   const built = useStreetCharacter(encounter.character, locked ? 'idle' : 'drum');
   const groove = useMemo(() => streetGroove(battle.lessons.at(-1)!), [battle]);
   const life = useMemo(() => Object.assign(createLife(built.rig, encounter.character.id), { fidgets: locked ? WAITING : [] }), [built]);
   const met = useRef(false);
-  const ring = useRef<THREE.Mesh>(null!);
-  const pool = useRef<THREE.Mesh>(null!);
   const notes = useRef<THREE.InstancedMesh>(null!);
   const noteGeo = useMemo(noteGeometry, []);
   useEffect(() => () => noteGeo.dispose(), [noteGeo]);
@@ -120,10 +124,15 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
     built.rig.Head.rotation.x -= 0.16; // The camera looks down; lift the chin so the face reads.
 
     const wave = (t * 0.7) % 1;
-    ring.current.scale.setScalar(1 + wave * (near ? 1 : 0.6));
-    (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * (near ? 0.8 : 0.45);
-    pool.current.scale.setScalar(1 + s.pulse * 0.08);
-    (pool.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + s.pulse * 0.16;
+    const place = (mesh: THREE.InstancedMesh, height: number, scale: number, color: string, opacity: number) => {
+      mesh.setMatrixAt(index, m4.compose(p3.set(at[0] + Math.sin(heading) * 0.3, CURB_HEIGHT + height, at[1] + Math.cos(heading) * 0.3), q.setFromEuler(e3.set(-Math.PI / 2, 0, 0)), s3.setScalar(scale)));
+      mesh.setColorAt(index, tint.set(color));
+      const alpha = mesh.geometry.attributes.aOpacity as THREE.InstancedBufferAttribute;
+      alpha.setX(index, opacity);
+      for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
+    };
+    place(rings.current, 0.1, 1 + wave * (near ? 1 : 0.6), boss ? palette.boss : palette.accent, locked ? 0 : (1 - wave) * (near ? 0.8 : 0.45));
+    place(pools.current, 0.095, 1 + s.pulse * 0.08, boss ? palette.boss : '#ffb347', 0.16 + s.pulse * 0.16);
 
     notes.current.visible = s.parts.some((n) => n.age < 1.7);
     s.parts.forEach((n, i) => {
@@ -141,21 +150,30 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
   return (
     <group position={[at[0], CURB_HEIGHT, at[1]]} rotation-y={heading}>
       <primitive object={built.root} dispose={null} scale={PEOPLE_SCALE} position-y={0.06} />
-      {/* Warm light pool faked with an additive disc: a real point light costs every lit pixel. */}
-      <mesh ref={pool} rotation-x={-Math.PI / 2} position={[0, 0.095, 0.3]}>
-        <circleGeometry args={[2.1, 32]} />
-        <meshBasicMaterial color={boss ? palette.boss : '#ffb347'} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </mesh>
-      <mesh ref={ring} visible={!locked} rotation-x={-Math.PI / 2} position={[0, 0.1, 0.3]}>
-        <ringGeometry args={[1.7, 1.8, 40]} />
-        <meshBasicMaterial color={boss ? palette.boss : palette.accent} transparent depthWrite={false} />
-      </mesh>
       <instancedMesh ref={notes} args={[noteGeo, undefined, NOTES]} boundingSphere={NOTE_SPACE}>
         <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
       </instancedMesh>
     </group>
   );
 }
+
+/** One flat shape per musician, each with its own colour and opacity, in one draw. */
+const Discs = forwardRef<THREE.InstancedMesh, { count: number; geometry: ReactElement; blending: THREE.Blending }>(({ count, geometry, blending }, ref) => {
+  const material = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ transparent: true, blending, depthWrite: false });
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aOpacity;\nvarying float vOpacity;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOpacity = aOpacity;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOpacity;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vOpacity;');
+    };
+    return m;
+  }, [blending]);
+  useEffect(() => () => material.dispose(), [material]);
+  return (
+    <instancedMesh key={count} ref={ref} args={[undefined, undefined, count]} material={material} frustumCulled={false}>
+      {cloneElement(geometry, {}, <instancedBufferAttribute attach="attributes-aOpacity" args={[new Float32Array(count), 1]} />)}
+    </instancedMesh>
+  );
+});
 
 /** Flat eighth note, ~1 unit tall. */
 function noteGeometry() {

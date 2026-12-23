@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { battleResult, battleTrack, createDrums, partAt, planBattle, playersOf, playTrack, roundOfHit, scoreRound, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
+import { winsNeeded, battleResult, battleTrack, createDrums, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
-import { atRest, BattleStage, type Performance } from './BattleStage';
+import { play } from '../sound';
+import { atRest, BattleStage, usePlayerDrums, type Performance } from './BattleStage';
+import { starsOf, type Gear } from '../career';
+import { Stars } from '../hud/Stars';
+import { winnings, WinReport, type Winnings } from './Result';
 import { noTaps } from './Kit';
 import { povLayout, restPoint, tapArea, tapPoint } from './pov-layout';
 import { cut, flyToPov, useCut } from './transition';
@@ -20,15 +24,36 @@ interface Run {
   hits: Hit[];
 }
 
+export interface BattleProps {
+  encounter: PlacedEncounter;
+  /** `id` is the battle's: it may be one from an earlier tier. */
+  onWin: (id: string, r: BattleResult) => void;
+  onGear: (gear: Gear) => void;
+  onLeave: () => void;
+  onNext?: () => void;
+  /** This win opens the next tier. */
+  newLessons?: boolean;
+  /** Everyone here is beaten and there is nowhere to go yet: what the next level asks for. */
+  end?: { stars: number; needed: number };
+}
 /**
  * Face to face, then through your own eyes: they play a lesson, you play it back on the drums in front of you, first slowly and then
  * over their band (Setlist → BattleResult, ARCHITECTURE §6; the camera moves are in transition.ts).
  * The audio clock is the only clock: sound, notes, animation and scoring all read it.
  */
-export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }: { encounter: PlacedEncounter; onWin: (r: BattleResult) => void; onLeave: () => void; onNext?: () => void; /** This win opens the next tier. */ newLessons?: boolean }) {
-  const { world } = usePlay();
-  const { battle, character, label, boss } = encounter;
-  const plan = useMemo(() => planBattle(battle.lessons, battle.tier), [battle]);
+export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons = false, end }: BattleProps) {
+  const { encounters } = usePlay();
+  const { character, label, boss, songs } = encounter;
+  const { kit, colors } = usePlayerDrums();
+  const progress = useGame();
+  /** Battles still to win before their newest one opens (bosses). */
+  const [needed] = useState(() => winsNeeded(encounters, encounter, progress.won));
+  const [song, setSong] = useState(needed ? songs.length - 2 : songs.length - 1);
+  const { id, battle } = songs[song]!;
+  /** The lesson being practised slowly, instead of a battle. */
+  const [drill, setDrill] = useState<number | null>(null);
+  const [won, setWon] = useState<Winnings | null>(null);
+  const plan = useMemo(() => (drill === null ? planBattle(battle.lessons, battle.tier) : planPractice(battle.lessons, battle.tier, drill)), [battle, drill]);
   const track = useMemo(() => battleTrack(plan, battle.backings), [plan, battle]);
   const [stage, setStage] = useState<'ready' | 'entering' | 'playing' | 'done'>('ready');
   const [at, setAt] = useState<{ round: number; part: Part; page: number }>({ round: 0, part: 'count', page: 0 });
@@ -77,10 +102,10 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
   }, [leaving, stop]);
   const asking = view === 'face' && (stage === 'ready' || stage === 'done');
   useEffect(() => {
-    if (asking) card.current?.querySelector('button')?.focus();
+    if (asking) card.current?.querySelector<HTMLElement>('.primary')?.focus();
   }, [asking]);
 
-  const start = async () => {
+  const start = async (practise: number | null = null) => {
     stop();
     show.current = atRest();
     const drums = createDrums(useGame.getState().muted);
@@ -90,13 +115,15 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     setScores([]);
     setLive(null);
     setResult(null);
+    setWon(null);
+    setDrill(practise);
     setAt({ round: 0, part: 'count', page: 0 });
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
     // The band only comes in after the slow round, so nobody waits for it.
     void drums.loadBand(playersOf(track));
-    await Promise.all([drums.resume(), drums.load(world.playerInstrument.kind, character.instrument.kind)]);
+    await Promise.all([drums.resume(), drums.load(kit, character.instrument.kind)]);
     // Left, or started again, while the audio was waking up.
     if (run.current !== mine) return drums.close();
     setAwake(true);
@@ -115,7 +142,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
       const tap = { time: performance.now(), at: where, mark: null as Mark | null };
       taps.current[pad] = tap;
       if (!r?.player || stage !== 'playing') return;
-      r.drums.hit(world.playerInstrument.kind, pad);
+      r.drums.hit(kit, pad);
       // Score when the finger landed, not when a busy frame got round to telling us.
       const late = Math.min(0.1, Math.max(0, (performance.now() - stamp) / 1000));
       const time = r.player.time() - late;
@@ -133,7 +160,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
       heard.mark = tap.mark;
       setLive(score);
     },
-    [plan, stage, world.playerInstrument.kind],
+    [plan, stage, kit],
   );
 
   useEffect(() => {
@@ -172,10 +199,27 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     let shown = '';
     let scored = 0;
     const totals: number[] = [];
-    if (import.meta.env.DEV) (window as any).__bbBattle = { plan, now: time };
+    const finish = (all: number[]) => {
+      const res = battleResult(all, battle.pass);
+      setResult(res);
+      setStage('done');
+      if (drill !== null) return;
+      show.current.winner = res.won ? 'you' : 'them';
+      if (!res.won) return;
+      setWon(winnings(id, res, useGame.getState()));
+      onWin(id, res);
+    };
+    // `end` is for tools: decides the battle at once, every round at this score.
+    const end = (score: number) => {
+      scored = plan.rounds.length;
+      setScores(plan.rounds.map(() => ({ marks: [], extra: 0, score })));
+      finish(plan.rounds.map(() => score));
+    };
+    if (import.meta.env.DEV) (window as any).__bbBattle = { plan, now: time, end };
 
     let raf = 0;
     const frame = () => {
+      if (scored === plan.rounds.length) return;
       raf = requestAnimationFrame(frame);
       const t = time();
       const { round, part } = partAt(plan, t);
@@ -195,11 +239,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
         totals.push(s.score);
         setScores((all) => [...all, s]);
         if (scored === plan.rounds.length) {
-          const res = battleResult(totals, battle.pass);
-          setResult(res);
-          setStage('done');
-          show.current.winner = res.won ? 'you' : 'them';
-          if (res.won) onWin(res);
+          finish(totals);
           return;
         }
       }
@@ -247,6 +287,8 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     return () => clearTimeout(t);
   }, [stage, stop]);
 
+  /** The lesson of the round that went worst. */
+  const weakest = plan.parts.find((p) => p.rounds.includes(plan.rounds[scores.reduce((low, s, i) => (s.score < scores[low]!.score ? i : low), 0)]!))?.lesson ?? 0;
   const stretch = plan.parts.find((p) => p.rounds.includes(plan.rounds[at.round]!))!;
   const drumming = view === 'pov' && stage === 'playing';
   const onDrum = (pad: Pad, e: React.PointerEvent) => {
@@ -254,7 +296,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     strike(pad, e.timeStamp, tapPoint(layout, pad, e.clientX - box.left, e.clientY - box.top, box.width, box.height));
   };
   return (
-    <div className={`battle ${stage} ${leaving ? 'leaving' : ''}`} ref={root} role="dialog" aria-label={`Battle with ${label}`}>
+    <div className={`battle ${stage} ${leaving ? 'leaving' : ''}`} style={{ '--low': colors.low, '--high': colors.high } as React.CSSProperties} ref={root} role="dialog" aria-label={`Battle with ${label}`}>
       <div className="battle-stage" ref={cover} style={{ opacity: 0 }}>
         <BattleStage encounter={encounter} performance={show} taps={taps} />
       </div>
@@ -318,6 +360,21 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
             <>
               <h2>{label}</h2>
               <p className="battle-kind">{boss ? `${character.genre}, boss` : character.genre}</p>
+              {songs.length > 1 ? (
+                <div className="battle-songs" role="group" aria-label="Choose a battle">
+                  {songs.map((s, i) => {
+                    const closed = needed > 0 && i === songs.length - 1;
+                    return (
+                      <button key={s.id} aria-pressed={i === song} disabled={closed} onClick={() => (play('pick'), setSong(i))} aria-label={`Tier ${s.tier}`}>
+                        {closed ? `${needed} to go` : <Stars n={starsOf(s.id, progress)} />}
+                        <span>Tier {s.tier}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                progress.won.has(id) && <Stars n={starsOf(id, progress)} />
+              )}
               <p>
                 {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back. The first round is slow, then the band joins in. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
               </p>
@@ -329,12 +386,32 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
               </div>
             </>
           ) : (
-            result && (
+            result && (drill !== null ? (
+              <>
+                <h2>{result.score >= battle.pass ? 'You’ve got it' : 'Getting there'}</h2>
+                <p>
+                  You matched {percent(result.score)} of {battle.lessons[drill]!.name} at a slow pace. {result.score >= battle.pass ? `Now play it for ${label}.` : 'Go round again, or take it back into the battle.'}
+                </p>
+                <div className="battle-actions">
+                  <button className="primary" onClick={() => void start(result.score >= battle.pass ? null : drill)}>
+                    {result.score >= battle.pass ? 'Try the battle again' : 'Practise again'}
+                  </button>
+                  <button onClick={() => void start(result.score >= battle.pass ? drill : null)}>{result.score >= battle.pass ? 'Practise again' : 'Try the battle again'}</button>
+                  <button onClick={onLeave}>Back to the street</button>
+                </div>
+              </>
+            ) : (
               <>
                 <h2>{result.won ? `You beat ${label}` : `${label} wins this time`}</h2>
-                <p>
-                  You took {result.rounds} of {plan.rounds.length} rounds, matching {percent(result.score)} of the beat.{result.won && newLessons && ' Everyone has new lessons for you now.'}
-                </p>
+                {won ? (
+                  <WinReport w={won} gear={progress.gear} onGear={onGear} />
+                ) : (
+                  <p>
+                    You took {result.rounds} of {plan.rounds.length} rounds and need {Math.floor(plan.rounds.length / 2) + 1}. {battle.lessons[weakest]!.name} gave you the most trouble: play it slowly first, or go again.
+                  </p>
+                )}
+                {result.won && newLessons && <p>Everyone has new lessons for you now.</p>}
+                {result.won && end && <p>That’s every drummer here. {end.stars < end.needed ? `The next neighbourhood opens at ${end.needed} stars and you have ${end.stars}. Play your old battles again to win more.` : 'The next neighbourhood is still being built.'}</p>}
                 <div className="battle-actions">
                   {result.won ? (
                     <button className="primary" onClick={onNext ?? onLeave}>
@@ -345,10 +422,11 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
                       Try again
                     </button>
                   )}
+                  <button onClick={() => void start(result.won ? null : weakest)}>{result.won ? 'Play again' : 'Practise slowly'}</button>
                   {(!result.won || onNext) && <button onClick={onLeave}>Back to the street</button>}
                 </div>
               </>
-            )
+            ))
           )}
         </div>
       )}

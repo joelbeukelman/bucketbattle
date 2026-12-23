@@ -8,16 +8,16 @@ import { z } from 'zod';
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'expected #rrggbb');
 
 export const HairKind = z.enum(['none', 'buzz', 'twists', 'long-straight', 'dreads-up', 'braids', 'afro', 'tied-back']);
-export const HatKind = z.enum(['none', 'snapback-back', 'beanie', 'cowboy', 'shako', 'headband']);
+export const HatKind = z.enum(['none', 'snapback-back', 'beanie', 'cowboy', 'shako', 'headband', 'bucket-hat', 'crown']);
 export const TopKind = z.enum(['hoodie', 'tee', 'raglan', 'flannel-open', 'bomber', 'colorblock-jacket', 'band-jacket']);
 export const BottomKind = z.enum(['shorts', 'baggy-shorts', 'skinny-jeans', 'cargo-pants', 'trousers']);
 export const SockKind = z.enum(['none', 'tube', 'striped']);
 export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'platform-sneakers']);
-export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils']);
+export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils', 'medal']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
 export type InstrumentKind = z.infer<typeof InstrumentKind>;
-export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional() });
+export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** Colour of the sticks; wood if left out. */ sticks: Hex.optional() });
 
 export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),

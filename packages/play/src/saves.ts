@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CharacterDef } from '@bb/schema';
+import { gearFrom, PLAIN, type Gear } from './career';
 
 /** Where you were standing, in metres. */
 export interface Spot {
@@ -18,6 +19,10 @@ export interface SavedGame {
   world: string;
   /** Every battle won. Ids are unique across levels. */
   won: string[];
+  /** Best score of each battle won, 0 to 1. Stars and fans are worked out from it (career.ts). */
+  best: Record<string, number>;
+  /** What the player drums with. */
+  gear: Gear;
   /** null = at the start of the level. */
   at: Spot | null;
   /** Blocks seen on this level's map. */
@@ -42,6 +47,7 @@ const OLD_KEY = 'bb-progress-v1';
 const text = (v: unknown): v is string => typeof v === 'string' && v !== '';
 const texts = (v: unknown) => (Array.isArray(v) ? v.filter(text) : []);
 const number = (v: unknown, or: number) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
+const scores = (v: unknown): Record<string, number> => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, s]) => typeof s === 'number' && s >= 0 && s <= 1)) : {});
 const json = (raw: string | null): Record<string, any> => {
   try {
     const v = JSON.parse(raw ?? '{}');
@@ -67,12 +73,12 @@ export function readSaves(raw: string | null, old: string | null, now = Date.now
     const at = g.at && [g.at.x, g.at.z, g.at.heading].every(Number.isFinite) ? { x: g.at.x, z: g.at.z, heading: g.at.heading } : null;
     // A game whose character can't be read goes on as Pocket rather than being lost.
     const who = characters.some((c) => c.id === g.who) ? g.who : POCKET;
-    return [{ id: g.id, who, world: g.world, won: texts(g.won), at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
+    return [{ id: g.id, who, world: g.world, won: texts(g.won), best: scores(g.best), gear: gearFrom(g.gear), at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
   });
   if (raw === null) {
     const before = json(old);
     const won = texts(before.won);
-    if (won.length || text(before.world)) games.push({ id: 'first', who: POCKET, world: text(before.world) ? before.world : '', won, at: null, discovered: [], created: now, updated: now });
+    if (won.length || text(before.world)) games.push({ id: 'first', who: POCKET, world: text(before.world) ? before.world : '', won, best: {}, gear: PLAIN, at: null, discovered: [], created: now, updated: now });
   }
   return { games, characters, draft: look(all.draft), muted: all.muted === true };
 }
@@ -118,7 +124,7 @@ export const useSaves = create<SavesStore>((set, get) => {
     start: (who, world) => {
       const id = newId();
       const now = Date.now();
-      save({ games: [...get().games, { id, who, world, won: [], at: null, discovered: [], created: now, updated: now }] });
+      save({ games: [...get().games, { id, who, world, won: [], best: {}, gear: PLAIN, at: null, discovered: [], created: now, updated: now }] });
       return id;
     },
     update: (id, change) => {

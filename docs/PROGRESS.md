@@ -4,7 +4,8 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-0. Home, creator and pause: user review, on a phone too (sound, frame rate and touch are unmeasured there). Then decide game mechanics and levelling; saves are ready to carry more.
+0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
+   Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -18,6 +19,16 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 29: stars, fans and a city that wakes up
+- User asked for the mechanics and levelling, and approved the plan: stars for how well you play, a crowd instead of XP, a city that comes to life, rewards that never make battles easier, gentle losing (ADR-0009).
+- A win is worth 1 to 3 stars and your best is kept. After a loss you can practise the lesson of your weakest round slowly. Earlier tiers can be replayed from the musician's card, bosses included.
+- Stars bring fans, more in later tiers. Six ranks and eleven rewards: new sticks, paint and sounds for your drums (a Drums tab in the creator), a bucket hat, a medal and a crown. Old saves count one star a win.
+- Every corner wakes up battle by battle: painted slabs, or flowers on grass, then people, then lights and flags. The crowd moves to the beat, watches your battles and cheers a win. Better-known players are followed around by up to five fans.
+- The people are one instanced mesh, the lights two draws; the musicians' light pools now share one draw to make room. `pnpm sweep` plays with every battle won, the heaviest case.
+- New `pnpm career-check`: wins, loses, practises, replays and changes gear on three screens. The dev hook `__bbBattle.end(score)` decides a battle at once.
+- Level 3 asks for Dot's last battle and 62 of 93 stars; until it exists, the game says it is being built.
+- Not tried on a real phone. You can walk through the poles the lights hang from.
 
 ## 2026-12-23 — Session 28: home screen, character creator, pause, livelier people
 - User: a home screen to start, resume or create a character; a creator for skin, features, clothes and colours; saved progress; pause and back to home. Also: movement, arms and faces felt static and rigid.
