@@ -3,3 +3,4 @@ export * from './character';
 export * from './musician';
 export * from './environment';
 export * from './rudiment';
+export * from './backing';

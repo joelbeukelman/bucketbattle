@@ -26,6 +26,7 @@ export function playTrack(drums: Drums, kit: InstrumentKind, track: Track): Trac
     if (to <= queued) return;
     for (const c of cuesBetween(track, queued, to)) {
       if ('pad' in c) drums.hit(kit, c.pad, start + c.at, c.loudness);
+      else if ('voice' in c) drums.note(c.voice, c.midi, start + c.at, c.length);
       else drums.click(start + c.at, c.click === 'bar');
     }
     queued = to;

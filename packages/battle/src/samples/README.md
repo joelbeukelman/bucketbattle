@@ -1,9 +1,11 @@
-# Drum samples
+# Samples
+
+## Drums
 
 Real recordings, mono 16-bit FLAC at 44.1 kHz (lossless, and unlike MP3 it adds no silence at the front). Every hit was mixed to mono,
 cut to start on the stick, faded out, levelled and lightly limited. Names are `<kit>-<drum>-<soft|loud>-<take>.flac`.
 
-Both sources are **CC0 1.0** (public domain; free to use and share, no credit needed). Licence files read on 2026-12-23.
+Both drum sources are **CC0 1.0** (public domain; free to use and share, no credit needed). Licence files read on 2026-12-23.
 
 | Kit | Left (low) | Right (high) |
 |---|---|---|
@@ -18,3 +20,26 @@ Both sources are **CC0 1.0** (public domain; free to use and share, no credit ne
 
 **No real plastic bucket yet.** Toms and rims stand in. Replace the `bucket` and `double` files with recordings of real buckets
 (same names) and nothing else has to change.
+
+## Backing
+
+Single notes, named by MIDI number: `bass-45` is A2, `keys-67` is G4. Mono 16-bit FLAC, 12 to 24 kHz, tuned to pitch.
+`guitar-41` is a whole power chord with F2 at the bottom, and `chug-40-1` to `-3` are three takes of a muted one on E2.
+`src/band.ts` plays the notes in between by speeding the nearest one up or down. What they play is in `assets/data/rudiments/backing.json`.
+
+| Voice | Source | Licence |
+|---|---|---|
+| `bass` | D. Smolken's 1958 Rubner double bass, plucked: https://github.com/sfzinstruments/dsmolken.double-bass | CC0 1.0 |
+| `keys` | VCSL Upright Piano, Knight: https://github.com/sgossner/VCSL | CC0 1.0 |
+| `pick` | Black and Blue Basses (`darkblack`), overdriven by us: https://github.com/sfzinstruments/karoryfer.black-and-blue-basses | CC0 1.0 |
+| `guitar`, `chug` | Emily guitar, recorded direct: https://github.com/sfzinstruments/karoryfer.emilyguitar | CC0 1.0 |
+| `electric` | Black and Blue Basses (`babyblue`), clean | CC0 1.0 |
+| `dust` | The Knight piano again, with a record's wobble, crackle and missing highs added by us | CC0 1.0 |
+| `strum` | Shinyguitar, the microphone recordings, strummed by us into open G, C and D: https://github.com/sfzinstruments/karoryfer.shinyguitar | CC0 1.0 |
+| `strumstick` | VCSL Strumstick, finger | CC0 1.0 |
+| `synth` | VCSL TX81Z Clavisynth | CC0 1.0 |
+| `tuba`, `trombone`, `trumpet` | VSCO 2 Community Edition; the trumpet has a harmon mute: https://github.com/sgossner/VSCO-2-CE | CC0 1.0 |
+| `swell` | Ours: detuned saw waves, computed, not recorded | ours |
+
+The guitar's notes were stacked into power chords (root, fifth, octave) **before** the distortion, as an amp would hear them, then
+filtered like a speaker cabinet. The chugs are the same chord with the highs and the ring taken off first.

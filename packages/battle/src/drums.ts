@@ -1,4 +1,5 @@
-import type { InstrumentKind } from '@bb/schema';
+import type { BackingVoice, InstrumentKind } from '@bb/schema';
+import { loadBand, playNote } from './band';
 import type { Pad } from './rhythm';
 import { hitsFor, layerFor, loadHits } from './samples';
 
@@ -34,8 +35,13 @@ export interface DrumKit {
 }
 
 const LOAD_WAIT_MS = 1500;
+const soon = (job: Promise<unknown>) => Promise.race([job, new Promise((r) => setTimeout(r, LOAD_WAIT_MS))]).then(() => {});
 
 export interface Drums extends DrumKit {
+  /** A note of the backing, `length` seconds long. */
+  note: (voice: BackingVoice, midi: number, at: number, length: number) => void;
+  /** Get these players' notes ready. Waits as long as `load` does. */
+  loadBand: (voices: readonly BackingVoice[]) => Promise<void>;
   /** What the player hears right now, in seconds on the audio clock. */
   now: () => number;
   pause: () => void;
@@ -68,7 +74,7 @@ export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
 
   const turn: Record<Pad, number> = { low: 0, high: 0 };
   return {
-    load: (...kits) => Promise.race([Promise.all(kits.map((k) => loadHits(ctx, k))), new Promise((r) => setTimeout(r, LOAD_WAIT_MS))]).then(() => {}),
+    load: (...kits) => soon(Promise.all(kits.map((k) => loadHits(ctx, k)))),
     hit(kit, pad, at = ctx.currentTime, loudness = 1) {
       const takes = hitsFor(kit)?.[pad][layerFor(loudness)];
       if (takes) {
@@ -105,6 +111,8 @@ export function createDrums(muted = false): Drums {
   out.connect(master).connect(ctx.destination);
   return {
     ...createKit(ctx, out),
+    note: (voice, midi, at, length) => playNote(ctx, out, voice, midi, at, length),
+    loadBand: (voices) => soon(loadBand(ctx, voices)),
     now: () => ctx.currentTime - (ctx.outputLatency || 0),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),

@@ -26,14 +26,23 @@ async function directory() {
   await page.waitForSelector('.course');
   check((await page.locator('.course').count()) === 7, 'seven courses');
   check((await page.locator('.course li').count()) === 38, '38 lessons');
+  const fetched = new Set<string>();
+  page.on('request', (r) => r.resourceType() === 'fetch' && /\/(bass|keys|dust|electric)-\d+.*\.flac/.test(r.url()) && fetched.add(r.url()));
   await page.getByRole('button', { name: 'Play Gallop', exact: true }).click();
   const at = () => page.locator('.strip .head').evaluate((e) => parseFloat((e as HTMLElement).style.left));
   await page.waitForTimeout(900);
   const a = await at();
   await page.waitForTimeout(700);
   check((await at()) > a, 'the playhead moves along the strip');
-  await page.getByRole('button', { name: 'Play Swing', exact: true }).click();
+  await page.getByRole('button', { name: 'Play Herta', exact: true }).click();
   check((await page.locator('.strip .head').count()) === 1, 'starting one lesson stops the other');
+  check(fetched.size === 0, 'nobody fetches the players before their lesson');
+  await page.getByRole('button', { name: 'Play Single Paradiddle', exact: true }).click();
+  await page.waitForTimeout(800);
+  check(fetched.size === 8, 'a lesson with a backing fetches its eight recorded notes');
+  await page.getByRole('button', { name: 'Play The And', exact: true }).click();
+  await page.waitForTimeout(800);
+  check(fetched.size === 14, 'another band fetches only its own six');
   await page.getByRole('button', { name: 'By tier' }).click();
   check((await page.locator('.course').count()) === 6, 'six tiers');
 }

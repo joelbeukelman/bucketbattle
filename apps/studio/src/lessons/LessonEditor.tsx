@@ -4,7 +4,7 @@ import { LessonDef, rudimentBeats } from '@bb/schema';
 import { Check, Section, Segmented, Select, Slider, TextField } from '@bb/ui';
 import { DocActions } from '../shared/DocActions';
 import { Editor } from '../shared/Editor';
-import { curriculum, rudimentNumber } from '../shared/data';
+import { backingFor, curriculum, rudimentNumber } from '../shared/data';
 import { lessons } from '../shared/docs';
 import { href } from '../shared/route';
 import { AskClaude } from './AskClaude';
@@ -37,6 +37,9 @@ export function LessonEditor({ id }: { id: string }) {
   const plan = useMemo(() => planLesson(def, tier), [def, tier]);
   const problems = useMemo(() => lessonProblems(def, tier), [def, tier]);
   const [click, setClick] = useState(true);
+  const [band, setBand] = useState(true);
+  const backing = backingFor(id);
+  const playedOver = band ? backing : undefined;
   const [say, setSay] = useState('');
   const [marks, setMarks] = useState<Record<string, Mark>>({});
   const [scores, setScores] = useState<number[]>([]);
@@ -104,13 +107,13 @@ export function LessonEditor({ id }: { id: string }) {
   }, [stop, rest]);
   const listen = useCallback(() => {
     rest();
-    void start('listen', kit, loopTrack(def, beats, click));
-  }, [rest, start, kit, def, beats, click]);
+    void start('listen', kit, loopTrack(def, beats, click, playedOver));
+  }, [rest, start, kit, def, beats, click, playedOver]);
   const tryIt = () => {
     rest();
     turn.current = { plan, hits: [], scores: [], shown: '' };
     if (import.meta.env.DEV) (window as any).__bbLesson = { plan };
-    void start('try', kit, lessonTrack(plan, click));
+    void start('try', kit, lessonTrack(plan, click, playedOver));
   };
   function finish(r: Turn) {
     stop(true);
@@ -128,14 +131,19 @@ export function LessonEditor({ id }: { id: string }) {
     if (first.current) return void (first.current = false);
     if (turn.current) halt();
     else {
-      set(loopTrack(def, beats, click));
+      set(loopTrack(def, beats, click, playedOver));
       setMarks({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def, beats]);
+  const swap = (withClick: boolean, over: typeof backing) => set(turn.current ? lessonTrack(turn.current.plan, withClick, over) : loopTrack(def, beats, withClick, over));
   const toggleClick = (on: boolean) => {
     setClick(on);
-    set(turn.current ? lessonTrack(turn.current.plan, on) : loopTrack(def, beats, on));
+    swap(on, playedOver);
+  };
+  const toggleBand = (on: boolean) => {
+    setBand(on);
+    swap(click, on ? backing : undefined);
   };
 
   const strike = useCallback(
@@ -211,6 +219,7 @@ export function LessonEditor({ id }: { id: string }) {
             {playing === 'try' ? 'Stop' : 'Play it back'}
           </button>
           <Check label="Click" checked={click} onChange={toggleClick} />
+          {backing && <Check label="Backing" checked={band} onChange={toggleBand} />}
           <span className="stats">
             {def.bpm} bpm, {tier.turn} bar turns
           </span>

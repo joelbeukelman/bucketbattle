@@ -1,4 +1,5 @@
-import { CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
+import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
+import backingFile from '../../../../assets/data/rudiments/backing.json';
 import curriculumFile from '../../../../assets/data/rudiments/curriculum.json';
 import grooveFile from '../../../../assets/data/rudiments/grooves.json';
 import rudimentFile from '../../../../assets/data/rudiments/pas-40.json';
@@ -21,6 +22,9 @@ export const curriculum = CurriculumDef.parse(curriculumFile);
 const rudiments = RudimentDef.array().parse(rudimentFile);
 /** Every lesson, course by course, with its pattern filled in. */
 export const lessonFiles = lessonsOf(curriculum, [...rudiments, ...GrooveDef.array().parse(grooveFile)]);
+const backings = BackingDef.array().parse(backingFile);
+/** The band to play a lesson over, if it has them yet. */
+export const backingFor = (id: string) => backings.find((b) => b.id === id);
 /** Its number among the 40 standard rudiments, if it is one. */
 export const rudimentNumber = (id: string) => rudiments.find((r) => r.id === id)?.n;
 

@@ -2,7 +2,7 @@ import { memo, useRef, useState, type CSSProperties } from 'react';
 import { lessonNotes, loopTrack } from '@bb/battle';
 import type { LessonDef } from '@bb/schema';
 import { Check, Segmented } from '@bb/ui';
-import { characterFiles, curriculum, imagesFor } from '../shared/data';
+import { backingFor, characterFiles, curriculum, imagesFor } from '../shared/data';
 import { lessons } from '../shared/docs';
 import { href } from '../shared/route';
 import { usePlayback } from './usePlayback';
@@ -38,20 +38,26 @@ export function Directory({ characterId }: { characterId?: string }) {
   const edited = lessons.useDirty();
   const [by, setBy] = useState<'character' | 'tier'>('character');
   const [click, setClick] = useState(true);
+  const [band, setBand] = useState(true);
   const head = useRef<HTMLElement>(null);
   const loop = useRef(1);
   const { playing, start, stop, set } = usePlayback((t) => {
     if (head.current) head.current.style.left = `${((Math.max(0, t) % loop.current) / loop.current) * 100}%`;
   });
-  const trackOf = (l: LessonDef, withClick: boolean) => {
-    const track = loopTrack(l, BEATS, withClick);
+  const trackOf = (l: LessonDef, withClick: boolean, withBand: boolean) => {
+    const track = loopTrack(l, BEATS, withClick, withBand ? backingFor(l.id) : undefined);
     loop.current = track.period!;
     return track;
   };
   const toggleClick = (on: boolean) => {
     setClick(on);
     const now = all.find((l) => l.id === playing);
-    if (now) set(trackOf(now, on));
+    if (now) set(trackOf(now, on, band));
+  };
+  const toggleBand = (on: boolean) => {
+    setBand(on);
+    const now = all.find((l) => l.id === playing);
+    if (now) set(trackOf(now, click, on));
   };
 
   return (
@@ -59,6 +65,7 @@ export function Directory({ characterId }: { characterId?: string }) {
       <div className="directory-bar">
         {!characterId && <Segmented label="Group lessons" value={by} options={GROUPINGS} onChange={setBy} />}
         <Check label="Click" checked={click} onChange={toggleClick} />
+        <Check label="Backing" checked={band} onChange={toggleBand} />
         <p className="note">
           Two bars each. Top line is the right hand, bottom line the left. Big dots are accents; a small dot just before a big one is the quiet tap of a flam.
         </p>
@@ -78,7 +85,7 @@ export function Directory({ characterId }: { characterId?: string }) {
               const on = playing === l.id;
               return (
                 <li key={l.id} className={on ? 'on' : ''}>
-                  <button type="button" className="play" aria-label={on ? `Stop ${l.name}` : `Play ${l.name}`} onClick={() => (on ? stop() : void start(l.id, teacherOf(l.characterId).instrument.kind, trackOf(l, click)))}>
+                  <button type="button" className="play" aria-label={on ? `Stop ${l.name}` : `Play ${l.name}`} onClick={() => (on ? stop() : void start(l.id, teacherOf(l.characterId).instrument.kind, trackOf(l, click, band)))}>
                     <PlayIcon on={on} />
                   </button>
                   <a href={href('lessons', l.id)}>
