@@ -5,7 +5,7 @@ import { hitsBetween, type Groove } from './groove';
 const LOOKAHEAD = 0.12;
 
 /**
- * Street sound, all synthesised (no audio files). The nearest musician's groove is scheduled on the audio clock and
+ * Street sound: recorded drums (`packages/battle`), everything else synthesised. The nearest musician's groove is scheduled on the audio clock and
  * `now()` returns that same clock, so animation follows the sound, not the other way round.
  * Before the first user gesture (browser rule) `now()` runs on the page clock.
  */
@@ -26,6 +26,7 @@ export class StreetAudio {
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
     this.playing = groove && { groove, drum };
+    if (groove && this.ctx) void this.drums.load(drum);
   }
 
   now(): number {
@@ -49,6 +50,7 @@ export class StreetAudio {
     this.bandGain.gain.value = this.level;
     this.bandGain.connect(this.master);
     this.drums = createKit(ctx, this.bandGain);
+    if (this.playing) void this.drums.load(this.playing.drum);
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

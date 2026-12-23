@@ -7,8 +7,27 @@ description: Make a backing track for a Bucket Battle lesson or battle with Suno
 
 The rudiments and who teaches them are in `docs/RUDIMENTS.md`. One track serves one character at one tier.
 
-**Status (2026-12-23): not run yet.** Suno wasn't connected when this was written. After the first real track,
-correct this file: tool names, how instrumental and tempo are set, what a track costs, the file format.
+**Status (2026-12-23): 12 takes made, none usable: every one has drums.** Nothing downloaded. Tested on the Free plan's `v6-mini`,
+judged by Suno's own `audio-listen`, not by a person.
+
+| Tried | Result |
+|---|---|
+| "no snare, no drum fills" in the style | kick, snare, hi-hat |
+| "bass and clavinet duo, drumless, no percussion" | kick, snare, hi-hat |
+| the same as a plain `description` | drums and shaker |
+| `reference_audio_ids` + "remove the drums" | drums still clear; seems to cost more than a new pair |
+| "unaccompanied brass quartet" (76 bpm) | one take with faint drums at 82 bpm, one with clear drums at 107 |
+| "solo piano, single pianist alone" (120 bpm) | drums and bass, 116 and 121 bpm |
+
+So **don't reword the prompt again on `v6-mini`.** Splitting the drums out (`audio-stems-create`) is refused on the
+Free plan too. What's left is a paid plan: `negative_style`, stem splits, and `sounds-create` loops at an exact tempo. Groove prompts at 72 bpm held tempo (71 to 72.5).
+The Free plan's allowance is 100 credits a month. The balance can be higher; ask before going past the allowance.
+
+How the tools work:
+- `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.
+- Then `audio-wait` with both ids and `until: complete`; `audio-analysis` (every beat, bpm, key) and `audio-listen` (ask about snare, fills, feel). Both checks are free.
+- `audio-download`: mp3 or wav. Spends a separate download credit, so ask first. A 12-stem split costs 50 song credits, a 2-stem split 10.
+- On the Free plan: model `v6-mini` only, and no `negative_style`, no stem splits, no `sounds-create` (its loops take an exact tempo, so they're worth trying on Pro). `account-usage` shows the plan and balances.
 
 ## Before you start
 - The tools come from Suno's own server, `https://api.suno.com/mcp`, which the user adds as a custom connector in

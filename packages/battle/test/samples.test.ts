@@ -1,0 +1,40 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { InstrumentKind } from '@bb/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hitsFor, layerFor, loadHits } from '../src/samples';
+
+const dir = new URL('../src/samples/', import.meta.url);
+const ctx = { decodeAudioData: async () => ({}) } as unknown as BaseAudioContext;
+afterEach(() => vi.unstubAllGlobals());
+
+describe('drum samples', () => {
+  it('falls back when a file is missing, then loads on the next try', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }));
+    await loadHits(ctx, 'snare');
+    expect(hitsFor('snare')).toBeUndefined();
+    vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) }));
+    await loadHits(ctx, 'snare');
+    expect(hitsFor('snare')!.low.loud).toHaveLength(2);
+  });
+
+  it('asks only for files that exist, and uses every one', async () => {
+    const asked = new Set<string>();
+    vi.resetModules();
+    const fresh = await import('../src/samples');
+    vi.stubGlobal('fetch', async (u: URL) => {
+      asked.add(String(u).split('/').pop()!);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+    });
+    for (const k of InstrumentKind.options) await fresh.loadHits(ctx, k);
+    expect([...asked].sort()).toEqual(readdirSync(dir).filter((f) => f.endsWith('.flac')).sort());
+  });
+
+  it('stays small enough for a phone', () => {
+    const bytes = readdirSync(dir).reduce((n, f) => n + readFileSync(new URL(f, dir)).length, 0);
+    expect(bytes).toBeLessThan(1_000_000);
+  });
+
+  it('plays accents from the hard hits', () => {
+    expect([0.3, 0.35, 0.6, 1].map(layerFor)).toEqual(['soft', 'soft', 'soft', 'loud']);
+  });
+});

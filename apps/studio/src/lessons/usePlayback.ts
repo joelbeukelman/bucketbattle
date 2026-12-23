@@ -37,7 +37,7 @@ export function usePlayback(onFrame: (time: number) => void) {
       const mine = createDrums();
       drums.current = mine;
       setPlaying(name);
-      await mine.resume();
+      await Promise.all([mine.resume(), mine.load(kit)]);
       // Something else was started, or stopped, while the audio was waking up.
       if (drums.current === mine) player.current = playTrack(mine, kit, track);
     },
