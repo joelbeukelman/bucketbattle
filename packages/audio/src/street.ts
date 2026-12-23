@@ -22,6 +22,7 @@ export class StreetAudio {
   private playing: { groove: Groove; drum: InstrumentKind } | null = null;
   private drums!: DrumKit;
   muted = false;
+  private paused = false;
 
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
@@ -36,7 +37,7 @@ export class StreetAudio {
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+      if (this.ctx.state === 'suspended' && !document.hidden && !this.paused) void this.ctx.resume();
       return;
     }
     const pageNow = performance.now() / 1000;
@@ -61,8 +62,15 @@ export class StreetAudio {
 
   private onVisibility = () => {
     if (document.hidden) void this.ctx?.suspend();
-    else void this.ctx?.resume();
+    else if (!this.paused) void this.ctx?.resume();
   };
+
+  /** Hold everything, clock included, until it is let go. */
+  setPaused(p: boolean) {
+    this.paused = p;
+    this.onVisibility();
+    if (p) void this.ctx?.suspend();
+  }
 
   dispose() {
     clearInterval(this.timer);

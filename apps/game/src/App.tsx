@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
-import { createPlayWorld, Game, tierReached } from '@bb/play';
+import { createPlayWorld, Curtain, Game, Home, latest, lookOf, POCKET, setMuted, tierReached, useCurtain, useGame, useSaves, type SavedGame } from '@bb/play';
 import backingFile from '../../../assets/data/rudiments/backing.json';
 import curriculumFile from '../../../assets/data/rudiments/curriculum.json';
 import grooveFile from '../../../assets/data/rudiments/grooves.json';
@@ -20,45 +20,91 @@ const cast = {
 };
 const level = (id: string) => worlds.find((w) => w.id === id);
 
-/** Progress on this device: the level you're on and every battle won. Losing it only means starting over. */
-const SAVE = 'bb-progress-v1';
-interface Progress {
-  world: string;
-  won: string[];
-}
-function loadProgress(): Progress {
-  let saved: Partial<Progress> = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(SAVE) ?? '{}') ?? {};
-  } catch {
-    // Unreadable or blocked storage: start fresh.
-  }
-  // `?map=level-02` opens a level directly.
-  const asked = worlds.find((w) => w.id.endsWith(`.${new URLSearchParams(location.search).get('map')}`));
-  return {
-    world: (asked ?? level(saved.world ?? '') ?? worlds.find((w) => w.id.endsWith('.level-01'))!).id,
-    won: Array.isArray(saved.won) ? saved.won.filter((x) => typeof x === 'string') : [],
-  };
+const first = worlds.find((w) => w.id.endsWith('.level-01'))!;
+/** Older saves may name a level that is gone. */
+const levelOf = (g: SavedGame) => level(g.world) ?? first;
+/** "Level 1 — The Bucket Corner" is too long for a button. */
+const levelName = (id: string) => (level(id) ?? first).name.replace(/^.*— /, '');
+
+/** `?map=level-02` skips the home screen and opens that level in the game played last. For tools and bug reports. */
+function asked(): string | null {
+  const map = new URLSearchParams(location.search).get('map');
+  const world = map && worlds.find((w) => w.id.endsWith(`.${map}`));
+  if (!world) return null;
+  const { games, start, update } = useSaves.getState();
+  const game = latest(games)[0];
+  if (!game) return start(POCKET, world.id);
+  update(game.id, { world: world.id, at: null });
+  return game.id;
 }
 
+type Screen = { at: 'home'; /** Changing the look of this game's player. */ dressing?: string } | { at: 'play'; game: string };
+
 export function App() {
-  const [progress, setProgress] = useState(loadProgress);
-  const [tier, setTier] = useState(() => tierReached(level(progress.world)!, progress.won));
-  const play = useMemo(() => createPlayWorld({ world: level(progress.world)!, tier, ...cast }), [progress.world, tier]);
-  const save = (next: Partial<Progress>) =>
-    setProgress((p) => {
-      const all = { ...p, ...next };
-      try {
-        localStorage.setItem(SAVE, JSON.stringify(all));
-      } catch {
-        // Playing still works without saving.
+  const [screen, setScreen] = useState<Screen>(() => {
+    const game = asked();
+    return game ? { at: 'play', game } : { at: 'home' };
+  });
+  const { phase, lift, drop } = useCurtain();
+  const games = useSaves((s) => s.games);
+  const front = useMemo(() => createPlayWorld({ world: first, ...cast }), []);
+  // The sound switch is remembered too.
+  useEffect(() => {
+    setMuted(useSaves.getState().muted);
+    return useGame.subscribe((s, before) => s.muted !== before.muted && useSaves.getState().setMuted(s.muted));
+  }, []);
+
+  const playing = screen.at === 'play' ? games.find((g) => g.id === screen.game) : undefined;
+  const open = (game: string) => drop(() => setScreen({ at: 'play', game }));
+  return (
+    <>
+      {playing ? (
+        <Session key={playing.id} game={playing} onHome={() => drop(() => setScreen({ at: 'home' }))} onChangeLook={() => drop(() => setScreen({ at: 'home', dressing: playing.id }))} onReady={lift} />
+      ) : (
+        <Home
+          play={front}
+          levelName={levelName}
+          onPlay={open}
+          onStart={(who) => open(useSaves.getState().start(who, first.id))}
+          dressing={screen.at === 'home' ? games.find((g) => g.id === screen.dressing) : undefined}
+          onReady={lift}
+        />
+      )}
+      <Curtain phase={phase} />
+    </>
+  );
+}
+
+/** One saved game being played: everything that happens in it is written back. */
+function Session({ game, onHome, onChangeLook, onReady }: { game: SavedGame; onHome: () => void; onChangeLook: () => void; onReady: () => void }) {
+  const world = levelOf(game);
+  const player = lookOf(game.who, useSaves((s) => s.characters), cast.characters.find((c) => c.role === 'player')!);
+  // Moves up when the player is back on the street, not at the winning beat.
+  const [tier, setTier] = useState(() => tierReached(world, game.won));
+  const play = useMemo(() => createPlayWorld({ world, tier, ...cast, player }), [world, tier, player]);
+  const save = (change: Parameters<ReturnType<typeof useSaves.getState>['update']>[1]) => useSaves.getState().update(game.id, change);
+  const { next } = world;
+  return (
+    <Game
+      key={world.id}
+      play={play}
+      won={game.won}
+      start={game}
+      onWin={(won) => save({ won })}
+      // The old map says goodbye after the next level has begun: that spot is not on the new one.
+      onPlace={(at, discovered) => useSaves.getState().games.find((g) => g.id === game.id)?.world === world.id && save({ at, discovered })}
+      onTier={setTier}
+      onNext={
+        next
+          ? () => {
+              save({ world: next });
+              setTier(tierReached(level(next)!, game.won));
+            }
+          : undefined
       }
-      return all;
-    });
-  const { next } = play.world;
-  const goOn = (world: string) => {
-    save({ world });
-    setTier(tierReached(level(world)!, progress.won));
-  };
-  return <Game key={progress.world} play={play} won={progress.won} onWin={(won) => save({ won })} onTier={setTier} onNext={next ? () => goOn(next) : undefined} />;
+      onHome={onHome}
+      onChangeLook={onChangeLook}
+      onReady={onReady}
+    />
+  );
 }

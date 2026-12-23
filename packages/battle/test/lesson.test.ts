@@ -89,7 +89,7 @@ describe('playing a lesson', () => {
     vi.useFakeTimers();
     let now = 10;
     const hits: number[] = [];
-    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, pause: () => {}, resume: async () => {}, close: () => {} };
+    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, setMuted: () => {}, pause: () => {}, resume: async () => {}, close: () => {} };
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 25; i++) {
         now += 0.04;

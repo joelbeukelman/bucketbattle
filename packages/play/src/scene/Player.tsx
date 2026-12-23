@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addStride, applyPose } from '@bb/characters';
+import { addStride, applyPose, createLife, type Gesture } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
-import { cut } from '../battle/transition';
+import { cut, turnTo } from '../battle/transition';
 import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
 import { live, teleport, useGame } from '../store';
 import { palette, PEOPLE_SCALE } from '../palette';
@@ -14,6 +14,10 @@ import { useStreetCharacter } from './street-character';
 
 const SPEED = 5.5; // m/s
 const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
+/** What the kid gets up to when you leave them standing. */
+const FIDGETS: Gesture[] = ['peek', 'airdrum', 'stretch', 'shoes', 'preen'];
+/** How close a musician has to be to turn the player's head, in metres. */
+const NOTICE = 14;
 const keys = new Set<string>();
 // Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
 const fwd = new THREE.Vector2();
@@ -27,6 +31,9 @@ export function Player() {
   const built = useStreetCharacter(player, 'idle');
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
+  const life = useMemo(() => Object.assign(createLife(built.rig, 'player'), { fidgets: FIDGETS }), [built]);
+  /** Leaning into turns and into setting off. */
+  const lean = useRef({ bank: 0, push: 0 });
 
   useEffect(() => {
     // Dev hook for tools/screenshot.ts (visual-review skill).
@@ -89,6 +96,7 @@ export function Player() {
     }
 
     let moving = false;
+    let turned = 0;
     if (dir.lengthSq() > 0) {
       dir.normalize().multiplyScalar(SPEED * run * dt);
       const before = [p.x, p.z];
@@ -102,7 +110,8 @@ export function Player() {
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      p.heading += delta * Math.min(1, dt * 12);
+      turned = delta * Math.min(1, dt * 12);
+      p.heading += turned;
       // Stuck against a wall while tap-moving: give up instead of grinding.
       if (!moving && target) setTarget(null);
     }
@@ -110,15 +119,39 @@ export function Player() {
     // Step up onto block islands.
     const onBlock = onKerb(layout, p.x, p.z);
     const g = ref.current;
-    if (!battle) gait.amount += ((moving ? 1 : 0) - gait.amount) * Math.min(1, dt * 14);
+    const was = gait.amount;
+    if (!battle) {
+      gait.amount += ((moving ? 1 : 0) - gait.amount) * Math.min(1, dt * 14);
+      gait.run += ((moving && run > 1 ? 1 : 0) - gait.run) * Math.min(1, dt * 8);
+    }
     applyPose(built.rig, 'idle', clock.elapsedTime);
-    addStride(built.rig, gait.phase, gait.amount);
+    addStride(built.rig, gait.phase, gait.amount, gait.run);
+    const l = lean.current;
+    const settle = 1 - Math.exp(-dt * 9);
+    l.bank += (THREE.MathUtils.clamp((turned / Math.max(dt, 1e-3)) * -0.05, -0.28, 0.28) - l.bank) * settle;
+    l.push += (THREE.MathUtils.clamp(((gait.amount - was) / Math.max(dt, 1e-3)) * 0.06, -0.2, 0.3) - l.push) * settle;
+    built.rig.Spine.rotation.z += l.bank;
+    built.rig.Spine.rotation.x += l.push;
+
     // Ease up and down kerbs.
     g.position.set(p.x, THREE.MathUtils.lerp(g.position.y, onBlock ? CURB_HEIGHT : 0, 1 - Math.exp(-dt * 18)), p.z);
     g.rotation.y = p.heading;
 
     // Nearest encounter in range drives the interact prompt.
     const near = encounters.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.z) <= e.radius);
+    // Someone drumming close by is worth a look, unless they are right behind you.
+    let look: { yaw: number; pitch: number } | null = null;
+    let nearest = NOTICE;
+    for (const e of encounters) {
+      const away = Math.hypot(e.at[0] - p.x, e.at[1] - p.z);
+      if (away >= nearest) continue;
+      const side = turnTo(0, Math.atan2(e.at[0] - p.x, e.at[1] - p.z) - p.heading, 1);
+      if (Math.abs(side) > 1.9) continue;
+      nearest = away;
+      look = { yaw: side, pitch: 0.05 };
+    }
+    life.mood = look ? 'happy' : gait.run > 0.5 ? 'thrilled' : 'rest';
+    life.step(dt, { look, still: !moving && !battle });
     const nearId = near?.id ?? null;
     // Not during a battle: first person stands outside the ring, and walking back in is not a new meeting.
     if (!battle && useGame.getState().nearbyEncounter !== nearId) {

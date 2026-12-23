@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyPose, setSticks } from '@bb/characters';
+import { addGroove, applyPose, createLife, setSticks, type Gesture } from '@bb/characters';
 import { handLift, hitsBetween, streetGroove } from '@bb/audio';
 import { winsNeeded } from '@bb/battle';
 import { CURB_HEIGHT } from '@bb/world';
@@ -57,6 +57,8 @@ export function StreetBand() {
   return null;
 }
 
+/** Bosses you can't battle yet have time on their hands. */
+const WAITING: Gesture[] = ['peek', 'shoes', 'stretch', 'shrug'];
 const NOTES = 36;
 /** Everywhere a musician's notes drift, so they are skipped off screen. */
 const NOTE_SPACE = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 5);
@@ -71,12 +73,14 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
   const { id, at, facing, boss, battle } = encounter;
   const built = useStreetCharacter(encounter.character, locked ? 'idle' : 'drum');
   const groove = useMemo(() => streetGroove(battle.lessons.at(-1)!), [battle]);
+  const life = useMemo(() => Object.assign(createLife(built.rig, encounter.character.id), { fidgets: locked ? WAITING : [] }), [built]);
+  const met = useRef(false);
   const ring = useRef<THREE.Mesh>(null!);
   const pool = useRef<THREE.Mesh>(null!);
   const notes = useRef<THREE.InstancedMesh>(null!);
   const noteGeo = useMemo(noteGeometry, []);
   useEffect(() => () => noteGeo.dispose(), [noteGeo]);
-  const state = useRef({ last: -1, pulse: 0, look: 0, next: 0, parts: Array.from({ length: NOTES }, () => ({ age: 9, x: 0, z: 0, spin: 0, side: 0 })) });
+  const state = useRef({ last: -1, pulse: 0, next: 0, parts: Array.from({ length: NOTES }, () => ({ age: 9, x: 0, z: 0, spin: 0, side: 0 })) });
   const heading = THREE.MathUtils.degToRad(facing);
 
   useFrame(({ clock }, rawDt) => {
@@ -103,15 +107,17 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
     applyPose(built.rig, locked ? 'idle' : 'drum', t);
     if (!locked) {
       setSticks(built.rig, handLift(groove, 'L', now), handLift(groove, 'R', now));
-      built.rig.Head.rotation.x = s.pulse * 0.1;
+      addGroove(built.rig, (now * groove.bpm) / 60, 0.7);
+      built.rig.Head.rotation.x += s.pulse * 0.1;
     }
     // Notices you: turns the head toward the player when they come close.
     let want = Math.atan2(live.player.x - at[0], live.player.z - at[1]) - heading;
     want = THREE.MathUtils.clamp(Math.atan2(Math.sin(want), Math.cos(want)), -1, 1);
-    s.look += ((near ? 1 : 0) - s.look) * (1 - Math.exp(-dt * 5));
-    const head = built.rig.Head.rotation;
-    head.y = THREE.MathUtils.lerp(head.y, want, s.look);
-    head.x -= 0.16; // The camera looks down; lift the chin so the face reads.
+    if (near && !met.current) life.play(locked ? 'shrug' : 'nod');
+    met.current = near;
+    life.mood = near ? 'happy' : locked ? 'rest' : 'groove';
+    life.step(dt, { look: near ? { yaw: want, pitch: 0 } : null });
+    built.rig.Head.rotation.x -= 0.16; // The camera looks down; lift the chin so the face reads.
 
     const wave = (t * 0.7) % 1;
     ring.current.scale.setScalar(1 + wave * (near ? 1 : 0.6));

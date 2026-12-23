@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
-import { audio } from '../sound';
+import { setMuted } from '../sound';
+import { PauseButton } from './Pause';
 import { MapView } from './MapView';
+import { SoundIcon } from './icons';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -22,10 +24,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
   const muted = useGame((s) => s.muted);
-  const toggleSound = () => {
-    useGame.setState({ muted: !muted });
-    audio.setMuted(!muted);
-  };
+  const paused = useGame((s) => s.paused);
   const toast = useGame((s) => s.toast);
   const encounter = encounters.find((e) => e.id === nearby);
 
@@ -50,30 +49,31 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   };
 
   useEffect(() => {
-    if (away) return;
+    if (away || paused) return;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
       if (k === 'm' || k === 'b') useGame.getState().toggleMap();
-      if (k === 'escape') useGame.getState().toggleMap(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, needed, away]);
+  }, [encounter, needed, away, paused]);
 
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
-        <div className="hud-chip">
-          {world.name}
-          {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
+        <div className="hud-left">
+          <PauseButton />
+          <div className="hud-chip">
+            {/* A phone has room for "Level 1", not for the whole name. */}
+            <span className="hud-long">{world.name}</span>
+            <span className="hud-short">{world.name.split(' — ')[0]}</span>
+            {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
+          </div>
         </div>
         <div className="hud-corner">
-          <button className="hud-sound" onClick={toggleSound} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-              {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" />}
-            </svg>
+          <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+            <SoundIcon muted={muted} />
           </button>
           <div className="hud-minimap">
             <MapView size={box.w < 500 ? 104 : 150} />

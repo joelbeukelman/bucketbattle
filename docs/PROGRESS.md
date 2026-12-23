@@ -4,6 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+0. Home, creator and pause: user review, on a phone too (sound, frame rate and touch are unmeasured there). Then decide game mechanics and levelling; saves are ready to carry more.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -17,6 +18,15 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 28: home screen, character creator, pause, livelier people
+- User: a home screen to start, resume or create a character; a creator for skin, features, clothes and colours; saved progress; pause and back to home. Also: movement, arms and faces felt static and rigid.
+- Home is the bucket corner itself, with Gallon playing next to your character. Creator: 8 tabs with pictures of your own character trying things on, body sliders, 10 skin tones, a name, "Surprise me". Several games and characters are kept in the browser; old progress carries over (ADR-0008).
+- Pause (button, Escape or P) holds picture and sound, in battles too. From there: resume, change your look, sound, leave the battle, home.
+- People now blink, look around, change expression, shift weight with planted feet, swing arms with a springier step, and gesture (wave, cheer, stretch, air drums). Musicians nod along, greet you and react to how the battle goes.
+- Built with the Art Department's `game-feel` and `sound-design` skills. New sounds are the game's own drums, hit lightly.
+- New `pnpm flow-check`: taps through the whole way in on phone, phone on its side and desktop. Budgets hold, with level 2's widest view right at the limit of 150 draw calls.
+- Not tried on a real phone. Open: how levelling works; whether saves should follow you between devices.
 
 ## 2026-12-23 — Session 27: five tiers on level 2
 - User: beating Dot opens the next tier on level 2. `WorldDef.tiers` lists them (1 to 5); the same people stay where they are, with new lessons, and bosses lock again. All 38 lessons are now in the game.

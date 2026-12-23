@@ -28,7 +28,8 @@ const KITS: Record<InstrumentKind, Record<Pad, Voice>> = {
 
 /** The drum sounds alone, on somebody else's audio context: the street plays the same drums as the battle. */
 export interface DrumKit {
-  hit: (kit: InstrumentKind, pad: Pad, at?: number, loudness?: number) => void;
+  /** `rate` bends a recording's pitch: 1 as recorded. */
+  hit: (kit: InstrumentKind, pad: Pad, at?: number, loudness?: number, rate?: number) => void;
   click: (at: number, accent: boolean) => void;
   /** Get these drums' recordings ready before playing them. Waits a moment at most: until they arrive the synth plays. */
   load: (...kits: InstrumentKind[]) => Promise<void>;
@@ -44,6 +45,7 @@ export interface Drums extends DrumKit {
   loadBand: (voices: readonly BackingVoice[]) => Promise<void>;
   /** What the player hears right now, in seconds on the audio clock. */
   now: () => number;
+  setMuted: (muted: boolean) => void;
   pause: () => void;
   resume: () => Promise<void>;
   close: () => void;
@@ -75,11 +77,12 @@ export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
   const turn: Record<Pad, number> = { low: 0, high: 0 };
   return {
     load: (...kits) => soon(Promise.all(kits.map((k) => loadHits(ctx, k)))),
-    hit(kit, pad, at = ctx.currentTime, loudness = 1) {
+    hit(kit, pad, at = ctx.currentTime, loudness = 1, rate = 1) {
       const takes = hitsFor(kit)?.[pad][layerFor(loudness)];
       if (takes) {
         const s = ctx.createBufferSource();
         s.buffer = takes[turn[pad]++ % takes.length]!;
+        s.playbackRate.value = rate;
         const g = ctx.createGain();
         g.gain.value = loudness;
         s.connect(g).connect(out);
@@ -114,6 +117,7 @@ export function createDrums(muted = false): Drums {
     note: (voice, midi, at, length) => playNote(ctx, out, voice, midi, at, length),
     loadBand: (voices) => soon(loadBand(ctx, voices)),
     now: () => ctx.currentTime - (ctx.outputLatency || 0),
+    setMuted: (m) => void master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),
     close: () => void ctx.close(),
