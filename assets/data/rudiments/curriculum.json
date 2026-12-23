@@ -1,45 +1,99 @@
 {
-"tiers": [
-  {"bars": 8, "turn": 2},
-  {"bars": 8, "turn": 2},
-  {"bars": 8, "turn": 2},
-  {"bars": 16, "turn": 4},
-  {"bars": 16, "turn": 4},
-  {"bars": 16, "turn": 4}
-],
-"lessons": [
-  {"characterId": "00-busker", "tier": 0, "bpm": 76, "teaches": ["pulse"]},
-  {"characterId": "00-busker", "tier": 0, "bpm": 76, "teaches": ["single-stroke-roll"]},
-  {"characterId": "00-busker", "tier": 0, "bpm": 72, "teaches": ["single-paradiddle"]},
-  {"characterId": "02-metal", "tier": 1, "bpm": 88, "teaches": ["gallop"]},
-  {"characterId": "03-country", "tier": 1, "bpm": 84, "teaches": ["train"]},
-  {"characterId": "01-rap", "tier": 1, "bpm": 84, "teaches": ["boom-boom-bap"]},
-  {"characterId": "06-kpop", "tier": 1, "bpm": 84, "teaches": ["triple-paradiddle"]},
-  {"characterId": "05-marching", "tier": 1, "bpm": 80, "teaches": ["flam", "flam-accent"]},
-  {"characterId": "04-jazz", "tier": 1, "bpm": 96, "teaches": ["triplets"]},
-  {"characterId": "02-metal", "tier": 2, "bpm": 72, "teaches": ["single-stroke-four"]},
-  {"characterId": "03-country", "tier": 2, "bpm": 100, "teaches": ["shuffle"]},
-  {"characterId": "01-rap", "tier": 2, "bpm": 92, "teaches": ["the-and"]},
-  {"characterId": "06-kpop", "tier": 2, "bpm": 100, "teaches": ["double-paradiddle"]},
-  {"characterId": "05-marching", "tier": 2, "bpm": 72, "teaches": ["inverted-flam-tap", "flam-tap"]},
-  {"characterId": "04-jazz", "tier": 2, "bpm": 120, "teaches": ["swing"]},
-  {"characterId": "02-metal", "tier": 3, "bpm": 72, "teaches": ["sextuplets"]},
-  {"characterId": "03-country", "tier": 3, "bpm": 104, "teaches": ["three-three-two"]},
-  {"characterId": "01-rap", "tier": 3, "bpm": 88, "teaches": ["e-and-a"]},
-  {"characterId": "06-kpop", "tier": 3, "bpm": 88, "teaches": ["inverted-paradiddle"]},
-  {"characterId": "05-marching", "tier": 3, "bpm": 76, "teaches": ["flamacue", "flam-paradiddle"]},
-  {"characterId": "04-jazz", "tier": 3, "bpm": 100, "teaches": ["three-over-two"]},
-  {"characterId": "02-metal", "tier": 4, "bpm": 80, "teaches": ["single-stroke-seven"]},
-  {"characterId": "03-country", "tier": 4, "bpm": 80, "teaches": ["long-threes"]},
-  {"characterId": "01-rap", "tier": 4, "bpm": 88, "teaches": ["late-backbeat"]},
-  {"characterId": "06-kpop", "tier": 4, "bpm": 108, "teaches": ["single-paradiddle-diddle"]},
-  {"characterId": "05-marching", "tier": 4, "bpm": 76, "teaches": ["swiss-army-triplet", "single-flammed-mill"]},
-  {"characterId": "04-jazz", "tier": 4, "bpm": 112, "teaches": ["waltz-over-four"]},
-  {"characterId": "02-metal", "tier": 5, "bpm": 88, "teaches": ["herta"]},
-  {"characterId": "03-country", "tier": 5, "bpm": 84, "teaches": ["walking-accent"]},
-  {"characterId": "01-rap", "tier": 5, "bpm": 92, "teaches": ["two-bar-pocket"]},
-  {"characterId": "06-kpop", "tier": 5, "bpm": 92, "teaches": ["paradiddle-flip"]},
-  {"characterId": "05-marching", "tier": 5, "bpm": 76, "teaches": ["flam-paradiddle-diddle", "pataflafla"]},
-  {"characterId": "04-jazz", "tier": 5, "bpm": 112, "teaches": ["three-over-four"]}
-]
+  "tiers": [
+    { "bars": 8, "turn": 2 },
+    { "bars": 8, "turn": 2 },
+    { "bars": 8, "turn": 2 },
+    { "bars": 16, "turn": 4 },
+    { "bars": 16, "turn": 4 },
+    { "bars": 16, "turn": 4 }
+  ],
+  "courses": [
+    {
+      "characterId": "00-busker",
+      "focus": "The basics",
+      "about": "The three things everything else is built from.",
+      "lessons": [
+        { "pattern": "pulse", "tier": 0, "bpm": 76 },
+        { "pattern": "single-stroke-roll", "tier": 0, "bpm": 76 },
+        { "pattern": "single-paradiddle", "tier": 0, "bpm": 72 }
+      ]
+    },
+    {
+      "characterId": "02-metal",
+      "focus": "Speed",
+      "about": "Bursts and gallops, hand to hand.",
+      "lessons": [
+        { "pattern": "gallop", "tier": 1, "bpm": 88 },
+        { "pattern": "single-stroke-four", "tier": 2, "bpm": 72 },
+        { "pattern": "sextuplets", "tier": 3, "bpm": 72 },
+        { "pattern": "single-stroke-seven", "tier": 4, "bpm": 80 },
+        { "pattern": "herta", "tier": 5, "bpm": 88 }
+      ]
+    },
+    {
+      "characterId": "03-country",
+      "focus": "Drive",
+      "about": "Trains, shuffles and big hits that push the song along.",
+      "lessons": [
+        { "pattern": "train", "tier": 1, "bpm": 84 },
+        { "pattern": "shuffle", "tier": 2, "bpm": 100 },
+        { "pattern": "three-three-two", "tier": 3, "bpm": 104 },
+        { "pattern": "long-threes", "tier": 4, "bpm": 80 },
+        { "pattern": "walking-accent", "tier": 5, "bpm": 84 }
+      ]
+    },
+    {
+      "characterId": "01-rap",
+      "focus": "Syncopation",
+      "about": "The beat, and everything around it.",
+      "lessons": [
+        { "pattern": "boom-boom-bap", "tier": 1, "bpm": 84 },
+        { "pattern": "the-and", "tier": 2, "bpm": 92 },
+        { "pattern": "e-and-a", "tier": 3, "bpm": 88 },
+        { "pattern": "late-backbeat", "tier": 4, "bpm": 88 },
+        { "pattern": "two-bar-pocket", "tier": 5, "bpm": 92 }
+      ]
+    },
+    {
+      "characterId": "06-kpop",
+      "focus": "Paradiddles",
+      "about": "Tight patterns where the hands trade places.",
+      "lessons": [
+        { "pattern": "triple-paradiddle", "tier": 1, "bpm": 84 },
+        { "pattern": "double-paradiddle", "tier": 2, "bpm": 100 },
+        { "pattern": "inverted-paradiddle", "tier": 3, "bpm": 88 },
+        { "pattern": "single-paradiddle-diddle", "tier": 4, "bpm": 108 },
+        { "pattern": "paradiddle-flip", "tier": 5, "bpm": 92 }
+      ]
+    },
+    {
+      "characterId": "05-marching",
+      "focus": "Flams",
+      "about": "Two hands, one fat note. Marching drumming.",
+      "lessons": [
+        { "pattern": "flam", "tier": 1, "bpm": 80 },
+        { "pattern": "flam-accent", "tier": 1, "bpm": 80 },
+        { "pattern": "inverted-flam-tap", "tier": 2, "bpm": 72 },
+        { "pattern": "flam-tap", "tier": 2, "bpm": 72 },
+        { "pattern": "flamacue", "tier": 3, "bpm": 76 },
+        { "pattern": "flam-paradiddle", "tier": 3, "bpm": 76 },
+        { "pattern": "swiss-army-triplet", "tier": 4, "bpm": 76 },
+        { "pattern": "single-flammed-mill", "tier": 4, "bpm": 76 },
+        { "pattern": "flam-paradiddle-diddle", "tier": 5, "bpm": 76 },
+        { "pattern": "pataflafla", "tier": 5, "bpm": 76 }
+      ]
+    },
+    {
+      "characterId": "04-jazz",
+      "focus": "Triplets and cross-rhythms",
+      "about": "Three against two, three against four.",
+      "lessons": [
+        { "pattern": "triplets", "tier": 1, "bpm": 96 },
+        { "pattern": "swing", "tier": 2, "bpm": 120 },
+        { "pattern": "three-over-two", "tier": 3, "bpm": 100 },
+        { "pattern": "waltz-over-four", "tier": 4, "bpm": 112 },
+        { "pattern": "three-over-four", "tier": 5, "bpm": 112 }
+      ]
+    }
+  ]
 }

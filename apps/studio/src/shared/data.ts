@@ -1,4 +1,7 @@
-import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+import { CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
+import curriculumFile from '../../../../assets/data/rudiments/curriculum.json';
+import grooveFile from '../../../../assets/data/rudiments/grooves.json';
+import rudimentFile from '../../../../assets/data/rudiments/pas-40.json';
 
 /**
  * Every data file the studio edits, plus the concept crops, bundled at build time. In dev, changing
@@ -13,6 +16,13 @@ export const characterFiles = load(import.meta.glob('../../../../assets/data/cha
 export const worldFiles = load(import.meta.glob('../../../../assets/data/worlds/*.json', { eager: true, import: 'default' }), (r) => WorldDef.parse(r));
 export const environmentFiles = load(import.meta.glob('../../../../assets/data/environments/*.json', { eager: true, import: 'default' }), (r) => EnvironmentDef.parse(r));
 export const musicians = load(import.meta.glob('../../../../assets/data/musicians/*.json', { eager: true, import: 'default' }), (r) => MusicianDef.parse(r));
+
+export const curriculum = CurriculumDef.parse(curriculumFile);
+const rudiments = RudimentDef.array().parse(rudimentFile);
+/** Every lesson, course by course, with its pattern filled in. */
+export const lessonFiles = lessonsOf(curriculum, [...rudiments, ...GrooveDef.array().parse(grooveFile)]);
+/** Its number among the 40 standard rudiments, if it is one. */
+export const rudimentNumber = (id: string) => rudiments.find((r) => r.id === id)?.n;
 
 const refs = import.meta.glob('../../../../docs/references/images/char-*.jpg', { eager: true, query: '?url', import: 'default' });
 

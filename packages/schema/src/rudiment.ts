@@ -8,6 +8,7 @@ const StepsPerBeat = z.union([z.literal(2), z.literal(3), z.literal(4), z.litera
 /** Steps separated by spaces. */
 const Sticking = z.string().refine((p) => p.split(' ').every((s) => STEP.test(s)), 'expected steps like R, >L, B, fR, dL, zR or -');
 const wholeBeats = (r: { pattern: string; stepsPerBeat: number }) => r.pattern.split(' ').length % r.stepsPerBeat === 0;
+const Bpm = z.number().min(50).max(180);
 const Slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 /**
@@ -36,21 +37,49 @@ export const GrooveDef = z
   .refine(wholeBeats, 'the pattern must fill whole beats');
 export type GrooveDef = z.infer<typeof GrooveDef>;
 
-/** Who teaches what, when. `teaches` holds ids of rudiments and grooves. */
+/** Who teaches what, when. */
 export const CurriculumDef = z.object({
-  /** Tier 0 is the bucket corner. Bars of backing track, and how many of them are your turn at a time. */
+  /** Tier 0 is the bucket corner. Bars in a lesson after the count-in, and how many of them are one turn. */
   tiers: z.array(z.object({ bars: z.number().int().positive(), turn: z.number().int().positive() })).min(1),
-  lessons: z.array(
+  /** One per teacher, in the order they are listed. */
+  courses: z.array(
     z.object({
       /** `CharacterDef.id`. */
       characterId: z.string(),
-      tier: z.number().int().min(0),
-      bpm: z.number().min(50).max(180),
-      teaches: z.array(Slug).min(1),
+      focus: z.string(),
+      about: z.string(),
+      /** `pattern` is the id of a rudiment or groove. */
+      lessons: z.array(z.object({ pattern: Slug, tier: z.number().int().min(0), bpm: Bpm })).min(1),
     }),
   ),
 });
 export type CurriculumDef = z.infer<typeof CurriculumDef>;
+
+/** One lesson with its pattern filled in: what the studio edits and the player plays. Taps only: no drags or buzzes. */
+export const LessonDef = z
+  .object({
+    /** The id of its rudiment or groove. */
+    id: Slug,
+    characterId: z.string(),
+    tier: z.number().int().min(0),
+    bpm: Bpm,
+    name: z.string().min(1).max(40),
+    stepsPerBeat: StepsPerBeat,
+    pattern: Sticking.refine((p) => !/[dz]/.test(p), 'fingers can’t play drags or buzzes').refine((p) => /[RLB]/.test(p), 'a lesson needs at least one note'),
+    feel: z.string().max(200),
+  })
+  .refine(wholeBeats, 'the pattern must fill whole beats');
+export type LessonDef = z.infer<typeof LessonDef>;
+
+/** Every lesson, course by course. */
+export const lessonsOf = ({ courses }: CurriculumDef, patterns: readonly (RudimentDef | GrooveDef)[]): LessonDef[] =>
+  courses.flatMap(({ characterId, lessons }) =>
+    lessons.map(({ pattern: id, tier, bpm }) => {
+      const p = patterns.find((x) => x.id === id);
+      if (!p) throw new Error(`${characterId} teaches "${id}", which is not a rudiment or a groove`);
+      return LessonDef.parse({ id, characterId, tier, bpm, name: p.name, stepsPerBeat: p.stepsPerBeat, pattern: p.pattern, feel: p.feel });
+    }),
+  );
 
 export interface Stroke {
   hand: 'L' | 'R';

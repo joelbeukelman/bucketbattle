@@ -54,6 +54,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@bb/battle':
+        specifier: workspace:*
+        version: link:../../packages/battle
       '@bb/characters':
         specifier: workspace:*
         version: link:../../packages/characters

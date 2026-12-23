@@ -3,7 +3,8 @@ import type { EnvironmentDef, WorldDef } from '@bb/schema';
 import { createMapProjection, layoutWorld } from '@bb/world';
 import { drawMap } from '@bb/play';
 import { LineField } from '@bb/ui';
-import { environments, worlds } from '../shared/docs';
+import { characterFiles, curriculum } from '../shared/data';
+import { environments, lessons, worlds } from '../shared/docs';
 import { href, playHref } from '../shared/route';
 import { Lineup } from './Lineup';
 
@@ -12,6 +13,7 @@ export function Hub() {
   const envs = environments.useAll();
   const mapEdits = worlds.useDirty();
   const envEdits = environments.useDirty();
+  const lessonEdits = lessons.useDirty();
   const first = maps[0]!;
   const day = envs.find((e) => e.id === first.environment) ?? envs[0]!;
   const lookOf = (w: WorldDef) => envs.find((e) => e.id === w.environment) ?? envs[0]!;
@@ -38,6 +40,24 @@ export function Hub() {
                       in {e.name}
                     </a>
                   ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="hub-row">
+          <h2>
+            <a href={href('lessons')}>Lessons</a>
+          </h2>
+          <p>Every drum pattern in the game, by the character who teaches it. Hear it, play it back, change it.</p>
+          <ul className="hub-items">
+            {curriculum.courses.map((c) => (
+              <li key={c.characterId}>
+                <a href={href('lessons', c.characterId)}>
+                  <span>
+                    {characterFiles.find((f) => f.id === c.characterId)!.name}: {c.focus.toLowerCase()}
+                    {c.lessons.some((l) => lessonEdits[l.pattern]) ? <span className="dot" title="Unsaved edits" /> : null}
+                  </span>
+                </a>
               </li>
             ))}
           </ul>

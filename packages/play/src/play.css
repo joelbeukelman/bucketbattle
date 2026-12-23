@@ -44,7 +44,9 @@
 .hud-prompt.locked { background: rgba(29,29,34,0.88); color: #fff; }
 
 /* A battle: the stage fills the screen, and everything else lies over it. The camera moves are in battle/transition.ts. */
-.battle { position: absolute; inset: 0; z-index: 5; color: #fff; --low: #2fc6b8; --high: #ff9f1c; }
+/* One colour per drum, everywhere drums are drawn. */
+.battle, .lesson-stage { --low: #2fc6b8; --high: #ff9f1c; }
+.battle { position: absolute; inset: 0; z-index: 5; color: #fff; }
 .battle.leaving { pointer-events: none; }
 .battle.leaving > :not(.battle-stage) { opacity: 0; transition: opacity .2s ease-out; }
 @keyframes battle-up { from { opacity: 0; translate: 0 18px; } }

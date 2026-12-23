@@ -112,7 +112,7 @@ Fingers can't roll or buzz, so every stroke in the game is a deliberate tap.
 
 ## The matrix (proposal, 2nd draft)
 Gallon teaches the basics. Then each of the six school drummers owns the kind of playing that fits their music, and you come
-back to them once per tier. Data: `curriculum.json`.
+back to them once per tier. Data: `curriculum.json`. Hear, play and change every lesson in the studio (`pnpm studio`, `#lessons`).
 
 | | Deuce: speed | Casey: drive | Bap: syncopation | Click: paradiddles | Rudy: flams | Dot: triplets and cross-rhythms |
 |---|---|---|---|---|---|---|
@@ -130,13 +130,14 @@ back to them once per tier. Data: `curriculum.json`.
 
 ## What the game needs for this
 Your two drums are your two hands: left drum = L, right drum = R. So a sticking is already a melody, and the wrong hand sounds wrong.
-14 of the 38 fit the battle code (`packages/battle`) as it is. For the rest:
+`packages/battle/src/lesson.ts` plays and scores all 38, and the studio uses it. The game's own battles don't yet: 14 of the 38 fit
+their sixteenth-note plan as it is. For the rest:
 
 - **Triplets and sextuplets** (14 patterns). Battles only know sixteenths.
 - **Flams** (10). Proposal: both thumbs almost together counts, in either order at first; later tiers want the quiet one first.
 - **Both hands at once** (6).
 - **Tighter timing.** A tap counts within 140 ms of its note, but notes on one drum can be about 160 ms apart, so a sloppy tap can land on
-  the wrong note and still score. The window has to shrink as notes get closer.
+  the wrong note and still score. `lessonWindow` shrinks the window as notes get closer.
 - **Backing audio and longer turns.** Rounds are 1 or 2 bars with a click.
 - Accents can be heard and shown but not scored: pads have no loudness.
 

@@ -1,0 +1,49 @@
+import type { InstrumentKind } from '@bb/schema';
+import type { Drums } from './drums';
+import { cuesBetween, type Track } from './lesson';
+
+/** Queue sound this far ahead, so a busy page never makes it stutter. */
+const AHEAD = 0.25;
+const EVERY_MS = 40;
+/** Room for the first sound, and for a flam just before the first beat. */
+const LEAD = 0.12;
+const FLAM_ROOM = 0.05;
+
+export interface TrackPlayer {
+  /** Seconds since the start, as heard. Below zero just before it begins. */
+  time: () => number;
+  /** Swap the track without stopping. A loop keeps its place in the bar, even at another tempo. */
+  set: (track: Track) => void;
+  stop: () => void;
+}
+
+/** Plays a track on the audio clock. `kit` is whose drums they are. */
+export function playTrack(drums: Drums, kit: InstrumentKind, track: Track): TrackPlayer {
+  let start = drums.now() + LEAD;
+  let queued = -FLAM_ROOM;
+  const tick = () => {
+    const to = drums.now() - start + AHEAD;
+    if (to <= queued) return;
+    for (const c of cuesBetween(track, queued, to)) {
+      if ('pad' in c) drums.hit(kit, c.pad, start + c.at, c.loudness);
+      else drums.click(start + c.at, c.click === 'bar');
+    }
+    queued = to;
+  };
+  tick();
+  const timer = setInterval(tick, EVERY_MS);
+  return {
+    time: () => drums.now() - start,
+    set(next) {
+      if (track.period && next.period && track.period !== next.period) {
+        // What is already queued keeps the old tempo; everything after it is laid out from the same place in the loop.
+        const laps = queued / track.period;
+        const at = start + queued;
+        queued = laps * next.period;
+        start = at - queued;
+      }
+      track = next;
+    },
+    stop: () => clearInterval(timer),
+  };
+}

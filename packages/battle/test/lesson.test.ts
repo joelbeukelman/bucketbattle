@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { CurriculumDef, GrooveDef, lessonsOf, RudimentDef } from '@bb/schema';
+import { cuesBetween, cycleHand, FLAM, lessonNotes, lessonTrack, loopTrack, playTrack, regrid, withBeats, type Drums, lessonProblems, lessonWindow, planLesson, roundOfHit, scoreRound, type Hit } from '../src';
+
+const read = (f: string) => JSON.parse(readFileSync(`assets/data/rudiments/${f}.json`, 'utf8'));
+const rudiments = RudimentDef.array().parse(read('pas-40'));
+const grooves = GrooveDef.array().parse(read('grooves'));
+const curriculum = CurriculumDef.parse(read('curriculum'));
+const lessons = lessonsOf(curriculum, [...rudiments, ...grooves]);
+const get = (id: string) => lessons.find((l) => l.id === id)!;
+const tierOf = (id: string) => curriculum.tiers[get(id).tier]!;
+
+describe('the curriculum', () => {
+  it('teaches every groove, and every rudiment without rolls or drags, exactly once', () => {
+    const parked = (r: RudimentDef) => (r.family === 'roll' && r.n > 3) || r.family === 'drag' || r.id === 'flam-drag';
+    expect(lessons.map((l) => l.id).sort()).toEqual([...rudiments.filter((r) => !parked(r)), ...grooves].map((p) => p.id).sort());
+  });
+  it('gives the corner to Gallon, and the six at least one lesson in every other tier', () => {
+    const at = (tier: number) => [...new Set(lessons.filter((l) => l.tier === tier).map((l) => l.characterId))].sort();
+    expect(at(0)).toEqual(['00-busker']);
+    for (let t = 1; t < curriculum.tiers.length; t++) expect(at(t)).toEqual(['01-rap', '02-metal', '03-country', '04-jazz', '05-marching', '06-kpop']);
+  });
+  it.each(lessons.map((l) => [l.name, l] as const))('%s fits its turn, suits two thumbs, and is won by playing and not by mashing', (_, l) => {
+    const tier = curriculum.tiers[l.tier]!;
+    expect(lessonProblems(l, tier)).toEqual([]);
+    const plan = planLesson(l, tier);
+    const round = plan.rounds.at(-1)!;
+    expect(round.end).toBeCloseTo(((tier.bars + 1) * 240) / l.bpm);
+    const perfect = round.notes.map((n): Hit => ({ pad: n.pad, time: round.reply + n.time }));
+    expect(perfect.every((h) => roundOfHit(plan, h.time) === plan.rounds.length - 1)).toBe(true);
+    expect(scoreRound(plan, round, perfect)).toMatchObject({ score: 1, extra: 0 });
+    const mash: Hit[] = [];
+    for (let t = round.reply; t < round.end; t += 0.1) mash.push({ pad: 'low', time: t }, { pad: 'high', time: t });
+    expect(scoreRound(plan, round, mash).score).toBeLessThan(0.6);
+  });
+});
+
+describe('lesson notes', () => {
+  it('three over four really is three against four', () => {
+    const l = get('three-over-four');
+    const beats = (pad: string) => lessonNotes(l, 4).filter((n) => n.pad === pad).map((n) => n.step / 3);
+    expect(beats('low')).toEqual([0, 1, 2, 3]);
+    expect(beats('high')).toEqual([0, 4 / 3, 8 / 3]);
+  });
+  it('a flam is a quiet tap on the other drum, just ahead; both thumbs at once still counts', () => {
+    const l = get('flam');
+    const [grace, main] = lessonNotes(l, 4);
+    expect([grace!.pad, main!.pad, main!.time - grace!.time]).toEqual(['low', 'high', FLAM]);
+    const plan = planLesson(l, tierOf('flam'));
+    const r = plan.rounds[0]!;
+    const together = r.notes.map((n): Hit => ({ pad: n.pad, time: r.reply + n.time + (n.grace ? FLAM : 0) }));
+    expect(scoreRound(plan, r, together).marks).not.toContain('miss');
+  });
+  it('the window shrinks when notes are close, and never past the battle one', () => {
+    expect(lessonWindow({ ...get('gallop'), bpm: 60 })).toBe(0.14);
+    expect(lessonWindow(get('flamacue'))).toBeLessThan(0.1);
+  });
+  it('says what is wrong in words', () => {
+    const tier = { bars: 8, turn: 2 };
+    expect(lessonProblems({ pattern: 'R R L L', stepsPerBeat: 4, bpm: 140 }, tier)[0]).toMatch(/One thumb/);
+    expect(lessonProblems({ pattern: 'R - L - R -', stepsPerBeat: 2, bpm: 80 }, tier)[0]).toMatch(/3 beats/);
+  });
+});
+
+describe('playing a lesson', () => {
+  it('queues every sound once, however the time is sliced', () => {
+    const track = loopTrack(get('flam'), 8, true);
+    const whole = cuesBetween(track, -0.05, track.period! * 3);
+    const sliced: unknown[] = [];
+    let from = -0.05;
+    while (from < track.period! * 3 - 1e-9) {
+      const to = Math.min(from + 0.037, track.period! * 3);
+      sliced.push(...cuesBetween(track, from, to));
+      from = to;
+    }
+    const drums = (all: unknown[]) => all.filter((c) => 'pad' in (c as object)).length;
+    expect(sliced.length).toBe(whole.length);
+    // 4 flams a bar, 2 bars, 3 laps, and the grace note of the lap after.
+    expect(drums(whole)).toBe(4 * 2 * 2 * 3 + 1);
+  });
+  it('the teacher only plays their own turns', () => {
+    const plan = planLesson(get('gallop'), tierOf('gallop'));
+    const drums = lessonTrack(plan, false).cues.filter((c) => 'pad' in c);
+    expect(drums.length).toBe(plan.rounds.length * plan.rounds[0]!.notes.length);
+    expect(drums.every((c) => plan.rounds.some((r) => c.at >= r.call - FLAM && c.at < r.reply - 1e-9))).toBe(true);
+  });
+  it('changes tempo without losing its place, or playing anything twice', () => {
+    vi.useFakeTimers();
+    let now = 10;
+    const hits: number[] = [];
+    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, now: () => now, pause: () => {}, resume: async () => {}, close: () => {} };
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * 25; i++) {
+        now += 0.04;
+        vi.advanceTimersByTime(40);
+      }
+    };
+    const pulse = { pattern: 'R - L -', stepsPerBeat: 2 as const };
+    const player = playTrack(drums, 'snare', loopTrack({ ...pulse, bpm: 60 }, 8, false));
+    run(3.3);
+    player.set(loopTrack({ ...pulse, bpm: 120 }, 8, false));
+    run(3);
+    player.stop();
+    vi.useRealTimers();
+    const gaps = hits.slice(1).map((t, i) => t - hits[i]!);
+    expect(gaps[0]).toBeCloseTo(1);
+    expect(gaps.at(-1)).toBeCloseTo(0.5);
+    expect(gaps.every((g) => g > 0.499 && g < 1.001)).toBe(true);
+  });
+});
+
+describe('editing steps', () => {
+  it('a click goes on, accent, flam, off; with both hands there is no flam', () => {
+    const round = (from: string) => {
+      const seen = [from];
+      for (let i = 0; i < 4 && (i === 0 || seen.at(-1) !== from); i++) seen.push(cycleHand(seen.at(-1)!, 'R'));
+      return seen;
+    };
+    expect(round('-')).toEqual(['-', 'R', '>R', 'fR', '-']);
+    expect(round('L')).toEqual(['L', 'B', '>B', 'L']);
+  });
+  it('moves a rhythm to another grid and back', () => {
+    expect(regrid({ pattern: 'R - L R', stepsPerBeat: 4 }, 8)).toBe('R - - - L - R -');
+    expect(regrid({ pattern: 'R - - - L - R -', stepsPerBeat: 8 }, 4)).toBe('R - L R');
+    expect(withBeats({ pattern: 'R L', stepsPerBeat: 2 }, 2)).toBe('R L R L');
+    expect(withBeats({ pattern: 'R L R L', stepsPerBeat: 2 }, 1)).toBe('R L');
+  });
+});
