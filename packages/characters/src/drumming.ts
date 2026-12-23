@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { shoulderAt, solveArm } from './arms';
 import type { Dims, Rig } from './rig';
-import { drumKeys, type Style } from './strokes';
+import type { DrumKeys, Style } from './strokes';
 
 /** Where each stick tip lands, in character space. */
 export type Strikes = Record<'Left' | 'Right', THREE.Vector3>;
@@ -50,9 +50,13 @@ export function solveDrumming(rig: Rig, d: Dims, strikes: Strikes, style: Style)
     const [out, rise, ahead] = style.raise;
     const top = wrist.clone().add(new THREE.Vector3(sx * out, rise, ahead).multiplyScalar(d.H));
     const high = solveArm(shoulder, top, d, new THREE.Vector3(sx * style.elbow, -0.5, -0.8), () => upDir);
+    // On the way there the stick comes straight up off the drum, tip first.
+    const level = tip.clone().sub(wrist).setY(0).normalize();
+    const above = wrist.clone().add(new THREE.Vector3(sx * out * 0.25, rise * 0.4, 0).multiplyScalar(d.H));
+    const lift = solveArm(shoulder, above, d, new THREE.Vector3(sx * (0.32 + style.elbow) * 0.5, -0.4, -0.9), () => level.clone().multiplyScalar(Math.cos(0.5)).setY(Math.sin(0.5)));
 
     (['Arm', 'ForeArm', 'Hand'] as const).forEach((part, i) => {
-      rig[`${side}${part}`].userData.drum = drumKeys(down[i]!, high[i]!);
+      rig[`${side}${part}`].userData.drum = { down: down[i]!, lift: lift[i]!, high: high[i]! } satisfies DrumKeys;
     });
   }
 }

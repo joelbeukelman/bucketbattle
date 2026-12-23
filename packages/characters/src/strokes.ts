@@ -33,33 +33,36 @@ export interface Style {
 
 export const STYLES: Record<DrummingStyle, Style> = {
   // Big honest strokes from the elbow.
-  street: { raise: [0.03, 0.17, 0.0], tilt: 1.75, elbow: 0.6, plain: 0.42, wind: 0.42, hold: 0.12, whip: 0.6, body: 1 },
+  street: { raise: [0.1, 0.29, 0.02], tilt: 2, elbow: 1, plain: 0.46, wind: 0.48, hold: 0.12, whip: 0.7, body: 1.5 },
   // Low and late, mostly wrist; the head does the rest.
-  lazy: { raise: [0.05, 0.1, 0.02], tilt: 1.3, elbow: 0.5, plain: 0.38, wind: 0.5, hold: 0, whip: 0.9, body: 1.3 },
+  lazy: { raise: [0.12, 0.2, 0.04], tilt: 1.7, elbow: 0.9, plain: 0.42, wind: 0.55, hold: 0, whip: 1, body: 1.9 },
   // Over the head, sticks tipped right back.
-  windmill: { raise: [0.09, 0.32, -0.02], tilt: 2.3, elbow: 1.3, plain: 0.36, wind: 0.5, hold: 0.1, whip: 0.7, body: 1.2 },
+  windmill: { raise: [0.16, 0.48, -0.02], tilt: 2.5, elbow: 1.6, plain: 0.4, wind: 0.56, hold: 0.1, whip: 0.8, body: 1.8 },
   // A train: tight, close to the drum, accents flick out to the side.
-  shuffle: { raise: [0.1, 0.09, 0.0], tilt: 1.35, elbow: 1, plain: 0.3, wind: 0.3, hold: 0, whip: 0.45, body: 0.8 },
+  shuffle: { raise: [0.2, 0.19, 0.02], tilt: 1.6, elbow: 1.5, plain: 0.36, wind: 0.38, hold: 0, whip: 0.6, body: 1.3 },
   // Round and loose, the hand floats up and the stick falls out of it.
-  swing: { raise: [0.11, 0.15, 0.02], tilt: 1.6, elbow: 1, plain: 0.42, wind: 0.6, hold: 0, whip: 1, body: 1 },
+  swing: { raise: [0.2, 0.27, 0.04], tilt: 1.9, elbow: 1.5, plain: 0.46, wind: 0.62, hold: 0, whip: 1, body: 1.6 },
   // Parade drill: forearms up, sticks upright, a freeze, then straight down as one piece.
-  parade: { raise: [0.11, 0.2, 0.05], tilt: 1.57, elbow: 0.9, plain: 0.5, wind: 0.4, hold: 0.45, whip: 0.05, body: 0.35 },
+  parade: { raise: [0.13, 0.33, 0.08], tilt: 1.57, elbow: 1.3, plain: 0.52, wind: 0.44, hold: 0.42, whip: 0.05, body: 0.6 },
   // Popping: jumps to the pose, locks, snaps down.
-  pop: { raise: [0.1, 0.16, 0.06], tilt: 1.9, elbow: 1.7, plain: 0.45, wind: 0.34, hold: 0.5, whip: 0.25, body: 0.7 },
+  pop: { raise: [0.2, 0.28, 0.08], tilt: 2.1, elbow: 2, plain: 0.48, wind: 0.4, hold: 0.48, whip: 0.3, body: 1.1 },
 };
 
-/** A joint's way from the drum (`down`) to the top of an accent, as a turn that can also over- and undershoot. */
+/** A joint's way from the drum (`down`) to the top of an accent. It bends by way of `lift`, straight above the drum, so the stick never cuts through it. */
 export interface DrumKeys {
   down: THREE.Quaternion;
-  axis: THREE.Vector3;
-  angle: number;
+  lift: THREE.Quaternion;
+  high: THREE.Quaternion;
 }
 
-export function drumKeys(down: THREE.Quaternion, high: THREE.Quaternion): DrumKeys {
-  const q = down.clone().invert().multiply(high);
-  if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
-  const s = Math.sqrt(Math.max(0, 1 - q.w * q.w));
-  return { down, axis: s < 1e-5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(q.x, q.y, q.z).divideScalar(s), angle: 2 * Math.acos(Math.min(1, q.w)) };
+const near = new THREE.Quaternion();
+const far = new THREE.Quaternion();
+/** `k`: 0 on the drum, 1 at the top. A curve through the three poses: it sets off towards `lift` and arrives at `high`. */
+function swing(out: THREE.Quaternion, { down, lift, high }: DrumKeys, k: number) {
+  const t = clamp(k);
+  near.slerpQuaternions(down, lift, t);
+  far.slerpQuaternions(lift, high, t);
+  out.slerpQuaternions(near, far, t);
 }
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -99,8 +102,6 @@ export function strokeShape(style: Style, s: Stroke): { arm: number; fore: numbe
   };
 }
 
-const turn = new THREE.Quaternion();
-
 /** Pose both arms, chest and head for this moment. Needs a character built in the `drum` pose. `body` 0 keeps the chest still. */
 export function playSticks(rig: Rig, left: Stroke, right: Stroke, body = 1) {
   const style = rig.LeftArm.userData.style as Style | undefined;
@@ -111,8 +112,7 @@ export function playSticks(rig: Rig, left: Stroke, right: Stroke, body = 1) {
     const k = strokeShape(style, stroke);
     for (const [part, amount] of [['Arm', k.arm], ['ForeArm', k.fore], ['Hand', k.hand]] as const) {
       const bone = rig[`${side}${part}`];
-      const keys = bone.userData.drum as DrumKeys;
-      bone.quaternion.copy(keys.down).multiply(turn.setFromAxisAngle(keys.axis, keys.angle * amount));
+      swing(bone.quaternion, bone.userData.drum as DrumKeys, amount);
     }
     rig[`${side}Shoulder`].rotation.z = (i ? -1 : 1) * k.arm * 0.2;
     lift[i] = k.arm;
