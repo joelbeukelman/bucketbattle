@@ -1,5 +1,6 @@
 import { StreetAudio } from '@bb/audio';
 import { createKit, type DrumKit, type Pad } from '@bb/battle';
+import type { InstrumentKind } from '@bb/schema';
 import { useGame } from './store';
 
 /** One street mixer per page. Silent until `unlock()`, so editors that show the city stay quiet. */
@@ -20,6 +21,14 @@ const SOUNDS = {
   back: [['low', 0, 0.3, 1.05]],
   open: [['high', 0, 0.36, 1], ['low', 0.085, 0.42, 1]],
   close: [['low', 0, 0.34, 1.05], ['high', 0.085, 0.42, 1.1]],
+  /** The stars of a win land one by one, each a step higher. */
+  star1: [['high', 0, 0.42, 1]],
+  star2: [['high', 0, 0.5, 1.19]],
+  star3: [['high', 0, 0.62, 1.42], ['low', 0, 0.5, 1]],
+  /** People running up: a quick soft roll. */
+  crowd: Array.from({ length: 14 }, (_, i): Note => [i % 3 ? 'low' : 'high', i * 0.06, 0.1 + i * 0.016, 1.25 + (i % 4) * 0.06]),
+  /** Something new to keep. */
+  prize: [['high', 0, 0.4, 1], ['high', 0.1, 0.46, 1.19], ['high', 0.2, 0.52, 1.42], ['low', 0.32, 0.8, 1.05], ['high', 0.32, 0.6, 1.6]],
   /** A roll of the dice. */
   shake: [['high', 0, 0.2, 1.3], ['high', 0.055, 0.26, 1.2], ['high', 0.11, 0.32, 1.1], ['low', 0.19, 0.45, 1.05]],
   /** The fill into the game: five strokes that land as the drumhead covers the screen. */
@@ -27,9 +36,28 @@ const SOUNDS = {
 } satisfies Record<string, Note[]>;
 
 let ui: { ctx: AudioContext; kit: DrumKit } | null = null;
+/** A drum on its own, to choose its sound by. */
+export function hear(kit: InstrumentKind) {
+  const it = wake();
+  if (!it) return;
+  // The recordings may still be on their way the first time.
+  void it.kit.load(kit).then(() => {
+    const t = it.ctx.currentTime + 0.02;
+    for (const [pad, at] of [['low', 0], ['high', 0.18], ['high', 0.36], ['low', 0.54]] as const) it.kit.hit(kit, pad, t + at, 0.7);
+  });
+}
+
 /** Has its own audio context: the pause menu clicks while everything else is held. Call from a tap or key press. */
 export function play(sound: keyof typeof SOUNDS) {
-  if (useGame.getState().muted) return;
+  const it = wake();
+  if (!it) return;
+  const { ctx, kit } = it;
+  // Never twice exactly the same, like a hand.
+  const human = () => 0.96 + Math.random() * 0.08;
+  for (const [pad, at, loudness, rate] of SOUNDS[sound]) kit.hit('bucket-stack', pad, ctx.currentTime + at, loudness * human(), rate * human());
+}
+function wake() {
+  if (useGame.getState().muted) return null;
   if (!ui) {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     const out = ctx.createGain();
@@ -38,9 +66,6 @@ export function play(sound: keyof typeof SOUNDS) {
     ui = { ctx, kit: createKit(ctx, out) };
     void ui.kit.load('bucket-stack');
   }
-  const { ctx, kit } = ui;
-  if (ctx.state !== 'running') void ctx.resume();
-  // Never twice exactly the same, like a hand.
-  const human = () => 0.96 + Math.random() * 0.08;
-  for (const [pad, at, loudness, rate] of SOUNDS[sound]) kit.hit('bucket-stack', pad, ctx.currentTime + at, loudness * human(), rate * human());
+  if (ui.ctx.state !== 'running') void ui.ctx.resume();
+  return ui;
 }

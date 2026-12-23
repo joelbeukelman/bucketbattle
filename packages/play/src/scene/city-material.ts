@@ -6,7 +6,10 @@ import * as THREE from 'three';
  * - `ground`: paving joints or worn asphalt from world position (W6: no texture files).
  * - `sway`: foliage moves in the wind (F4).
  * - drifting cloud shadows (W7, F4), tinted by the mood; strength 0 switches them off.
+ * - `wake`: corners whose drummer is beaten get their ground painted (ADR-0009).
  */
+/** Corners that can wake up on one map. */
+export const WAKES = 8;
 export const cityUniforms = {
   uBBPlayer: { value: new THREE.Vector3() },
   uBBCamera: { value: new THREE.Vector3() },
@@ -15,6 +18,8 @@ export const cityUniforms = {
   uBBTime: { value: 0 },
   uBBRoof: { value: new THREE.Color('#77767a') },
   uBBClouds: { value: 0 },
+  /** x, z, how far awake from 0 to 1, unused. All zero in the editors. */
+  uBBWake: { value: Array.from({ length: WAKES }, () => new THREE.Vector4()) },
   uBBCloudTint: { value: new THREE.Color('#6f7bc0') },
 };
 
@@ -47,6 +52,32 @@ const CUTAWAY = /* glsl */ `
     }
   }`;
 
+/** Slabs painted one by one, spreading out from the drummer; on grass, flowers come up. Chalky, so the ground still reads as ground. */
+const PAINT = /* glsl */ `
+  uniform vec4 uBBWake[${WAKES}];
+  vec3 bbPaint(vec3 base, vec2 cell) {
+    bool grass = base.g > base.r * 1.05 && base.g > base.b * 1.3;
+    float size = grass ? 0.55 : 1.5;
+    if (grass) cell *= 1.5 / size;
+    vec2 id = floor(cell);
+    vec2 mid = (id + 0.5) * size;
+    for (int i = 0; i < ${WAKES}; i++) {
+      vec4 w = uBBWake[i];
+      if (w.z <= 0.0) continue;
+      float h = bbHash(id + float(i) * 7.0);
+      float reach = 2.5 + w.z * 9.0;
+      float d = distance(mid, w.xy) + h * 3.5;
+      if (d > reach || bbHash(id + 31.0) > (grass ? 0.3 : 0.62)) continue;
+      vec2 f = abs(fract(cell) - 0.5);
+      // Turned a quarter, a square is a petal shape.
+      float edge = grass ? 1.0 - smoothstep(0.24, 0.3, f.x + f.y) : 1.0 - smoothstep(0.42, 0.46, max(f.x, f.y));
+      float pick = bbHash(id + 71.0) * 5.0;
+      vec3 c = pick < 1.0 ? vec3(0.78, 0.09, 0.05) : pick < 2.0 ? vec3(0.92, 0.48, 0.02) : pick < 3.0 ? vec3(0.03, 0.56, 0.48) : pick < 4.0 ? vec3(0.2, 0.09, 0.57) : vec3(0.81, 0.08, 0.43);
+      return mix(base, c, edge * (grass ? 0.9 : 0.62) * smoothstep(0.0, 1.2, reach - d));
+    }
+    return base;
+  }`;
+
 const GROUND = {
   pavers: /* glsl */ `
     if (vBBNormal.y > 0.5) {
@@ -56,11 +87,14 @@ const GROUND = {
       float joint = smoothstep(0.485 - w, 0.485 + w, max(f.x, f.y));
       diffuseColor.rgb *= 1.0 - joint * 0.22;
       diffuseColor.rgb *= 0.94 + bbHash(floor(cell)) * 0.1;
+      diffuseColor.rgb = bbPaint(diffuseColor.rgb, cell);
     }`,
   asphalt: /* glsl */ `
     {
       float n = bbNoise(vBBWorld.xz * 0.16) * 0.6 + bbNoise(vBBWorld.xz * 0.6) * 0.4;
       diffuseColor.rgb *= 0.84 + n * 0.32;
+      // Raised yards and courts, not the road.
+      if (vBBWorld.y > 0.05) diffuseColor.rgb = bbPaint(diffuseColor.rgb, vBBWorld.xz / 1.5);
     }`,
   building: /* glsl */ `
     if (vBBNormal.y > 0.5) {
@@ -131,6 +165,7 @@ export function applyCity<T extends THREE.Material>(material: T, opts: CityMater
           q += dot(q, q.yzx + 33.33);
           return fract((q.x + q.y) * q.z);
         }
+        ${ground === 'pavers' || ground === 'asphalt' ? PAINT : ''}
         float bbNoise(vec2 p) {
           vec2 i = floor(p);
           vec2 f = fract(p);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, setSticks, type Life, type Rig } from '@bb/characters';
@@ -14,7 +14,9 @@ import { cityUniforms, CUTAWAY_RADIUS, ownMaterials } from '../scene/city-materi
 import { sunOffset, useToneMapping } from '../scene/Lighting';
 import { Freeze } from '../scene/Freeze';
 import { Stats } from '../scene/Stats';
-import { live } from '../store';
+import { BattleCorners } from '../scene/Corners';
+import { live, useGame } from '../store';
+import { instrumentOf, playerDrums } from '../career';
 import { Kit, type Taps } from './Kit';
 import { povLayout } from './pov-layout';
 import { battleStage, SPREAD, STAGE_SCALE, type Stage } from './stage-layout';
@@ -224,7 +226,7 @@ export function ToneMapping() {
 }
 
 /** The place they were met: the same city, minus whatever would stand between the camera and the drummers. */
-function Place({ stage }: { stage: Stage }) {
+function Place({ stage, children }: { stage: Stage; children: ReactNode }) {
   const play = usePlay();
   const value = useMemo(() => ({ ...play, layout: stage.layout }), [play, stage]);
   useFrame(({ clock, camera, scene }) => {
@@ -244,6 +246,7 @@ function Place({ stage }: { stage: Stage }) {
     <PlayProvider value={value}>
       <City tap={false} />
       <Scenery />
+      {children}
     </PlayProvider>
   );
 }
@@ -318,14 +321,14 @@ const FACE_FOV = 30;
 
 /** The view through the player's eyes for this screen shape, and the drums that belong in it. */
 function FirstPerson({ performance, stage, taps }: { performance: MutableRefObject<Performance>; stage: Stage; taps: MutableRefObject<Taps> }) {
-  const { world } = usePlay();
+  const drums = usePlayerDrums();
   const aspect = useThree((s) => s.size.width / s.size.height);
   const layout = useMemo(() => povLayout(aspect), [aspect]);
   const pov = useMemo((): CameraPose => ({ position: new THREE.Vector3(OPPOSITE.x, EYES, OPPOSITE.z), target: new THREE.Vector3(OPPOSITE.x, 0.78, 0), fov: layout.fov }), [layout]);
   return (
     <>
       <BattleCamera performance={performance} stage={stage} taps={taps} pov={pov} />
-      <Kit instrument={world.playerInstrument} pose={pov} layout={layout} taps={taps} shown={kitShown} />
+      <Kit drums={drums} pose={pov} layout={layout} taps={taps} shown={kitShown} />
     </>
   );
 }
@@ -340,16 +343,26 @@ function Ready() {
   return null;
 }
 
+/** This level's drum, the way the player likes it. */
+export function usePlayerDrums() {
+  const { playerInstrument } = usePlay().world;
+  const gear = useGame((s) => s.gear);
+  return useMemo(() => playerDrums(playerInstrument, gear), [playerInstrument, gear]);
+}
+
 export function BattleStage({ encounter, performance, taps }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps> }) {
-  const { player, world, layout, environment: { light, atmosphere } } = usePlay();
+  const { player, layout, environment: { light, atmosphere } } = usePlay();
+  const drums = usePlayerDrums();
   const stage = useMemo(() => battleStage(layout, encounter), [layout, encounter]);
-  const you = useMemo((): CharacterDef => ({ ...player, instrument: world.playerInstrument }), [player, world.playerInstrument]);
+  const you = useMemo((): CharacterDef => ({ ...player, instrument: instrumentOf(drums) }), [player, drums]);
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ fov: FACE_FOV, near: 0.15, far: 240, position: [0, 1.5, 5] }}>
       <color attach="background" args={[atmosphere.color]} />
       <fog attach="fog" args={[atmosphere.color, ...FOG]} />
       <hemisphereLight args={[light.skyColor, light.groundColor, light.fillIntensity]} />
-      <Place stage={stage} />
+      <Place stage={stage}>
+        <BattleCorners encounter={encounter} performance={performance} />
+      </Place>
       <group position={stage.position} rotation-y={stage.yaw} scale={STAGE_SCALE}>
         <StageLights />
         <Them encounter={encounter} stage={stage} performance={performance} />

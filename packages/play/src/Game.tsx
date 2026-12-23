@@ -12,6 +12,7 @@ import { Hud } from './hud/Hud';
 import { PauseMenu } from './hud/Pause';
 import { PlayProvider, type PlayWorld } from './play-world';
 import { enableCutaway } from './scene/city-material';
+import { Corners } from './scene/Corners';
 import { Ambient } from './scene/Ambient';
 import { Effects } from './scene/Effects';
 import { useQuality } from './quality';
@@ -22,6 +23,7 @@ import { cut, flyHome, flyToFace, resetCut, useCut } from './battle/transition';
 import { planWalk, stepBattle } from './battle/walk';
 import { live, resetGame, useGame } from './store';
 import type { Spot } from './saves';
+import { starCount, type Gear } from './career';
 import './play.css';
 
 
@@ -29,11 +31,16 @@ export interface GameProps {
   play: PlayWorld;
   /** Battles already won when the game opens (saved progress). */
   won?: string[];
-  /** Every battle won so far, after each win. */
-  onWin?: (won: string[]) => void;
+  /** Best score in each of them. */
+  best?: Record<string, number>;
+  /** What the player drums with. */
+  gear?: Gear;
+  onGear?: (gear: Gear) => void;
+  /** Every battle won so far and the best score in each, after each win. */
+  onWin?: (won: string[], best: Record<string, number>) => void;
   /** Everybody here is beaten and the player is back on the street: play the next of `world.tiers`. */
   onTier?: (tier: number) => void;
-  /** Go on to `world.next`; offered once every battle of the last tier is won. */
+  /** Go on to `world.next`; offered once every battle of the last tier is won, with `world.nextStars` stars. */
   onNext?: () => void;
   /** Where a saved game left off, on this map. */
   start?: { at: Spot | null; discovered: string[] };
@@ -55,17 +62,20 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement;
  * The whole playable game for one PlayWorld. `apps/game` ships it full-screen; the studio's
  * playtest mounts the same component. Mount one at a time: input and per-frame state are shared.
  */
-export function Game({ play, won, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
+export function Game({ play, won, best, gear, onGear, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
   const battle = useGame((s) => s.battle);
   const fighting = play.encounters.find((e) => e.id === battle);
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
   const { world, spawn, tier } = play;
   const nextTier = world.tiers[world.tiers.indexOf(tier) + 1];
   const finished = allWon && nextTier === undefined;
+  const stars = useGame((s) => starCount(s));
+  const goOn = finished && stars >= world.nextStars ? onNext : undefined;
+  const end = finished && !goOn ? { stars, needed: world.nextStars } : undefined;
   const { street, leaving } = useCut();
   // Start a fresh run whenever the start point moves; other edits (light, colours) keep the run going.
   useLayoutEffect(() => {
-    resetGame(won, start?.discovered);
+    resetGame({ won, best, gear, discovered: start?.discovered });
     resetCut();
     Object.assign(live.player, start?.at ?? { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);
@@ -165,6 +175,7 @@ export function Game({ play, won, onWin, onTier, onNext, start, onPlace, onHome,
           <Lighting />
           <City />
           <Encounters />
+          <Corners />
           <StreetBand />
           <Player />
           <Ambient />
@@ -176,25 +187,31 @@ export function Game({ play, won, onWin, onTier, onNext, start, onPlace, onHome,
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>
-        {street && <Hud onNext={finished ? onNext : undefined} away={!!fighting && !leaving} />}
+        {street && <Hud onNext={goOn} away={!!fighting && !leaving} />}
         {fighting && (
           <Battle
             key={fighting.id}
             encounter={fighting}
-            onWin={() => {
-              useGame.getState().win(fighting.id);
-              onWin?.([...useGame.getState().won]);
+            onWin={(id, { score }) => {
+              useGame.getState().win(id, score);
+              const { won, best } = useGame.getState();
+              onWin?.([...won], best);
+            }}
+            onGear={(gear) => {
+              useGame.setState({ gear });
+              onGear?.(gear);
             }}
             onLeave={flyHome}
             newLessons={allWon && nextTier !== undefined}
-            onNext={finished ? onNext : undefined}
+            end={end}
+            onNext={goOn}
           />
         )}
       </PlayProvider>
      </div>
       {paused && (
         <PlayProvider value={play}>
-          <PauseMenu fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
+          <PauseMenu end={end} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
         </PlayProvider>
       )}
     </div>

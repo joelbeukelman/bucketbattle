@@ -21,6 +21,12 @@ export const BackIcon = () => (
     <path d="M15 5l-7 7 7 7" strokeWidth="2.6" />
   </Icon>
 );
+export const FansIcon = () => (
+  <Icon>
+    <path d="M9 11.5a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4zM2.8 19.5c.3-3.600 2.800-5.600 6.200-5.600s5.900 2 6.200 5.600z" fill="currentColor" />
+    <path d="M16 5.400a3 3 0 010 5.900M18 14.300c1.900.7 3 2.400 3.200 5.200" />
+  </Icon>
+);
 export const DiceIcon = () => (
   <Icon>
     <path d="M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z" />

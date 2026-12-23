@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Mark, Pad } from '@bb/battle';
-import type { WorldDef } from '@bb/schema';
+import type { PlayerDrums } from '../career';
 import type { CameraPose } from './transition';
 import { restPoint, type PovLayout } from './pov-layout';
 
@@ -83,8 +83,7 @@ function snare(color: string) {
 }
 
 /** Tip at the origin, running up +Y towards the hand; one unit is a drum radius. */
-function stick() {
-  const [wood, tip] = ['#e39a52', '#f0b47a'];
+function stick({ wood, tip }: PlayerDrums['sticks']) {
   const g = turned([[0, 5.2, wood], [0.052, 5.2, wood], [0.042, 1.2, wood], [0.026, 0.12, wood], [0.04, 0.1, tip], [0.052, 0.04, tip], [0.04, -0.02, tip], [0, -0.04, tip]]);
   return g;
 }
@@ -135,7 +134,7 @@ function placeDrums(pose: CameraPose, l: PovLayout, aspect: number) {
  * First person: your two drums and your sticks. `shown` (0 to 1) grows them from the ones at the
  * player's waist into the big ones in front of you, as the camera arrives.
  */
-export function Kit({ instrument, pose, layout, taps, shown }: { instrument: WorldDef['playerInstrument']; pose: CameraPose; layout: PovLayout; taps: MutableRefObject<Taps>; shown: () => number }) {
+export function Kit({ drums: mine, pose, layout, taps, shown }: { drums: PlayerDrums; pose: CameraPose; layout: PovLayout; taps: MutableRefObject<Taps>; shown: () => number }) {
   const aspect = useThree((s) => s.size.width / s.size.height);
   const spots = useMemo(() => placeDrums(pose, layout, aspect), [pose, layout, aspect]);
   const root = useRef<THREE.Group>(null!);
@@ -144,14 +143,13 @@ export function Kit({ instrument, pose, layout, taps, shown }: { instrument: Wor
   const shades = useRef<Partial<Record<Pad, THREE.Mesh>>>({});
   const ripples = useRef<Partial<Record<Pad, THREE.Mesh>>>({});
 
-  const { kind, color, color2 } = instrument;
+  const { kind, colors, sticks: look } = mine;
   const worn = kind === 'snare' || kind === 'marching-snare';
   const made = useMemo(() => {
     const shape = worn ? snare : bucket;
-    const colors = { low: color, high: color2 ?? '#f6b91f' };
     const drum = (pad: Pad) => ({ geometry: shape(colors[pad]), material: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, emissive: colors[pad], emissiveIntensity: 0 }) });
-    return { low: drum('low'), high: drum('high'), stick: stick(), wood: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 }) };
-  }, [worn, color, color2]);
+    return { low: drum('low'), high: drum('high'), stick: stick(look), wood: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: look.id === 'gold' ? 0.35 : 0.8, ...(look.glow && { emissive: look.wood, emissiveIntensity: look.glow }) }) };
+  }, [worn, colors.low, colors.high, look]);
   useEffect(
     () => () => {
       for (const pad of PADS) {

@@ -5,7 +5,9 @@ import { live, useGame } from '../store';
 import { setMuted } from '../sound';
 import { PauseButton } from './Pause';
 import { MapView } from './MapView';
-import { SoundIcon } from './icons';
+import { FansIcon, SoundIcon } from './icons';
+import { Stars } from './Stars';
+import { fansOf, starsOf } from '../career';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -30,7 +32,11 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
 
   const won = useGame((s) => s.won);
   const needed = encounter ? winsNeeded(encounters, encounter, won) : 0;
-  const open = !!encounter && !needed;
+  const best = useGame((s) => s.best);
+  const fans = fansOf({ won, best });
+  /** A boss who won't take you on yet still plays your old battles. */
+  const old = !!encounter && encounter.songs.length > 1;
+  const open = !!encounter && (!needed || old);
 
   // Coming back from a win that opened a boss: say so once.
   const wins = useRef(announced);
@@ -45,7 +51,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   }, [won, encounters]);
 
   const interact = () => {
-    if (encounter && !needed && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
+    if (open && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
 
   useEffect(() => {
@@ -57,18 +63,26 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, needed, away, paused]);
+  }, [encounter, open, away, paused]);
 
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
         <div className="hud-left">
           <PauseButton />
+          <div className="hud-chips">
           <div className="hud-chip">
             {/* A phone has room for "Level 1", not for the whole name. */}
             <span className="hud-long">{world.name}</span>
             <span className="hud-short">{world.name.split(' — ')[0]}</span>
             {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
+          </div>
+          {fans > 0 && (
+            <div className="hud-chip hud-fans" aria-label={`${fans} fans`}>
+              <FansIcon />
+              {fans}
+            </div>
+          )}
           </div>
         </div>
         <div className="hud-corner">
@@ -87,11 +101,11 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
         <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
           {needed ? (
             <>
-              <strong>{encounter.label}</strong> is a boss. Win {needed} more {needed === 1 ? 'battle' : 'battles'} first
+              <strong>{encounter.label}</strong> is a boss. Win {needed} more {needed === 1 ? 'battle' : 'battles'} first{old && <>, or tap <span className="key">A</span> to replay an old one</>}
             </>
           ) : (
             <>
-              <strong>{encounter.label}</strong> {won.has(encounter.id) ? 'wants a rematch' : 'is playing'}. Tap <span className="key">A</span> to battle
+              <strong>{encounter.label}</strong> {won.has(encounter.id) ? <><Stars n={starsOf(encounter.id, { won, best })} /> wants a rematch</> : 'is playing'}. Tap <span className="key">A</span> to battle
             </>
           )}
         </div>

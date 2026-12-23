@@ -55,6 +55,7 @@ export function App() {
   }, []);
 
   const playing = screen.at === 'play' ? games.find((g) => g.id === screen.game) : undefined;
+  const dressed = screen.at === 'home' ? games.find((g) => g.id === screen.dressing) : undefined;
   const open = (game: string) => drop(() => setScreen({ at: 'play', game }));
   return (
     <>
@@ -66,7 +67,8 @@ export function App() {
           levelName={levelName}
           onPlay={open}
           onStart={(who) => open(useSaves.getState().start(who, first.id))}
-          dressing={screen.at === 'home' ? games.find((g) => g.id === screen.dressing) : undefined}
+          dressing={dressed}
+          drum={dressed && levelOf(dressed).playerInstrument}
           onReady={lift}
         />
       )}
@@ -89,8 +91,11 @@ function Session({ game, onHome, onChangeLook, onReady }: { game: SavedGame; onH
       key={world.id}
       play={play}
       won={game.won}
+      best={game.best}
+      gear={game.gear}
+      onGear={(gear) => save({ gear })}
       start={game}
-      onWin={(won) => save({ won })}
+      onWin={(won, best) => save({ won, best })}
       // The old map says goodbye after the next level has begun: that spot is not on the new one.
       onPlace={(at, discovered) => useSaves.getState().games.find((g) => g.id === game.id)?.world === world.id && save({ at, discovered })}
       onTier={setTier}

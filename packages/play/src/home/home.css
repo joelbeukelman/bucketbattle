@@ -135,3 +135,9 @@
 }
 /* A phone on its side: keep the button to press in sight. */
 @media (max-height: 480px) { .people { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); } .people canvas { max-width: 54px; } .people .tile.new b { font-size: 30px; } .sheet { gap: 8px; padding: 10px 12px; } }
+.tile { position: relative; }
+.tile .gear { width: 100%; max-width: 112px; }
+/* Not won yet: you can see what it is, and what it takes. */
+.tile.shut:disabled { opacity: 1; background: rgba(255,255,255,.5); }
+.tile.shut canvas, .tile.shut .gear { opacity: .4; }
+.tile em { position: absolute; top: 6px; right: 6px; padding: 2px 8px; border-radius: 999px; background: var(--bb-ink); color: #fff; font-style: normal; font-weight: 700; font-size: 12px; }

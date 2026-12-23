@@ -147,6 +147,8 @@ export const WorldDef = z
     playerInstrument: Instrument,
     /** `WorldDef.id` that opens once every battle here is won. */
     next: AssetId.optional(),
+    /** Stars the player needs, over the whole game, before what comes after this level opens (ADR-0009). */
+    nextStars: z.number().int().min(0).default(0),
   })
   .superRefine((w, ctx) => {
     const cols = w.blocks[0]!.length;
