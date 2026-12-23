@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { handLift, hitsBetween, stepSeconds, streetGroove } from '../src/groove';
 
-const rounds = ['o...o...o...o...', 'o...x...o.o.x...|o..xo...o.x.x...'];
-const g = streetGroove({ bpm: 84, rounds });
+const g = streetGroove({ pattern: '>R L R R >L R L L', stepsPerBeat: 4, bpm: 84 });
 
 describe('groove', () => {
-  it('plays the last round of the battle, louder than the fills around it', () => {
-    const line = Array(g.steps).fill('.');
-    for (const h of g.hits) if (h.accent) line[h.step] = h.pad === 'low' ? 'o' : 'x';
-    expect(line.join('')).toBe(rounds[1]!.replace('|', ''));
+  it('plays the lesson, accents louder', () => {
+    expect(g.hits.map((h) => h.hand).join('')).toBe('RLRRLRLL');
+    expect(g.hits.filter((h) => h.loudness === 1).map((h) => h.step)).toEqual([0, 4]);
+  });
+  it('a flam starts with a quiet tap of the other hand, even around the loop', () => {
+    const flams = streetGroove({ pattern: 'fR - fL -', stepsPerBeat: 2, bpm: 60 });
+    const [grace, main] = flams.hits;
+    expect([grace!.hand, main!.hand, main!.step]).toEqual(['L', 'R', 0]);
+    expect(flams.steps - grace!.step).toBeCloseTo(0.06);
+    expect(grace!.loudness).toBeLessThan(main!.loudness);
   });
 
   it('puts the stick on the bucket exactly at each hit', () => {

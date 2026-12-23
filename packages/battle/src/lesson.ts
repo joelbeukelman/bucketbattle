@@ -58,25 +58,55 @@ export function closestTaps(lesson: Timed): number {
 /** A tap can only ever be close enough to one note, however fast the pattern is. */
 export const lessonWindow = (lesson: Timed) => Math.min(0.14, closestTaps(lesson) * 0.45);
 
-/** One bar of count-in, then you trade turns with your teacher until the lesson's bars are used up. */
-export function planLesson(lesson: Timed, { bars, turn }: Tier): LessonPlan {
+/** One bar of count-in, then you trade turns with your teacher until the bars are used up. */
+function trade(lesson: Timed, { bars, turn }: Tier, from: number): LessonRound[] {
   const beat = 60 / lesson.bpm;
   const length = turn * 4 * beat;
   const notes = lessonNotes(lesson, turn * 4);
   const window = lessonWindow(lesson);
-  const rounds = Array.from({ length: Math.max(1, Math.floor(bars / (turn * 2))) }, (_, i): LessonRound => {
-    const call = 4 * beat + i * 2 * length;
-    return { start: i ? call : 0, call, reply: call + length, end: call + 2 * length, bars: turn, notes };
+  return Array.from({ length: Math.max(1, Math.floor(bars / (turn * 2))) }, (_, i): LessonRound => {
+    const call = from + 4 * beat + i * 2 * length;
+    return { start: i ? call : from, call, reply: call + length, end: call + 2 * length, bars: turn, beat, window, notes };
   });
-  return { rounds, beat, window, end: rounds.at(-1)!.end + window };
+}
+const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window });
+
+export const planLesson = (lesson: Timed, tier: Tier): LessonPlan => planOf(trade(lesson, tier, 0));
+
+/** How much slower a battle's first round is than the lesson it introduces. */
+export const SLOW = 0.75;
+
+/** A stretch of a battle with one pattern at one speed. */
+export interface Stretch {
+  /** Index into the battle's lessons. */
+  lesson: number;
+  /** The first try: slow, and only the click. */
+  slow: boolean;
+  rounds: LessonRound[];
+}
+
+/**
+ * A whole battle: the first lesson once through slowly, then every lesson as a full track. Tracks have an even
+ * number of rounds, so with the slow one the total is odd and nobody ties.
+ */
+export function planBattle(lessons: readonly Timed[], tier: Tier): LessonPlan & { parts: Stretch[] } {
+  const parts: Stretch[] = [];
+  const add = (lesson: number, slow: boolean) => {
+    const l = lessons[lesson]!;
+    const from = parts.at(-1)?.rounds.at(-1)!.end ?? 0;
+    parts.push({ lesson, slow, rounds: slow ? trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 2 }, from) : trade(l, tier, from) });
+  };
+  add(0, true);
+  lessons.forEach((_, i) => add(i, false));
+  return { ...planOf(parts.flatMap((p) => p.rounds)), parts };
 }
 
 /** How early (below zero) or late the taps of a round land on average, in seconds. Null when none came close. A flam's quiet tap doesn't count: with both thumbs together it is always late. */
-export function drift({ window }: BattlePlan, round: LessonRound, hits: Hit[]): number | null {
+export function drift(round: LessonRound, hits: Hit[]): number | null {
   const off = hits.flatMap((h) => {
     const near = round.notes.filter((n) => n.pad === h.pad && !n.grace).map((n) => h.time - round.reply - n.time);
     const best = near.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a), Infinity);
-    return Math.abs(best) <= window ? [best] : [];
+    return Math.abs(best) <= round.window ? [best] : [];
   });
   return off.length ? off.reduce((a, b) => a + b, 0) / off.length : null;
 }
@@ -103,7 +133,7 @@ export interface Track {
 }
 
 const drumCues = (notes: LessonNote[], from: number): Cue[] => notes.map((n) => ({ at: from + n.time, pad: n.pad, loudness: n.grace ? LOUD.grace : n.accent ? LOUD.accent : LOUD.plain }));
-const clicks = (beats: number, beat: number): Cue[] => Array.from({ length: beats }, (_, i) => ({ at: i * beat, click: i % 4 ? 'beat' : 'bar' }));
+const clicks = (beats: number, beat: number, from = 0): Cue[] => Array.from({ length: beats }, (_, i) => ({ at: from + i * beat, click: i % 4 ? 'beat' : 'bar' }));
 
 /** The backing, from `from` seconds on, round and round for `beats`. */
 function backingCues(backing: BackingDef, beat: number, from: number, beats: number): Cue[] {
@@ -120,11 +150,19 @@ export function loopTrack(lesson: Timed, beats: number, click: boolean, backing?
   return { cues: [...drumCues(lessonNotes(lesson, beats), 0), ...(click ? clicks(beats, beat) : []), ...(backing ? backingCues(backing, beat, 0, beats) : [])], period: beats * beat };
 }
 
-/** The teacher's half of a lesson. The count-in always clicks; the backing comes in after it. */
-export function lessonTrack(plan: LessonPlan, click: boolean, backing?: BackingDef): Track {
-  const beats = Math.round(plan.rounds.at(-1)!.end / plan.beat);
-  return { cues: [...plan.rounds.flatMap((r) => drumCues(r.notes, r.call)), ...clicks(click ? beats : 4, plan.beat), ...(backing ? backingCues(backing, plan.beat, 4 * plan.beat, beats - 4) : [])] };
+/** The teacher's half of a stretch of rounds. The count-in always clicks; the backing comes in after it. */
+function teach(rounds: LessonRound[], click: boolean, backing?: BackingDef): Cue[] {
+  const { start, beat, call } = rounds[0]!;
+  const beats = Math.round((rounds.at(-1)!.end - start) / beat);
+  return [...rounds.flatMap((r) => drumCues(r.notes, r.call)), ...clicks(click ? beats : 4, beat, start), ...(backing ? backingCues(backing, beat, call, beats - 4) : [])];
 }
+
+export const lessonTrack = (plan: LessonPlan, click: boolean, backing?: BackingDef): Track => ({ cues: teach(plan.rounds, click, backing) });
+
+/** Everything they play in a battle. `backings` go with its lessons; the slow round has none. */
+export const battleTrack = ({ parts }: { parts: Stretch[] }, backings: readonly (BackingDef | undefined)[]): Track => ({
+  cues: parts.flatMap((p) => teach(p.rounds, true, p.slow ? undefined : backings[p.lesson])),
+});
 
 /** Who plays the track's backing, if it has one. */
 export const playersOf = (track: Track): BackingVoice[] => [...new Set(track.cues.flatMap((c) => ('voice' in c ? [c.voice] : [])))];

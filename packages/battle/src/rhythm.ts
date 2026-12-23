@@ -1,53 +1,32 @@
-import type { BattleConfig } from '@bb/schema';
-
 /** The two drum sounds: `low` is the left pad, `high` the right. */
 export type Pad = 'low' | 'high';
-export const STEPS_PER_BAR = 16;
 
 export interface Note {
   pad: Pad;
-  /** Sixteenth-note step from the start of the pattern. */
+  /** Step on the pattern's own grid. */
   step: number;
   /** Seconds from the start of the pattern. */
   time: number;
 }
 
-/** One round, in seconds from the start of the battle: a bar of count-in, their turn, then yours. */
+/** One round, in seconds from the start of the battle: their turn, then yours. A bar of count-in comes first when the pattern or the tempo changes. */
 export interface Round {
   start: number;
   call: number;
   reply: number;
   end: number;
   bars: number;
+  /** Seconds. */
+  beat: number;
+  /** Seconds either side of a note that still count. */
+  window: number;
   notes: Note[];
 }
 
 export interface BattlePlan {
   rounds: Round[];
-  beat: number;
-  /** Seconds either side of a note that still count. */
-  window: number;
+  /** When the last tap can no longer count. */
   end: number;
-}
-
-export function planBattle({ bpm, rounds: patterns, windowMs }: BattleConfig): BattlePlan {
-  const beat = 60 / bpm;
-  const step = beat / 4;
-  const bar = beat * 4;
-  const rounds: Round[] = [];
-  let start = 0;
-  for (const pattern of patterns) {
-    const steps = pattern.replaceAll('|', '');
-    const bars = steps.length / STEPS_PER_BAR;
-    const notes = [...steps].flatMap((c, i): Note[] => (c === '.' ? [] : [{ pad: c === 'o' ? 'low' : 'high', step: i, time: i * step }]));
-    const call = start + bar;
-    const reply = call + bars * bar;
-    const end = reply + bars * bar;
-    rounds.push({ start, call, reply, end, bars, notes });
-    start = end;
-  }
-  const window = windowMs / 1000;
-  return { rounds, beat, window, end: start + window };
 }
 
 export type Part = 'count' | 'call' | 'reply' | 'over';
@@ -66,7 +45,7 @@ export interface Hit {
 }
 
 /** The round a tap belongs to, or -1. Taps outside your turn are free: play along as much as you like. */
-export const roundOfHit = (plan: BattlePlan, time: number) => plan.rounds.findIndex((r) => time >= r.reply - plan.window && time <= r.end + plan.window);
+export const roundOfHit = (plan: BattlePlan, time: number) => plan.rounds.findIndex((r) => time >= r.reply - r.window && time <= r.end + r.window);
 
 export type Mark = 'perfect' | 'good' | 'miss';
 const WORTH: Record<Mark, number> = { perfect: 1, good: 0.75, miss: 0 };
@@ -81,18 +60,18 @@ export interface RoundScore {
 }
 
 /** Match each tap to the closest unplayed note on the same pad. */
-export function scoreRound(plan: BattlePlan, round: Round, hits: Hit[]): RoundScore {
+export function scoreRound(round: Round, hits: Hit[]): RoundScore {
   const marks: Mark[] = round.notes.map(() => 'miss');
   let extra = 0;
   for (const hit of hits) {
     let best = -1;
-    let off = plan.window;
+    let off = round.window;
     round.notes.forEach((n, i) => {
       const d = Math.abs(round.reply + n.time - hit.time);
       if (n.pad === hit.pad && marks[i] === 'miss' && d <= off) [best, off] = [i, d];
     });
     if (best < 0) extra++;
-    else marks[best] = off <= plan.window * 0.45 ? 'perfect' : 'good';
+    else marks[best] = off <= round.window * 0.45 ? 'perfect' : 'good';
   }
   const got = marks.reduce((sum, m) => sum + WORTH[m], 0);
   return { marks, extra, score: Math.max(0, (got - extra * 0.25) / round.notes.length) };

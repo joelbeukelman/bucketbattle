@@ -66,25 +66,25 @@ export function LessonEditor({ id }: { id: string }) {
   const inRound = (r: Turn, i: number) => r.hits.filter((h) => roundOfHit(r.plan, h.time) === i);
   const frame = (t: number) => {
     const r = turn.current;
-    if (!r) return moveHead((Math.max(0, t) / plan.beat) % beats);
+    if (!r) return moveHead((Math.max(0, t) / (60 / def.bpm)) % beats);
     if (import.meta.env.DEV) (window as any).__bbLesson.time = t;
     const { round, part } = partAt(r.plan, t);
     const now = r.plan.rounds[round]!;
-    moveHead(part === 'count' ? -1 : part === 'over' ? beats - 0.001 : (t - (part === 'call' ? now.call : now.reply)) / r.plan.beat);
+    moveHead(part === 'count' ? -1 : part === 'over' ? beats - 0.001 : (t - (part === 'call' ? now.call : now.reply)) / now.beat);
     // A turn is settled once its last note can no longer be hit.
-    if (r.scores.length < r.plan.rounds.length && t > r.plan.rounds[r.scores.length]!.end + r.plan.window) {
+    if (r.scores.length < r.plan.rounds.length && t > r.plan.rounds[r.scores.length]!.end + now.window) {
       const i = r.scores.length;
-      r.scores.push(scoreRound(r.plan, r.plan.rounds[i]!, inRound(r, i)).score);
+      r.scores.push(scoreRound(r.plan.rounds[i]!, inRound(r, i)).score);
       setScores([...r.scores]);
     }
     if (t > r.plan.end) return finish(r);
-    const found = part === 'reply' || part === 'over' ? scoreRound(r.plan, now, inRound(r, round)).marks : [];
+    const found = part === 'reply' || part === 'over' ? scoreRound(now, inRound(r, round)).marks : [];
     const next: Record<string, Mark> = {};
     found.forEach((m, i) => {
       const n = now.notes[i]!;
-      if (m !== 'miss' || t > now.reply + n.time + r.plan.window) next[noteKey(n.step, n.pad, n.grace)] = m;
+      if (m !== 'miss' || t > now.reply + n.time + now.window) next[noteKey(n.step, n.pad, n.grace)] = m;
     });
-    const count = Math.min(4, Math.max(1, Math.floor(t / r.plan.beat) + 1));
+    const count = Math.min(4, Math.max(1, Math.floor(t / now.beat) + 1));
     const words = part === 'count' ? `Get ready: ${count}` : part === 'call' ? `Listen to ${teacher.name}` : 'Your turn';
     const shown = words + JSON.stringify(next);
     if (shown === r.shown) return;
@@ -120,7 +120,7 @@ export function LessonEditor({ id }: { id: string }) {
     turn.current = null;
     moveHead(-1);
     const { score, rounds, won } = battleResult(r.scores, PASS);
-    const off = r.plan.rounds.flatMap((round, i) => drift(r.plan, round, inRound(r, i)) ?? []);
+    const off = r.plan.rounds.flatMap((round, i) => drift(round, inRound(r, i)) ?? []);
     const ms = off.length ? Math.round((off.reduce((a, b) => a + b, 0) / off.length) * 1000) : 0;
     setSay(`${won ? 'Passed' : 'Not yet'}: ${percent(score)}, ${rounds} of ${r.plan.rounds.length} turns.${Math.abs(ms) >= 15 ? ` You were about ${Math.abs(ms)} ms ${ms > 0 ? 'late' : 'early'}.` : ''}`);
   }
@@ -279,7 +279,7 @@ export function LessonEditor({ id }: { id: string }) {
           <div className="note-block">
             <h2>About this one</h2>
             <p>
-              {n ? `Number ${n} of the 40 standard rudiments. Its speed can change; a different pattern would become a new groove.` : 'A groove of our own, not one of the 40 standard rudiments.'} A tap counts within {Math.round(plan.window * 1000)} ms of
+              {n ? `Number ${n} of the 40 standard rudiments. Its speed can change; a different pattern would become a new groove.` : 'A groove of our own, not one of the 40 standard rudiments.'} A tap counts within {Math.round(plan.rounds[0]!.window * 1000)} ms of
               its note.
             </p>
           </div>

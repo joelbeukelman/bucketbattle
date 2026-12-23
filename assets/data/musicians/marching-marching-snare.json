@@ -1,16 +1,5 @@
 {
   "id": "musician.marching.marching-snare",
   "characterId": "05-marching",
-  "battle": {
-    "bpm": 92,
-    "rounds": [
-      "x.x.x.x.o...o...",
-      "x.xxx...x.xxo...",
-      "o.x.x.x.o.x.x.x.",
-      "x.xxo...x.xxo...|x.x.x.x.o...o...",
-      "o.xxo.xxo...o...|x.xxx.xxo.x.o..."
-    ],
-    "windowMs": 140,
-    "pass": 0.6
-  }
+  "battle": { "pass": 0.6 }
 }

@@ -163,7 +163,7 @@ Blender round-trip for every variation — and accept Blender work when it exist
 CharacterDef { id, name, baseRig: 'rig.humanoid.v1', body: {height, build, ...},
                parts: { [slot]: { partId, colors: {primary,...} } },
                animations: string[], instrument?: InstrumentId }
-MusicianDef  { id, character: CharacterDef|ref, battle: BattleConfig }   // later: tier, dialogue
+MusicianDef  { id, character: CharacterDef|ref, battle: { pass } }   // later: dialogue
 ```
 
 ### 5.2 Studio features (MVP → later)
@@ -219,7 +219,8 @@ ideas into our own pipeline: live tweak panels (leva), a scene inspector, a
 reference-image overlay, and one-click export to our data formats.
 
 ## 6. Battles (first playable version, ADR-0006)
-- `EncounterDef → MusicianDef.battle: BattleConfig { bpm, rounds: Pattern[], windowMs, pass }`, tuned in data, not code.
+- What a musician plays is their course in `rudiments/curriculum.json`: the lessons of the level's tier (`WorldDef.tier`), over their band (`backing.json`). `MusicianDef.battle` only holds the pass mark.
+- One battle: the first lesson slowly with just the click, then each lesson as a full track with the band (`planBattle`, `battleTrack` in `packages/battle/src/lesson.ts`). The number of rounds is always odd; most rounds wins.
 - Any order; `EncounterDef.boss.wins` locks a boss until that many battles on the map are won.
 - Walking up to someone flies the camera from the street to side by side, then into first person (ADR-0007). `<Battle>` mounts over the street with both hero models and returns `BattleResult { won, score, rounds }`.
 - Later: difficulty from (musician tier, player level), XP, dialogue.

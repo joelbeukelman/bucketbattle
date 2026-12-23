@@ -33,7 +33,7 @@ export function Encounters() {
 /** Game only: you hear whoever is nearest and playing, louder as you walk up. */
 export function StreetBand() {
   const { encounters } = usePlay();
-  const grooves = useMemo(() => new Map(encounters.map((e) => [e.id, streetGroove(e.battle)])), [encounters]);
+  const grooves = useMemo(() => new Map(encounters.map((e) => [e.id, streetGroove(e.battle.lessons.at(-1)!)])), [encounters]);
   const playing = useRef<string | null>(null);
   useEffect(() => () => audio.setBand(null), []);
   useEffect(() => void (playing.current = null), [grooves]);
@@ -69,7 +69,7 @@ const s3 = new THREE.Vector3();
 function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: boolean }) {
   const { id, at, facing, boss, battle } = encounter;
   const built = useStreetCharacter(encounter.character, locked ? 'idle' : 'drum');
-  const groove = useMemo(() => streetGroove(battle), [battle]);
+  const groove = useMemo(() => streetGroove(battle.lessons.at(-1)!), [battle]);
   const ring = useRef<THREE.Mesh>(null!);
   const pool = useRef<THREE.Mesh>(null!);
   const notes = useRef<THREE.InstancedMesh>(null!);
@@ -89,8 +89,8 @@ function Performer({ encounter, locked }: { encounter: PlacedEncounter; locked: 
     // Everything below reacts to the same hits the player hears.
     const particles = quality().particles;
     for (const { hit } of locked ? [] : hitsBetween(groove, s.last, now)) {
-      s.pulse = Math.max(s.pulse, hit.accent ? 1 : 0.55);
-      if ((hit.accent || (near && particles === 1)) && (particles === 1 || (particles > 0 && s.next % 2 === 0))) {
+      s.pulse = Math.max(s.pulse, hit.loudness);
+      if ((hit.loudness === 1 || (near && particles === 1)) && (particles === 1 || (particles > 0 && s.next % 2 === 0))) {
         const n = s.parts[s.next % NOTES]!;
         Object.assign(n, { age: 0, x: (hit.hand === 'L' ? 0.3 : -0.3) + Math.sin(s.next * 2.1) * 0.2, z: 0.6, spin: s.next * 1.7, side: Math.sin(s.next * 3.7) });
       }

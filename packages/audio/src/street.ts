@@ -91,7 +91,7 @@ export class StreetAudio {
     const from = Math.max(this.scheduledTo, now);
     const to = now + LOOKAHEAD;
     if (to <= from) return;
-    if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.accent ? 1 : 0.3);
+    if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
     this.scheduledTo = to;
   }
 

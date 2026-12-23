@@ -1,14 +1,5 @@
 {
   "id": "musician.kpop.practice-pad",
   "characterId": "06-kpop",
-  "battle": {
-    "bpm": 108,
-    "rounds": [
-      "o..x..o.x...x...",
-      "o..x..o.x.x.o...",
-      "o.x.o..xo.x.x..."
-    ],
-    "windowMs": 140,
-    "pass": 0.6
-  }
+  "battle": { "pass": 0.6 }
 }

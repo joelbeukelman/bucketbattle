@@ -1,40 +1,44 @@
-import type { BattleConfig } from '@bb/schema';
+import { FLAM, lessonNotes } from '@bb/battle';
+import { rudimentBeats, type LessonDef } from '@bb/schema';
 
 export type Hand = 'L' | 'R';
 export interface Hit {
-  /** Step in the loop (16ths). */
+  /** Place in the loop, in steps. A flam's quiet tap falls between two. */
   step: number;
   hand: Hand;
   pad: 'low' | 'high';
-  accent?: boolean;
+  /** 0 to 1. */
+  loudness: number;
 }
 export interface Groove {
   bpm: number;
+  /** Steps in the loop, and in a beat. */
   steps: number;
+  stepsPerBeat: number;
   hits: Hit[];
 }
 
-/**
- * What a musician plays on the street: the hardest round of their own battle, so you hear what you're walking
- * into, with quiet taps filling the gaps between its notes. Low = left hand, high = right, as in the battle.
- */
-export function streetGroove({ bpm, rounds }: Pick<BattleConfig, 'bpm' | 'rounds'>): Groove {
-  const steps = rounds.at(-1)!.replace(/\|/g, '');
-  const hits: Hit[] = [];
-  for (let step = 0; step < steps.length; step++) {
-    const c = steps[step];
-    if (c === 'o') hits.push({ step, hand: 'L', pad: 'low', accent: true });
-    else if (c === 'x') hits.push({ step, hand: 'R', pad: 'high', accent: true });
-    else if (step % 2 === 0) {
-      // Fill with the hand that has just rested.
-      const hand = hits.at(-1)?.hand === 'R' ? 'L' : 'R';
-      hits.push({ step, hand, pad: hand === 'L' ? 'low' : 'high' });
-    }
-  }
-  return { bpm, steps: steps.length, hits };
+const LOUD = { grace: 0.3, plain: 0.6, accent: 1 };
+
+/** What a musician plays on the street: a lesson of their own battle, so you hear what you're walking into. Low = left hand, high = right, as in the battle. */
+export function streetGroove(lesson: Pick<LessonDef, 'pattern' | 'stepsPerBeat' | 'bpm'>): Groove {
+  const { bpm, stepsPerBeat } = lesson;
+  const beats = rudimentBeats(lesson);
+  const steps = beats * stepsPerBeat;
+  const early = (FLAM * bpm * stepsPerBeat) / 60;
+  const accents = lesson.pattern.includes('>');
+  const hits = lessonNotes(lesson, beats).map(
+    (n): Hit => ({
+      step: n.grace ? (n.step - early + steps) % steps : n.step,
+      hand: n.pad === 'low' ? 'L' : 'R',
+      pad: n.pad,
+      loudness: n.grace ? LOUD.grace : n.accent || !accents ? LOUD.accent : LOUD.plain,
+    }),
+  );
+  return { bpm, steps, stepsPerBeat, hits };
 }
 
-export const stepSeconds = (g: Groove) => 60 / g.bpm / 4;
+export const stepSeconds = (g: Groove) => 60 / g.bpm / g.stepsPerBeat;
 
 const smooth = (x: number) => {
   const c = Math.min(1, Math.max(0, x));

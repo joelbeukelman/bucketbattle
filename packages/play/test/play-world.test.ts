@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CharacterDef, EnvironmentDef, MusicianDef, WorldDef } from '@bb/schema';
+import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
 import { solidFor } from '@bb/world';
 import { createPlayWorld } from '../src/play-world';
 import { battleStage } from '../src/battle/stage-layout';
@@ -8,7 +8,12 @@ import { battleStage } from '../src/battle/stage-layout';
 const read = <T>(dir: string, parse: (raw: unknown) => T) =>
   readdirSync(`assets/data/${dir}`).map((f) => parse(JSON.parse(readFileSync(`assets/data/${dir}/${f}`, 'utf8'))));
 const worlds = read('worlds', (r) => WorldDef.parse(r));
+const rudiments = (f: string) => JSON.parse(readFileSync(`assets/data/rudiments/${f}.json`, 'utf8'));
+const curriculum = CurriculumDef.parse(rudiments('curriculum'));
 const sources = {
+  curriculum,
+  lessons: lessonsOf(curriculum, [...RudimentDef.array().parse(rudiments('pas-40')), ...GrooveDef.array().parse(rudiments('grooves'))]),
+  backings: BackingDef.array().parse(rudiments('backing')),
   environments: read('environments', (r) => EnvironmentDef.parse(r)),
   musicians: read('musicians', (r) => MusicianDef.parse(r)),
   characters: read('characters', (r) => CharacterDef.parse(r)),
@@ -17,6 +22,13 @@ const sources = {
 describe('game data links up', () => {
   it('every map plays in its own environment with its whole cast', () => {
     for (const world of worlds) expect(createPlayWorld({ world, ...sources }).encounters).toHaveLength(world.encounters.length);
+  });
+
+  it('everyone on a map teaches their own lessons of its tier, with a band', () => {
+    const setlist = (id: string) => Object.fromEntries(createPlayWorld({ world: worlds.find((w) => w.id.endsWith(id))!, ...sources }).encounters.map((e) => [e.label, e.battle.lessons.map((l) => l.id)]));
+    expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'single-stroke-roll', 'single-paradiddle'] });
+    expect(setlist('level-02')).toEqual({ Deuce: ['gallop'], Casey: ['train'], Bap: ['boom-boom-bap'], Click: ['triple-paradiddle'], Rudy: ['flam', 'flam-accent'], Dot: ['triplets'] });
+    for (const world of worlds) for (const e of createPlayWorld({ world, ...sources }).encounters) expect(e.battle.backings.every(Boolean), e.id).toBe(true);
   });
 
   it('every environment works on the map it is framed for', () => {
@@ -36,6 +48,7 @@ describe('game data links up', () => {
 
   it('a broken link fails loudly', () => {
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, environmentId: 'env.nope' })).toThrow(/env\.nope/);
+    expect(() => createPlayWorld({ world: worlds[0]!, ...sources, lessons: [] })).toThrow(/teaches nothing/);
     expect(() => createPlayWorld({ world: worlds[0]!, ...sources, musicians: [] })).toThrow(/no character/);
   });
 });

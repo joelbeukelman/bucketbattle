@@ -1,19 +1,23 @@
 /**
  * Battle check. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm battle-check [url]
- * Walks up to the first musician, accepts, and wins by touching the 3D drumheads on the beat, on a phone-sized screen.
- * Fails on errors, a tap that misses its drum, or a camera move that never arrives. Takes about a minute.
+ *   pnpm battle-check [name] [url]
+ * Walks up to a musician of level 2 (Deuce, who has the shortest battle, unless you name someone else), accepts, and wins by touching the 3D drumheads on the beat, on a phone-sized screen.
+ * Fails on errors, a tap that misses its drum, a camera move that never arrives, or a band that doesn't play. Takes about a minute.
  */
 import { chromium } from 'playwright';
 
-const url = process.argv[2] ?? 'http://localhost:5173/?q=clean&map=level-01';
+const who = process.argv[2] ?? 'Deuce';
+const url = process.argv[3] ?? `http://localhost:5173/?q=clean&map=level-0${who === 'Gallon' ? 1 : 2}`;
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
 page.setDefaultTimeout(30000);
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
+// Bosses only play once the others are beaten.
+const others = ['marching', 'metal', 'rap', 'country', 'kpop'].map((id) => `enc.level-02.${id}`);
+await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), who === 'Dot' ? others : who === 'Rudy' ? others.slice(1) : []);
 // Count open audio, to see that leaving a battle really ends it.
 await page.addInitScript(() => {
   const all: AudioContext[] = [];
@@ -24,6 +28,13 @@ await page.addInitScript(() => {
       all.push(this);
     }
   };
+  // Band notes are the only sounds with a set end.
+  const stop = AudioBufferSourceNode.prototype.stop;
+  (window as any).__bandNotes = 0;
+  AudioBufferSourceNode.prototype.stop = function (when?: number) {
+    (window as any).__bandNotes++;
+    stop.call(this, when);
+  };
   (window as any).__openAudio = () => all.filter((c) => c.state !== 'closed').length;
 });
 await page.goto(url);
@@ -31,10 +42,11 @@ await page.waitForFunction(() => (window as any).__bb && (window as any).__bbSta
 // Shrink the drawing (not the page): slow software frames would stretch the camera moves and make every tap late.
 await page.addStyleTag({ content: '.battle-stage { width: 25% !important; height: 25% !important; }' });
 
-await page.evaluate(() => {
+await page.evaluate((who) => {
   const { encounters, teleport } = (window as any).__bb;
-  teleport(encounters[0].at[0] + 2, encounters[0].at[1] + 2);
-});
+  const { at } = encounters.find((e: any) => e.label === who);
+  teleport(at[0] + 2, at[1] + 2);
+}, who);
 await page.locator('.battle-card .primary').click();
 await page.waitForSelector('.battle.playing');
 
@@ -69,7 +81,9 @@ await page.evaluate(() => {
       }, wait);
     }
 });
-await page.waitForSelector('.battle.done', { timeout: 60000 });
+await page.waitForSelector('.battle.done', { timeout: 150000 });
+const band = await page.evaluate(() => (window as any).__bandNotes as number);
+if (!band) errors.push('the band never played');
 const result = await page.locator('.battle-card h2').textContent();
 const rounds = (await page.locator('.battle-rounds li').allTextContents()).join(' ');
 if (result?.startsWith('You beat')) {
@@ -83,4 +97,4 @@ if (errors.length) {
   console.error(`BATTLE CHECK FAILED\n- ${[...new Set(errors)].join('\n- ')}`);
   process.exit(1);
 }
-console.log(`BATTLE CHECK PASSED: ${result} (${rounds})`);
+console.log(`BATTLE CHECK PASSED: ${result} (${rounds}), ${band} notes from the band`);

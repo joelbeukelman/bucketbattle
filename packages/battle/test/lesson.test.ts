@@ -29,10 +29,10 @@ describe('the curriculum', () => {
     expect(round.end).toBeCloseTo(((tier.bars + 1) * 240) / l.bpm);
     const perfect = round.notes.map((n): Hit => ({ pad: n.pad, time: round.reply + n.time }));
     expect(perfect.every((h) => roundOfHit(plan, h.time) === plan.rounds.length - 1)).toBe(true);
-    expect(scoreRound(plan, round, perfect)).toMatchObject({ score: 1, extra: 0 });
+    expect(scoreRound(round, perfect)).toMatchObject({ score: 1, extra: 0 });
     const mash: Hit[] = [];
     for (let t = round.reply; t < round.end; t += 0.1) mash.push({ pad: 'low', time: t }, { pad: 'high', time: t });
-    expect(scoreRound(plan, round, mash).score).toBeLessThan(0.6);
+    expect(scoreRound(round, mash).score).toBeLessThan(0.6);
   });
 });
 
@@ -50,7 +50,7 @@ describe('lesson notes', () => {
     const plan = planLesson(l, tierOf('flam'));
     const r = plan.rounds[0]!;
     const together = r.notes.map((n): Hit => ({ pad: n.pad, time: r.reply + n.time + (n.grace ? FLAM : 0) }));
-    expect(scoreRound(plan, r, together).marks).not.toContain('miss');
+    expect(scoreRound(r, together).marks).not.toContain('miss');
   });
   it('the window shrinks when notes are close, and never past the battle one', () => {
     expect(lessonWindow({ ...get('gallop'), bpm: 60 })).toBe(0.14);
