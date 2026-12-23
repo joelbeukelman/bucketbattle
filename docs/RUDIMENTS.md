@@ -2,7 +2,7 @@
 
 - The index lists the 40 International Drum Rudiments, the standard list published by the Percussive Arts Society (PAS).
 - The same 40 as data, checked by tests: `assets/data/rudiments/pas-40.json` (`RudimentDef` in `packages/schema`).
-- The matrix is a **proposal by Claude (2026-12-23), not decided**. Nothing in the game uses it yet.
+- The game uses a **taps only** set: no rolls, buzzes or drags. The matrix built on it is a **proposal by Claude, not decided**, and nothing in the game uses it yet.
 
 ## How to read the stickings
 One step per grid slot. `R` `L` a stroke, `-` a rest, `>` accent. `f` flam: one quiet tap from the other hand just before.
@@ -72,46 +72,73 @@ Also whether 9, 12 and 14 always lead with the same hand (as here) or swap (as i
 The PAS chart itself couldn't be opened from the session that wrote this. The rests after rolls 10, 11, 12 and 15 and after 39 are ours,
 added so each fits a 4/4 track.
 
-## Why these suit the game
-Your two drums are your two hands: left drum = L, right drum = R. So a sticking is already a melody. A paradiddle comes out as
-high-low-high-high, low-high-low-low, and playing it with the wrong hand sounds wrong.
+## What we play: taps only (user decision, 2026-12-23)
+Fingers can't roll or buzz, so every stroke in the game is a deliberate tap.
 
-What the battle code can't do yet (`packages/battle`):
-- **Triplets.** Patterns are sixteenths only. 14 of the 40 use steps of 3 or 6, and 35 needs 8.
-- **Flams, drags, buzzes.** 21 need them (4, 20 to 34 and 36 to 40). A flam could be both thumbs, one just ahead. A buzz needs a hold.
-- **Accents.** Pads have no loudness, so an accent can only be heard and shown, not scored.
-- **Tight timing.** A tap counts within 140 ms of its note. At 104 bpm sixteenths are 144 ms apart, so a sloppy double still scores.
-  The window has to shrink as notes get closer.
-- **Backing audio and longer turns.** Rounds are 1 or 2 bars with a click.
+- **In:** singles, paradiddles, flams, every subdivision, syncopation, cross-rhythms. 17 of the 40, plus the 21 grooves below: 38 patterns.
+- **Parked (23):** 4 to 15 (rolls and buzzes), 30 (flam drag) and 31 to 40 (drags). They stay in the index for the drum listener.
+- **Paradiddles stay** because their doubles are ordinary notes, not bounces.
+- **The rule, enforced by a test:** at its lesson's speed, no pattern asks one thumb to tap twice within 150 ms, counting the quiet tap of a flam.
+  The number is an estimate; check it on a real phone.
 
-## The matrix (proposal)
-Gallon teaches the three that all the others are built from. After that, each of the six school drummers owns a family, and
-you come back to them once per tier.
+**Later: the drum listener.** Play on a real drum or an input device and the game hears it. That is when rolls, drags and buzzes come back.
 
-| | Gallon | Deuce: bursts | Casey: rolls | Bap: paradiddles | Click: flams | Rudy: the long ones | Dot: drags |
-|---|---|---|---|---|---|---|---|
-| **Corner** | 1 Single roll · 6 Double roll · 16 Paradiddle | | | | | | |
-| **Tier 1** | | 2 Single four | 7 Five stroke | 18 Triple paradiddle | 20 Flam | 4 Buzz roll | 31 Drag |
-| **Tier 2** | | 5 Triple roll | 8 Six stroke | 17 Double paradiddle | 22 Flam tap | 13 Thirteen stroke | 32 Single drag tap |
-| **Tier 3** | | 3 Single seven | 9 Seven stroke | 19 Paradiddle-diddle | 21 Flam accent | 30 Flam drag · 35 Dragadiddle | 34 Lesson 25 |
-| **Tier 4** | | 28 Swiss triplet | 10 Nine stroke | 24 Flam paradiddle | 23 Flamacue · 29 Inverted flam tap | 14 Fifteen stroke · 36 Drag paradiddle #1 | 33 Double drag tap · 38 Single ratamacue |
-| **Tier 5** | | 25 Flammed mill | 11 Ten · 12 Eleven stroke | 26 Flam paradiddle-diddle | 27 Pataflafla | 15 Seventeen stroke · 37 Drag paradiddle #2 | 39 Double · 40 Triple ratamacue |
+### The grooves
+`B` is both hands at once.
 
-Every rudiment appears once: 3 with Gallon, 37 with the other six, over 30 rematches.
+| Name | Steps | Sticking | Feel |
+|---|---|---|---|
+| Quarters and Eighths | 2 | `R - L - R L R L` | Two walking steps, then four running ones. Find the beat before anything else. |
+| Gallop | 4 | `>R - L R >L - R L` | A long and two shorts, like a horse. Swaps hands every beat. |
+| Sextuplets | 6 | `>R L R L R L` | Six even notes in every beat, hand to hand. |
+| Herta | 6 | `>R L R - L -` | Two quick, two slow. It tumbles. |
+| Train | 4 | `R L R - L R L -` | Two shorts and a long: the gallop run backwards. |
+| Shuffle | 3 | `R - L` | Long, short, long, short. Triplets with the middle left out. |
+| Three Three Two | 2 | `B R L B R L B R` | Both hands land after three, three, then two. Half the songs you know lean on this. |
+| Long Threes | 4 | `B R L B R L B R L B R L B R B R` | Threes roll across the whole bar, then two twos bring you home. |
+| Walking Accent | 4 | `B L R L R B R L R L B L R L R B` | The big hit moves one sixteenth later every beat. |
+| Boom Boom Bap | 2 | `L L R - - L R -` | Low, low, high. The second time around, the low one comes late. |
+| The And | 2 | `L R - R - R L R` | The beat drops out and you play the gaps. |
+| E And A | 4 | `L - - L R - - L - L - - R - - L` | Low notes land just before and just after where you expect them. |
+| Late Backbeat | 4 | `L - L - - - - R - L L - R - - -` | The first high note arrives late, on purpose. |
+| Two Bar Pocket | 4 | `L - - L R - L - - L - L R - - R - L - L R - - L - R L - R - L -` | Two bars that answer each other. Everything Bap knows. |
+| Inverted Paradiddle | 4 | `>R L L R >L R R L` | A paradiddle with the double tucked inside. |
+| Paradiddle Flip | 4 | `>R L R R >L R L L >R L L R >L R R L` | A paradiddle, then the same thing inside out. |
+| Triplets | 3 | `>R L R >L R L` | Three to a beat. The beat lands on a different hand every time. |
+| Swing | 3 | `R - - B - R` | Ding, ding-a, ding, ding-a: the jazz ride beat. |
+| Three Over Two | 3 | `B - R L R -` | One hand plays three while the other plays two. Say: not dif-fi-cult. |
+| Waltz Over Four | 2 | `L R R L R R L R R L R R L R R L` | A waltz played over a four-beat track. It drifts out of line, then snaps back every two bars. |
+| Three Over Four | 3 | `B - - L R - L - R L - -` | One hand keeps four, the other floats three across it. |
+
+## The matrix (proposal, 2nd draft)
+Gallon teaches the basics. Then each of the six school drummers owns the kind of playing that fits their music, and you come
+back to them once per tier. Data: `curriculum.json`.
+
+| | Deuce: speed | Casey: drive | Bap: syncopation | Click: paradiddles | Rudy: flams | Dot: triplets and cross-rhythms |
+|---|---|---|---|---|---|---|
+| **Tier 1** | Gallop | Train | Boom boom bap | Triple paradiddle | Flam · Flam accent | Triplets |
+| **Tier 2** | Single stroke four | Shuffle | The and | Double paradiddle | Inverted flam tap · Flam tap | Swing |
+| **Tier 3** | Sextuplets | Three three two | E and a | Inverted paradiddle | Flamacue · Flam paradiddle | Three over two |
+| **Tier 4** | Single stroke seven | Long threes | Late backbeat | Paradiddle-diddle | Swiss army triplet · Flammed mill | Waltz over four |
+| **Tier 5** | Herta | Walking accent | Two bar pocket | Paradiddle flip | Flam paradiddle-diddle · Pataflafla | Three over four |
+
+**Corner (Gallon):** quarters and eighths, single stroke roll, single paradiddle.
 
 - **Today's boss rule repeats each tier.** Four drummers are open in any order, Rudy opens after 3 wins, Dot after the other five. Beating Dot opens the next tier.
-- **Nothing is asked before it's taught.** Bap's flam paradiddle (tier 4) comes after Click's flam (tier 1).
-- **Tiers also change the lesson:**
+- **Lessons get longer:** 8 bar tracks up to tier 2, with 2 bar turns; 16 bar tracks from tier 3, with 4 bar turns. Speeds are first drafts, set per lesson.
+- One visit: they show the pattern slowly with the click, you try it, then the track comes in and you battle over it.
 
-| Tier | Track | Speed (first draft) | Your turn |
-|---|---|---|---|
-| Corner, 1 | 8 bars | 70 bpm | 2 bars |
-| 2 | 8 bars | 80 | 2 bars |
-| 3 | 16 bars | 88 | 4 bars |
-| 4 | 16 bars | 96 | 4 bars, last turn mixes in an earlier rudiment |
-| 5 | 16 bars | 104 | 8 bars, trading solos made of everything they taught |
+## What the game needs for this
+Your two drums are your two hands: left drum = L, right drum = R. So a sticking is already a melody, and the wrong hand sounds wrong.
+14 of the 38 fit the battle code (`packages/battle`) as it is. For the rest:
 
-One visit: they show the rudiment slowly with the click, you try it, then the track comes in and you battle over it.
+- **Triplets and sextuplets** (14 patterns). Battles only know sixteenths.
+- **Flams** (10). Proposal: both thumbs almost together counts, in either order at first; later tiers want the quiet one first.
+- **Both hands at once** (6).
+- **Tighter timing.** A tap counts within 140 ms of its note, but notes on one drum can be about 160 ms apart, so a sloppy tap can land on
+  the wrong note and still score. The window has to shrink as notes get closer.
+- **Backing audio and longer turns.** Rounds are 1 or 2 bars with a click.
+- Accents can be heard and shown but not scored: pads have no loudness.
 
 ## Music
 Up to 31 tracks: one per meeting, one for Gallon. Suno's paid Pro plan is reported to allow 20 downloads a month, so either
