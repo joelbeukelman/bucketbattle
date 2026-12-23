@@ -37,7 +37,7 @@ export function usePlayback(onFrame: (time: number) => void) {
       const mine = createDrums();
       drums.current = mine;
       setPlaying(name);
-      await Promise.all([mine.resume(), mine.load(kit)]);
+      await Promise.all([mine.resume(), mine.load(kit), track.cues.some((c) => 'voice' in c) && mine.loadBand()]);
       // Something else was started, or stopped, while the audio was waking up.
       if (drums.current === mine) player.current = playTrack(mine, kit, track);
     },
@@ -65,5 +65,9 @@ export function usePlayback(onFrame: (time: number) => void) {
     return () => cancelAnimationFrame(raf);
   }, [playing]);
 
-  return { playing, start, stop, hit, set: useCallback((track: Track) => player.current?.set(track), []) };
+  const set = useCallback((track: Track) => {
+    if (track.cues.some((c) => 'voice' in c)) void drums.current?.loadBand();
+    player.current?.set(track);
+  }, []);
+  return { playing, start, stop, hit, set };
 }

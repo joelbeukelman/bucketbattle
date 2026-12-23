@@ -19,9 +19,21 @@ judged by Suno's own `audio-listen`, not by a person.
 | "unaccompanied brass quartet" (76 bpm) | one take with faint drums at 82 bpm, one with clear drums at 107 |
 | "solo piano, single pianist alone" (120 bpm) | drums and bass, 116 and 121 bpm |
 
-So **don't reword the prompt again on `v6-mini`.** Splitting the drums out (`audio-stems-create`) is refused on the
-Free plan too. What's left is a paid plan: `negative_style`, stem splits, and `sounds-create` loops at an exact tempo. Groove prompts at 72 bpm held tempo (71 to 72.5).
-The Free plan's allowance is 100 credits a month. The balance can be higher; ask before going past the allowance.
+So don't reword the prompt again on `v6-mini`.
+
+**Pro since 2026-12-23** (2,500 credits a month, `v6.1`, 20 more downloads). First tests, for Gallon:
+
+| Tried | Result |
+|---|---|
+| `sounds-create`, loop, "solo upright bass funk riff, plucked double bass only", 76 bpm | **no drums**, both takes. [A](https://suno.com/song/9d4641ea-dec4-4b4b-a6b4-993f03f0353a) is four bars long, tempo wanders about 2% |
+| `sounds-create`, loop, "bass and clavinet groove, no drums", 72 bpm | exactly 72, but Suno's checks disagree about drums. Listen first |
+| `audio-create`, `v6.1`, drums in `negative_style` | drums still clear in one take, the other couldn't be checked |
+
+So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Not yet possible from a cloud session: Suno's
+hosts are blocked by the network settings, and each download needs the user's yes.
+
+**Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. Gallon's three lessons use
+our own loops in `assets/data/rudiments/backing.json`, on CC0 recorded bass and piano. They follow the lesson's speed exactly.
 
 How the tools work:
 - `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.

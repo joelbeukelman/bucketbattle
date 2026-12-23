@@ -26,6 +26,7 @@ describe('drum samples', () => {
       return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
     });
     for (const k of InstrumentKind.options) await fresh.loadHits(ctx, k);
+    await (await import('../src/band')).loadBand(ctx);
     expect([...asked].sort()).toEqual(readdirSync(dir).filter((f) => f.endsWith('.flac')).sort());
   });
 

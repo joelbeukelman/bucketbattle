@@ -24,18 +24,19 @@ const loaded = new Map<SampleKit, Hits>();
 
 export const hitsFor = (kind: InstrumentKind) => loaded.get(KIT_OF[kind]);
 
+export async function loadSample(ctx: BaseAudioContext, name: string): Promise<AudioBuffer> {
+  const res = await fetch(new URL(`./samples/${name}.flac`, import.meta.url));
+  if (!res.ok) throw new Error(`sample ${name}: ${res.status}`);
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+
 /** Fetch and decode one drum's hits, once per page. Never rejects: without them the synth plays, and the next call tries again. */
 export function loadHits(ctx: BaseAudioContext, kind: InstrumentKind): Promise<void> {
   const kit = KIT_OF[kind];
   const busy = loading.get(kit);
   if (busy) return busy;
-  const take = async (pad: Pad, layer: Layer, n: number) => {
-    const res = await fetch(new URL(`./samples/${kit}-${pad}-${layer}-${n}.flac`, import.meta.url));
-    if (!res.ok) throw new Error(`drum sample: ${res.status}`);
-    return ctx.decodeAudioData(await res.arrayBuffer());
-  };
   const layers = async (pad: Pad) => {
-    const [soft, loud] = await Promise.all((['soft', 'loud'] as const).map((l) => Promise.all(TAKES.map((n) => take(pad, l, n)))));
+    const [soft, loud] = await Promise.all((['soft', 'loud'] as const).map((l) => Promise.all(TAKES.map((n) => loadSample(ctx, `${kit}-${pad}-${l}-${n}`)))));
     return { soft: soft!, loud: loud! };
   };
   const job = Promise.all([layers('low'), layers('high')]).then(
