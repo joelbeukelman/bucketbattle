@@ -1,5 +1,6 @@
 import type { InstrumentKind } from '@bb/schema';
 import type { Pad } from './rhythm';
+import { hitsFor, layerFor, loadHits } from './samples';
 
 /** A struck drum: a pitched body that drops as it rings, plus a burst of filtered noise for the stick, skin or wires. */
 interface Voice {
@@ -28,7 +29,11 @@ const KITS: Record<InstrumentKind, Record<Pad, Voice>> = {
 export interface DrumKit {
   hit: (kit: InstrumentKind, pad: Pad, at?: number, loudness?: number) => void;
   click: (at: number, accent: boolean) => void;
+  /** Get these drums' recordings ready before playing them. Waits a moment at most: until they arrive the synth plays. */
+  load: (...kits: InstrumentKind[]) => Promise<void>;
 }
+
+const LOAD_WAIT_MS = 1500;
 
 export interface Drums extends DrumKit {
   /** What the player hears right now, in seconds on the audio clock. */
@@ -38,7 +43,7 @@ export interface Drums extends DrumKit {
   close: () => void;
 }
 
-/** Synthesised, so there are no samples to download. */
+/** Plays the recorded drums, or a synthesised stand-in while they load or if they can't. */
 export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
   const noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
   const data = noise.getChannelData(0);
@@ -61,8 +66,21 @@ export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
     o.stop(at + ring);
   };
 
+  const turn: Record<Pad, number> = { low: 0, high: 0 };
   return {
+    load: (...kits) => Promise.race([Promise.all(kits.map((k) => loadHits(ctx, k))), new Promise((r) => setTimeout(r, LOAD_WAIT_MS))]).then(() => {}),
     hit(kit, pad, at = ctx.currentTime, loudness = 1) {
+      const takes = hitsFor(kit)?.[pad][layerFor(loudness)];
+      if (takes) {
+        const s = ctx.createBufferSource();
+        s.buffer = takes[turn[pad]++ % takes.length]!;
+        const g = ctx.createGain();
+        g.gain.value = loudness;
+        s.connect(g).connect(out);
+        s.start(at);
+        return;
+      }
+      void loadHits(ctx, kit);
       const k = KITS[kit][pad];
       tone('triangle', k.from, k.to, at, k.body * loudness, k.ring);
       const n = ctx.createBufferSource();

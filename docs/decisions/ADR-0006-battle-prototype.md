@@ -32,3 +32,6 @@ battle prototype (phase 3) starts now.
 ## Consequences
 - Tuning a battle means editing one JSON file.
 - Still open: latency calibration on a real phone, XP, dialogue, editing beats in the studio.
+
+- **Recorded drums (2026-12-23, user request: the synth sounded digital).** Hits are now CC0 recordings in `packages/battle/src/samples`,
+  about 160 KB per drum, loaded when needed. The synth stays as the stand-in while they load or if they can't.

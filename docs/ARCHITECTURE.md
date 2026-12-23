@@ -29,7 +29,7 @@ We build it in this order:
 | Physics / collision | **Rapier** (`@react-three/rapier`) | WASM, fast, works on iOS; mostly used for character capsule vs. buildings |
 | State | **Zustand** | Tiny, works inside and outside React (game loop can read it) |
 | UI (studio + HUD) | React + CSS variables (design tokens) | Tokens shared with `VISUAL_PRINCIPLES.md` |
-| Audio (battle) | **Web Audio** directly | Sample-accurate scheduling; Tone.js wasn't needed for two drum sounds (ADR-0006) |
+| Audio (battle) | **Web Audio** directly | Sample-accurate scheduling; Tone.js wasn't needed; CC0 drum recordings with a synth stand-in (ADR-0006) |
 | Schemas | **Zod** | Runtime-validated JSON for worlds, characters, musicians; types for free |
 | Asset processing | **glTF-Transform** CLI (meshopt + KTX2) | Shrinks GLBs for mobile |
 | Testing | Vitest (logic), Playwright (screenshots / visual review) | |

@@ -90,7 +90,7 @@ export function Battle({ encounter, onWin, onLeave, onNext }: { encounter: Place
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
-    await drums.resume();
+    await Promise.all([drums.resume(), drums.load(world.playerInstrument.kind, character.instrument.kind)]);
     // Left, or started again, while the audio was waking up.
     if (run.current !== mine) return drums.close();
     setAwake(true);

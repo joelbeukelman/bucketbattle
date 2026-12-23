@@ -7,15 +7,21 @@ description: Make a backing track for a Bucket Battle lesson or battle with Suno
 
 The rudiments and who teaches them are in `docs/RUDIMENTS.md`. One track serves one character at one tier.
 
-**Status (2026-12-23): one test pair made, neither usable.** Gallon, single paradiddle, asked for 72 bpm and 45 s:
-[take 1](https://suno.com/song/9a5d0d91-99fe-412e-b6b2-c91aeb08ceb2), [take 2](https://suno.com/song/395c7e37-0259-4f58-ae28-8196bb500db1).
-Not downloaded, so nothing has been trimmed, looped or played under a lesson yet.
+**Status (2026-12-23): 12 takes made, none usable: every one has drums.** Nothing downloaded. Tested on the Free plan's `v6-mini`,
+judged by Suno's own `audio-listen`, not by a person.
 
-What it taught us:
-- **Tempo and length work.** 72.5 and 72.3 bpm, under 0.5% drift, 45 s. Stretch the last bit. The analysis may report double (145).
-- **"No snare" in the style is ignored.** Both takes had a snare and hi-hat, and were heard as reggae, not funk. Next: ask for named
-  instruments only and "no percussion", or split the drums out (stems).
-- Both start with a short lead-in, so always cut to a downbeat.
+| Tried | Result |
+|---|---|
+| "no snare, no drum fills" in the style | kick, snare, hi-hat |
+| "bass and clavinet duo, drumless, no percussion" | kick, snare, hi-hat |
+| the same as a plain `description` | drums and shaker |
+| `reference_audio_ids` + "remove the drums" | drums still clear; seems to cost more than a new pair |
+| "unaccompanied brass quartet" (76 bpm) | one take with faint drums at 82 bpm, one with clear drums at 107 |
+| "solo piano, single pianist alone" (120 bpm) | drums and bass, 116 and 121 bpm |
+
+So **don't reword the prompt again on `v6-mini`.** Left to try: a 12-stem split of a good take, leaving the drums out (50 credits), or a
+paid plan (`negative_style`, better models, `sounds-create` loops at an exact tempo). Groove prompts at 72 bpm held tempo (71 to 72.5).
+The Free plan's allowance is 100 credits a month. The balance can be higher; ask before going past the allowance.
 
 How the tools work:
 - `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.
