@@ -47,7 +47,7 @@ describe('backing', () => {
       const lesson = lessons.find((l) => l.id === b.id)!;
       const plan = planLesson(lesson, curriculum.tiers[lesson.tier]!);
       const notes = lessonTrack(plan, true, b).cues.filter(isNote);
-      expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(4 * plan.beat);
+      expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(4 * plan.rounds[0]!.beat);
       expect(Math.max(...notes.map((n) => n.at + n.length))).toBeLessThanOrEqual(plan.rounds.at(-1)!.end + 1e-6);
       const drums = (t: ReturnType<typeof lessonTrack>) => t.cues.filter((c) => !isNote(c));
       expect(drums(lessonTrack(plan, true, b))).toEqual(drums(lessonTrack(plan, true)));

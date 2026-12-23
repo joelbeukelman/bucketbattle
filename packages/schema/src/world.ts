@@ -138,6 +138,8 @@ export const WorldDef = z
     spawn: z.object({ position: WorldPoint, facing: z.number().default(0) }),
     encounters: z.array(EncounterDef).default([]),
     props: z.array(PropDef).default([]),
+    /** Which tier of the curriculum is taught here: everyone battles with their own lessons from it (`CurriculumDef`). */
+    tier: z.number().int().min(0),
     /** What the player drums on in this level's battles: each level brings a new drum (NARRATIVE). */
     playerInstrument: Instrument,
     /** `WorldDef.id` that opens once every battle here is won. */

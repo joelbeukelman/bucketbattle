@@ -1,14 +1,5 @@
 {
   "id": "musician.country.snare",
   "characterId": "03-country",
-  "battle": {
-    "bpm": 96,
-    "rounds": [
-      "x...o...x.x.o...",
-      "x.x.o.x.x.x.o.x.",
-      "x.xxo.x.x.xxo.x."
-    ],
-    "windowMs": 140,
-    "pass": 0.6
-  }
+  "battle": { "pass": 0.6 }
 }

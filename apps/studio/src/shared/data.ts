@@ -22,7 +22,7 @@ export const curriculum = CurriculumDef.parse(curriculumFile);
 const rudiments = RudimentDef.array().parse(rudimentFile);
 /** Every lesson, course by course, with its pattern filled in. */
 export const lessonFiles = lessonsOf(curriculum, [...rudiments, ...GrooveDef.array().parse(grooveFile)]);
-const backings = BackingDef.array().parse(backingFile);
+export const backings = BackingDef.array().parse(backingFile);
 /** The band to play a lesson over, if it has them yet. */
 export const backingFor = (id: string) => backings.find((b) => b.id === id);
 /** Its number among the 40 standard rudiments, if it is one. */

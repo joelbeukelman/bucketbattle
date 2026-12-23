@@ -64,8 +64,9 @@
 .battle-rounds .lost { background: #a32833; }
 .battle-say { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
 .battle-say p { margin: 0; border-radius: 999px; white-space: nowrap; animation: battle-down .22s ease-out; }
-.battle-call { padding: 9px 18px; background: rgba(29,29,34,0.86); font-weight: 800; font-size: 17px; line-height: 1.35; }
+.battle-call { padding: 9px 18px; background: rgba(29,29,34,0.86); font-weight: 800; font-size: 17px; line-height: 1.35; text-align: center; }
 .battle-hint { padding: 5px 12px; background: var(--bb-ink); font-weight: 600; font-size: 15px; line-height: 1.2; letter-spacing: 0.2px; }
+@media (max-width: 480px) { .battle-rounds { gap: 3px; } .battle-rounds li { min-width: 26px; height: 28px; padding: 0 5px; box-sizing: border-box; font-size: 12px; } }
 /* Upright phones have no room between Leave and the rounds. */
 @media (max-width: 760px) { .battle-say { top: calc(max(12px, env(safe-area-inset-top)) + 54px); flex-direction: column; } }
 .battle-call.reply { background: var(--bb-accent); color: var(--bb-ink); }
@@ -84,9 +85,11 @@
 .battle-lane { overflow: visible; }
 .battle-lane i { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.12); }
 .battle-lane i.bar { background: rgba(255,255,255,0.4); }
-.battle-lane b { position: absolute; width: 18px; height: 18px; margin-left: -9px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--c); }
-.battle-lane .low { --c: var(--low); top: 43px; }
-.battle-lane .high { --c: var(--high); top: 11px; }
+.battle-lane b { position: absolute; width: min(18px, var(--gap)); aspect-ratio: 1; transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 50%; border: 3px solid var(--c); }
+/* The quiet tap of a flam. */
+.battle-lane .grace { width: min(10px, var(--gap)); }
+.battle-lane .low { --c: var(--low); top: 72%; }
+.battle-lane .high { --c: var(--high); top: 28%; }
 .battle-lane .heard, .battle-lane .good, .battle-lane .perfect { background: var(--c); }
 .battle-lane .perfect { box-shadow: 0 0 0 4px rgba(255,255,255,0.85); }
 .battle-head { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; opacity: 0; }
@@ -98,6 +101,6 @@
 .battle-drum kbd { display: none; font: inherit; font-weight: 600; font-size: 0.51em; letter-spacing: 0; }
 .battle-drum:focus-visible { outline-offset: -8px !important; border-radius: 40px; }
 @media (hover: hover) { .battle-drum kbd { display: block; } }
-@media (max-height: 520px) { .battle-deck { padding-top: 20px; } .battle-lane { height: 54px; } .battle-lane .high { top: 6px; } .battle-lane .low { top: 30px; } .battle-card p { font-size: 14px; } .battle-say { top: max(12px, env(safe-area-inset-top)); flex-direction: row; } }
+@media (max-height: 520px) { .battle-deck { padding-top: 20px; } .battle-lane { height: 54px; } .battle-card p { font-size: 14px; } .battle-say { top: max(12px, env(safe-area-inset-top)); flex-direction: row; } }
 @media (prefers-reduced-motion: reduce) { .hud, .battle-top, .battle-say p, .battle-card { animation: none; } .battle-deck { transition: opacity .3s; } }
 .hud-next { position: absolute; left: 16px; bottom: max(24px, env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--bb-ink); color: #fff; font-family: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }

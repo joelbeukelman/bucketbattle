@@ -11,12 +11,18 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
-8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), then put the lessons and their backing into the game's battles (see the backing-tracks skill), then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), play the new battles on a phone, then decide where tiers 2 to 5 happen (they have no level yet).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 26: the lessons are the battles
+- Battles now teach the curriculum: Gallon three basics on level 1, the other six their tier 1 lessons on level 2, with their bands. The old pattern strings are gone; the studio's lesson edits show up in its playtest.
+- A battle starts with one slow round and only the click, then each lesson is a full 8 bar track. Gallon has 7 rounds, Rudy 5, the others 3. Most rounds wins, as before.
+- On the street a musician plays the lesson they will battle you with.
+- `battle-check` takes a name (`pnpm battle-check Rudy`) and fails if the band stays silent. Played through by script: Deuce, Rudy, Gallon. Not tried on a phone.
 
 ## 2026-12-23 — Session 25: a backing for every lesson
 - User on Gallon's loops: "loops sound good". Deuce's five followed: palm-muted and ringing power chords with an overdriven bass, in E. The gallop riff gallops along; the sixes are on a triplet grid.
