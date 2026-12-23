@@ -3,10 +3,11 @@ import { battleResult, battleTrack, createDrums, partAt, planBattle, playersOf, 
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
-import { BattleStage, restStrokes, type Performance } from './BattleStage';
+import { atRest, BattleStage, type Performance } from './BattleStage';
 import { noTaps } from './Kit';
 import { povLayout, restPoint, tapArea, tapPoint } from './pov-layout';
 import { cut, flyToPov, useCut } from './transition';
+import { PauseButton } from '../hud/Pause';
 
 const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrowright: 'high' };
 const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J']];
@@ -38,7 +39,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
   const [awake, setAwake] = useState(false);
   const { view, leaving } = useCut();
   const run = useRef<Run | null>(null);
-  const show = useRef<Performance>({ them: restStrokes(), you: restStrokes(), turn: null });
+  const show = useRef<Performance>(atRest());
   const head = useRef<HTMLDivElement>(null);
   const beat = useRef<HTMLSpanElement>(null);
   const taps = useRef(noTaps());
@@ -65,7 +66,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     run.current?.player?.stop();
     run.current?.drums.close();
     run.current = null;
-    show.current = { them: restStrokes(), you: restStrokes(), turn: null };
+    show.current = { ...atRest(), winner: show.current.winner };
   }, []);
   useEffect(() => stop, [stop]);
   // Walking away ends the battle at once; only the camera still has to get home.
@@ -81,6 +82,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
 
   const start = async () => {
     stop();
+    show.current = atRest();
     const drums = createDrums(useGame.getState().muted);
     const mine: Run = { drums, player: null, hits: [] };
     run.current = mine;
@@ -121,10 +123,14 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
       const inRound = () => scoreRound(plan.rounds[i]!, r.hits.filter((h) => roundOfHit(plan, h.time) === i));
       const before = i >= 0 ? inRound().marks : [];
       r.hits.push({ pad, time });
+      const { heard } = show.current;
+      heard.count++;
+      heard.mark = null;
       if (i < 0) return;
       const score = inRound();
       // The ripple on the drum says how well it matched.
       tap.mark = score.marks.find((m, n) => m !== 'miss' && before[n] === 'miss') ?? null;
+      heard.mark = tap.mark;
       setLive(score);
     },
     [plan, stage, world.playerInstrument.kind],
@@ -132,7 +138,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return onLeave();
+      if (useGame.getState().paused) return;
       if (asking && e.key.toLowerCase() === 'e' && !e.repeat) return card.current?.querySelector('button')?.click();
       const pad = KEYS[e.key.toLowerCase()];
       if (!pad || e.repeat || useCut.getState().view !== 'pov') return;
@@ -143,9 +149,18 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
     return () => window.removeEventListener('keydown', down);
   }, [strike, onLeave, asking]);
 
-  // Pausing the audio clock pauses everything.
+  // Pausing the audio clock pauses everything. Nobody comes back to a tab mid-bar: it waits in the pause menu.
+  const paused = useGame((s) => s.paused);
+  const muted = useGame((s) => s.muted);
   useEffect(() => {
-    const onHide = () => void (document.hidden ? run.current?.drums.pause() : run.current?.drums.resume());
+    if (!paused) return;
+    run.current?.drums.pause();
+    // Leaving from the menu closes the drums in the same breath.
+    return () => void run.current?.drums.resume().catch(() => {});
+  }, [paused]);
+  useEffect(() => run.current?.drums.setMuted(muted), [muted]);
+  useEffect(() => {
+    const onHide = () => document.hidden && run.current && useGame.getState().setPaused(true);
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
   }, []);
@@ -183,11 +198,13 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
           const res = battleResult(totals, battle.pass);
           setResult(res);
           setStage('done');
+          show.current.winner = res.won ? 'you' : 'them';
           if (res.won) onWin(res);
           return;
         }
       }
       const p = show.current;
+      p.beats = (t - now.start) / now.beat;
       p.turn = part === 'call' ? 'them' : part === 'reply' ? 'you' : null;
       for (const pad of ['low', 'high'] as const) {
         let since = 9;
@@ -260,9 +277,7 @@ export function Battle({ encounter, onWin, onLeave, onNext, newLessons = false }
       </div>
 
       <div className="battle-top">
-        <button className="battle-leave" onClick={onLeave}>
-          Leave
-        </button>
+        <PauseButton />
         <ol className="battle-rounds" aria-label="Rounds">
           {plan.rounds.map((_, i) => {
             const s = scores[i];

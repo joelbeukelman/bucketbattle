@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { CharacterDef } from '@bb/schema';
+import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
+import { rng } from '../src/geometry';
+
+const pocket = CharacterDef.parse(JSON.parse(readFileSync('assets/data/characters/07-kid.json', 'utf8')));
+const slots = Object.keys(WARDROBE) as Slot[];
+/** Pads on in battle, so the instrument has to fit the budget too. */
+const cost = (def: CharacterDef, rendition: 'hero' | 'map') => {
+  const built = buildCharacter({ ...def, instrument: { kind: rendition === 'hero' ? 'bucket-stack' : 'none', color: '#2fc6b8' } }, rendition, rendition === 'hero' ? 'drum' : 'idle');
+  built.dispose();
+  return built;
+};
+
+describe('wardrobe', () => {
+  it('dresses a character in every choice and can tell what they wear', () => {
+    for (const slot of slots)
+      for (const c of WARDROBE[slot]) {
+        const def = wear(pocket, slot, c.id);
+        expect(CharacterDef.safeParse(def).success).toBe(true);
+        expect(wearing(def, slot).id).toBe(c.id);
+      }
+  });
+
+  it('keeps a colour you picked when the new piece has the same part', () => {
+    const red = wear({ ...pocket, top: { ...pocket.top, color: '#ff0000' } }, 'top', 'hoodie');
+    expect(red.top.color).toBe('#ff0000');
+    expect(red.top.color3).toBeUndefined();
+  });
+
+  it('takes the pencils out of hair that cannot hold them, and stops at the most extras', () => {
+    expect(pocket.accessories.some((a) => a.kind === 'pencils')).toBe(true);
+    expect(wear(pocket, 'hat', 'beanie').accessories.some((a) => a.kind === 'pencils')).toBe(false);
+    expect(canWear(wear(pocket, 'hair', 'buzz'), 'pencils')).toBe(false);
+    let def = pocket;
+    for (const e of EXTRAS) if (!def.accessories.some((a) => a.kind === e.id)) def = toggleExtra(def, e.id);
+    expect(def.accessories).toHaveLength(MAX_EXTRAS);
+  });
+
+  it('stays in budget with the heaviest thing in every slot, on every body', () => {
+    // The street allows the cast 2,000 each because many stand on one map. There is only ever one player, so theirs may cost a little more.
+    for (const [rendition, most] of [['hero', 15_000], ['map', 2_650]] as const) {
+      const tri = (def: CharacterDef) => cost(def, rendition).triangles;
+      let heavy: CharacterDef = { ...pocket, accessories: [], face: { ...pocket.face, lids: 0.72, beard: true } };
+      // Hair and hat depend on each other, so they are tried in pairs.
+      let top = 0;
+      let pair = heavy;
+      for (const hair of WARDROBE.hair)
+        for (const hat of WARDROBE.hat) {
+          const def = wear(wear(heavy, 'hair', hair.id), 'hat', hat.id);
+          const n = tri(def);
+          if (n > top) [top, pair] = [n, def];
+        }
+      heavy = pair;
+      for (const slot of ['top', 'bottom', 'socks', 'shoes'] as const) heavy = WARDROBE[slot].map((c) => wear(heavy, slot, c.id)).sort((a, b) => tri(b) - tri(a))[0]!;
+      const extras = EXTRAS.filter((e) => canWear(heavy, e.id)).sort((a, b) => tri(toggleExtra(heavy, b.id)) - tri(toggleExtra(heavy, a.id)));
+      for (const e of extras.slice(0, MAX_EXTRAS)) heavy = toggleExtra(heavy, e.id);
+      for (const end of ['min', 'max'] as const) {
+        const { triangles, drawCalls } = cost({ ...heavy, body: { ...heavy.body, ...Object.fromEntries(BODY.map((b) => [b.key, b[end]])) } }, rendition);
+        expect(triangles, `${rendition} ${JSON.stringify(slots.map((s) => heavy[s].kind))} ${heavy.accessories.map((a) => a.kind)}`).toBeLessThanOrEqual(most);
+        expect(drawCalls).toBeLessThanOrEqual(8);
+      }
+    }
+  });
+
+  it('makes random looks that are valid and the same for the same dice', () => {
+    for (let i = 0; i < 60; i++) expect(CharacterDef.safeParse(randomLook(rng(i))).success).toBe(true);
+    expect(randomLook(rng(4))).toEqual(randomLook(rng(4)));
+  });
+});

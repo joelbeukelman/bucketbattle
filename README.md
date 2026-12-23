@@ -18,6 +18,7 @@ scroll or pinch to zoom, **A** / E / Space to interact, **B** / M to open the ma
 pnpm test             # world generation, schema, collision, map projection
 pnpm typecheck
 pnpm build
+pnpm flow-check       # with `pnpm dev` running: home, character creator, saves and pause, by tapping through them
 pnpm shots            # with `pnpm dev` running: screenshots → docs/progress/<date>/
 ```
 

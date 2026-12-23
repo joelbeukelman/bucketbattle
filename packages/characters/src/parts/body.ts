@@ -30,6 +30,17 @@ export function eyeLayout(d: Dims) {
   return { r, y: d.headH * 0.46, x: d.headW * 0.235, z: faceZ(d, 0.46) - r * 0.42 };
 }
 
+/** The mouth line: its middle runs `x` to either side, and the corners turn from there. */
+export function mouthLayout(d: Dims) {
+  const [x, y] = [d.headH * 0.06, d.headH * 0.154];
+  return { x, y, side: mouthZ(d, x, y), front: mouthZ(d, 0, y) };
+}
+/** The face surface at a point. */
+function mouthZ(d: Dims, x: number, y: number) {
+  const r = ringAt(headRings(d), y);
+  return r.z + r.rz * (1 - Math.min(0.97, Math.abs(x) / r.rx) ** r.n) ** (1 / r.n);
+}
+
 type Bones = [THREE.Object3D, number, number][];
 const armBones = (rig: Rig, d: Dims, side: 'Left' | 'Right'): Bones => [
   [rig[`${side}Arm`], 0, d.upperArm],
@@ -204,27 +215,37 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
   const eye = eyeLayout(d);
   const cut = 1 - def.face.lids * 1.55;
   const r = eye.r;
-  for (const sx of [1, -1]) {
+  for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const yaw = sx * 0.24;
-    const put = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, roll = 0) => {
+    /** Placed from the middle of the eye, whichever joint carries it. */
+    const put = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, roll = 0, joint: THREE.Object3D = head) => {
       geo.rotateZ(roll);
       geo.translate(x, y, z);
       geo.rotateY(yaw);
-      add(head, geo, m, [sx * eye.x, eye.y, eye.z]);
+      const at = joint === head ? new THREE.Vector3() : (joint.userData.rest as THREE.Vector3);
+      add(joint, geo, m, [sx * eye.x - at.x, eye.y - at.y, eye.z - at.z]);
     };
     if (hero) put(plate(disc(r * 1.16, r * 1.12, 12), r * 0.24, 0.9, r * 0.7), mat(dark), 0, -r * 0.04, 0);
     put(hero ? plate(disc(r, r * 0.98, 16, cut), r * 0.36, 0.94, r * 0.4) : decal(disc(r, r * 0.98, 10, cut), r * 0.42), mat('#f6f3ec', hero ? 'gloss' : 'matte'), 0, 0, 0);
     // Pupils sit slightly inwards, clipped by the same lid line.
     const pr = r * 0.66;
     const pupil = disc(pr, pr * 1.05, hero ? 14 : 8, THREE.MathUtils.clamp((cut * r * 0.98 + r * 0.06) / (pr * 1.05), -0.9, 1));
-    put(hero ? plate(pupil, r * 0.05, 0.96) : decal(pupil, r * 0.12), mat('#12100f'), -sx * r * 0.08, -r * 0.06, r * 0.36);
+    put(hero ? plate(pupil, r * 0.05, 0.96) : decal(pupil, r * 0.12), mat('#12100f'), -sx * r * 0.08, -r * 0.06, r * 0.36, 0, rig[`${side}Eye`]);
+    // A catchlight gives the gaze a direction.
+    if (hero) put(plate(disc(r * 0.15, r * 0.15, 6), r * 0.02), mat('#ffffff'), -sx * r * 0.08 + r * 0.2, -r * 0.06 + Math.min(r * 0.24, cut * r * 0.5), r * 0.41, 0, rig[`${side}Eye`]);
     if (def.face.lids > 0.02) {
       const lid = disc(r * 1.12, r * 1.12, hero ? 14 : 8, 1, cut * 0.86);
       put(hero ? plate(lid, r * 0.5, 0.86, r * 0.7) : decal(lid, r * 0.52), mat(shade(def.skin, -0.025)), 0, 0, 0);
       if (hero) put(box(r * 2 * Math.sqrt(Math.max(0.1, 1 - cut * cut)) * 1.04, r * 0.09, r * 0.2), mat('#1c1210'), 0, cut * r * 0.97, r * 0.44);
     }
+    // Moving lids: folded away until a blink, a squint or a smile brings them in (setFace).
+    const shut = mat(shade(def.skin, -0.03));
+    const over = disc(r * 1.1, r * 1.12, hero ? 12 : 6);
+    if (hero) put(plate(disc(r * 1.12, r * 1.12, 12, -0.25), r * 0.5, 0.97), mat('#1c1210'), 0, -r * 0.06, r * 0.02, 0, rig[`${side}Lid`]);
+    put(hero ? plate(over, r * 0.55, 0.92) : decal(over, r * 0.56), shut, 0, 0, 0, 0, rig[`${side}Lid`]);
+    if (hero) put(plate(over, r * 0.48, 0.92), shut, 0, 0, 0, 0, rig[`${side}Cheek`]);
     const brow: [number, number][] = [[-r * 1.12, -r * 0.24], [r * 0.95, -r * 0.2], [r * 1.08, r * 0.05], [r * 0.86, r * 0.28], [-r * 1.06, r * 0.28]];
-    put(plate(sx > 0 ? brow : brow.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.36, 0.86, r * 0.6), mat(def.face.brows), 0, r * (0.68 + 0.5 * Math.max(0, cut)), r * 0.3, sx * 0.07);
+    put(plate(sx > 0 ? brow : brow.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.36, 0.86, r * 0.6), mat(def.face.brows), 0, r * (0.68 + 0.5 * Math.max(0, cut)), r * 0.3, sx * 0.07, rig[`${side}Brow`]);
   }
 
   // Nose: narrow bridge into a wide flat wedge, warmer at the tip, dark nostrils underneath.
@@ -245,23 +266,35 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     skin,
   );
 
-  // Mouth: one wide deadpan line, corners turned down.
-  const my = 0.15;
+  // Mouth: one wide line. The corners turn on their own joints, and a talking or laughing mouth opens under it.
+  const { y: my } = mouthLayout(d);
   const lipDark = mix(def.skin, '#1a0806', 0.78);
-  const lip = (x0: number, y0: number, x1: number, y1: number) => {
-    const s = (x: number, y: number) => {
-      const r = ringAt(headRings(d), y * h);
-      return new THREE.Vector3(x * h, y * h, r.z + r.rz * (1 - Math.min(0.97, Math.abs(x * h) / r.rx) ** r.n) ** (1 / r.n));
-    };
+  const lip = (joint: THREE.Object3D, x0: number, y0: number, x1: number, y1: number) => {
+    const s = (x: number, y: number) => new THREE.Vector3(x * h, y, mouthZ(d, x * h, y));
     const [a, b] = [s(x0, y0), s(x1, y1)];
     const c = a.clone().add(b).multiplyScalar(0.5);
     const long = a.distanceTo(b) * 1.06;
-    add(head, hero ? box(long, h * 0.017, h * 0.026) : decal(rect(long, h * 0.026, 0), h * 0.016), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
+    if (joint !== head) c.sub(joint.userData.rest as THREE.Vector3);
+    add(joint, hero ? box(long, h * 0.017, h * 0.026) : decal(rect(long, h * 0.026, 0), h * 0.016), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
   };
-  const corner = my + 0.004 + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.034);
-  lip(-0.06, my + 0.004, 0.06, my + 0.004);
-  lip(0.06, my + 0.004, 0.185, corner);
-  lip(-0.185, corner, -0.06, my + 0.004);
+  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.034) * h;
+  // How far each corner already turns up, so a smile gets past a deadpan rest (setFace).
+  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.125 * h);
+  lip(head, -0.06, my, 0.06, my);
+  lip(rig.MouthLeft, 0.06, my, 0.185, corner);
+  lip(rig.MouthRight, -0.185, corner, -0.06, my);
+  // Hangs from the lip line and leans back with the chin.
+  const inside = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => {
+    geo.translate(0, y, z);
+    geo.rotateX(0.3);
+    add(rig.Jaw, geo, mat(color), [0, 0, 0]);
+  };
+  const open = disc(h * 0.125, h * 0.125, hero ? 12 : 6, 0.02);
+  inside(hero ? plate(open, h * 0.012, 0.98, h * 0.05) : decal(open, h * 0.014), '#3a100e', 0, 0);
+  if (hero) {
+    inside(plate(rect(h * 0.2, h * 0.03, 0.2), h * 0.004), '#f6f3ec', -h * 0.016, h * 0.012);
+    inside(plate(disc(h * 0.066, h * 0.05, 8), h * 0.004), '#c9524a', -h * 0.085, h * 0.012);
+  }
   if (def.face.goatee) {
     // Tuft on the point of the chin, jutting forward.
     add(head, loft([{ y: -h * 0.11, rx: h * 0.045, rz: h * 0.04, z: dd * 0.42 }, { y: -h * 0.06, rx: h * 0.08, rz: h * 0.06, z: dd * 0.39 }, { y: h * 0.0, rx: h * 0.1, rz: h * 0.075, z: dd * 0.35 }, { y: h * 0.06, rx: h * 0.06, rz: h * 0.04, z: dd * 0.36 }], { segments: hero ? 7 : 4, jitter: hero ? 0.2 : 0 }), mat(hair, 'cloth'));
@@ -278,6 +311,8 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
   if (kind === 'none' || kind === 'buzz') return;
   const head = rig.Head;
   const { headH: h, headW: w, headD: dd, hero } = d;
+  /** Under a closed hat, whatever would stand up through it is tucked in. */
+  const tucked = !['none', 'headband'].includes(def.hat.kind);
   const r = rng(def.id + 'hair');
   const m = mat(color, 'cloth');
   const tint = () => mat(shade(color, (r() - 0.35) * 0.045), 'cloth');
@@ -305,9 +340,11 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
     };
     const fz = dd * 0.53;
     const n = hero ? 4 : 2;
-    rope([-w * 0.12, h * 1.0, fz * 0.9], [-w * 0.19, h * 0.83, fz * 1.04], n, h * 0.058);
-    rope([-w * 0.02, h * 1.0, fz * 0.92], [w * 0.0, h * 0.86, fz * 1.05], n, h * 0.046);
-    rope([w * 0.07, h * 0.99, fz * 0.9], [w * 0.28, h * 0.81, fz * 1.0], hero ? 6 : 2, h * 0.046, h * 0.03);
+    if (!tucked || def.hat.kind === 'snapback-back') {
+      rope([-w * 0.12, h * 1.0, fz * 0.9], [-w * 0.19, h * 0.83, fz * 1.04], n, h * 0.058);
+      rope([-w * 0.02, h * 1.0, fz * 0.92], [w * 0.0, h * 0.86, fz * 1.05], n, h * 0.046);
+      rope([w * 0.07, h * 0.99, fz * 0.9], [w * 0.28, h * 0.81, fz * 1.0], hero ? 6 : 2, h * 0.046, h * 0.03);
+    }
     if (hero)
       for (const sx of [1, -1])
         for (let k = 0; k < 4; k++) {
@@ -332,13 +369,13 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
     }
   } else if (kind === 'dreads-up') {
     // A tied burst on top, long dreads round the sides and back.
-    const top = hero ? 24 : 9;
+    const top = tucked ? 0 : hero ? 24 : 8;
     for (let i = 0; i < top; i++) {
       const a = (i / top) * Math.PI * 2 * 2.6;
       const tilt = 0.25 + (i / top) * 1.15;
       lock(h * (0.48 + r() * 0.16), h * 0.066, [Math.sin(a) * w * 0.1, h * 0.98, Math.cos(a) * dd * 0.08 - dd * 0.05], [Math.cos(a) * tilt, 0, -Math.sin(a) * tilt], true);
     }
-    add(head, loft([{ y: h * 0.93, rx: w * 0.3 }, { y: h * 1.02, rx: w * 0.24 }, { y: h * 1.08, rx: w * 0.22 }], { segments: 9 }), mat(mix(color, '#7a3b22', 0.5), 'cloth'), [0, 0, -dd * 0.05]);
+    if (!tucked) add(head, loft([{ y: h * 0.93, rx: w * 0.3 }, { y: h * 1.02, rx: w * 0.24 }, { y: h * 1.08, rx: w * 0.22 }], { segments: 9 }), mat(mix(color, '#7a3b22', 0.5), 'cloth'), [0, 0, -dd * 0.05]);
     const side = hero ? 16 : 7;
     for (let i = 0; i < side; i++) {
       const a = Math.PI * (0.3 + (1.4 * i) / (side - 1));
@@ -353,6 +390,9 @@ export function buildHair(def: CharacterDef, d: Dims, rig: Rig) {
       add(head, loft([{ y: -h * 0.42, rx: h * 0.125, rz: h * 0.05, n: 3.4 }, { y: -h * 0.12, rx: h * 0.1, rz: h * 0.07, n: 3.2 }, { y: 0, rx: h * 0.06, rz: h * 0.06, n: 3 }].filter((_, i) => hero || i !== 1), { segments: hero ? 7 : 4, jitter: 0.08 }), m, [sx * h * 0.1, h * 0.2, z - h * 0.03], [0.12, 0, sx * 0.4]);
       if (hero) add(head, plate([[-h * 0.05, -h * 0.17], [h * 0.03, -h * 0.13], [h * 0.05, h * 0.16], [-h * 0.05, h * 0.16]], h * 0.02, 0.9, h * 0.03), m, [sx * w * 0.485, h * 0.44, dd * 0.2], [0, sx * 1.25, 0]);
     }
+  } else if (kind === 'afro' && tucked) {
+    // What a hat leaves showing: a round puff behind the ears.
+    add(head, lump(w * 0.6, h * 0.27, dd * 0.42, { detail: hero ? 3 : 1, jitter: 0.12, seed: 4 }), m, [0, h * 0.5, -dd * 0.27]);
   } else if (kind === 'afro') {
     // One big hand-cut ball, set back so the hairline and face stay clear.
     const [rx, ry, rz] = [w * 0.78, h * 0.56, dd * 0.8];

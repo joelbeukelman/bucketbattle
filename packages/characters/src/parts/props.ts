@@ -24,7 +24,7 @@ function chain(d: Dims, rig: Rig, m: THREE.Material, o: { width: number; low: nu
   const X = new THREE.Vector3(1, 0, 0);
   for (let i = 0; i < n; i++) {
     curve.getPointAt(i / n, at);
-    const g = torus(o.link, o.link * (o.heavy ? 0.36 : 0.36), { radial: o.heavy ? 5 : 4, tubular: 7 });
+    const g = torus(o.link, o.link * (o.heavy ? 0.36 : 0.36), { radial: 4, tubular: 7 });
     g.scale(1.25, o.heavy ? 1 : 0.82, 1);
     // Curb links all lean the same way and overlap; fine chains alternate.
     if (o.heavy) g.rotateZ(0.38);

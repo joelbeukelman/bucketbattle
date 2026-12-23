@@ -16,6 +16,8 @@ interface GameState {
   /** The musician you are face to face with, or battling. Nobody walks meanwhile. */
   battle: string | null;
   mapOpen: boolean;
+  /** Everything stands still behind the pause menu. */
+  paused: boolean;
   discovered: Set<string>;
   toast: string | null;
   muted: boolean;
@@ -24,6 +26,7 @@ interface GameState {
   win: (id: string) => void;
   setBattle: (id: string | null) => void;
   toggleMap: (open?: boolean) => void;
+  setPaused: (paused: boolean) => void;
   discover: (keys: string[]) => void;
   showToast: (msg: string) => void;
 }
@@ -39,6 +42,7 @@ export const useGame = create<GameState>((set, get) => ({
   won: new Set(),
   battle: null,
   mapOpen: false,
+  paused: false,
   discovered: new Set(),
   toast: null,
   muted: false,
@@ -60,6 +64,9 @@ export const useGame = create<GameState>((set, get) => ({
     const mapOpen = open ?? !get().mapOpen;
     set({ mapOpen });
     if (mapOpen) get().reach('opened-map');
+  },
+  setPaused: (paused) => {
+    if (get().paused !== paused) set({ paused });
   },
   discover: (keys) => {
     const cur = get().discovered;
@@ -85,9 +92,9 @@ export const live = {
   arrow: null as HTMLDivElement | null,
 };
 
-/** Back to the start of a run: nothing discovered, nobody nearby, only the given battles won. */
-export function resetGame(won: Iterable<string> = []) {
-  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), won: new Set(won), battle: null, mapOpen: false, discovered: new Set(), toast: null, milestones: new Set() });
+/** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
+export function resetGame(won: Iterable<string> = [], discovered: Iterable<string> = []) {
+  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), won: new Set(won), battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

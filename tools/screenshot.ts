@@ -2,13 +2,13 @@
  * Visual-review capture (see .claude/skills/visual-review). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm shots [url] [outDir]
- * The quality tier is pinned to `full` so captures compare; pass a url with ?q=clean|mood to see the others.
+ * The quality tier is pinned to `full` so captures compare; pass a url with ?map=level-01&q=clean|mood to see the others.
  * Writes desktop + phone screenshots of key scenes and prints renderer stats.
  */
 import { chromium, type Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
-const url = process.argv[2] ?? 'http://localhost:5173/?q=full';
+const url = process.argv[2] ?? 'http://localhost:5173/?q=full&map=level-01';
 const date = new Date().toISOString().slice(0, 10);
 const out = process.argv[3] ?? `docs/progress/${date}`;
 mkdirSync(out, { recursive: true });

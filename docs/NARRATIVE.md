@@ -39,6 +39,6 @@ playing against the city, other kids, and eventually the machine-made sound.
   surroundings respond: lights, passers-by, color.
 
 ## Open
-- Backstory and customization of the player character. (Name and look: Pocket, `docs/characters/ROSTER.md`.)
+- Backstory of the player character. (Players make their own look and name, or play as Pocket, `docs/characters/ROSTER.md`.)
 - Who or what is the final "boss": a person, a company, an AI performer?
 - Does winning change the city visibly (e.g. blocks get more color/street art)?

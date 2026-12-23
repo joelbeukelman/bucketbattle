@@ -39,6 +39,8 @@ export interface PlaySources {
   /** Every lesson of the curriculum, patterns filled in (`lessonsOf`). */
   lessons: LessonDef[];
   backings: BackingDef[];
+  /** Who you play as; the cast's own player if left out. */
+  player?: CharacterDef;
   /** One of `world.tiers`; the first if left out. */
   tier?: number;
   /** Play the map in this environment instead of its own (`WorldDef.environment`). */
@@ -60,10 +62,9 @@ function layoutOf(world: WorldDef): WorldLayout {
 }
 
 /** Links data files into a PlayWorld. Broken links fail loudly, before anything renders. */
-export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, tier = world.tiers[0]!, environmentId = world.environment }: PlaySources): PlayWorld {
+export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, player = characters.find((c) => c.role === 'player'), tier = world.tiers[0]!, environmentId = world.environment }: PlaySources): PlayWorld {
   const environment = environments.find((e) => e.id === environmentId);
   if (!environment) throw new Error(`no environment "${environmentId}"`);
-  const player = characters.find((c) => c.role === 'player');
   if (!player) throw new Error('no character has the role "player"');
   const length = curriculum.tiers[tier];
   if (!length) throw new Error(`the curriculum has no tier ${tier}`);
