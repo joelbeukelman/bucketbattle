@@ -11,12 +11,18 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
-8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), play the new battles on a phone, then decide where tiers 2 to 5 happen (they have no level yet).
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 27: five tiers on level 2
+- User: beating Dot opens the next tier on level 2. `WorldDef.tiers` lists them (1 to 5); the same people stay where they are, with new lessons, and bosses lock again. All 38 lessons are now in the game.
+- The first tier keeps the old battle ids, so saved wins still count; later ones are saved as `enc…@2`. The city isn't rebuilt when a tier opens.
+- Tiers 3 to 5 have four bar turns: the lane shows two bars at a time. Longest battle: Rudy, about two and a half minutes.
+- Studio playtest: a Lessons picker for the tier. `pnpm battle-check Rudy@3` plays one tier. Won by script: Dot 1 (opens tier 2), Rudy 3, Deuce 5. Not tried on a phone.
 
 ## 2026-12-23 — Session 26: the lessons are the battles
 - Battles now teach the curriculum: Gallon three basics on level 1, the other six their tier 1 lessons on level 2, with their bands. The old pattern strings are gone; the studio's lesson edits show up in its playtest.

@@ -3,7 +3,7 @@ import { AssetId } from './world';
 
 /**
  * How strict a musician is. What they play is their course in `rudiments/curriculum.json`: the lessons of the
- * tier the level is in (`WorldDef.tier`).
+ * tier the level has reached (`WorldDef.tiers`).
  */
 export const BattleConfig = z
   .object({

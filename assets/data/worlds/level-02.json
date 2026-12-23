@@ -159,6 +159,6 @@
     { "kind": "planter", "position": { "block": [2, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
     { "kind": "hydrant", "position": { "block": [2, 1], "offset": [0.7, 24.5] } }
   ],
-  "tier": 1,
+  "tiers": [1, 2, 3, 4, 5],
   "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" }
 }

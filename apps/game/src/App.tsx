@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
-import { createPlayWorld, Game } from '@bb/play';
+import { createPlayWorld, Game, tierReached } from '@bb/play';
 import backingFile from '../../../assets/data/rudiments/backing.json';
 import curriculumFile from '../../../assets/data/rudiments/curriculum.json';
 import grooveFile from '../../../assets/data/rudiments/grooves.json';
@@ -43,7 +43,8 @@ function loadProgress(): Progress {
 
 export function App() {
   const [progress, setProgress] = useState(loadProgress);
-  const play = useMemo(() => createPlayWorld({ world: level(progress.world)!, ...cast }), [progress.world]);
+  const [tier, setTier] = useState(() => tierReached(level(progress.world)!, progress.won));
+  const play = useMemo(() => createPlayWorld({ world: level(progress.world)!, tier, ...cast }), [progress.world, tier]);
   const save = (next: Partial<Progress>) =>
     setProgress((p) => {
       const all = { ...p, ...next };
@@ -55,5 +56,9 @@ export function App() {
       return all;
     });
   const { next } = play.world;
-  return <Game key={progress.world} play={play} won={progress.won} onWin={(won) => save({ won })} onNext={next ? () => save({ world: next }) : undefined} />;
+  const goOn = (world: string) => {
+    save({ world });
+    setTier(tierReached(level(world)!, progress.won));
+  };
+  return <Game key={progress.world} play={play} won={progress.won} onWin={(won) => save({ won })} onTier={setTier} onNext={next ? () => goOn(next) : undefined} />;
 }

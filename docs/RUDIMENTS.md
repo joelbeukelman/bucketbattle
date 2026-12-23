@@ -130,15 +130,15 @@ back to them once per tier. Data: `curriculum.json`. Hear, play and change every
 
 ## What the game needs for this
 Your two drums are your two hands: left drum = L, right drum = R. So a sticking is already a melody, and the wrong hand sounds wrong.
-`packages/battle/src/lesson.ts` plays and scores all 38, in the studio and in the game's battles. Level 1 teaches tier 0 and level 2 tier 1
-(`WorldDef.tier`); tiers 2 to 5 have no level yet. How it deals with the harder ones:
+`packages/battle/src/lesson.ts` plays and scores all 38, in the studio and in the game's battles. Level 1 teaches tier 0, level 2 tiers 1 to 5
+(`WorldDef.tiers`): beating Dot gives everyone their next lessons. How it deals with the harder ones:
 
 - **Triplets and sextuplets** (14 patterns). Every lesson keeps its own grid.
 - **Flams** (10). Proposal: both thumbs almost together counts, in either order at first; later tiers want the quiet one first.
 - **Both hands at once** (6).
 - **Tighter timing.** A tap counts within 140 ms of its note, but notes on one drum can be about 160 ms apart, so a sloppy tap can land on
   the wrong note and still score. `lessonWindow` shrinks the window as notes get closer.
-- **Backing audio** comes in after a slow first round with only the click. Four bar turns (tier 3 up) work too, but their notes would be tiny on a phone's lane.
+- **Backing audio** comes in after a slow first round with only the click. Four bar turns (tier 3 up) show two bars at a time.
 - Accents can be heard and shown but not scored: pads have no loudness.
 
 ## Music
