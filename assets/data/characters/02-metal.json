@@ -3,6 +3,7 @@
   "name": "Deuce",
   "genre": "Metal",
   "form": "sculpted",
+  "drumming": "windmill",
   "body": { "height": 1.8, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.82, "neck": 1 },
   "street": { "headScale": 0.95, "build": 0.75, "shoulders": 0.9, "legs": 1.12, "earScale": 1 },
   "measured": {
@@ -51,6 +52,7 @@
   "instrument": { "kind": "double-bucket", "color": "#1b1b1b", "color2": "#2a2a2a" },
   "reference": "docs/references/images/char-02-metal-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"windmill\" style (docs/characters/DRUMMING.md)." },
     { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." },
     {
       "date": "2026-12-23",

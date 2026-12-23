@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { addStride, applyPose, buildCharacter, computeDims, restArms, setSticks, type Rig } from '../src';
+import { addStride, applyPose, buildCharacter, computeDims, restArms, playSticks, type Rig } from '../src';
 import { stickSize } from '../src/drumming';
 
 const dir = 'assets/data/characters';
@@ -35,7 +35,7 @@ describe('arms', () => {
 
   it('lifts the shoulder with the stick, and drops it for the hit', () => {
     const { rig } = buildCharacter(defs[1]!, 'hero', 'drum');
-    setSticks(rig, 1, 0);
+    playSticks(rig, { since: 0.8, until: 0.17, next: 1 }, { since: 0, until: 1, next: 0.6 });
     expect(rig.LeftShoulder.rotation.z).toBeGreaterThan(0.05);
     expect(rig.RightShoulder.rotation.z).toBeCloseTo(0);
   });

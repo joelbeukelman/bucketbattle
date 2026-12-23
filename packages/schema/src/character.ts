@@ -19,6 +19,9 @@ export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket
 export type InstrumentKind = z.infer<typeof InstrumentKind>;
 export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** Colour of the sticks; wood if left out. */ sticks: Hex.optional() });
 
+export const DrummingStyle = z.enum(['street', 'lazy', 'windmill', 'shuffle', 'swing', 'parade', 'pop']);
+export type DrummingStyle = z.infer<typeof DrummingStyle>;
+
 /**
  * Proportions read off a character's turnaround, as shares of standing height (feet to the top of the skull, without
  * the hat). The defaults are Bap's. Widths are half-widths unless they say otherwise. See docs/characters/SCULPTED.md.
@@ -86,6 +89,8 @@ export const CharacterDef = z.object({
   form: z.enum(['classic', 'sculpted']).default('classic'),
   /** How they stand when nothing is happening: hands in jacket pockets, a thumb in the belt, a hand on the hip, behind the back, or on the backpack straps. */
   stance: z.enum(['loose', 'pockets', 'belt', 'hip', 'behind', 'straps']).default('loose'),
+  /** How they swing the sticks (docs/characters/DRUMMING.md). */
+  drumming: DrummingStyle.default('street'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),

@@ -4,6 +4,7 @@
   "genre": "Marching band",
   "form": "sculpted",
   "stance": "behind",
+  "drumming": "parade",
   "body": { "height": 1.62, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 1.08, "neck": 1 },
   "street": { "headWidth": 0.84, "build": 0.9, "earScale": 1.1 },
   "measured": {
@@ -51,6 +52,7 @@
   "instrument": { "kind": "marching-snare", "color": "#e07b2e", "color2": "#c9a227" },
   "reference": "docs/references/images/char-05-marching-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"parade\" style (docs/characters/DRUMMING.md)." },
     { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (hands behind the back)." },
     {
       "date": "2026-12-23",

@@ -1,8 +1,8 @@
 import { cloneElement, forwardRef, useEffect, useMemo, useRef, type MutableRefObject, type ReactElement } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addGroove, applyPose, createLife, setSticks, type Gesture } from '@bb/characters';
-import { handLift, hitsBetween, streetGroove } from '@bb/audio';
+import { addGroove, applyPose, createLife, playSticks, type Gesture } from '@bb/characters';
+import { strokeAt, hitsBetween, streetGroove } from '@bb/audio';
 import { winsNeeded } from '@bb/battle';
 import { CURB_HEIGHT } from '@bb/world';
 import { usePlay, type PlacedEncounter } from '../play-world';
@@ -110,7 +110,7 @@ function Performer({ index, pools, rings, encounter, locked }: { index: number; 
 
     applyPose(built.rig, locked ? 'idle' : 'drum', t);
     if (!locked) {
-      setSticks(built.rig, handLift(groove, 'L', now), handLift(groove, 'R', now));
+      playSticks(built.rig, strokeAt(groove, 'L', now), strokeAt(groove, 'R', now));
       addGroove(built.rig, (now * groove.bpm) / 60, 0.7);
       built.rig.Head.rotation.x += s.pulse * 0.1;
     }

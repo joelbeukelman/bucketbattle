@@ -1,0 +1,31 @@
+# How the cast drums
+
+The style in one line: **the arm leads, the stick whips, and height is loudness.** Real enough to read as drumming, pushed far enough to read across a street.
+
+## Rules
+1. **The stick is on the drum exactly at the hit.** Style never moves the sound. (`strokes.test.ts`)
+2. **Height is loudness.** A grace tap barely leaves the head, a plain hit comes from the forearm, an accent takes the whole arm. In a battle that also warns the player: a big wind-up means an accent is next.
+3. **The arm leads, the stick trails.** Going up, the elbow and hand rise first and the stick hangs from them, then tips back. Coming down, the arm starts, and the stick cracks down last and fastest.
+4. **Bounce, then hover.** After a hit the stick rebounds and floats low until the next wind-up. No hands frozen in the air.
+5. **No time, no height.** Quick notes stay small and wristy, however loud.
+6. **The body joins in.** The chest opens to the raised arm, the chin lifts and drops with the hit. The chest is home whenever either stick lands.
+
+What it is based on: motion capture of drummers (Sofia Dahl) shows the preparatory height setting how loud a stroke is, and the hand leading upwards with the stick lagging behind it; the Moeller method teaches the same whip. We exaggerate both. Timings and sizes are ours, set by eye.
+
+## One style each
+`drumming` in the character's JSON; numbers in `STYLES` (`packages/characters/src/strokes.ts`).
+
+| Style | Who | Reads as |
+|---|---|---|
+| `street` | Gallon, Pocket | big honest strokes from the elbow |
+| `lazy` | Bap | low and late, all wrist; the head does the rest |
+| `windmill` | Deuce | sticks up past the head, whole body behind it |
+| `shuffle` | Casey | tight and close to the drum, accents flick out sideways |
+| `swing` | Dot | round and loose, the stick falls out of a floating hand |
+| `parade` | Rudy | sticks upright, a freeze at the top, straight down as one piece |
+| `pop` | Click | jumps to the pose, locks, snaps down |
+
+Patterns without accents are played a bit bigger than plain hits, so the style still shows.
+
+## Judging it
+`pnpm drum-film [id…]` films everyone on one pattern with sound, at full and quarter speed, and writes a frame strip. `PATTERN`, `BPM` and `TURN` change what they play and the view.

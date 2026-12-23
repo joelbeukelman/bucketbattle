@@ -4,6 +4,7 @@
   "genre": "Jazz",
   "form": "sculpted",
   "stance": "hip",
+  "drumming": "swing",
   "body": { "height": 1.5, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.92, "neck": 1 },
   "street": { "headScale": 1.05, "build": 0.85, "shoulders": 0.95, "earScale": 1.15 },
   "measured": {
@@ -54,6 +55,7 @@
   "instrument": { "kind": "snare", "color": "#3a3263", "color2": "#c8c8c8" },
   "reference": "docs/references/images/char-04-jazz-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"swing\" style (docs/characters/DRUMMING.md)." },
     { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (hand on the hip)." },
     { "date": "2026-12-23", "note": "Battle version rebuilt from the turnaround in the sculpted form: pulled-down beanie, one plait, high-waisted shorts and huge boots. The street version keeps its build and takes the new colours." },
     { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },

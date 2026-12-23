@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef, Measured, Rendition } from '@bb/schema';
 import { blendArms } from './arms';
-import type { DrumKeys } from './drumming';
+import { playSticks, type Stroke } from './strokes';
 import type { Ring } from './geometry';
 import { REST, setFace } from './face';
 import { eyeLayout, mouthLayout } from './parts/body';
@@ -170,7 +170,7 @@ export type Pose = 'apose' | 'idle' | 'walk' | 'drum';
 
 /** Seconds after which each animated pose repeats exactly. */
 export const IDLE_LOOP = (Math.PI * 2) / 0.7;
-export const DRUM_LOOP = 2 / 1.67;
+export const DRUM_LOOP = 1.2;
 export const WALK_LOOP = 0.8;
 
 /**
@@ -224,20 +224,6 @@ export function addGroove(rig: Rig, beats: number, amount = 1) {
   rig.Head.rotation.z += side * 0.09 * amount;
   rig.Neck.rotation.y += side * 0.06 * amount;
   rig.LeftFoot.rotation.x -= (1 - down) * 0.3 * amount;
-}
-
-/** Raise or drop each stick: 0 = on the drum, 1 = fully up. Needs a character built in the `drum` pose. */
-export function setSticks(rig: Rig, left: number, right: number) {
-  for (const [side, lift] of [['Left', left], ['Right', right]] as const) {
-    // The shoulder and elbow lead on the way up; the wrist comes last and snaps down first.
-    for (const [part, k] of [['Arm', lift ** 0.8], ['ForeArm', lift], ['Hand', lift ** 1.4]] as const) {
-      const bone = rig[`${side}${part}`];
-      // Solved per character by solveDrumming(); absent when there is no instrument.
-      const keys = bone.userData.drum as DrumKeys | undefined;
-      if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, k);
-    }
-    rig[`${side}Shoulder`].rotation.z = (side === 'Left' ? 1 : -1) * lift * 0.12;
-  }
 }
 
 /** Shift the pelvis sideways and lean the legs back, so the feet stay planted. */
@@ -296,11 +282,11 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
   } else if (pose === 'walk') {
     addStride(rig, t / WALK_LOOP);
   } else {
-    // ~100 bpm alternating strokes.
-    const beat = t * Math.PI * 1.67;
-    const l = Math.max(0, Math.sin(beat));
-    const r = Math.max(0, Math.sin(beat + Math.PI));
-    setSticks(rig, l, r);
-    rig.Head.rotation.x = Math.sin(beat * 2) * 0.04;
+    // Eighths, hand to hand, accent on every fourth.
+    const hand = (at: number): Stroke => {
+      const since = (((t - at) % DRUM_LOOP) + DRUM_LOOP) % DRUM_LOOP;
+      return { since: since % 0.6, until: 0.6 - (since % 0.6), next: since < 0.6 ? 0.6 : 1 };
+    };
+    playSticks(rig, hand(0), hand(0.3));
   }
 }

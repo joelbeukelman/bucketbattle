@@ -21,6 +21,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-23 — Session 33: a drumming style
+- User: study the drumming movements and develop a style for the arms. Style guide: `docs/characters/DRUMMING.md`.
+- Before, every hit had the same small lift. Now height shows loudness, the arm leads and the stick whips, quick notes stay small. Used on the street, home screen and in battles (`playSticks`; replaces `setSticks` and `handLift`).
+- `drumming` in the character JSON picks one of seven styles.
+- New tool `pnpm drum-film` films the cast with sound.
+- Checked: tests (new `strokes.test.ts`), typecheck, three full battles, soak. Not tried on a real phone.
+
 ## 2026-12-23 — Session 32: arms that look alive
 - User: the arms looked like "static snowmen". Causes: no shoulder joint, sleeves without an elbow, one mirrored pose for everyone, arms frozen over the drum between turns.
 - New `Shoulder` bones (Mixamo names) lift with the arm, the stick and each breath. Sleeves and bare arms have an elbow shape (`elbowed` in `parts/sculpted.ts`).

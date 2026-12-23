@@ -3,6 +3,7 @@
   "name": "Bap",
   "genre": "Rap",
   "form": "sculpted",
+  "drumming": "lazy",
   "body": {
     "height": 1.55,
     "headScale": 1,
@@ -24,6 +25,7 @@
   "instrument": { "kind": "snare", "color": "#c0392b", "color2": "#c8c8c8" },
   "reference": "docs/references/images/char-01-rap-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"lazy\" style (docs/characters/DRUMMING.md)." },
     { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." },
     {
       "date": "2026-12-23",

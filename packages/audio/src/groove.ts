@@ -1,4 +1,4 @@
-import { FLAM, lessonNotes } from '@bb/battle';
+import { FLAM, lessonNotes, SPIRITED } from '@bb/battle';
 import { rudimentBeats, type LessonDef } from '@bb/schema';
 
 export type Hand = 'L' | 'R';
@@ -40,23 +40,21 @@ export function streetGroove(lesson: Pick<LessonDef, 'pattern' | 'stepsPerBeat' 
 
 export const stepSeconds = (g: Groove) => 60 / g.bpm / g.stepsPerBeat;
 
-const smooth = (x: number) => {
-  const c = Math.min(1, Math.max(0, x));
-  return c * c * (3 - 2 * c);
-};
-
-/** 0 = stick on the bucket, 1 = fully raised. Exactly 0 at every hit, so picture and sound agree. */
-export function handLift(g: Groove, hand: Hand, seconds: number): number {
-  const s = (((seconds / stepSeconds(g)) % g.steps) + g.steps) % g.steps;
-  let since = Infinity;
-  let until = Infinity;
+/** Where a hand is in the loop: seconds since its last hit, until its next, and how loud that one looks. */
+export function strokeAt(g: Groove, hand: Hand, seconds: number): { since: number; until: number; next: number } {
+  const step = stepSeconds(g);
+  const s = (((seconds / step) % g.steps) + g.steps) % g.steps;
+  const at = { since: 9, until: 9, next: LOUD.plain };
+  // Without accents every hit sounds full, but isn't swung like an accent.
+  const flat = !g.hits.some((h) => h.loudness === LOUD.plain);
   for (const h of g.hits) {
     if (h.hand !== hand) continue;
     const d = (s - h.step + g.steps) % g.steps;
-    since = Math.min(since, d);
-    until = Math.min(until, (g.steps - d) % g.steps);
+    at.since = Math.min(at.since, d * step);
+    const until = (g.steps - d) * step;
+    if (until < at.until) Object.assign(at, { until, next: flat ? Math.min(h.loudness, SPIRITED) : h.loudness });
   }
-  return Math.min(smooth(since / 0.9), smooth(until / 0.9));
+  return at;
 }
 
 /** Hits with absolute times in [from, to). Used by the scheduler and by visuals. */

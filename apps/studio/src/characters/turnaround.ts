@@ -1,8 +1,9 @@
 /** Runs in a bare page for tools/turnaround.ts: one character, four views, drawn the way the turnaround sheets are. */
 import * as THREE from 'three';
-import { applyPose, buildCharacter, createLife, restArms, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
+import { applyPose, buildCharacter, createLife, playSticks, restArms, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
 import type { CharacterDef, EnvironmentDef } from '@bb/schema';
 import { LIGHTING } from '@bb/engine';
+import { hitsBetween, strokeAt, streetGroove } from '@bb/audio';
 
 export interface Shot {
   def: CharacterDef;
@@ -209,4 +210,70 @@ function lineup(s: Shot) {
   g.drawImage(document.querySelector('canvas')!, 0, 0);
   return c.toDataURL('image/png');
 }
-Object.assign(window, { sheet, lineup });
+
+export interface Reel {
+  defs: CharacterDef[];
+  env: EnvironmentDef;
+  pattern: Parameters<typeof streetGroove>[0];
+  width: number;
+  height: number;
+  /** Which way they face, in radians. */
+  turn: number;
+  columns: number;
+}
+
+/** Everyone playing the same pattern side by side. Returns a function that draws one moment as a JPEG. */
+function reel(r: Reel) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(r.width, r.height);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.setScissorTest(true);
+  document.body.replaceChildren(renderer.domElement);
+  const groove = streetGroove(r.pattern);
+  const { light } = r.env;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#8f9496');
+  scene.add(new THREE.HemisphereLight(light.skyColor, light.groundColor, light.fillIntensity));
+  const sun = new THREE.DirectionalLight(light.sunColor, light.sunIntensity);
+  sun.position.set(-2.4, 3.6, 3.4);
+  const fill = new THREE.DirectionalLight(LIGHTING.portraitFill.color, LIGHTING.portraitFill.intensity);
+  fill.position.set(0, 1.5, 4);
+  scene.add(sun, fill);
+  const cast = r.defs.map((def) => {
+    const { root, rig } = buildCharacter(def, 'hero', 'drum');
+    root.rotation.y = r.turn;
+    root.visible = false;
+    scene.add(root);
+    return { root, rig, life: createLife(rig, def.id) };
+  });
+  const rows = Math.ceil(cast.length / r.columns);
+  const [w, h] = [r.width / r.columns, r.height / rows];
+  const cam = new THREE.PerspectiveCamera(20, w / h, 0.1, 50);
+  cam.position.set(0, 1.5, 7);
+  cam.lookAt(0, 1.02, 0);
+  let last = 0;
+  renderer.setClearColor('#8f9496');
+  renderer.setScissorTest(false);
+  renderer.clear();
+  renderer.setScissorTest(true);
+  const frame = (t: number) => {
+    cast.forEach(({ root, rig, life }, i) => {
+      applyPose(rig, 'drum', 0);
+      playSticks(rig, strokeAt(groove, 'L', t), strokeAt(groove, 'R', t));
+      life.mood = 'groove';
+      life.step(Math.max(0, t - last), { look: { yaw: 0, pitch: -0.1 } });
+      const x = (i % r.columns) * w;
+      const y = r.height - (Math.floor(i / r.columns) + 1) * h;
+      renderer.setViewport(x, y, w, h);
+      renderer.setScissor(x, y, w, h);
+      root.visible = true;
+      renderer.render(scene, cam);
+      root.visible = false;
+    });
+    last = t;
+    return renderer.domElement.toDataURL('image/jpeg', 0.9);
+  };
+  const hits = (from: number, to: number) => hitsBetween(groove, from, to).map(({ time, hit }) => ({ time, loudness: hit.loudness, pad: hit.pad }));
+  Object.assign(window, { frame, hits });
+}
+Object.assign(window, { sheet, lineup, reel });

@@ -129,7 +129,7 @@ export function lessonProblems(lesson: Timed, { turn }: Tier): string[] {
 }
 
 /** How hard each kind of tap is played. */
-const LOUD = { grace: 0.35, plain: 0.6, accent: 1 };
+export const LOUD = { grace: 0.35, plain: 0.6, accent: 1 };
 
 /** A sound to play: a drum, a click of the metronome, or a note of the backing. */
 export type Cue = { at: number } & ({ pad: Pad; loudness: number } | { click: 'bar' | 'beat' } | { voice: BackingVoice; midi: number; length: number });
@@ -139,7 +139,10 @@ export interface Track {
   period?: number;
 }
 
-const drumCues = (notes: LessonNote[], from: number): Cue[] => notes.map((n) => ({ at: from + n.time, pad: n.pad, loudness: n.grace ? LOUD.grace : n.accent ? LOUD.accent : LOUD.plain }));
+/** How big a plain hit looks in a pattern without accents: there's nothing to save the arms for. */
+export const SPIRITED = 0.8;
+export const loudnessOf = (n: LessonNote) => (n.grace ? LOUD.grace : n.accent ? LOUD.accent : LOUD.plain);
+const drumCues = (notes: LessonNote[], from: number): Cue[] => notes.map((n) => ({ at: from + n.time, pad: n.pad, loudness: loudnessOf(n) }));
 const clicks = (beats: number, beat: number, from = 0): Cue[] => Array.from({ length: beats }, (_, i) => ({ at: from + i * beat, click: i % 4 ? 'beat' : 'bar' }));
 
 /** The backing, from `from` seconds on, round and round for `beats`. */

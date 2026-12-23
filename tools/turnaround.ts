@@ -4,10 +4,8 @@
  * Writes OUT/<id>-turnaround.png: the sheet, the model, and both outlines (grey = agree, red = only the art, blue = only
  * the model), and prints how much the outlines overlap. OUT defaults to docs/progress/turnaround. WIDTHS=1 prints widths; POSES=1 also writes <id>-poses.png.
  */
-import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { studioPage } from './studio-page';
 import { SHEETS } from './turnaround-sheets';
 
 const out = process.env.OUT ?? 'docs/progress/turnaround';
@@ -15,21 +13,7 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(S
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 mkdirSync(out, { recursive: true });
 
-// Vite belongs to the studio; borrow it rather than adding a second bundler.
-const { build } = (await import(pathToFileURL(createRequire(`${process.cwd()}/apps/studio/package.json`).resolve('vite/package.json').replace('package.json', 'dist/node/index.js')).href)) as { build: (o: object) => Promise<unknown> };
-const bundle = await build({
-  configFile: false,
-  root: 'apps/studio',
-  logLevel: 'error',
-  build: { write: false, minify: false, lib: { entry: `${process.cwd()}/apps/studio/src/characters/turnaround.ts`, formats: ['iife'], name: 'turnaround' } },
-});
-const code = (Array.isArray(bundle) ? bundle[0]! : (bundle as { output: { code: string }[] })).output[0] as { code: string };
-
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage();
-page.on('pageerror', (e) => console.error('page error:', e.message));
-page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
-await page.addScriptTag({ content: code.code });
+const { browser, page } = await studioPage();
 
 for (const id of ids) {
   const layout = SHEETS[id];
