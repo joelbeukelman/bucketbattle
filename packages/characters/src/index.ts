@@ -12,7 +12,7 @@ import { STYLES } from './strokes';
 
 export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
-export { playSticks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
+export { playSticks, createQuirks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
 export type { Music } from './head';
 export { restArms } from './arms';
 export { MOODS, type Mood } from './face';
@@ -55,7 +55,7 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   const strikes = buildInstrument(def, d, rig, root, pose);
   const { rig: bones } = consolidate(root, rig);
   solveStances(bones, d, def);
-  if (strikes) solveDrumming(bones, d, strikes, STYLES[def.drumming]);
+  if (strikes) solveDrumming(bones, d, strikes, STYLES[def.drumming], def.id);
   applyPose(bones, pose, 0);
 
   let triangles = 0;

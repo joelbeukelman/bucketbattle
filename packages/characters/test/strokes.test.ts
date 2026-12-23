@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { applyPose, buildCharacter, computeDims, playSticks, strokeShape, STYLES, type Stroke } from '../src';
+import { applyPose, buildCharacter, computeDims, createQuirks, playSticks, strokeShape, STYLES, type Stroke } from '../src';
 import { stickSize } from '../src/drumming';
 
 const dir = 'assets/data/characters';
@@ -34,6 +34,22 @@ describe('strokes', () => {
     }
   });
 
+  it.each(styles)('%s: no two strokes alike, but an accent still beats a plain hit, on the beat', (_, style) => {
+    let n = 7;
+    const quirk = createQuirks(() => (n = (n * 16807) % 2147483647) / 2147483647);
+    const tops = (next: number) =>
+      Array.from({ length: 60 }, () => {
+        const own = quirk(0, { since: 0, until: 0.65, next });
+        quirk(0, { since: 0.6, until: 0.05, next });
+        const path = way(0.65, next).map((s) => strokeShape(style, s, own));
+        for (const v of Object.values(path.at(-1)!)) expect(v).toBeCloseTo(0);
+        return Math.max(...path.map((k) => k.arm));
+      });
+    const [plain, accent] = [tops(0.6), tops(1)];
+    expect(new Set(plain.map((v) => v.toFixed(3))).size).toBeGreaterThan(15);
+    expect(Math.min(...accent)).toBeGreaterThan(Math.max(...plain) * 1.2);
+  });
+
   it.each(cases)('%s (%s) hits the drum and never goes through it', (_, r, d) => {
     const { rig, root } = buildCharacter(d, r, 'drum');
     const { reach } = stickSize(computeDims(d, r));
@@ -49,7 +65,8 @@ describe('strokes', () => {
     // The other hand mid-swing must not pull a landing stick off its spot.
     pose({ since: 0.5, until: 0.1, next: 1 }, still);
     expect(tip('RightHand').distanceTo(right)).toBeLessThan(1e-3);
-    for (const [gap, next] of [[0.7, 1], [0.35, 0.6], [0.2, 0.3], [0.15, 1]] as const)
+    // Again and again: every stroke is its own.
+    for (let again = 0; again < 6; again++) for (const [gap, next] of [[0.7, 1], [0.35, 0.6], [0.2, 0.3], [0.15, 1]] as const)
       for (const s of way(gap, next, 40)) {
         pose(s, still);
         const at = tip('LeftHand');

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { shoulderAt, solveArm } from './arms';
 import type { Dims, Rig } from './rig';
-import type { DrumKeys, Style } from './strokes';
+import { rng } from './geometry';
+import { createQuirks, type DrumKeys, type Style } from './strokes';
 
 /** Where each stick tip lands, in character space. */
 export type Strikes = Record<'Left' | 'Right', THREE.Vector3>;
@@ -16,7 +17,8 @@ export const stickSize = (d: Dims) => {
  * Solve arm rotations so the stick tips land on the drum, whatever the body proportions or
  * instrument height, and store them on the arm bones for `playSticks` to swing between. Runs once per build.
  */
-export function solveDrumming(rig: Rig, d: Dims, strikes: Strikes, style: Style) {
+export function solveDrumming(rig: Rig, d: Dims, strikes: Strikes, style: Style, seed: string) {
+  rig.LeftArm.userData.quirks = createQuirks(rng(`${seed} sticks`));
   rig.LeftArm.userData.style = style;
   const { reach } = stickSize(d);
   for (const side of ['Left', 'Right'] as const) {

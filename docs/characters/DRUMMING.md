@@ -13,6 +13,7 @@ The style in one line: **the arm leads, the stick whips, and height is loudness.
 8. **The head is its own.** It never follows the sticks; it stays level while the chest moves under it. It listens to the music, a little late, and changes its mind every bar or so: nod, sway, slow roll, look away, sink in, or nothing much. (User: heads tied to the hands looked too mechanical, 2026-12-23. `head.test.ts`)
 
 What it is based on: motion capture of drummers (Sofia Dahl) shows the preparatory height setting how loud a stroke is, and the hand leading upwards with the stick lagging behind it; the Moeller method teaches the same whip. We exaggerate both. Timings and sizes are ours, set by eye.
+9. **No two strokes alike.** Height, path, stick angle, wind-up and trail differ every time, and drift, so a player has bigger and smaller patches. Each hand has its own habit. The landing never varies, and the softest accent still stands above the biggest plain hit. (`loose` in each style; Rudy least, Bap and Dot most.)
 
 ## One style each
 `drumming` in the character's JSON; numbers in `STYLES` (`packages/characters/src/strokes.ts`).
