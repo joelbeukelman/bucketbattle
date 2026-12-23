@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterDef, Measured, Rendition } from '@bb/schema';
+import { blendArms } from './arms';
 import type { DrumKeys } from './drumming';
 import type { Ring } from './geometry';
 import { REST, setFace } from './face';
@@ -104,7 +105,7 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
 
 export const BONES = [
   'Hips', 'Spine', 'Spine2', 'Neck', 'Head',
-  'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
+  'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
   'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot',
 ] as const;
 /** Joints of the face, all on the head: see `setFace` in face.ts. */
@@ -154,7 +155,8 @@ export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, TH
   bone('Jaw', head, 0, d.headBase + mouth.y, d.headZ + mouth.front);
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const armY = d.shoulderY - d.armR * 1.3;
-    const arm = bone(`${side}Arm`, chest, sx * d.shoulderX, armY);
+    const shoulder = bone(`${side}Shoulder`, chest, sx * d.shoulderX * 0.25, armY);
+    const arm = bone(`${side}Arm`, shoulder, sx * d.shoulderX, armY);
     const fore = bone(`${side}ForeArm`, arm, sx * d.shoulderX, armY - d.upperArm);
     bone(`${side}Hand`, fore, sx * d.shoulderX, armY - d.upperArm - d.foreArm);
     const up = bone(`${side}UpLeg`, hips, sx * d.hipX, d.hipY - d.legR * 0.5);
@@ -178,6 +180,8 @@ export const WALK_LOOP = 0.8;
  */
 export function addStride(rig: Rig, phase: number, amount = 1, run = 0) {
   const a = phase * Math.PI * 2;
+  // Hands leave the pockets first.
+  blendArms(rig, 'loose', amount);
   for (const [side, off, sx] of [['Left', 0, 1], ['Right', Math.PI, -1]] as const) {
     const swing = Math.sin(a + off);
     // The knee folds while its leg travels forward.
@@ -188,9 +192,9 @@ export function addStride(rig: Rig, phase: number, amount = 1, run = 0) {
     // Arms drive from the shoulder and trail at the elbow and wrist, a moment behind the legs.
     const late = Math.sin(a + off - 0.35);
     const arm = rig[`${side}Arm`].rotation;
-    arm.x += late * (0.72 + run * 0.2) * amount;
+    arm.x += late * (0.56 + run * 0.32) * amount;
     arm.z += sx * (0.1 + Math.max(0, late) * 0.12) * amount;
-    rig[`${side}ForeArm`].rotation.x -= (0.5 + run * 0.75 - Math.sin(a + off - 0.8) * 0.38) * amount;
+    rig[`${side}ForeArm`].rotation.x -= (0.12 + run * 1.0 - Math.sin(a + off - 0.8) * 0.3) * amount;
     rig[`${side}Hand`].rotation.x += Math.sin(a + off - 1.2) * 0.25 * amount;
   }
   // Hips and shoulders turn against each other; the head stays on where you're going.
@@ -225,12 +229,14 @@ export function addGroove(rig: Rig, beats: number, amount = 1) {
 /** Raise or drop each stick: 0 = on the drum, 1 = fully up. Needs a character built in the `drum` pose. */
 export function setSticks(rig: Rig, left: number, right: number) {
   for (const [side, lift] of [['Left', left], ['Right', right]] as const) {
-    for (const part of ['Arm', 'ForeArm', 'Hand'] as const) {
+    // The shoulder and elbow lead on the way up; the wrist comes last and snaps down first.
+    for (const [part, k] of [['Arm', lift ** 0.8], ['ForeArm', lift], ['Hand', lift ** 1.4]] as const) {
       const bone = rig[`${side}${part}`];
       // Solved per character by solveDrumming(); absent when there is no instrument.
       const keys = bone.userData.drum as DrumKeys | undefined;
-      if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, lift);
+      if (keys) bone.quaternion.slerpQuaternions(keys.down, keys.up, k);
     }
+    rig[`${side}Shoulder`].rotation.z = (side === 'Left' ? 1 : -1) * lift * 0.12;
   }
 }
 
@@ -276,17 +282,18 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
     rig.Head.rotation.z = -w * 0.07;
     rig.Head.rotation.x = breathe * 0.012;
     rig.Head.rotation.y = Math.sin(t * 0.7 + 1) * 0.08;
+    blendArms(rig, 'stance');
     for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
       const arm = rig[`${side}Arm`];
-      arm.rotation.z = sx * (0.15 + breathe * 0.02) - late * 0.07;
-      arm.rotation.x = 0.06 + Math.sin(t * 0.7 + sx) * 0.07;
-      arm.position.y += breathe * rig.Hips.position.y * 0.006;
-      rig[`${side}ForeArm`].rotation.x = -0.32 - Math.sin(t * 1.4 + sx) * 0.07;
-      rig[`${side}Hand`].rotation.set(-0.08 + Math.sin(t * 1.4 + sx - 0.6) * 0.08, 0, sx * -0.1);
+      const free = arm.userData.free ? 1 : 0.2;
+      arm.rotation.z += (sx * breathe * 0.02 - late * 0.07) * free;
+      arm.rotation.x += Math.sin(t * 0.7 + sx) * 0.07 * free;
+      rig[`${side}ForeArm`].rotation.x -= Math.sin(t * 1.4 + sx) * 0.07 * free;
+      rig[`${side}Hand`].rotation.x += Math.sin(t * 1.4 + sx - 0.6) * 0.08 * free;
+      // The shoulders rise with each breath, and the one on the loaded leg drops.
+      rig[`${side}Shoulder`].rotation.z = sx * breathe * 0.035 - w * 0.05;
     }
   } else if (pose === 'walk') {
-    rig.LeftArm.rotation.z = 0.12;
-    rig.RightArm.rotation.z = -0.12;
     addStride(rig, t / WALK_LOOP);
   } else {
     // ~100 bpm alternating strokes.

@@ -60,7 +60,7 @@ for (const id of ids) {
 // POSES=1: the same characters moving, to catch cloth tearing or parts poking through.
 if (process.env.POSES)
   for (const id of ids) {
-    const poses = [['idle', 0.8], ['walk', 0.2], ['drum', 0.3], ['idle', 0.6, 'wave'], ['idle', 0.7, 'cheer'], ['idle', 0.6, 'shrug'], ['idle', 1, undefined, 'happy'], ['idle', 1, undefined, 'wince']];
+    const poses = [['idle', 0.8], ['walk', 0.2], ['drum', 0.3], ['idle', 0.6, 'wave'], ['idle', 0.7, 'cheer'], ['idle', 0.6, 'shrug'], ['drum', 1, undefined, 'smug', true], ['idle', 1, undefined, 'happy']];
     const png: string = await page.evaluate((s) => (window as unknown as { lineup: (s: unknown) => string }).lineup(s), {
       def: json(process.env.DEF ?? `assets/data/characters/${id}.json`),
       env: json('assets/data/environments/city-day.json'),

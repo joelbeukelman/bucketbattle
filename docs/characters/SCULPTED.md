@@ -49,7 +49,6 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 ## Still short of the art
 - Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture (C7: hard facets).
 - Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are thin lines.
-- Arms hang slightly further from the body than in the art, because everyone shares one idle pose.
 - The art has cooler, more directional light. That is lighting, not modelling, and would touch every scene.
 - With arms straight up, a small ball shows at the shoulder.
 

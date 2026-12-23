@@ -3,6 +3,7 @@
   "name": "Rudy",
   "genre": "Marching band",
   "form": "sculpted",
+  "stance": "behind",
   "body": { "height": 1.62, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 1.08, "neck": 1 },
   "street": { "headWidth": 0.84, "build": 0.9, "earScale": 1.1 },
   "measured": {
@@ -50,6 +51,7 @@
   "instrument": { "kind": "marching-snare", "color": "#e07b2e", "color2": "#c9a227" },
   "reference": "docs/references/images/char-05-marching-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (hands behind the back)." },
     {
       "date": "2026-12-23",
       "note": "Battle version rebuilt from the turnaround in the sculpted form: goatee, long nose, narrow coat with fringed shoulders and turned-back cuffs, bunched trousers. The street version keeps its build and takes the new colours."

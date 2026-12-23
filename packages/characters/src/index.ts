@@ -7,9 +7,11 @@ import { buildAccessories, buildInstrument } from './parts/props';
 import { buildSculpted } from './parts/sculpted';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
+import { solveStances } from './arms';
 
 export { addGroove, addStride, applyPose, computeDims, setSticks, BONES, type Pose, type Rig, type Dims } from './rig';
 
+export { restArms } from './arms';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
 
@@ -49,6 +51,7 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   }
   const strikes = buildInstrument(def, d, rig, root, pose);
   const { rig: bones } = consolidate(root, rig);
+  solveStances(bones, d, def);
   if (strikes) solveDrumming(bones, d, strikes);
   applyPose(bones, pose, 0);
 

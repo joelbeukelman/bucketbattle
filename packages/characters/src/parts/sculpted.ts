@@ -162,7 +162,7 @@ function torso(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
     if (row === 2) p.y += (noise(col % 12, 5) - 0.5) * H * 0.05;
   };
   const shape: LoftOpts = { segments: 12, jitter: 0.06, seed: 6, shape: fold, capTop: false };
-  put('Spine2', loft(d.torso, { ...shape, paint: ({ row, col }) => shade(t.color, (noise(row, col, 4) - 0.5) * 0.022) }), cloth);
+  put('Spine2', loft(d.torso, { ...shape, paint: ({ row, col }) => shade(t.color, (noise(row, col, 4) - 0.5) * 0.022) }), cloth, yoke(d));
   const hem = d.torso[0]!;
   const band = (dy0: number, dy1: number, s: number): Ring[] => [{ ...hem, y: hem.y + H * dy0, rx: hem.rx * s * 0.98, rz: hem.rz! * s * 0.98 }, { ...hem, y: hem.y + H * dy1, rx: hem.rx * s, rz: hem.rz! * s }];
   put('Spine2', loft(band(-0.041, -0.02, 0.8), { segments: 12, capTop: false }), mat('#cfc8b4', 'cloth'));
@@ -200,6 +200,24 @@ function torso(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   }
 }
 
+/** The cloth over each shoulder goes along when it lifts. */
+export const yoke = (d: Dims): Weigh => (p) => {
+  const k = step(Math.abs(p.x), d.shoulderX * 0.35, d.shoulderX * 0.95) * step(p.y, d.shoulderY - d.H * 0.085, d.shoulderY - d.H * 0.01) * 0.55;
+  return [['Spine2', 1 - k], [p.x > 0 ? 'LeftShoulder' : 'RightShoulder', k]];
+};
+
+/** Give a straight sleeve or arm an elbow: pinched at the joint, bunched above and below it, and pushed out behind. */
+export function elbowed(rings: Ring[], y: number, H: number): Ring[] {
+  const first = rings[0]!;
+  const last = rings[rings.length - 1]!;
+  if (first.y > y - H * 0.03 || last.y < y + H * 0.03) return rings;
+  const joint = ([[-0.03, 1.05, -0.003], [0, 0.93, -0.0085], [0.03, 1.06, -0.003]] as const).map(([dy, k, z]) => {
+    const r = ringAt(rings, y + H * dy);
+    return { ...r, rx: r.rx * k, rz: r.rz * k, z: r.z + H * z };
+  });
+  return [...rings.filter((r) => r.y < y - H * 0.04), ...joint, ...rings.filter((r) => r.y > y + H * 0.04)];
+}
+
 /** One skin from collar to cuff: the shoulder belongs partly to the chest and the elbow is shared, so nothing splits. */
 function arms(def: CharacterDef, d: Dims, put: Put) {
   const { H } = d;
@@ -218,10 +236,10 @@ function arms(def: CharacterDef, d: Dims, put: Put) {
     const weigh: Weigh = (p) => {
       const fore = 1 - step(p.y, elbowY - H * 0.035, elbowY + H * 0.035);
       const chest = step(p.y, y0 - H * 0.035, y0 + H * 0.02) * 0.4;
-      return [[`${side}Arm`, 1 - fore - chest], [`${side}ForeArm`, fore], ['Spine2', chest]];
+      return [[`${side}Arm`, 1 - fore - chest], [`${side}ForeArm`, fore], [`${side}Shoulder`, chest]];
     };
     const rings = line.map(([v, rx, rz, x]): Ring => ({ y: y0 - v * len, rx: H * rx * (0.5 + k * 0.5), rz: H * rz * (0.5 + k * 0.5), x: sx * (d.shoulderX + H * x), n: 2.5 })).reverse();
-    const cloth = rings.slice(5);
+    const cloth = elbowed(rings.slice(5), elbowY, H);
     const print = rings.slice(0, 6);
     put(`${side}Arm`, loft(cloth, { segments: 9, jitter: 0.09, seed: 4 + sx, capBottom: false, paint: ({ row, col }) => shade(t.color, (noise(row, col, 6 + sx) - 0.5) * 0.022) }), mat(t.color, 'cloth'), weigh);
     // Fills the shoulder when the arm goes up and the sleeve turns inside the chest.
@@ -277,7 +295,7 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
     for (let i = 0; i < 4; i++) {
       const z = (i - 1.5) * w * 0.255;
       const len = L * [0.5, 0.58, 0.6, 0.54][i]!;
-      const curl = grip ? [0.5, 1.45, 1.2] : [0.1 + i * 0.03, 0.24 - i * 0.03, 0.26];
+      const curl = grip ? [0.5, 1.45, 1.2] : def.stance === 'straps' ? [0.4, 0.75, 0.6] : [0.1 + i * 0.03, 0.24 - i * 0.03, 0.26];
       finger([0, -L * 0.4, z], grip ? [len * 0.4, len * 0.34, len * 0.26] : [len * 0.42, len * 0.33, len * 0.25], curl, w * 0.132, (1.5 - i) * 0.03);
     }
     finger([inward * t * 0.1, -L * 0.1, w * 0.36], [L * 0.2, L * 0.2, L * 0.13], grip ? [0.5, 0.7, 0.5] : [0.3, 0.05, 0.12], w * 0.15, grip ? 0.6 : 1.15 * inward);

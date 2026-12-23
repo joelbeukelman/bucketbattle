@@ -6,7 +6,7 @@ import { add, box, cyl, loft, lump, mat, mix, noise, plate, rect, rng, shade, to
 import { buildHair } from './body';
 import { buildAccessories } from './props';
 import { buildHat, chestLocal, onTorso, print, stick, strap, strapAcross, zip } from './wear';
-import { SIDES, step, type Put } from './sculpted';
+import { elbowed, SIDES, step, yoke, type Put } from './sculpted';
 
 /** Tops, hats, hair and trinkets of the sculpted form. Sizes are shares of standing height, measured off each turnaround. */
 
@@ -28,7 +28,7 @@ export function dress(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const weave = (c: string, seed = 4): LoftOpts['paint'] => ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.024);
   /** Broad folds: columns break at different heights. */
   const fold = (amount: number): LoftOpts['shape'] => (p, _a, row, col) => void (row > 0 && row < 4 && (p.y += (noise(col % 14, row, 5) - 0.5) * H * amount));
-  const shell = (rings: Ring[], c: string, o: LoftOpts = {}) => put('Spine2', loft(rings, { segments: 12, jitter: 0.04, seed: 6, capTop: false, shape: fold(0.03), paint: weave(c), ...o }), cloth(c));
+  const shell = (rings: Ring[], c: string, o: LoftOpts = {}) => put('Spine2', loft(rings, { segments: 12, jitter: 0.04, seed: 6, capTop: false, shape: fold(0.03), paint: weave(c), ...o }), cloth(c), yoke(d));
   const crew = (c: string, r = 0.026) => {
     const g = torus(H * r, H * 0.0052, { radial: 4, tubular: 12 });
     g.rotateX(Math.PI / 2 - 0.16);
@@ -45,10 +45,10 @@ export function dress(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
       const weigh: Weigh = (p) => {
         const fore = 1 - step(p.y, elbow - H * 0.03, elbow + H * 0.03);
         const chest = step(p.y, y0 - H * 0.035, y0 + H * 0.02) * 0.4;
-        return [[`${side}Arm`, 1 - fore - chest], [`${side}ForeArm`, fore], ['Spine2', chest]];
+        return [[`${side}Arm`, 1 - fore - chest], [`${side}ForeArm`, fore], [`${side}Shoulder`, chest]];
       };
       const rings = line.map(([v, rx, rz, x]): Ring => ({ y: y0 - v * len, rx: H * rx, rz: H * rz, x: sx * (d.shoulderX + H * (x ?? 0)), n: 2.5 })).reverse();
-      put(`${side}Arm`, loft(rings, { segments: 10, jitter: o.skin ? 0.03 : 0.06, seed: 4 + sx, paint: o.skin ? undefined : weave(c, 6 + sx), ...o }), o.skin ? mat(c) : cloth(c), weigh);
+      put(`${side}Arm`, loft(elbowed(rings, elbow, H), { segments: 10, jitter: o.skin ? 0.03 : 0.06, seed: 4 + sx, paint: o.skin ? undefined : weave(c, 6 + sx), ...o }), o.skin ? mat(c) : cloth(c), weigh);
     }
   };
   /** Fills the shoulder when the arm goes up and the sleeve turns inside the chest. */
@@ -69,7 +69,7 @@ export function dress(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
     const end = t.kind === 'raglan' ? 0.62 : long ? 0.425 : 0.29;
     sleeve([[-0.06, 0.011, 0.018, -0.03], [-0.01, 0.0195, 0.029, -0.015], [0.08, 0.025, 0.035, -0.005], [end * 0.6, 0.0275, 0.039], [end, long ? 0.032 : 0.029, long ? 0.045 : 0.038, 0.003]], sleeves, { capBottom: true });
     ball(0.021, sleeves);
-    sleeve([[0.12, a * 1.15, a * 1.25], [0.45, a * 1.05, a * 1.15], [0.62, a * 1.12, a * 1.2], [1.03, a * 0.92, a * 1.05]], def.skin, { segments: 8, skin: true });
+    sleeve([[0.12, a * 1.2, a * 1.35], [0.28, a * 1.24, a * 1.38], [0.45, a * 1.02, a * 1.12], [0.64, a * 1.22, a * 1.34], [0.76, a * 1.1, a * 1.2], [0.94, a * 0.82, a * 0.96], [1.03, a * 0.84, a * 1.02]], def.skin, { segments: 8, skin: true });
     if (t.kind === 'tee' && t.color2) print(def, d, rig);
   } else if (t.kind === 'bomber') {
     const under = t.under ?? '#1f4d3a';
@@ -217,13 +217,13 @@ function bandJacket(def: CharacterDef, d: Dims, rig: Rig, put: Put, { cut, shell
   sleeve([[0.765, 0.0425, 0.0465, 0.003], [0.815, 0.0415, 0.0455, 0.003]], red, { jitter: 0, capTop: true });
   for (const [side, sx] of SIDES) {
     for (const [dy, dz] of [[0.7, -0.9], [0.76, 0.5]] as const) add(rig[`${side}ForeArm`], lump(H * 0.006, H * 0.006, H * 0.006, { detail: 0 }), gold, [sx * H * 0.0395, -d.foreArm * dy, dz * H * 0.014]);
-    const at: [number, number, number] = [sx * H * 0.0765, chestLocal(d, top + H * 0.001), 0];
+    const at: [number, number, number] = [sx * d.shoulderX * -0.25 + sx * H * 0.0765, top + H * 0.001 - (top - d.armR * 1.3), 0];
     const [rx, rz] = [H * 0.0455, H * 0.055];
     const slope: LoftOpts['shape'] = (p) => void (p.y -= Math.max(0, p.x * sx) * 0.12);
     const board: Ring[] = [{ y: 0, rx: rx * 1.03, rz: rz * 1.03, n: 2.8 }, { y: H * 0.008, rx: rx * 1.05, rz: rz * 1.05, n: 2.8 }, { y: H * 0.015, rx: rx * 0.86, rz: rz * 0.86, n: 2.8 }];
-    add(rig.Spine2, loft(board, { segments: 16, shape: slope, paint: ({ row }) => (row === 1 ? shade(braid, 0.05) : braid) }), gold, at);
+    add(rig[`${side}Shoulder`], loft(board, { segments: 16, shape: slope, paint: ({ row }) => (row === 1 ? shade(braid, 0.05) : braid) }), gold, at);
     const n = 36;
-    add(rig.Spine2, loft([{ y: -H * 0.066, rx: rx * 1.03, rz: rz * 1.03, n: 2.8 }, { y: 0, rx, rz, n: 2.8 }], {
+    add(rig[`${side}Shoulder`], loft([{ y: -H * 0.066, rx: rx * 1.03, rz: rz * 1.03, n: 2.8 }, { y: 0, rx, rz, n: 2.8 }], {
       segments: n,
       capTop: false,
       capBottom: false,

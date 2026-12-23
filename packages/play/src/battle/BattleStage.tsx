@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, setSticks, type Life, type Rig } from '@bb/characters';
+import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, restArms, setSticks, type Life, type Rig } from '@bb/characters';
 import { CURB_HEIGHT } from '@bb/world';
 import { LIGHTING } from '@bb/engine';
 import type { CharacterDef } from '@bb/schema';
@@ -126,7 +126,7 @@ const you = new THREE.Vector3();
 function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; stage: Stage; performance: MutableRefObject<Performance> }) {
   const { root, rig } = useDrummer(encounter.character);
   const life = useMemo(() => createLife(rig, encounter.character.id), [rig]);
-  const seen = useRef({ winner: null as Performance['winner'], count: 0 });
+  const seen = useRef({ winner: null as Performance['winner'], count: 0, rest: 1 });
   const met = THREE.MathUtils.degToRad(encounter.facing) - stage.yaw;
   useFrame((_, dt) => {
     const { them, turn, beats, heard, winner } = performance.current;
@@ -134,6 +134,10 @@ function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; s
     root.rotation.y = turnTo(turnTo(met, THEM.turn, ramp(cut.zoom, 0.5, 1)), 0, ramp(cut.pov, 0.1, 0.6));
     applyPose(rig, 'drum', 0);
     setSticks(rig, lift(them.low), lift(them.high));
+    // Not their turn: the sticks come off the drum, and are back on it before the next stroke.
+    const busy = turn === 'them' || Math.min(them.low.until, them.high.until) < 0.7;
+    seen.current.rest += (Number(!busy) - seen.current.rest) * (1 - Math.exp(-dt * (busy ? 14 : 5)));
+    restArms(rig, seen.current.rest);
     groove(rig, them, beats, turn === 'them' ? 1 : 0.6);
     verdict(life, seen.current, winner, 'them');
     if (heard.count !== seen.current.count) {

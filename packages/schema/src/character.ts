@@ -84,6 +84,8 @@ export const CharacterDef = z.object({
    * `classic` is for characters with no turnaround to measure: Pocket and the ones players make.
    */
   form: z.enum(['classic', 'sculpted']).default('classic'),
+  /** How they stand when nothing is happening: hands in jacket pockets, a thumb in the belt, a hand on the hip, behind the back, or on the backpack straps. */
+  stance: z.enum(['loose', 'pockets', 'belt', 'hip', 'behind', 'straps']).default('loose'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),

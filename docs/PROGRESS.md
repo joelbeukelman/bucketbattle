@@ -21,6 +21,16 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-23 — Session 32: arms that look alive
+- User: the arms looked like "static snowmen". Causes: no shoulder joint, sleeves without an elbow, one mirrored pose for everyone, arms frozen over the drum between turns.
+- New `Shoulder` bones (Mixamo names) lift with the arm, the stick and each breath. Sleeves and bare arms have an elbow shape (`elbowed` in `parts/sculpted.ts`).
+- `stance` in the character JSON picks how they stand: loose, pockets, belt, hip, behind, straps. `arms.ts` solves it per body, so hands meet the cloth. Straps need a backpack.
+- Drumming: elbows behind the hands, wrists snap. In battle the musician rests on your turn (`restArms`) and is back on the drum before the next stroke.
+- Walk, wave, cheer, stretch and shrug have bent elbows. All of it reaches the street versions and Pocket, whose sleeves are still the classic ones.
+- Also: Pocket's image prompts are in `PROMPT-MATRIX.md`.
+- Checked: tests (new `arms.test.ts`), typecheck, two full battles, soak. Not tried on a real phone.
+- Images: `docs/progress/turnaround/arms-*.jpg`.
+
 ## 2026-12-23 — Session 31: the whole band rebuilt from the art
 - User picked A: match the art. Gallon, Deuce, Casey, Dot, Rudy and Click now have battle versions measured off their turnarounds, like Bap.
 - Each character's proportions are data (`measured` in the JSON). Clothes, hats, hair and shoes are in `parts/sculpted-wear.ts` and `parts/sculpted-legs.ts`.

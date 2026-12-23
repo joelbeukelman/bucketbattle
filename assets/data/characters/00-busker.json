@@ -3,6 +3,7 @@
   "name": "Gallon",
   "genre": "Buckets",
   "form": "sculpted",
+  "stance": "pockets",
   "body": { "height": 1.68, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.85, "neck": 1 },
   "street": { "headScale": 0.98, "build": 0.9, "shoulders": 1.05, "earScale": 1.25 },
   "measured": {
@@ -51,6 +52,7 @@
   "instrument": { "kind": "bucket-stack", "color": "#e3492f", "color2": "#2a8fb3" },
   "reference": "docs/references/images/char-00-busker-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (hands in jacket pockets)." },
     {
       "date": "2026-12-23",
       "note": "Battle version rebuilt from the turnaround in the sculpted form: jacket, standing hood, camo cargos and hi-tops; brown eyes under a heavier scowl. The street version keeps its build and takes the new colours."

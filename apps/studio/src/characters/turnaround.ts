@@ -1,6 +1,6 @@
 /** Runs in a bare page for tools/turnaround.ts: one character, four views, drawn the way the turnaround sheets are. */
 import * as THREE from 'three';
-import { applyPose, buildCharacter, createLife, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
+import { applyPose, buildCharacter, createLife, restArms, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
 import type { CharacterDef, EnvironmentDef } from '@bb/schema';
 import { LIGHTING } from '@bb/engine';
 
@@ -14,8 +14,8 @@ export interface Shot {
   views: { turn: number; x: number; foot: number; tall: number }[];
   /** Flat black on nothing, for measuring. */
   silhouette?: boolean;
-  /** Strike a pose instead of the sheet's stance: [pose, seconds in, gesture, mood], one per view. */
-  poses?: [Pose, number, Gesture?, Mood?][];
+  /** Strike a pose instead of the sheet's stance: [pose, seconds in, gesture, mood, sticks at rest], one per view. */
+  poses?: [Pose, number, Gesture?, Mood?, boolean?][];
 }
 
 /** The sheets' stance: arms hanging a little away from the body, elbows soft. */
@@ -32,7 +32,7 @@ function stand(rig: Rig) {
 
 /** One figure ready to draw, and how tall it stands. */
 function figure(s: Shot, at?: NonNullable<Shot['poses']>[number]) {
-  const [pose, time, gesture, mood] = at ?? ['apose', 0];
+  const [pose, time, gesture, mood, resting] = at ?? ['apose', 0];
   const built = buildCharacter(s.def, 'hero', pose);
   const { root, rig } = built;
   if (!at) stand(rig);
@@ -42,6 +42,7 @@ function figure(s: Shot, at?: NonNullable<Shot['poses']>[number]) {
     if (gesture) life.play(gesture);
     for (let t = 0; t <= time; t += 1 / 30) {
       applyPose(rig, pose, t);
+      if (resting) restArms(rig, 1);
       life.step(1 / 30, { still: false });
     }
   }
