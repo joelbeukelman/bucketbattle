@@ -104,6 +104,23 @@ export function buildHat(def: CharacterDef, d: Dims, rig: Rig) {
       side(mix(orange, red, 0.75), [1.5, 1.02], [1.85, 0.98], [1.8, 1.19], [1.5, 1.22]);
     }
     crest(shade(orange, 0.06), [0, 1.73], [0.13, 1.775], [0, 1.82], [-0.13, 1.775]);
+  } else if (kind === 'bucket-hat') {
+    // Soft crown, stitched brim sloping down all round.
+    const seg = hero ? 18 : 9;
+    const band = color2 ?? shade(color, -0.12);
+    add(head, loft([ring(0.79, 0.545, -0.02), ring(0.88, 0.545, -0.02), ring(1.14, 0.47, -0.03), ring(1.18, 0.38, -0.03), ...(hero ? [ring(1.17, 0.1, -0.03)] : [])], { segments: seg, capBottom: hero, paint: ({ row, col }) => (row === 0 ? band : col % 2 ? shade(color, 0.014) : color) }), m);
+    add(head, loft([ring(0.8, 0.54, -0.02), ring(0.62, 0.79, -0.01), ring(0.645, 0.815, -0.01), ...(hero ? [ring(0.73, 0.69, -0.015)] : []), ring(0.83, 0.55, -0.02)], { segments: seg, capTop: false, capBottom: false, paint: ({ row }) => (row === 0 ? shade(color, -0.09) : row === 1 ? band : color) }), m);
+  } else if (kind === 'crown') {
+    // Beaten gold: every other edge is a point, the whole thing tipped back a little.
+    const points = hero ? 8 : 5;
+    const zig: LoftOpts['shape'] = (p, _a, row, col) => {
+      if (row === 2 || row === 3) p.y += (col % 2 ? -0.03 : 0.26) * h;
+      p.y -= (p.z / dd) * h * -0.08;
+    };
+    const metal = mat(color, 'metal');
+    add(head, loft([ring(0.84, 0.545, -0.03), ring(0.93, 0.555, -0.03), ring(1.1, 0.6, -0.03), ring(1.1, 0.57, -0.03), ring(0.95, 0.5, -0.03)], { segments: points * 2, capTop: false, capBottom: false, shape: zig, paint: ({ row, col }) => (row === 0 ? shade(color, -0.07) : row > 2 ? shade(color, -0.13) : col % 2 ? shade(color, 0.04) : color) }), metal);
+    const gem = mat(color2 ?? '#e5573f', 'gloss');
+    for (const a of hero ? [-0.8, 0, 0.8] : [0]) add(head, lump(h * 0.05, h * 0.065, h * 0.03, { detail: 0 }), gem, [Math.sin(a) * w * 0.57, h * (0.92 + Math.cos(a) * 0.045), Math.cos(a) * dd * 0.58 - dd * 0.03], [0, a, 0]);
   } else if (kind === 'headband') {
     add(head, loft([ring(0.68, 0.53, -0.02), ring(0.69, 0.56, -0.02), ring(0.85, 0.55, -0.03), ring(0.87, 0.51, -0.03)], { segments: hero ? 16 : 9, capTop: hero, capBottom: hero }), m);
   }

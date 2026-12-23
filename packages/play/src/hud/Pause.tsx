@@ -3,6 +3,7 @@ import { usePlay } from '../play-world';
 import { play, setMuted } from '../sound';
 import { useGame } from '../store';
 import { PauseIcon } from './icons';
+import { fansOf, nextReward, rankAt, RANKS, starCount } from '../career';
 
 /** Same place on the street and in a battle, so it can be found without looking (U2, U4). */
 export const PauseButton = () => (
@@ -12,9 +13,13 @@ export const PauseButton = () => (
 );
 
 /** Global navigation: everything that isn't playing is one tap away from here. */
-export function PauseMenu({ fighting, onLeave, onHome, onChangeLook }: { /** Who you are battling. */ fighting?: string; onLeave: () => void; onHome?: () => void; onChangeLook?: () => void }) {
+export function PauseMenu({ fighting, end, onLeave, onHome, onChangeLook }: { /** Who you are battling. */ fighting?: string; /** Everyone is beaten: the stars you have, and what the next level asks for. */ end?: { stars: number; needed: number }; onLeave: () => void; onHome?: () => void; onChangeLook?: () => void }) {
   const { player, world } = usePlay();
   const muted = useGame((s) => s.muted);
+  const career = useGame();
+  const fans = fansOf(career);
+  const stars = starCount(career);
+  const next = nextReward(fans);
   const card = useRef<HTMLDivElement>(null);
   const resume = () => useGame.getState().setPaused(false);
   useEffect(() => {
@@ -29,6 +34,20 @@ export function PauseMenu({ fighting, onLeave, onHome, onChangeLook }: { /** Who
         <h2>Paused</h2>
         <p>
           {player.name}, {fighting ? `battling ${fighting}` : world.name}
+          <br />
+          <b>{RANKS[rankAt(fans)]!.name}</b>, {fans} {fans === 1 ? 'fan' : 'fans'}, {stars} {stars === 1 ? 'star' : 'stars'}
+          {next && (
+            <>
+              <br />
+              Next at {next.fans} fans: {next.name}
+            </>
+          )}
+          {end && (
+            <>
+              <br />
+              {end.stars < end.needed ? `The next neighbourhood opens at ${end.needed} stars.` : 'The next neighbourhood is still being built.'}
+            </>
+          )}
         </p>
         <button className="bb-big primary" onClick={resume}>
           Resume
@@ -46,7 +65,7 @@ export function PauseMenu({ fighting, onLeave, onHome, onChangeLook }: { /** Who
         )}
         {onChangeLook && !fighting && (
           <button className="bb-big" onClick={onChangeLook}>
-            Change your look
+            Your look and drums
           </button>
         )}
         <button className="bb-big" aria-pressed={!muted} onClick={() => setMuted(!muted)}>

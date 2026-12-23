@@ -49,6 +49,12 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
         stick(d, rig, plate(rect(H * 0.034 * a.size, H * 0.045 * a.size, 0.2), H * 0.016 * a.size), mat(a.color2!, 'metal'), 0, low - H * 0.026, { lift: 0.006 });
         if (hero) chain(d, rig, m, { width: d.torsoW * 0.15, low: d.shoulderY - d.torsoLen * 0.36, link: H * 0.0065 * a.size });
       }
+    } else if (a.kind === 'medal') {
+      const low = d.shoulderY - d.torsoLen * 0.4;
+      for (const sx of [1, -1]) strap(d, rig, mat(c2, 'cloth'), [sx * d.torsoW * 0.03, low], [sx * d.torsoW * 0.23, d.shoulderY - H * 0.004], H * 0.022, { lift: 0.014 });
+      const coin = (r: number, depth: number, color: string, lift: number) => stick(d, rig, plate(disc(r, r, hero ? 14 : 8), depth), mat(color, 'metal'), 0, low - H * 0.022, { lift });
+      coin(H * 0.036, H * 0.01, a.color, 0.014);
+      if (hero) coin(H * 0.024, H * 0.006, shade(a.color, 0.09), 0.025);
     } else if (a.kind === 'sunglasses') {
       buildSunglasses(d, rig, a.color);
     } else if (a.kind === 'backpack') {
@@ -263,8 +269,8 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
   if (!playing) return null;
   const { start, length } = stickSize(d);
   for (const s of ['Left', 'Right'] as const) {
-    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: d.hero ? 5 : 3 }), mat('#d9a05c'), [0, -start, 0]);
-    if (d.hero) add(rig[`${s}Hand`], lump(d.H * 0.0095, d.H * 0.013, d.H * 0.0095, { detail: 0 }), mat('#e3b476'), [0, -start - length + d.H * 0.012, 0]);
+    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: d.hero ? 5 : 3 }), mat(ins.sticks ?? '#d9a05c'), [0, -start, 0]);
+    if (d.hero) add(rig[`${s}Hand`], lump(d.H * 0.0095, d.H * 0.013, d.H * 0.0095, { detail: 0 }), mat(ins.sticks ?? '#e3b476'), [0, -start - length + d.H * 0.012, 0]);
   }
   const at = (x: number) => new THREE.Vector3(x, top, 0).add(g.position);
   return { Left: at(spread), Right: at(-spread) };

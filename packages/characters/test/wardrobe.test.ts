@@ -64,6 +64,16 @@ describe('wardrobe', () => {
     }
   });
 
+  it('keeps prizes out of random looks', () => {
+    const prizes = [...Object.values(WARDROBE).flat(), ...EXTRAS].filter((c) => c.prize).map((c) => c.kind);
+    expect(prizes.length).toBeGreaterThan(0);
+    for (let i = 0; i < 200; i++) {
+      const look = randomLook(rng(i));
+      expect(prizes).not.toContain(look.hat.kind);
+      for (const a of look.accessories) expect(prizes).not.toContain(a.kind);
+    }
+  });
+
   it('makes random looks that are valid and the same for the same dice', () => {
     for (let i = 0; i < 60; i++) expect(CharacterDef.safeParse(randomLook(rng(i))).success).toBe(true);
     expect(randomLook(rng(4))).toEqual(randomLook(rng(4)));

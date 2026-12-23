@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterDef } from '@bb/schema';
 import { BEARDS, BODY, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, randomLook, recolor, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
 import { BackIcon, DiceIcon } from '../hud/icons';
 import { play } from '../sound';
+import { locked } from '../career';
 import type { Area } from './crop';
+import { DrumsTab } from './DrumsTab';
 import type { Reaction } from './FrontStage';
 import { Thumb } from './thumbs';
 
-type Tab = 'body' | 'face' | 'hair' | 'hat' | 'top' | 'bottom' | 'shoes' | 'extras';
+type Tab = 'drums' | 'body' | 'face' | 'hair' | 'hat' | 'top' | 'bottom' | 'shoes' | 'extras';
 const TABS: { id: Tab; label: string; shot: Area }[] = [
   { id: 'body', label: 'Body', shot: 'all' },
   { id: 'face', label: 'Face', shot: 'head' },
@@ -17,6 +19,7 @@ const TABS: { id: Tab; label: string; shot: Area }[] = [
   { id: 'bottom', label: 'Legs', shot: 'all' },
   { id: 'shoes', label: 'Shoes', shot: 'feet' },
   { id: 'extras', label: 'Extras', shot: 'upper' },
+  { id: 'drums', label: 'Drums', shot: 'all' },
 ];
 export const shotOf = (tab: Tab): Area => TABS.find((t) => t.id === tab)!.shot;
 export type { Tab };
@@ -49,9 +52,14 @@ interface Props {
   onDone: () => void;
   /** Keep the character without starting a game. */
   onKeep?: () => void;
+  /** Fans you have to spend on looks: what they open isn't locked. */
+  fans: number;
+  /** The drums of the game being played; without one there are none to choose for. */
+  kit?: Pick<ComponentProps<typeof DrumsTab>, 'gear' | 'onGear' | 'drums'>;
 }
 
-export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKeep }: Props) {
+export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKeep, fans, kit }: Props) {
+  const tabsHere = TABS.filter((t) => t.id !== 'drums' || kit);
   const tabs = useRef<HTMLDivElement>(null);
   const name = look.name.trim();
   const body = useRef<HTMLDivElement>(null);
@@ -61,7 +69,7 @@ export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKe
     body.current!.scrollTop = 0;
   }, [tab]);
   const move = (by: number) => {
-    const next = TABS[(TABS.findIndex((t) => t.id === tab) + by + TABS.length) % TABS.length]!;
+    const next = tabsHere[(tabsHere.findIndex((t) => t.id === tab) + by + tabsHere.length) % tabsHere.length]!;
     onTab(next.id);
     requestAnimationFrame(() => tabs.current?.querySelector<HTMLElement>('[aria-selected=true]')?.focus());
   };
@@ -90,7 +98,7 @@ export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKe
 
       <section className="creator-panel" aria-label="Change your character">
         <div className="creator-tabs" role="tablist" ref={tabs} onKeyDown={(e) => (e.key === 'ArrowRight' ? move(1) : e.key === 'ArrowLeft' && move(-1))}>
-          {TABS.map((t) => (
+          {tabsHere.map((t) => (
             <button
               key={t.id}
               role="tab"
@@ -113,11 +121,13 @@ export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKe
           ) : tab === 'face' ? (
             <FaceTab look={look} onChange={onChange} />
           ) : tab === 'extras' ? (
-            <ExtrasTab look={look} onChange={onChange} />
+            <ExtrasTab look={look} fans={fans} onChange={onChange} />
+          ) : tab === 'drums' ? (
+            kit && <DrumsTab {...kit} fans={fans} />
           ) : (
             <>
-              <SlotTab key={tab} slot={tab} look={look} onChange={onChange} />
-              {tab === 'bottom' && <SlotTab slot="socks" title="Socks" look={look} onChange={onChange} />}
+              <SlotTab key={tab} slot={tab} look={look} fans={fans} onChange={onChange} />
+              {tab === 'bottom' && <SlotTab slot="socks" title="Socks" look={look} fans={fans} onChange={onChange} />}
             </>
           )}
         </div>
@@ -138,11 +148,15 @@ export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKe
 
 type TabProps = Pick<Props, 'look' | 'onChange'>;
 
-function Tile({ on, label, disabled, onPick, children }: { on: boolean; label: string; disabled?: boolean; onPick: () => void; children: ReactNode }) {
+/** `needs`: the fans it takes, for something not won yet. You can see it, not have it. */
+export function Tile({ on, label, disabled, needs = 0, onPick, children }: { on: boolean; label: string; disabled?: boolean; needs?: number; onPick: () => void; children: ReactNode }) {
+  // Something already worn can always be kept.
+  const shut = needs > 0 && !on;
   return (
-    <button className="tile" aria-pressed={on} disabled={disabled} onClick={onPick}>
+    <button className={`tile ${shut ? 'shut' : ''}`} aria-pressed={on} disabled={disabled || shut} onClick={onPick}>
       {children}
       <span>{label}</span>
+      {shut && <em>{needs} fans</em>}
     </button>
   );
 }
@@ -191,7 +205,7 @@ function Colors({ parts, value, colors, onPick }: { parts: ColorPart[]; value: (
 
 const AREA: Record<Slot, Area> = { hair: 'head', hat: 'head', top: 'top', bottom: 'legs', socks: 'feet', shoes: 'feet' };
 
-function SlotTab({ slot, title, look, onChange }: TabProps & { slot: Slot; title?: string }) {
+function SlotTab({ slot, title, look, fans, onChange }: TabProps & { slot: Slot; title?: string; fans: number }) {
   const now = wearing(look, slot);
   // Socks hide in high shoes and long trousers, so they are shown on bare legs.
   const shown = (def: CharacterDef) => (slot === 'socks' ? { ...def, bottom: { ...def.bottom, kind: 'shorts' as const } } : slot === 'hair' ? bare(def, 'hair') : def);
@@ -205,6 +219,7 @@ function SlotTab({ slot, title, look, onChange }: TabProps & { slot: Slot; title
             <Tile
               key={c.id}
               label={c.label}
+              needs={locked('wear', c.id, fans)}
               on={c === now}
               onPick={() => {
                 play('pick');
@@ -274,7 +289,7 @@ function FaceTab({ look, onChange }: TabProps) {
   );
 }
 
-function ExtrasTab({ look, onChange }: TabProps) {
+function ExtrasTab({ look, fans, onChange }: TabProps & { fans: number }) {
   const worn = look.accessories;
   const full = worn.length >= MAX_EXTRAS;
   const [chosen, setChosen] = useState<string | null>(null);
@@ -292,6 +307,7 @@ function ExtrasTab({ look, onChange }: TabProps) {
               key={e.id}
               label={can ? e.label : `${e.label} (needs big hair)`}
               on={on}
+              needs={locked('wear', e.id, fans)}
               disabled={!on && (full || !can)}
               onPick={() => {
                 play(on ? 'back' : 'pick');

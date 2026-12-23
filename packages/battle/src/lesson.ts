@@ -101,6 +101,13 @@ export function planBattle(lessons: readonly Timed[], tier: Tier): LessonPlan & 
   return { ...planOf(parts.flatMap((p) => p.rounds)), parts };
 }
 
+/** One lesson slowly, with only the click: twice round, to get a missed round into your hands. */
+export function planPractice(lessons: readonly Timed[], tier: Tier, lesson: number): LessonPlan & { parts: Stretch[] } {
+  const l = lessons[lesson]!;
+  const rounds = trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 4 }, 0);
+  return { ...planOf(rounds), parts: [{ lesson, slow: true, rounds }] };
+}
+
 /** How early (below zero) or late the taps of a round land on average, in seconds. Null when none came close. A flam's quiet tap doesn't count: with both thumbs together it is always late. */
 export function drift(round: LessonRound, hits: Hit[]): number | null {
   const off = hits.flatMap((h) => {

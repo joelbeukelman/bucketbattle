@@ -18,6 +18,8 @@ export interface Choice {
   kind: string;
   label: string;
   parts: ColorPart[];
+  /** Won with fans (ADR-0009), so never part of a random look. */
+  prize?: true;
 }
 const part = (key: Key, label: string, start: string): ColorPart => ({ key, label, start });
 const choice = (id: string, label: string, parts: ColorPart[] = [], kind = id): Choice => ({ id, kind, label, parts });
@@ -42,6 +44,8 @@ export const WARDROBE: Record<Slot, Choice[]> = {
     choice('headband', 'Headband', [part('color', 'Headband', '#f1e7d0')]),
     choice('cowboy', 'Cowboy hat', [part('color', 'Hat', '#b08a5a'), part('color2', 'Band', '#6b4a2b')]),
     choice('shako', 'Marching hat', [part('color', 'Hat', '#35426e'), part('color2', 'Chevron', '#f6b91f'), part('color3', 'Badge', '#e5573f')]),
+    { ...choice('bucket-hat', 'Bucket hat', [part('color', 'Hat', '#f6b91f'), part('color2', 'Band', '#2fc6b8')]), prize: true },
+    { ...choice('crown', 'Crown', [part('color', 'Crown', '#efb52a'), part('color2', 'Gems', '#e5573f')]), prize: true },
   ],
   top: [
     choice('tee', 'Tee', [part('color', 'Shirt', '#f1e7d0')]),
@@ -84,6 +88,7 @@ export const EXTRAS: Choice[] = [
   choice('wristbands', 'Wristbands', [part('color', 'Wristbands', '#e5573f'), part('color2', 'Stripe', '#f6b91f')]),
   choice('suspenders', 'Suspenders', [part('color', 'Suspenders', '#26272c')]),
   choice('pencils', 'Pencils', [part('color', 'Pencils', '#f6b91f'), part('color2', 'Erasers', '#ef8fa3')]),
+  { ...choice('medal', 'Medal', [part('color', 'Medal', '#efb52a'), part('color2', 'Ribbon', '#e5573f')]), prize: true },
 ];
 /** A character stays readable, and inside the street budget, with this many. */
 export const MAX_EXTRAS = 3;
@@ -196,6 +201,6 @@ export function randomLook(rand: () => number = Math.random): CharacterDef {
     instrument: { kind: 'none', color: '#f6b91f' },
     history: [],
   } as unknown as CharacterDef;
-  for (let n = Math.floor(rand() * 3); n > 0; n--) def = toggleExtra(def, pick(EXTRAS).id);
+  for (let n = Math.floor(rand() * 3); n > 0; n--) def = toggleExtra(def, pick(EXTRAS.filter((e) => !e.prize)).id);
   return def;
 }

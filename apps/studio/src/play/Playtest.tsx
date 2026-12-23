@@ -79,7 +79,7 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
               ))}
             </div>
             {play.encounters.some((e) => e.boss) && play.encounters.some((e) => !e.boss && !won.has(e.id)) && (
-              <button className="btn small" onClick={() => play.encounters.filter((e) => !e.boss).forEach((e) => useGame.getState().win(e.id))}>
+              <button className="btn small" onClick={() => play.encounters.filter((e) => !e.boss).forEach((e) => useGame.getState().win(e.id, 0.95))}>
                 Beat everyone but the bosses
               </button>
             )}

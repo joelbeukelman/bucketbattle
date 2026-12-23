@@ -160,5 +160,6 @@
     { "kind": "hydrant", "position": { "block": [2, 1], "offset": [0.7, 24.5] } }
   ],
   "tiers": [1, 2, 3, 4, 5],
-  "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" }
+  "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" },
+  "nextStars": 62
 }

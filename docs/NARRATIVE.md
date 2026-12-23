@@ -41,4 +41,4 @@ playing against the city, other kids, and eventually the machine-made sound.
 ## Open
 - Backstory of the player character. (Players make their own look and name, or play as Pocket, `docs/characters/ROSTER.md`.)
 - Who or what is the final "boss": a person, a company, an AI performer?
-- Does winning change the city visibly (e.g. blocks get more color/street art)?
+- ~~Does winning change the city visibly?~~ Yes: each musician's corner gets paint, people and lights as you beat them (ADR-0009).

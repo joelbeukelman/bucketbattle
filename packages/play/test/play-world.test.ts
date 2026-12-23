@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
 import { solidFor } from '@bb/world';
 import { createPlayWorld, tierReached } from '../src/play-world';
-import { battleStage } from '../src/battle/stage-layout';
+import { battleStage, stageSpot } from '../src/battle/stage-layout';
+import { onKerb } from '../src/battle/kerb';
+import { cornerOf, crowdAt, CROWD, inFront, wakeOf } from '../src/scene/corner';
 
 const read = <T>(dir: string, parse: (raw: unknown) => T) =>
   readdirSync(`assets/data/${dir}`).map((f) => parse(JSON.parse(readFileSync(`assets/data/${dir}/${f}`, 'utf8'))));
@@ -91,5 +93,33 @@ describe('battles are staged where the musician was met', () => {
           }
       }
     }
+  });
+});
+
+describe('corners that wake up (ADR-0009)', () => {
+  const plays = worlds.map((world) => createPlayWorld({ world, ...sources }));
+
+  it('have room for people, on the pavement, out of walls, and never between you and the battle', () => {
+    for (const { encounters, layout } of plays)
+      for (const e of encounters) {
+        const { spots, poles } = cornerOf(layout, e);
+        expect(spots.length, e.label).toBeGreaterThanOrEqual(4);
+        const { x, z, yaw } = stageSpot(e);
+        for (const [px, pz] of [...spots, ...poles]) {
+          expect(onKerb(layout, px, pz), e.label).toBe(true);
+          expect(layout.colliders.some((r) => px > r.x && px < r.x + r.w && pz > r.z && pz < r.z + r.d), e.label).toBe(false);
+          const near = (px - x) * Math.sin(yaw) + (pz - z) * Math.cos(yaw);
+          const side = (px - x) * Math.cos(yaw) - (pz - z) * Math.sin(yaw);
+          if (near > 0 && !inFront({ x, z, yaw }, px, pz)) expect(Math.abs(side), e.label).toBeGreaterThan(3.5);
+          else if (near > 0) expect(Math.abs(side), e.label).toBeGreaterThan(near * 0.9);
+        }
+      }
+  });
+
+  it('fill up battle by battle', () => {
+    const [e] = plays[0]!.encounters;
+    expect(crowdAt(wakeOf(e!, 1, new Set()))).toBe(0);
+    expect(crowdAt(wakeOf(e!, 1, new Set([e!.id])))).toBe(CROWD);
+    expect([0.2, 0.4, 0.6, 0.8, 1].map(crowdAt)).toEqual([2, 3, 4, 6, 7]);
   });
 });
