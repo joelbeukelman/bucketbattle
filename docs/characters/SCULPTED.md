@@ -54,5 +54,5 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 - With arms straight up, a small ball shows at the shoulder.
 
 ## Pocket
-The player has no concept art. A turnaround in the same style (front, 3/4, side, back) is needed before measuring.
+The player has no concept art. A turnaround in the same style (front, 3/4, side, back) is needed before measuring. The prompt is in `PROMPT-MATRIX.md` under `07-kid`.
 Whatever is decided there also decides what the creator's characters look like.

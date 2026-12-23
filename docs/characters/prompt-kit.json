@@ -193,6 +193,23 @@
       "identity": "teen, medium brown skin, dark brown dreadlocks tied up, white headband, teal and mustard colorblock jacket, magenta tee, olive shorts, striped tube socks, red-orange sneakers, navy backpack",
       "instrument": "drum practice pad with drumsticks",
       "note": "Turnaround consistent across views, good back view with the backpack. Smooth concept is fine: facets are applied in 3D (C7). Look updated from this image: medium brown skin, dark dreadlocks tied up, magenta tee. A-pose front ✅ clean and on-model (the tee shifted from magenta toward coral; fine)."
+    },
+    {
+      "id": "07-kid",
+      "name": "Pocket",
+      "genre": "Player",
+      "have": [],
+      "swap": {
+        "identical outfit and hat in every view": "identical outfit, hair and backpack in every view",
+        "lanky stylized proportions about 6.5 heads tall": "small skinny schoolkid with exaggerated proportions about 5 heads tall, big head on a thin neck",
+        "big dark heavy-lidded eyes": "big round wide-open dark eyes",
+        "deadpan expression": "small curious closed-mouth smile",
+        "--no text, labels, instrument, props, cropped feet": "--no text, labels, drum, drumsticks, hat, cropped feet, teenager, adult, frown, sleepy eyes"
+      },
+      "look": "young schoolkid with a gender-neutral look, warm brown skin, thick dark brows, big round dark-brown afro with two yellow pencils stuck in it, clear hairline and ears showing, white and pale-blue headphones resting around the neck, cream baseball t-shirt with coral-red three-quarter raglan sleeves and a hand-cut yellow starburst on the chest, baggy denim-blue knee-length shorts, cream tube socks with teal stripes, oversized cream and teal high-top sneakers with coral-red laces, big teal school backpack with both straps on",
+      "identity": "young schoolkid, warm brown skin, big round dark-brown afro with two yellow pencils stuck in it, white and pale-blue headphones around the neck, cream baseball t-shirt with coral-red sleeves and yellow starburst, baggy denim-blue shorts, cream socks with teal stripes, cream and teal high-tops, teal backpack",
+      "instrument": "two yellow pencils used as drumsticks",
+      "note": "The player. No turnaround yet; look written from 07-kid.json and ROSTER. `swap` replaces the shared style words that don't fit: Pocket is small, wide-eyed and smiling where the band is lanky and deadpan. No drum of their own, so the instrument is the pencils."
     }
   ],
   "refNote": "Character references use char-<id>-front.jpg (a single-figure crop made by tools/crop-fronts.py); falls back to the turnaround."
