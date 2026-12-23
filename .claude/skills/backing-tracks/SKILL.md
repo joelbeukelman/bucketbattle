@@ -7,8 +7,21 @@ description: Make a backing track for a Bucket Battle lesson or battle with Suno
 
 The rudiments and who teaches them are in `docs/RUDIMENTS.md`. One track serves one character at one tier.
 
-**Status (2026-12-23): not run yet.** Suno wasn't connected when this was written. After the first real track,
-correct this file: tool names, how instrumental and tempo are set, what a track costs, the file format.
+**Status (2026-12-23): one test pair made, neither usable.** Gallon, single paradiddle, asked for 72 bpm and 45 s:
+[take 1](https://suno.com/song/9a5d0d91-99fe-412e-b6b2-c91aeb08ceb2), [take 2](https://suno.com/song/395c7e37-0259-4f58-ae28-8196bb500db1).
+Not downloaded, so nothing has been trimmed, looped or played under a lesson yet.
+
+What it taught us:
+- **Tempo and length work.** 72.5 and 72.3 bpm, under 0.5% drift, 45 s. Stretch the last bit. The analysis may report double (145).
+- **"No snare" in the style is ignored.** Both takes had a snare and hi-hat, and were heard as reggae, not funk. Next: ask for named
+  instruments only and "no percussion", or split the drums out (stems).
+- Both start with a short lead-in, so always cut to a downbeat.
+
+How the tools work:
+- `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.
+- Then `audio-wait` with both ids and `until: complete`; `audio-analysis` (every beat, bpm, key) and `audio-listen` (ask about snare, fills, feel). Both checks are free.
+- `audio-download`: mp3 or wav. Spends a separate download credit, so ask first. A 12-stem split costs 50 song credits, a 2-stem split 10.
+- On the Free plan: model `v6-mini` only, and no `negative_style`, no `sounds-create` (its loops take an exact tempo, so they're worth trying on Pro). `account-usage` shows the plan and balances.
 
 ## Before you start
 - The tools come from Suno's own server, `https://api.suno.com/mcp`, which the user adds as a custom connector in
