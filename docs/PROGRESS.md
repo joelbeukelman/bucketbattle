@@ -11,7 +11,7 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
-8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, then a Suno track without drums (needs a stem split or a paid plan, see the backing-tracks skill), then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, then a Suno track without drums (needs a paid Suno plan, see the backing-tracks skill), then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
@@ -21,7 +21,7 @@ See `docs/ARCHITECTURE.md` §9.
 ## 2026-12-23 — Session 24: real drums, first Suno takes
 - User: the drums sound digital; find realistic open-source ones. Now 40 recorded hits (soft and hard, two takes each) from two CC0 libraries; sources in `packages/battle/src/samples/README.md`.
 - Heard everywhere drums play: street, battles, lessons. The synth stays as a stand-in while files load.
-- No free recording of a real plastic bucket was reachable, so toms and rims stand in. Not judged by ear yet, and not tried on a phone.
+- No free recording of a real plastic bucket was reachable, so toms and rims stand in. User: the new sounds are better. Not tried on a phone.
 - Suno connected: 12 takes on the free allowance, every one with drums in it, so none kept.
 
 ## 2026-12-23 — Session 23: lessons in the studio
