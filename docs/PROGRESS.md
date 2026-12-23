@@ -4,6 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+- **Character proportions: user picks A (match the art) or B (pushed further) for Bap**, then the rest follow one by one (`docs/characters/SCULPTED.md`).
 0. Home, creator and pause: user review, on a phone too (sound, frame rate and touch are unmeasured there). Then decide game mechanics and levelling; saves are ready to carry more.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
@@ -18,6 +19,16 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 29: Bap rebuilt from the art (trial)
+- User: better proportions with the exaggerated features, closer to the inspiration art; start with one main character, then apply the direction to the rest.
+- Bap's battle version is rebuilt from measurements of the turnaround: head, face, shoulders, hoodie, hands, legs, shoes and colours. Findings and gaps: `docs/characters/SCULPTED.md`.
+- New `pnpm turnaround`: the model next to the art, with the outlines laid over each other. Overlap went from 77–85% to 87–90%.
+- Skin and cloth can now bend smoothly across a joint (`userData.weights` in `consolidate.ts`).
+- Fixed for everyone: thin lines across faces where folded-away lids and cheeks still showed (`face.ts`).
+- Bap's street version is the old build in the new colours.
+- Checked: tests, typecheck, all eight in the studio, `pnpm battle-check Bap`. Not tried on a real phone; the live studio link isn't updated.
+- Images: `docs/progress/turnaround/`.
 
 ## 2026-12-23 — Session 28: home screen, character creator, pause, livelier people
 - User: a home screen to start, resume or create a character; a creator for skin, features, clothes and colours; saved progress; pause and back to home. Also: movement, arms and faces felt static and rigid.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Rig } from '../rig';
+import { sculptedEye, sculptedHead } from './sculpted';
 import { add, box, cyl, decal, disc, loft, lump, mat, mix, noise, plate, rect, ringAt, rng, shade, simplify, type LoftOpts, type Ring } from '../geometry';
 
 /** Head profile in units of head height / width / depth, chin to crown. The face is the flat +Z side. */
@@ -16,7 +17,7 @@ const HEAD: [y: number, rx: number, rz: number, z: number, n: number][] = [
   [1.0, 0.18, 0.2, -0.03, 2],
 ];
 export const headRings = (d: Dims, grow = 1): Ring[] =>
-  HEAD.map(([y, rx, rz, z, n]) => ({ y: y * d.headH, rx: rx * d.headW * grow, rz: rz * d.headD * grow, z: z * d.headD, n }));
+  d.sculpted ? sculptedHead(d) : HEAD.map(([y, rx, rz, z, n]) => ({ y: y * d.headH, rx: rx * d.headW * grow, rz: rz * d.headD * grow, z: z * d.headD, n }));
 
 /** Face surface depth at a height (fraction of head height). */
 export function faceZ(d: Dims, y: number) {
@@ -26,17 +27,18 @@ export function faceZ(d: Dims, y: number) {
 
 /** Eye layout shared by the face, lids and sunglasses. */
 export function eyeLayout(d: Dims) {
+  if (d.sculpted) return sculptedEye(d);
   const r = d.headH * 0.14;
   return { r, y: d.headH * 0.46, x: d.headW * 0.235, z: faceZ(d, 0.46) - r * 0.42 };
 }
 
 /** The mouth line: its middle runs `x` to either side, and the corners turn from there. */
 export function mouthLayout(d: Dims) {
-  const [x, y] = [d.headH * 0.06, d.headH * 0.154];
+  const [x, y] = [d.headH * 0.06, d.headH * (d.sculpted ? 0.158 : 0.154)];
   return { x, y, side: mouthZ(d, x, y), front: mouthZ(d, 0, y) };
 }
 /** The face surface at a point. */
-function mouthZ(d: Dims, x: number, y: number) {
+export function mouthZ(d: Dims, x: number, y: number) {
   const r = ringAt(headRings(d), y);
   return r.z + r.rz * (1 - Math.min(0.97, Math.abs(x) / r.rx) ** r.n) ** (1 / r.n);
 }

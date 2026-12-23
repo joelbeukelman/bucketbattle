@@ -4,6 +4,7 @@ import { applyPose, buildRig, computeDims, type Pose, type Rig } from './rig';
 import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
 import { buildAccessories, buildInstrument } from './parts/props';
+import { buildSculpted } from './parts/sculpted';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
 
@@ -32,15 +33,19 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   const { root, rig: pivots } = buildRig(d);
   const rig = pivots as Rig;
   root.name = `${def.id}@${rendition}`;
-  buildBody(def, d, rig, pose === 'drum' && def.instrument.kind !== 'none');
-  buildHead(def, d, rig);
-  buildHair(def, d, rig);
-  buildHat(def, d, rig);
-  buildTop(def, d, rig);
-  buildBottom(def, d, rig);
-  buildSocks(def, d, rig);
-  buildShoes(def, d, rig);
-  buildAccessories(def, d, rig);
+  const grip = pose === 'drum' && def.instrument.kind !== 'none';
+  if (d.sculpted) buildSculpted(def, d, rig, grip);
+  else {
+    buildBody(def, d, rig, grip);
+    buildHead(def, d, rig);
+    buildHair(def, d, rig);
+    buildHat(def, d, rig);
+    buildTop(def, d, rig);
+    buildBottom(def, d, rig);
+    buildSocks(def, d, rig);
+    buildShoes(def, d, rig);
+    buildAccessories(def, d, rig);
+  }
   const strikes = buildInstrument(def, d, rig, root, pose);
   const { rig: bones } = consolidate(root, rig);
   if (strikes) solveDrumming(bones, d, strikes);

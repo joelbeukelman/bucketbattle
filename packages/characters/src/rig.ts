@@ -4,6 +4,7 @@ import type { DrumKeys } from './drumming';
 import type { Ring } from './geometry';
 import { REST, setFace } from './face';
 import { eyeLayout, mouthLayout } from './parts/body';
+import { sculptedDims } from './parts/sculpted';
 
 /** Every measurement the part builders need, derived once from body params + rendition. */
 export interface Dims {
@@ -32,6 +33,12 @@ export interface Dims {
   footL: number;
   footW: number;
   earScale: number;
+  /** Forward offsets of the joints: the sculpted form carries its head forward and stands back on its ankles. */
+  headZ: number;
+  kneeZ: number;
+  ankleZ: number;
+  /** Built by parts/sculpted.ts. */
+  sculpted: boolean;
   /** Full detail (battle) or the simplified street version. */
   hero: boolean;
   /** Cross-sections of the garment on the chest (character-space Y), set by buildTop so accessories sit on the cloth. */
@@ -45,6 +52,7 @@ export interface Dims {
 export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
   const b = def.body;
   const hero = rendition === 'hero';
+  if (hero && def.form === 'sculpted') return sculptedDims(def);
   const H = hero ? b.height : 0.62 * b.height + 0.15;
   const ankleY = H * (hero ? 0.07 : 0.08);
   const hipY = H * (hero ? 0.41 : 0.35) * b.legs;
@@ -84,6 +92,10 @@ export function computeDims(def: CharacterDef, rendition: Rendition): Dims {
     footL: H * (hero ? 0.225 : 0.21),
     footW: H * (hero ? 0.103 : 0.12),
     earScale: b.earScale,
+    headZ: 0,
+    kneeZ: 0,
+    ankleZ: 0,
+    sculpted: false,
     hero,
     torso: [],
   };
@@ -123,29 +135,30 @@ export function buildRig(d: Dims): { root: THREE.Group; rig: Record<BoneName, TH
   const hips = bone('Hips', root, 0, d.hipY);
   const spine = bone('Spine', hips, 0, d.hipY + d.torsoLen * 0.1);
   const chest = bone('Spine2', spine, 0, d.hipY + d.torsoLen * 0.6);
-  const neck = bone('Neck', chest, 0, d.shoulderY);
-  const head = bone('Head', neck, 0, d.headBase);
+  const neck = bone('Neck', chest, 0, d.shoulderY, d.headZ * 0.6);
+  const head = bone('Head', neck, 0, d.headBase, d.headZ);
   const eye = eyeLayout(d);
   const mouth = mouthLayout(d);
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const x = sx * eye.x;
     const y = d.headBase + eye.y;
-    bone(`${side}Eye`, head, x, y, eye.z);
+    const z = d.headZ + eye.z;
+    bone(`${side}Eye`, head, x, y, z);
     // Lids close from their own edge of the eye, so they only need scaling.
-    bone(`${side}Lid`, head, x, y + eye.r * 1.12, eye.z);
-    bone(`${side}Cheek`, head, x, y - eye.r * 1.12, eye.z);
-    bone(`${side}Brow`, head, x, y + eye.r, eye.z);
-    bone(`Mouth${side}`, head, sx * mouth.x, d.headBase + mouth.y, mouth.side);
+    bone(`${side}Lid`, head, x, y + eye.r * 1.12, z);
+    bone(`${side}Cheek`, head, x, y - eye.r * 1.12, z);
+    bone(`${side}Brow`, head, x, y + eye.r, z);
+    bone(`Mouth${side}`, head, sx * mouth.x, d.headBase + mouth.y, d.headZ + mouth.side);
   }
-  bone('Jaw', head, 0, d.headBase + mouth.y, mouth.front);
+  bone('Jaw', head, 0, d.headBase + mouth.y, d.headZ + mouth.front);
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const armY = d.shoulderY - d.armR * 1.3;
     const arm = bone(`${side}Arm`, chest, sx * d.shoulderX, armY);
     const fore = bone(`${side}ForeArm`, arm, sx * d.shoulderX, armY - d.upperArm);
     bone(`${side}Hand`, fore, sx * d.shoulderX, armY - d.upperArm - d.foreArm);
     const up = bone(`${side}UpLeg`, hips, sx * d.hipX, d.hipY - d.legR * 0.5);
-    const leg = bone(`${side}Leg`, up, sx * d.hipX, d.kneeY);
-    bone(`${side}Foot`, leg, sx * d.hipX, d.ankleY);
+    const leg = bone(`${side}Leg`, up, sx * d.hipX, d.kneeY, d.kneeZ);
+    bone(`${side}Foot`, leg, sx * d.hipX, d.ankleY, d.ankleZ);
   }
   return { root, rig };
 }

@@ -47,8 +47,9 @@ export function setFace(rig: Rig, f: Face, gaze: readonly [x: number, y: number]
     eye.position.z -= sx * x * 0.245; // across the eye, which is turned outwards a little
     eye.position.y += gaze[1] * r * 0.2;
     // A folded lid is scaled to nothing rather than hidden: it shares the head's mesh.
-    rig[`${side}Lid`].scale.y = Math.max(1e-3, Math.min(1, f.shut));
-    rig[`${side}Cheek`].scale.y = Math.max(1e-3, f.squint * 0.34);
+    // Depth folds with it, back inside the eye, or its edge shows as a hairline across the face.
+    for (const [lid, amount] of [['Lid', Math.min(1, f.shut)], ['Cheek', f.squint * 0.34]] as const)
+      rig[`${side}${lid}`].scale.set(1, Math.max(1e-3, amount), Math.max(1e-3, Math.min(1, amount * 12)));
     const brow = rig[`${side}Brow`];
     brow.position.copy(brow.userData.rest as THREE.Vector3);
     brow.position.y += (f.brows * 0.3 + f.skew * sx * 0.26 - f.shut * 0.1) * r;

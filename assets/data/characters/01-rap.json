@@ -2,27 +2,32 @@
   "id": "01-rap",
   "name": "Bap",
   "genre": "Rap",
+  "form": "sculpted",
   "body": {
     "height": 1.55,
-    "headScale": 0.95,
-    "build": 0.9,
+    "headScale": 1,
+    "build": 1,
     "shoulders": 1,
     "legs": 1,
-    "earScale": 1.2,
-    "neck": 1.4
+    "earScale": 1,
+    "neck": 1
   },
-  "skin": "#b57c55",
-  "face": { "brows": "#1d1a19", "lids": 0.45, "beard": false },
-  "hair": { "kind": "twists", "color": "#2a1c14" },
-  "hat": { "kind": "snapback-back", "color": "#1c1f33" },
-  "top": { "kind": "hoodie", "color": "#34607a", "color2": "#fb5a14", "color3": "#2b5063" },
-  "bottom": { "kind": "shorts", "color": "#141414", "length": 0.72 },
-  "socks": { "kind": "tube", "color": "#f2f0ea", "color2": "#d23a2e" },
-  "shoes": { "kind": "chunky-sneakers", "color": "#4a4b55", "color2": "#fbb416", "sole": "#f0a51d" },
-  "accessories": [{ "kind": "chain", "color": "#e0a51c", "size": 1 }],
+  "skin": "#96603f",
+  "face": { "brows": "#1d1a19", "lids": 0.47, "beard": false },
+  "hair": { "kind": "twists", "color": "#2a211c" },
+  "hat": { "kind": "snapback-back", "color": "#12132a" },
+  "top": { "kind": "hoodie", "color": "#264b66", "color2": "#f03c04", "color3": "#1b3c50" },
+  "bottom": { "kind": "shorts", "color": "#08080a", "length": 0.72 },
+  "socks": { "kind": "tube", "color": "#eeedf0", "color2": "#c4101c" },
+  "shoes": { "kind": "chunky-sneakers", "color": "#363a49", "color2": "#f59000", "sole": "#ea8a02" },
+  "accessories": [{ "kind": "chain", "color": "#d98c04", "size": 1 }],
   "instrument": { "kind": "snare", "color": "#c0392b", "color2": "#c8c8c8" },
   "reference": "docs/references/images/char-01-rap-front.jpg",
   "history": [
+    {
+      "date": "2026-12-23",
+      "note": "Sculpted form trial: proportions and exaggerated features measured off the turnaround (docs/characters/SCULPTED.md)."
+    },
     {
       "date": "2026-12-21",
       "note": "Refined against the turnaround: head, jaw, ears, neck, hoodie, printed cuffs, shorts, tall socks, chunky shoes, curb chain."

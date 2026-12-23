@@ -25,6 +25,11 @@ export const CharacterDef = z.object({
   genre: z.string(),
   /** Exactly one character is the one you play; everyone else is a musician to battle. */
   role: z.enum(['musician', 'player']).default('musician'),
+  /**
+   * How the battle rendition is built. `sculpted` is the REF-005 / turnaround form being tried out on one character
+   * (docs/characters/SCULPTED.md); everyone else stays `classic` until that direction is approved.
+   */
+  form: z.enum(['classic', 'sculpted']).default('classic'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),
