@@ -78,7 +78,7 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
         const n = hero ? 7 : 2;
         for (let i = 0; i < n; i++) {
           const c = i % 3 === 0 ? a.color : i % 3 === 1 ? c2 : PATCH_COLORS[Math.floor(rand() * PATCH_COLORS.length)]!;
-          const r = d.armR * (1.5 + rand() * 0.45);
+          const r = d.armR * (d.sculpted ? 1.7 + rand() * 0.55 : 1.5 + rand() * 0.45);
           const h = d.foreArm * (0.36 / n);
           add(rig[`${side}ForeArm`], cyl(r, r, h * 0.95, { segments: hero ? 9 : 5 }), mat(c), [0, -d.foreArm * 0.6 - i * h * 1.05, 0], [(rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25]);
         }
@@ -149,7 +149,7 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
       for (const [x, y, round, k] of [[-0.25, 0.75, false, 1], [0.2, 0.62, true, 1], [-0.1, 0.45, true, 0.8]] as [number, number, boolean, number][]) badge(pick(), pick(), round, s * k, (g, mm, lift) => stick(d, rig, g, mm, x * d.torsoW, d.hipY + d.torsoLen * y, { back: true, lift: lift / H }));
       for (const side of ['Left', 'Right'] as const) {
         const sx = side === 'Left' ? 1 : -1;
-        const out = d.armR * 3.05;
+        const out = d.armR * (d.sculpted ? 2.45 : 3.05);
         badge(pick(), pick(), true, s * 0.95, (g, mm, lift) => add(rig[`${side}Arm`], g, mm, [sx * (out + lift), -d.upperArm * 0.12, 0], [0, (sx * Math.PI) / 2, 0]));
         badge(pick(), pick(), false, s * 0.85, (g, mm, lift) => add(rig[`${side}Arm`], g, mm, [sx * (out + d.armR * 0.12 + lift), -d.upperArm * 0.88, 0], [0, (sx * Math.PI) / 2, 0]));
       }

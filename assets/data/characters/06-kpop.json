@@ -2,46 +2,60 @@
   "id": "06-kpop",
   "name": "Click",
   "genre": "K-pop",
-  "body": {
-    "height": 1.55,
-    "headScale": 1.05,
-    "build": 0.85,
-    "shoulders": 1,
-    "legs": 1,
-    "earScale": 1.2,
-    "neck": 1
+  "form": "sculpted",
+  "body": { "height": 1.55, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.95, "neck": 1 },
+  "street": { "headScale": 1.05, "build": 0.85, "earScale": 1.2 },
+  "measured": {
+    "hip": 0.385,
+    "shoulder": 0.665,
+    "chin": 0.728,
+    "head": 0.262,
+    "headWidth": 0.216,
+    "knee": 0.265,
+    "ankle": 0.095,
+    "shoulderX": 0.076,
+    "hipX": 0.05,
+    "stance": 0.004,
+    "wrist": 0.385,
+    "hand": 0.058,
+    "arm": 0.0135,
+    "leg": 0.0145,
+    "neck": 0.0135,
+    "footLength": 0.19,
+    "footWidth": 0.106,
+    "toeOut": 0.42,
+    "eye": 0.155,
+    "eyeY": 0.415,
+    "eyeX": 0.24,
+    "noseY": 0.27,
+    "mouthY": 0.125,
+    "earY": 0.33,
+    "nose": 0.5,
+    "brow": 0.75,
+    "jaw": 1.1,
+    "scowl": 0.07,
+    "mouth": 0.5,
+    "ankleBack": 0.014
   },
   "skin": "#9a6542",
-  "face": { "brows": "#1d1a19", "lids": 0.4, "beard": false },
-  "hair": { "kind": "dreads-up", "color": "#3a2618" },
+  "face": { "brows": "#1d1a19", "lids": 0.55, "beard": false },
+  "hair": { "kind": "dreads-up", "color": "#2a1b13" },
   "hat": { "kind": "headband", "color": "#f2efe8" },
-  "top": {
-    "kind": "colorblock-jacket",
-    "color": "#2a9d95",
-    "color2": "#f0b030",
-    "color3": "#1f2a4a",
-    "under": "#c2357a"
-  },
-  "bottom": { "kind": "shorts", "color": "#4a5233", "length": 1 },
+  "top": { "kind": "colorblock-jacket", "color": "#2a9d95", "color2": "#f0b030", "color3": "#1f2a4a", "under": "#9c2f78" },
+  "bottom": { "kind": "shorts", "color": "#4a5233", "length": 0.82 },
   "socks": { "kind": "striped", "color": "#2a9d95", "color2": "#f0b030", "color3": "#6a3a8a" },
-  "shoes": {
-    "kind": "chunky-sneakers",
-    "color": "#e8502a",
-    "color2": "#1f2430",
-    "sole": "#f4f1ea",
-    "laces": "#d9b48a"
-  },
-  "accessories": [{ "kind": "backpack", "color": "#1f2a4a", "color2": "#f0a030", "size": 1 }],
+  "shoes": { "kind": "hi-tops", "color": "#e8502a", "color2": "#c93d1c", "sole": "#f4f1ea", "laces": "#f0c060", "strap": "#2a9d95" },
+  "accessories": [
+    { "kind": "backpack", "color": "#1f2a4a", "color2": "#f0a030", "size": 1 }
+  ],
   "instrument": { "kind": "practice-pad", "color": "#2a2a2a", "color2": "#444444" },
   "reference": "docs/references/images/char-06-kpop-front.jpg",
   "history": [
     {
-      "date": "2026-12-21",
-      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+      "date": "2026-12-23",
+      "note": "Battle version rebuilt from the turnaround in the sculpted form: dreads bursting from a wrapped tail, ballooning sleeves, hood and school bag, strapped orange hi-tops. The street version keeps its build and takes the new colours."
     },
-    {
-      "date": "2026-10-29",
-      "note": "First studio model, matched to the front crop of the accepted turnaround."
-    }
+    { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },
+    { "date": "2026-10-29", "note": "First studio model, matched to the front crop of the accepted turnaround." }
   ]
 }

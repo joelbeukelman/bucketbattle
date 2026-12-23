@@ -4,7 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-- **Character proportions: user picks A (match the art) or B (pushed further) for Bap**, then the rest follow one by one (`docs/characters/SCULPTED.md`).
+- **New proportions: user review of all seven musicians in battle, on a phone too.** Pocket needs a turnaround drawing before the player can follow (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
@@ -20,6 +20,16 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 31: the whole band rebuilt from the art
+- User picked A: match the art. Gallon, Deuce, Casey, Dot, Rudy and Click now have battle versions measured off their turnarounds, like Bap.
+- Each character's proportions are data (`measured` in the JSON). Clothes, hats, hair and shoes are in `parts/sculpted-wear.ts` and `parts/sculpted-legs.ts`.
+- Colours moved closer to the art. Street versions keep their build (`street` in the JSON) and take the new colours; Click's shoes are now hi-tops there too.
+- Pocket and characters players make are unchanged: there is no drawing to measure.
+- Gotcha: `consolidate()` only picks up meshes attached straight to a bone. Parts in a group of their own disappear.
+- New test: every wardrobe choice builds in the sculpted form, in budget, with nothing missing.
+- Checked: tests, typecheck, all eight in the studio, `pnpm battle-check` for the six, `pnpm soak`. Not tried on a real phone; the live studio link isn't updated.
+- Images: `docs/progress/turnaround/cast-*.jpg`.
 
 ## 2026-12-23 — Session 30: Bap rebuilt from the art (trial)
 - User: better proportions with the exaggerated features, closer to the inspiration art; start with one main character, then apply the direction to the rest.

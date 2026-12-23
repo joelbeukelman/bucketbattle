@@ -5,6 +5,8 @@ import type { BoneName, Dims, Rig } from '../rig';
 import { add, box, disc, loft, lump, mat, mix, noise, patches, plate, rect, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
 import { eyeLayout, faceZ, headRings, mouthLayout, mouthZ } from './body';
 import { chestLocal, onTorso, stick, strap } from './wear';
+import { dress, hair, hat, trinkets } from './sculpted-wear';
+import { laced, trousers } from './sculpted-legs';
 
 /**
  * The sculpted form (docs/characters/SCULPTED.md): proportions and shapes measured off the turnaround sheet, for one
@@ -15,44 +17,47 @@ import { chestLocal, onTorso, stick, strap } from './wear';
  */
 export function sculptedDims(def: CharacterDef): Dims {
   const b = def.body;
+  const m = def.measured;
   const H = b.height;
-  const hipY = H * 0.4 * b.legs;
-  const torsoLen = H * 0.311;
+  const hipY = H * m.hip * b.legs;
+  const torsoLen = H * (m.shoulder - m.hip);
   const shoulderY = hipY + torsoLen;
-  const neckLen = H * 0.0635 * b.neck;
-  const headH = H * 0.2045 * b.headScale;
-  const armR = H * 0.0135 * b.build;
-  const shoulderX = H * 0.077 * b.shoulders;
+  const neckLen = H * (m.chin - m.shoulder) * b.neck;
+  const headH = H * m.head * b.headScale;
+  const armR = H * m.arm * b.build;
+  const armLen = torsoLen + H * (m.hip - m.wrist) - armR * 1.3;
+  const kneeY = H * m.knee * b.legs;
   return {
     H,
-    ankleY: H * 0.075,
-    kneeY: H * 0.262 * b.legs,
+    ankleY: H * m.ankle,
+    kneeY,
     hipY,
     shoulderY,
     headBase: shoulderY + neckLen,
     neckLen,
     headH,
-    headW: headH * 0.93 * b.headWidth,
+    headW: H * m.headWidth * b.headScale * b.headWidth,
     headD: headH * 0.96,
-    shoulderX,
-    hipX: H * 0.0515,
-    upperArm: H * 0.165,
-    foreArm: H * 0.156,
-    hand: H * 0.097,
-    thigh: hipY - H * 0.262 * b.legs,
-    shin: H * (0.262 * b.legs - 0.075),
+    shoulderX: H * m.shoulderX * b.shoulders,
+    hipX: H * m.hipX,
+    upperArm: armLen * 0.514,
+    foreArm: armLen * 0.486,
+    hand: H * m.hand,
+    thigh: hipY - kneeY,
+    shin: kneeY - H * m.ankle,
     armR,
-    legR: H * 0.0165 * b.build,
-    torsoW: H * 0.17 * b.shoulders,
+    legR: H * m.leg * b.build,
+    torsoW: H * m.shoulderX * 2.21 * b.shoulders,
     torsoD: H * 0.115,
     torsoLen,
-    footL: H * 0.226,
-    footW: H * 0.112,
+    footL: H * m.footLength,
+    footW: H * m.footWidth,
     earScale: b.earScale,
-    headZ: H * 0.012,
-    kneeZ: -H * 0.013,
-    ankleZ: -H * 0.033,
+    headZ: H * m.headForward,
+    kneeZ: -H * m.ankleBack * 0.394,
+    ankleZ: -H * m.ankleBack,
     sculpted: true,
+    measured: m,
     hero: true,
     torso: [],
   };
@@ -73,17 +78,20 @@ const HEAD: [y: number, half: number, front: number, back: number, n: number][] 
 export const sculptedHead = (d: Dims): Ring[] => {
   const h = d.headH;
   const wide = d.headW / (h * 0.93);
-  return HEAD.map(([y, half, f, b, n]) => ({ y: y * h, rx: half * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n }));
+  // The jaw widens or narrows the lower third only.
+  const jaw = (y: number) => 1 + (d.measured!.jaw - 1) * Math.max(0, 1 - y / 0.36);
+  return HEAD.map(([y, half, f, back, n]) => [y, half, f, back * d.measured!.headBack, n] as const).map(([y, half, f, b, n]) => ({ y: y * h, rx: Math.min(half * jaw(y), 0.468) * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n }));
 };
 export function sculptedEye(d: Dims) {
   const h = d.headH;
-  return { r: h * 0.158, y: h * 0.485, x: d.headW * 0.278, z: faceZ(d, 0.48) - h * 0.105 };
+  const { eye, eyeX, eyeY } = d.measured!;
+  return { r: h * eye, y: h * eyeY, x: d.headW * eyeX, z: faceZ(d, eyeY) - h * eye * 0.665 };
 }
 
-type Point = [x: number, y: number, z: number];
+export type Point = [x: number, y: number, z: number];
 
 /** Skin a grid of points (rows of equal length) with flat facets; `paint` colours each quad. */
-function hide(rows: Point[][], paint?: (row: number, col: number) => string, flip = false): THREE.BufferGeometry {
+export function hide(rows: Point[][], paint?: (row: number, col: number) => string, flip = false): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const c = new THREE.Color();
@@ -101,8 +109,8 @@ function hide(rows: Point[][], paint?: (row: number, col: number) => string, fli
   return g;
 }
 
-const SIDES = [['Left', 1], ['Right', -1]] as const;
-const step = THREE.MathUtils.smoothstep;
+export const SIDES = [['Left', 1], ['Right', -1]] as const;
+export const step = THREE.MathUtils.smoothstep;
 
 export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
   const origin = (bone: BoneName) => {
@@ -117,16 +125,22 @@ export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grip: boolea
     if (weights) mesh.userData.weights = weights;
     return mesh;
   };
-  torso(def, d, rig, put);
-  arms(def, d, put);
+  if (def.top.kind === 'hoodie') {
+    torso(def, d, rig, put);
+    arms(def, d, put);
+  } else dress(def, d, rig, put);
   hands(def, d, rig, grip);
   legs(def, d, put);
   for (const [side, sx] of SIDES) shoe(def, d, side, sx, put);
   neckAndHead(def, d, rig, put);
-  capAndHair(def, d, rig);
-  for (const a of def.accessories) if (a.kind === 'chain') chain(d, rig, a.color, a.size);
+  if (def.hat.kind === 'snapback-back' || def.hair.kind === 'twists') capAndHair(def, d, rig);
+  if (def.hat.kind !== 'snapback-back') hat(def, d, rig);
+  if (def.hair.kind !== 'twists') hair(def, d, rig);
+  const heavy = (a: CharacterDef['accessories'][number]) => a.kind === 'chain' && !a.color2 && a.size > 0.7;
+  for (const a of def.accessories) if (heavy(a)) chain(d, rig, a.color, a.size);
+  trinkets({ ...def, accessories: def.accessories.filter((a) => !heavy(a)) }, d, rig);
 }
-type Put = (bone: BoneName, geo: THREE.BufferGeometry, m: THREE.Material, weights?: Weigh) => THREE.Mesh;
+export type Put = (bone: BoneName, geo: THREE.BufferGeometry, m: THREE.Material, weights?: Weigh) => THREE.Mesh;
 
 // ---------------------------------------------------------------- hoodie
 
@@ -235,12 +249,17 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
   const skin = mat(def.skin);
   const tip = mat(mix(def.skin, '#c8432c', 0.14));
   const L = d.hand;
-  const t = L * 0.17;
-  const w = L * 0.4;
+  const t = L * 0.1 + d.H * 0.008;
+  const w = L * 0.22 + d.H * 0.021;
   for (const [side, sx] of SIDES) {
-    const hand = rig[`${side}Hand`];
+    // Hanging, the back of the hand turns forward; round a stick it has to face the way the grip does.
+    const place = (g: THREE.BufferGeometry, m: THREE.Material, at: Point = [0, 0, 0]) => {
+      g.translate(...at);
+      if (!grip) g.rotateY(-sx * 0.7);
+      add(rig[`${side}Hand`], g, m);
+    };
     const inward = -sx;
-    add(hand, loft([{ y: -L * 0.42, rx: t * 0.44, rz: w * 0.5, n: 3.2 }, { y: -L * 0.2, rx: t * 0.56, rz: w * 0.46, n: 3 }, { y: L * 0.03, rx: d.armR * 0.86, rz: d.armR * 0.98, n: 2.4 }], { segments: 8 }), skin);
+    place(loft([{ y: -L * 0.42, rx: t * 0.44, rz: w * 0.5, n: 3.2 }, { y: -L * 0.2, rx: t * 0.56, rz: w * 0.46, n: 3 }, { y: L * 0.03, rx: d.armR * 0.86, rz: d.armR * 0.98, n: 2.4 }], { segments: 8 }), skin);
     /** Bones of one finger, bending in the plane that `yaw` turns towards the palm. */
     const finger = (from: Point, lens: number[], bends: number[], thick: number, yaw = 0) => {
       const at = new THREE.Vector3(...from);
@@ -251,7 +270,7 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
         const g = box(r * 2 * 0.86, len * 1.12, r * 2 * 0.86, { anchor: 'top', taperX: 1.16, taperZ: 1.16 });
         const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, inward * bend, 'YXZ'));
         g.applyQuaternion(q);
-        add(hand, g, i === lens.length - 1 ? tip : skin, [at.x, at.y, at.z]);
+        place(g, i === lens.length - 1 ? tip : skin, [at.x, at.y, at.z]);
         at.add(new THREE.Vector3(0, -len, 0).applyQuaternion(q));
       });
     };
@@ -259,15 +278,16 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
       const z = (i - 1.5) * w * 0.255;
       const len = L * [0.5, 0.58, 0.6, 0.54][i]!;
       const curl = grip ? [0.5, 1.45, 1.2] : [0.1 + i * 0.03, 0.24 - i * 0.03, 0.26];
-      finger([0, -L * 0.4, z], grip ? [len * 0.4, len * 0.34, len * 0.26] : [len * 0.42, len * 0.33, len * 0.25], curl, w * 0.118, (1.5 - i) * 0.03);
+      finger([0, -L * 0.4, z], grip ? [len * 0.4, len * 0.34, len * 0.26] : [len * 0.42, len * 0.33, len * 0.25], curl, w * 0.132, (1.5 - i) * 0.03);
     }
-    finger([inward * t * 0.1, -L * 0.1, w * 0.36], [L * 0.2, L * 0.2, L * 0.13], grip ? [0.5, 0.7, 0.5] : [0.3, 0.05, 0.12], w * 0.13, grip ? 0.6 : 1.15 * inward);
+    finger([inward * t * 0.1, -L * 0.1, w * 0.36], [L * 0.2, L * 0.2, L * 0.13], grip ? [0.5, 0.7, 0.5] : [0.3, 0.05, 0.12], w * 0.15, grip ? 0.6 : 1.15 * inward);
   }
 }
 
 // ---------------------------------------------------------------- legs and shoes
 
 function legs(def: CharacterDef, d: Dims, put: Put) {
+  if (def.bottom.kind !== 'shorts' || def.socks.kind !== 'tube') return trousers(def, d, put);
   const { H, hipY, kneeY, ankleY, hipX } = d;
   const k = d.legR / (H * 0.0165);
   const b = def.bottom;
@@ -318,18 +338,19 @@ const LAST: [u: number, half: number, crown: number, top: number][] = [
 
 /** Chunky trainer: tall blunt toe box, swept side panel, and a tread of upright blocks that climbs at the toe. */
 function shoe(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 | -1, put: Put) {
+  if (def.shoes.kind !== 'chunky-sneakers') return laced(def, d, side, sx, put);
   const { H } = d;
   const s = def.shoes;
   const accent = s.color2 ?? s.color;
   const sole = s.sole ?? '#f2efe8';
   const deep = mix(accent, '#f07a10', 0.55);
   const L = d.footL;
-  const turn = sx * 0.37;
+  const turn = sx * d.measured!.toeOut;
   /** Shoe space (x out from the middle line, z along from the heel) to character space. */
   const place = (g: THREE.BufferGeometry) => {
     g.translate(0, 0, -H * 0.054);
     g.rotateY(turn);
-    g.translate(sx * (d.hipX + H * 0.008), 0, d.ankleZ);
+    g.translate(sx * (d.hipX + H * d.measured!.stance), 0, d.ankleZ);
     return g;
   };
   const on = (g: THREE.BufferGeometry, m: THREE.Material) => put(`${side}Foot`, place(g), m);
@@ -435,7 +456,8 @@ function shoe(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 | -1, pu
 
 function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const { H, headH: h } = d;
-  const R = d.armR * 1.08;
+  const m = d.measured!;
+  const R = H * m.neck;
   const skin = mat(def.skin);
   const shadow = mix(def.skin, '#2c0f08', 0.35);
   // Thin neck leaning into the back of the skull, dark where the jaw hides it.
@@ -464,11 +486,13 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
         const side = Math.abs(a);
         if (covered) {
           const fade = mix(hair, def.skin, 0.16);
-          if (v > 0.9) return hair;
+          if (v > (['none', 'headband'].includes(def.hat.kind) ? 0.72 : 0.9)) return hair;
           // Shaved sides: a hard edge at the temple, a pointed sideburn before the ear, skin again under the nape.
           if (side > 1.2 && v > 0.42 && (side > 1.5 || v > 0.6)) return shade(fade, (noise(row, col, 3) - 0.5) * 0.02);
           if (side > 1.7 && v > 0.17) return mix(hair, def.skin, v > 0.3 ? 0.35 : 0.6);
         }
+        // Beard: a band up the jaw to the sideburns, joined under the chin.
+        if (def.face.beard && (v < 0.13 || (side > 1.05 && v < 0.42))) return shade(hair, (noise(row, col, 9) - 0.5) * 0.02);
         if (v < 0.03) return mix(def.skin, shadow, 0.5);
         return shade(def.skin, (noise(row, col, 5) - 0.5) * 0.018);
       },
@@ -485,14 +509,23 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   eyes(def, d, rig, warm);
 
   // Nose: a wedge that juts at the tip, flat on top, nostrils in shadow underneath.
-  const nz = faceZ(d, 0.32);
+  const nz = faceZ(d, m.noseY);
+  const big = m.nose;
   const under = mix(warm, '#2a0c08', 0.6);
-  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: y * h, rx: rx * h, rz: h * 0.1, z: nz + (out - 0.1) * h, n });
+  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * big, rz: h * 0.1, z: nz + (out * big - 0.1) * h, n });
   add(head, loft([N(0.262, 0.055, 0.03), N(0.297, 0.112, 0.118), N(0.352, 0.1, 0.142), N(0.412, 0.058, 0.062), N(0.6, 0.05, 0.018), N(0.68, 0.052, 0.004)], {
     segments: 8,
     paint: ({ row, col }) => (row === 0 ? under : row === 1 ? (col === 0 ? shade(warm, 0.03) : warm) : row === 2 ? shade(warm, 0.04) : row === 3 ? mix(def.skin, warm, 0.35) : def.skin),
   }), skin);
-  for (const sx of [1, -1]) add(head, lump(h * 0.026, h * 0.017, h * 0.03, { detail: 0 }), mat(mix(under, '#120403', 0.6)), [sx * h * 0.05, h * 0.283, nz + h * 0.075]);
+  for (const sx of [1, -1]) add(head, lump(h * 0.026 * big, h * 0.017 * big, h * 0.03 * big, { detail: 0 }), mat(mix(under, '#120403', 0.6)), [sx * h * 0.05 * big, h * (m.noseY - 0.037 * big), nz + h * 0.075 * big]);
+
+  if (def.face.beard || def.face.goatee) {
+    // A block on the chin, coming to a point: broad for a beard, a tuft for a goatee.
+    const [wide, drop, up] = def.face.beard ? [0.17, 0.05, 0.13] : [0.07, 0.13, 0.08];
+    const cz = faceZ(d, 0.06);
+    const tuft = (y: number, k: number, out: number): Ring => ({ y: y * h, rx: h * wide * k, rz: h * 0.09 * (0.5 + k * 0.5), z: cz - h * 0.07 + out * h, n: 3 });
+    add(head, loft([tuft(-drop, 0.35, 0.015), tuft(-drop * 0.4, 0.85, 0.02), tuft(up * 0.6, 1, 0.012), tuft(up, 0.8, -0.005)], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
+  }
 
   mouth(def, d, rig);
 }
@@ -526,14 +559,17 @@ function ears(d: Dims, rig: Rig, skinColor: string, warm: string) {
       },
     );
     cup.rotateX(Math.PI / 2);
-    add(rig.Head, cup, mat(skinColor), [sx * (d.headW * 0.5 + ex * 0.64), h * 0.345, -h * 0.12 - d.headZ], [0, sx * 0.42, sx * -0.05]);
+    add(rig.Head, cup, mat(skinColor), [sx * (d.headW * 0.5 + ex * 0.64), h * d.measured!.earY, -h * 0.12 - d.headZ], [0, sx * 0.42, sx * -0.05]);
   }
 }
 
 /** Big whites set round the corner of the face, huge pupils cut off by a heavy lid, brows resting on it like planks. */
 function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
   const head = rig.Head;
+  const h = d.headH;
   const { r, x: ex, y: ey, z: ez } = eyeLayout(d);
+  /** Brow height, whatever the size of the eye. */
+  const bh = h * 0.158 * d.measured!.brow;
   const cut = 1 - def.face.lids * 1.45;
   const socket = mix(def.skin, mix(warm, '#2a0c08', 0.55), 0.6);
   for (const [side, sx] of SIDES) {
@@ -547,7 +583,8 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     // Tired rim below, white, pupil. The white is a shallow dome, so it still shows from the side.
     put(plate(disc(r * 1.17, r * 1.17, 12, 0.3), r * 0.42, 0.86, r * 0.9), mat(socket), 0, -r * 0.03, 0);
     put(plate(disc(r * 1.04, r * 1.02, 14, cut + 0.08), r * 0.5, 0.86, r * 0.9), mat('#f4f3f1', 'gloss'), 0, 0, 0);
-    const pr = r * 0.74;
+    const pr = r * (def.face.iris ? 0.42 : 0.74);
+    if (def.face.iris) put(plate(disc(r * 0.7, r * 0.7, 14, THREE.MathUtils.clamp((cut * r + r * 0.08) / (r * 0.7), -0.9, 1)), r * 0.025, 0.97), mat(def.face.iris), -sx * r * 0.13, r * 0.02, r * 0.49, rig[`${side}Eye`]);
     const py = r * 0.02;
     put(plate(disc(pr, pr, 14, THREE.MathUtils.clamp((cut * r + r * 0.1 - py) / pr, -0.9, 1)), r * 0.035, 0.97), mat('#0a0807'), -sx * r * 0.13, py, r * 0.5, rig[`${side}Eye`]);
     // Upper lid: a skin slab cut dead straight, darker along its edge.
@@ -560,8 +597,8 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     put(plate(over, r * 0.66, 0.9), shut, 0, 0, 0, rig[`${side}Lid`]);
     put(plate(disc(r * 0.9, r * 1.1, 12), r * 0.56, 0.9), shut, 0, 0, 0, rig[`${side}Cheek`]);
     // Brow: one plank, square inside, clipped at the temple. The two nearly meet.
-    const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]];
-    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * (cut + 0.66), r * 0.2, rig[`${side}Brow`]);
+    const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * 0.012)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
+    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2, rig[`${side}Brow`]);
   }
 }
 
@@ -569,6 +606,7 @@ function mouth(def: CharacterDef, d: Dims, rig: Rig) {
   const h = d.headH;
   const { y: my } = mouthLayout(d);
   const dark = mat(mix(def.skin, '#140504', 0.82));
+  const k = d.measured!.mouth;
   const lip = (joint: THREE.Object3D, x0: number, y0: number, x1: number, y1: number, thick: number) => {
     const s = (x: number, y: number) => new THREE.Vector3(x * h, y, mouthZ(d, x * h, y));
     const [a, b] = [s(x0, y0), s(x1, y1)];
@@ -576,11 +614,11 @@ function mouth(def: CharacterDef, d: Dims, rig: Rig) {
     if (joint !== rig.Head) c.sub(joint.userData.rest as THREE.Vector3);
     add(joint, box(a.distanceTo(b) * 1.05, h * thick, h * 0.024), dark, [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
   };
-  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.036) * h;
-  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.13 * h);
-  lip(rig.Head, -0.06, my, 0.06, my, 0.021);
-  lip(rig.MouthLeft, 0.06, my, 0.19, corner, 0.015);
-  lip(rig.MouthRight, -0.19, corner, -0.06, my, 0.015);
+  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.036) * h * d.measured!.mouth;
+  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.13 * k * h);
+  lip(rig.Head, -0.06 * k, my, 0.06 * k, my, 0.021);
+  lip(rig.MouthLeft, 0.06 * k, my, 0.19 * k, corner, 0.015);
+  lip(rig.MouthRight, -0.19 * k, corner, -0.06 * k, my, 0.015);
   const inside = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => {
     geo.translate(0, y, z);
     geo.rotateX(0.3);

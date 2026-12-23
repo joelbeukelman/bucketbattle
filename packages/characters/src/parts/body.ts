@@ -34,7 +34,7 @@ export function eyeLayout(d: Dims) {
 
 /** The mouth line: its middle runs `x` to either side, and the corners turn from there. */
 export function mouthLayout(d: Dims) {
-  const [x, y] = [d.headH * 0.06, d.headH * (d.sculpted ? 0.158 : 0.154)];
+  const [x, y] = [d.headH * 0.06 * (d.measured?.mouth ?? 1), d.headH * (d.measured?.mouthY ?? 0.154)];
   return { x, y, side: mouthZ(d, x, y), front: mouthZ(d, 0, y) };
 }
 /** The face surface at a point. */

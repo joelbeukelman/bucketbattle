@@ -28,7 +28,8 @@ export interface BuiltCharacter {
  * rebuilds on every edit, the game builds once per character.
  */
 export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero', pose: Pose = 'apose'): BuiltCharacter {
-  const def = CharacterDef.parse(input);
+  const parsed = CharacterDef.parse(input);
+  const def = rendition === 'map' && parsed.street ? { ...parsed, body: { ...parsed.body, ...parsed.street } } : parsed;
   const d = computeDims(def, rendition);
   const { root, rig: pivots } = buildRig(d);
   const rig = pivots as Rig;

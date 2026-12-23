@@ -2,46 +2,60 @@
   "id": "00-busker",
   "name": "Gallon",
   "genre": "Buckets",
-  "body": {
-    "height": 1.68,
-    "headScale": 0.98,
-    "build": 0.9,
-    "shoulders": 1.05,
-    "legs": 1,
-    "earScale": 1.25,
-    "neck": 1
+  "form": "sculpted",
+  "body": { "height": 1.68, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.85, "neck": 1 },
+  "street": { "headScale": 0.98, "build": 0.9, "shoulders": 1.05, "earScale": 1.25 },
+  "measured": {
+    "hip": 0.39,
+    "shoulder": 0.72,
+    "chin": 0.787,
+    "head": 0.213,
+    "headWidth": 0.174,
+    "knee": 0.235,
+    "ankle": 0.11,
+    "shoulderX": 0.084,
+    "hipX": 0.048,
+    "stance": 0.012,
+    "wrist": 0.345,
+    "hand": 0.08,
+    "arm": 0.0135,
+    "neck": 0.018,
+    "footLength": 0.25,
+    "footWidth": 0.1,
+    "toeOut": 0.2,
+    "eye": 0.115,
+    "eyeY": 0.5,
+    "eyeX": 0.245,
+    "noseY": 0.37,
+    "mouthY": 0.2,
+    "earY": 0.33,
+    "nose": 0.72,
+    "brow": 0.95,
+    "jaw": 0.9,
+    "headForward": 0.028,
+    "scowl": 0.13,
+    "mouth": 0.8,
+    "ankleBack": 0.024
   },
   "skin": "#8a5a3c",
-  "face": { "brows": "#1d1a19", "lids": 0.5, "beard": false },
+  "face": { "brows": "#1d1a19", "lids": 0.55, "beard": false, "iris": "#5a3018" },
   "hair": { "kind": "buzz", "color": "#1a1410" },
   "hat": { "kind": "beanie", "color": "#262b3f", "color2": "#e94fb0" },
-  "top": {
-    "kind": "bomber",
-    "color": "#c67d1e",
-    "color2": "#2d2b33",
-    "color3": "#35323a",
-    "under": "#1f4340"
-  },
+  "top": { "kind": "bomber", "color": "#b56c14", "color2": "#2d2b33", "color3": "#35323a", "under": "#1a3a3a" },
   "bottom": { "kind": "cargo-pants", "color": "#56623a", "color2": "#3a4527", "length": 1 },
   "socks": { "kind": "none", "color": "#333333" },
-  "shoes": {
-    "kind": "hi-tops",
-    "color": "#1c1c1c",
-    "color2": "#d6262e",
-    "sole": "#f4f1ea",
-    "laces": "#e23a2e"
-  },
-  "accessories": [{ "kind": "patches", "color": "#e94fb0", "size": 1 }],
+  "shoes": { "kind": "hi-tops", "color": "#1c1c1c", "color2": "#d6262e", "sole": "#f4f1ea", "laces": "#e23a2e" },
+  "accessories": [
+    { "kind": "patches", "color": "#e94fb0", "size": 1 }
+  ],
   "instrument": { "kind": "bucket-stack", "color": "#e3492f", "color2": "#2a8fb3" },
   "reference": "docs/references/images/char-00-busker-front.jpg",
   "history": [
     {
-      "date": "2026-12-21",
-      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+      "date": "2026-12-23",
+      "note": "Battle version rebuilt from the turnaround in the sculpted form: jacket, standing hood, camo cargos and hi-tops; brown eyes under a heavier scowl. The street version keeps its build and takes the new colours."
     },
-    {
-      "date": "2026-10-29",
-      "note": "First studio model, matched to the front crop of the accepted turnaround."
-    }
+    { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },
+    { "date": "2026-10-29", "note": "First studio model, matched to the front crop of the accepted turnaround." }
   ]
 }

@@ -2,29 +2,48 @@
   "id": "03-country",
   "name": "Casey",
   "genre": "Country",
-  "body": {
-    "height": 1.72,
-    "headScale": 0.9,
-    "build": 0.82,
-    "shoulders": 1,
-    "legs": 1.1,
-    "earScale": 1,
-    "neck": 1
+  "form": "sculpted",
+  "body": { "height": 1.72, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.95, "neck": 1 },
+  "street": { "headScale": 0.9, "build": 0.82, "legs": 1.1, "earScale": 1 },
+  "measured": {
+    "hip": 0.45,
+    "shoulder": 0.755,
+    "chin": 0.8,
+    "head": 0.2,
+    "headWidth": 0.134,
+    "knee": 0.29,
+    "ankle": 0.12,
+    "shoulderX": 0.07,
+    "hipX": 0.04,
+    "stance": 0.018,
+    "wrist": 0.43,
+    "hand": 0.11,
+    "arm": 0.0145,
+    "neck": 0.02,
+    "footLength": 0.215,
+    "footWidth": 0.104,
+    "toeOut": 0.32,
+    "eye": 0.115,
+    "eyeY": 0.62,
+    "eyeX": 0.27,
+    "noseY": 0.45,
+    "mouthY": 0.27,
+    "earY": 0.48,
+    "nose": 0.85,
+    "brow": 1,
+    "jaw": 1,
+    "headBack": 0.74,
+    "scowl": 0.03,
+    "ankleBack": 0.012
   },
   "skin": "#6b4330",
-  "face": { "brows": "#1d1a19", "lids": 0.45, "beard": true },
+  "face": { "brows": "#1d1a19", "lids": 0.42, "beard": true, "iris": "#5a3018" },
   "hair": { "kind": "buzz", "color": "#141010" },
   "hat": { "kind": "cowboy", "color": "#b08a5a", "color2": "#6b4a2b" },
   "top": { "kind": "flannel-open", "color": "#c62a2a", "color2": "#1f2a5c", "under": "#2ec4b0" },
-  "bottom": { "kind": "skinny-jeans", "color": "#2b2c30", "length": 1 },
+  "bottom": { "kind": "skinny-jeans", "color": "#3a3c40", "length": 1 },
   "socks": { "kind": "none", "color": "#333333" },
-  "shoes": {
-    "kind": "work-boots",
-    "color": "#f0a52a",
-    "color2": "#8a5a1a",
-    "sole": "#efe6d2",
-    "laces": "#7a4a18"
-  },
+  "shoes": { "kind": "work-boots", "color": "#e08c1c", "color2": "#8a5a1a", "sole": "#efe6d2", "laces": "#b8690f" },
   "accessories": [
     { "kind": "chain", "color": "#d4a52a", "color2": "#d4a52a", "size": 0.85 },
     { "kind": "earrings", "color": "#d4a52a", "size": 1 }
@@ -33,12 +52,10 @@
   "reference": "docs/references/images/char-03-country-front.jpg",
   "history": [
     {
-      "date": "2026-12-21",
-      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+      "date": "2026-12-23",
+      "note": "Battle version rebuilt from the turnaround in the sculpted form: wide-brimmed hat, full beard, open flannel, dark wrist cuffs and tall boots. The street version keeps its build and takes the new colours."
     },
-    {
-      "date": "2026-10-29",
-      "note": "First studio model, matched to the front crop of the accepted turnaround."
-    }
+    { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },
+    { "date": "2026-10-29", "note": "First studio model, matched to the front crop of the accepted turnaround." }
   ]
 }

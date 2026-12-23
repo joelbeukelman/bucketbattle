@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CharacterDef, Rendition } from '@bb/schema';
+import type { CharacterDef, Measured, Rendition } from '@bb/schema';
 import type { DrumKeys } from './drumming';
 import type { Ring } from './geometry';
 import { REST, setFace } from './face';
@@ -37,8 +37,9 @@ export interface Dims {
   headZ: number;
   kneeZ: number;
   ankleZ: number;
-  /** Built by parts/sculpted.ts. */
+  /** Built by parts/sculpted.ts, from these measurements. */
   sculpted: boolean;
+  measured?: Measured;
   /** Full detail (battle) or the simplified street version. */
   hero: boolean;
   /** Cross-sections of the garment on the chest (character-space Y), set by buildTop so accessories sit on the cloth. */

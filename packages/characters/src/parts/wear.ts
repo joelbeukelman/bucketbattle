@@ -493,7 +493,7 @@ function blend(inner: Ring[], outer: Ring[]): Ring[] {
 }
 
 /** Horizontal braid across the chest. */
-function strapAcross(d: Dims, rig: Rig, m: THREE.Material, x0: number, x1: number, y: number, width: number) {
+export function strapAcross(d: Dims, rig: Rig, m: THREE.Material, x0: number, x1: number, y: number, width: number) {
   const pts: THREE.Vector3[] = [];
   const out: THREE.Vector3[] = [];
   const steps = d.hero ? 6 : 3;
@@ -506,7 +506,7 @@ function strapAcross(d: Dims, rig: Rig, m: THREE.Material, x0: number, x1: numbe
 }
 
 /** Zip tape down one edge of an open jacket. */
-function zip(d: Dims, rig: Rig, rings: Ring[], a: number, color: string) {
+export function zip(d: Dims, rig: Rig, rings: Ring[], a: number, color: string) {
   const pts: THREE.Vector3[] = [];
   const out: THREE.Vector3[] = [];
   for (const r of rings.slice(0, -2)) {
@@ -519,7 +519,7 @@ function zip(d: Dims, rig: Rig, rings: Ring[], a: number, color: string) {
 }
 
 /** Graffiti print: three rows of chunky letters with drips. */
-function print(def: CharacterDef, d: Dims, rig: Rig) {
+export function print(def: CharacterDef, d: Dims, rig: Rig) {
   const t = def.top;
   const rand = rng(def.id + 'print');
   const rows = [t.color2!, t.color3 ?? t.color2!, '#2ec4b0'];

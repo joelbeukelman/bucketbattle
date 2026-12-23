@@ -1,5 +1,5 @@
 /**
- * Measure a character against its turnaround sheet: same four views, same stance, same scale.
+ * Measure a character against its turnaround sheet: same views, same stance, same scale.
  * Usage: pnpm turnaround [id…]   (default: every character with a layout in tools/turnaround-sheets.ts)
  * Writes OUT/<id>-turnaround.png: the sheet, the model, and both outlines (grey = agree, red = only the art, blue = only
  * the model), and prints how much the outlines overlap. OUT defaults to docs/progress/turnaround. WIDTHS=1 prints widths; POSES=1 also writes <id>-poses.png.
@@ -53,7 +53,7 @@ for (const id of ids) {
   });
   writeFileSync(`${out}/${id}-turnaround.png`, Buffer.from(result.png.split(',')[1], 'base64'));
   const score = result.views.map((v: { match: number }) => `${Math.round(v.match * 100)}%`).join(' ');
-  console.log(`${id}: outline overlap ${score} (front, 3/4, side, back) · ${result.triangles} tris · ${result.drawCalls} draws · ${result.tall.toFixed(2)} m`);
+  console.log(`${id}: outline overlap ${score} (views left to right) · ${result.triangles} tris · ${result.drawCalls} draws · ${result.tall.toFixed(2)} m`);
   if (process.env.WIDTHS) for (const v of result.views) console.table(v.widths);
 }
 

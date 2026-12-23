@@ -2,48 +2,60 @@
   "id": "05-marching",
   "name": "Rudy",
   "genre": "Marching band",
-  "body": {
-    "height": 1.62,
-    "headScale": 1,
-    "headWidth": 0.84,
-    "build": 0.9,
-    "shoulders": 1,
-    "legs": 1,
-    "earScale": 1.1,
-    "neck": 1
+  "form": "sculpted",
+  "body": { "height": 1.62, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 1.08, "neck": 1 },
+  "street": { "headWidth": 0.84, "build": 0.9, "earScale": 1.1 },
+  "measured": {
+    "hip": 0.42,
+    "shoulder": 0.735,
+    "chin": 0.77,
+    "head": 0.23,
+    "headWidth": 0.163,
+    "knee": 0.24,
+    "ankle": 0.09,
+    "shoulderX": 0.071,
+    "hipX": 0.031,
+    "stance": 0.006,
+    "wrist": 0.388,
+    "hand": 0.15,
+    "arm": 0.0135,
+    "neck": 0.018,
+    "footLength": 0.187,
+    "footWidth": 0.103,
+    "toeOut": 0.38,
+    "eye": 0.115,
+    "eyeY": 0.52,
+    "eyeX": 0.29,
+    "noseY": 0.37,
+    "mouthY": 0.2,
+    "earY": 0.4,
+    "nose": 1.35,
+    "brow": 0.72,
+    "jaw": 0.95,
+    "headForward": 0.002,
+    "scowl": 0.05,
+    "ankleBack": 0.008
   },
   "skin": "#87502f",
-  "face": { "brows": "#17120f", "lids": 0.82, "beard": false, "goatee": true },
+  "face": { "brows": "#17120f", "lids": 0.72, "beard": false, "goatee": true },
   "hair": { "kind": "tied-back", "color": "#15110f" },
   "hat": { "kind": "shako", "color": "#222326", "color2": "#d47c00", "color3": "#c80a18" },
-  "top": {
-    "kind": "band-jacket",
-    "color": "#12392e",
-    "color2": "#e6b22a",
-    "color3": "#1fc46a",
-    "under": "#cf1520"
-  },
+  "top": { "kind": "band-jacket", "color": "#12392e", "color2": "#e6b22a", "color3": "#1fc46a", "under": "#cf1520" },
   "bottom": { "kind": "trousers", "color": "#17181b", "color2": "#e01f2b", "length": 1 },
   "socks": { "kind": "none", "color": "#333333" },
-  "shoes": {
-    "kind": "platform-sneakers",
-    "color": "#1d1e21",
-    "color2": "#d8402c",
-    "sole": "#f0dcae",
-    "laces": "#f4f1ea"
-  },
-  "accessories": [{ "kind": "sash", "color": "#f2f0ea", "size": 1 }],
+  "shoes": { "kind": "platform-sneakers", "color": "#1d1e21", "color2": "#d8402c", "sole": "#f0dcae", "laces": "#f4f1ea" },
+  "accessories": [
+    { "kind": "sash", "color": "#f2f0ea", "size": 1 }
+  ],
   "instrument": { "kind": "marching-snare", "color": "#e07b2e", "color2": "#c9a227" },
   "reference": "docs/references/images/char-05-marching-front.jpg",
   "history": [
     {
-      "date": "2026-12-22",
-      "note": "Rebuilt from the new turnaround: black faceted shako with an orange and red crest, tied-back hair, goatee, fringed epaulettes, bright green cuffs, slim bunched trousers, striped platform shoes."
+      "date": "2026-12-23",
+      "note": "Battle version rebuilt from the turnaround in the sculpted form: goatee, long nose, narrow coat with fringed shoulders and turned-back cuffs, bunched trousers. The street version keeps its build and takes the new colours."
     },
-    {
-      "date": "2026-12-21",
-      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
-    },
+    { "date": "2026-12-22", "note": "Rebuilt from the new turnaround: black faceted shako with an orange and red crest, tied-back hair, goatee, fringed epaulettes, bright green cuffs, slim bunched trousers, striped platform shoes." },
+    { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },
     { "date": "2026-10-29", "note": "First studio model from the roster brief (no turnaround yet)." }
   ]
 }

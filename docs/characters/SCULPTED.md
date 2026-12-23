@@ -1,44 +1,58 @@
-# Sculpted characters (trial, one character)
+# Sculpted characters
 
-A second way to build the battle version of a character, measured off the concept art instead of drawn by eye.
-Only Bap (`01-rap`) uses it. **Status: waiting for the user to pick a direction before any other character changes.**
+How the battle version of each musician is built: measured off the concept art instead of drawn by eye.
+**Decided 2026-12-23: match the art** (option A; the pushed-further option B was dropped). All seven musicians use it.
+Pocket and characters made in the creator stay `classic`, because there is no turnaround to measure.
 
-Turn it on with `"form": "sculpted"` in the character JSON (the default is `classic`). Code: `packages/characters/src/parts/sculpted.ts`.
-The street version still uses the classic builder, so it only picks up Bap's new colours.
+- Turn it on with `"form": "sculpted"` in the character JSON.
+- `measured` holds the proportions, as shares of standing height (feet to the top of the skull, no hat). Each field is explained in
+  `packages/schema/src/character.ts`; the defaults are Bap's. The `body` sliders multiply on top.
+- `street` holds body sliders for the street version alone, which still uses the classic builder.
+- Code, in `packages/characters/src/parts/`: `sculpted.ts` (head, face, hands, Bap's clothes), `sculpted-wear.ts` (tops, hats, hair,
+  trinkets), `sculpted-legs.ts` (trousers, shorts, socks, laced shoes). Kinds nobody in the band wears borrow the classic part.
 
 ## Check it against the art
-With `pnpm studio` running: `OUT=<folder> pnpm turnaround 01-rap`. It stacks the art, the model from the same four views, and the two
-outlines on top of each other (grey: both, red: art only, blue: model only), and prints the overlap.
+`OUT=<folder> pnpm turnaround [id]`. It stacks the art, the model from the same views, and the two outlines on top of each other
+(grey: both, red: art only, blue: model only), and prints the overlap.
 `POSES=1` adds a sheet of poses; `DEF=<file.json>` tries a variant without touching the data; `WIDTHS=1` prints widths.
-A character needs its figure positions in `tools/turnaround-sheets.ts` first.
+Where each figure stands on its sheet is in `tools/turnaround-sheets.ts`.
 
-| Outline overlap | Front | 3/4 | Side | Back |
-|---|---|---|---|---|
-| Before | 85% | 82% | 77% | 83% |
-| Now | 90% | 88% | 87% | 89% |
+Overlap per view, in the order they stand on the sheet:
 
-9,969 → 10,275 triangles (limit 15,000), still 6 draw calls. Overlap only judges the outline; faces, folds and colour are judged by eye.
+| | Before | Now | Triangles (limit 15,000) |
+|---|---|---|---|
+| Gallon | 84% 78% 82% 81% | 87% 87% 87% 86% | 9,145 → 8,427 |
+| Bap | 85% 82% 77% 83% | 89% 88% 87% 89% | 9,969 → 10,275 |
+| Deuce | 74% 75% 80% | 75% 88% 83% | 12,245 → 11,421 |
+| Casey | 69% 73% 73% 73% | 75% 81% 80% 81% | 13,568 → 8,381 |
+| Dot | 75% 75% 79% 75% | 87% 83% 89% 86% | 8,493 → 8,997 |
+| Rudy | 77% 75% 69% 73% | 83% 83% 70% 77% | 7,887 → 7,483 |
+| Click | 74% 79% 75% 59% | 78% 86% 80% 76% | 9,759 → 10,477 |
 
-## What was wrong
-1. **Head**: a rounded box straight above the body. In the art it is a wedge, wide at the brow and small at the chin, set forward on a thin neck.
-2. **Face**: eyes, lids, brows, nose and ears were simple shapes set on the surface. In the art the lids are cut across big eyes, under one heavy brow line.
-3. **Shoulders and arms**: tubes hung beside the body. In the art the shoulders slope and run into the sleeves in one line, and the volume is all at the cuffs.
-4. **Hoodie**: a box. In the art it is narrow at the neck, wide at the hem.
-5. **Hands**: short and stubby. In the art they are long, thin and curled.
-6. **Legs and shoes**: legs too thick and shoes stacked from layers. The joke is thin legs in huge shoes.
-7. **Colour**: washed out next to the art.
+Overlap only judges the outline; faces, folds and colour are judged by eye. The sheets also disagree with themselves:
+Gallon's front view has no beanie, Click's headband comes and goes, and Dot's side view grows a cap brim. No model can match every view.
 
-## Proportions (shares of standing height)
-Chin 0.77, shoulders 0.71, hips 0.40, knees 0.26. Head 0.20 tall without the cap. Hands 0.10. Shoes 0.23 long, 0.11 wide.
-Neck and legs are about 0.03 across. These came from one character; measure each one's own art before reusing them.
+## Measuring a new character
+1. Find the ground line and the top of the skull (under the hat) on the clearest front view; that is the height everything is a share of.
+2. Read off chin, shoulders, hips, knees, ankles, wrists, eye line, mouth and shoe size. Put them in `measured`.
+3. Add the figure positions to the sheet layout, run the tool, and correct by the red and blue.
+4. Look at `POSES=1`, then at a real battle: the playing expression adds its own frown, so keep `scowl` low.
+
+## What the art does that the first models didn't
+1. **Head**: a wedge set forward on a thin neck, not a box straight above the body.
+2. **Face**: lids cut across big eyes, under one heavy brow line. Chin width, eye size and nose differ a lot from one to the next.
+3. **Shoulders and arms**: shoulders slope into the sleeves in one line, and the volume is all at the cuffs.
+4. **Hands**: long and curled, backs turned forward.
+5. **Legs and shoes**: thin legs in huge shoes. Trousers bunch at the knee or on the shoe.
+6. **Colour**: deeper than what we had.
 
 ## Still short of the art
-- The chain is duller, with less defined links. Hoodie folds are softer. Shoe side panels are simpler.
-- Arms and hands hang slightly closer to the body.
+- Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture (C7: hard facets).
+- Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are thin lines.
+- Arms hang slightly further from the body than in the art, because everyone shares one idle pose.
 - The art has cooler, more directional light. That is lighting, not modelling, and would touch every scene.
 - With arms straight up, a small ball shows at the shoulder.
-- A heel dips slightly under the ground in the walk pose; the battle version doesn't walk in the game.
 
-## Applying it to the rest
-Only Bap's clothes exist in this form: hoodie, shorts, tube socks, chunky sneakers, backwards cap, twists, chain. Every other outfit part needs
-its own sculpted version. Pocket has no concept art to measure.
+## Pocket
+The player has no concept art. A turnaround in the same style (front, 3/4, side, back) is needed before measuring.
+Whatever is decided there also decides what the creator's characters look like.
