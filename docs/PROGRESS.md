@@ -11,11 +11,30 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, then a first Suno track once the connector is added, then use `planLesson` in the game's battles: it already does triplets, flams, both hands and tighter timing.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-23 — Session 23: lessons in the studio
+- User: a directory of every course, by character, with a timeline grid; browse, play, test and prompt there instead of in the game.
+- New studio section **Lessons**: all 38 as two-bar strips you can play in place, by character or by tier. Each lesson has an editable grid, a listen loop, "Play it back" (scored call and response) and a prompt box.
+- The prompt box asks Claude directly on the published page (`sample` capability, on the viewer's own account). An answer is only used if the lesson can be played. Elsewhere it copies a request for the chat.
+- New in `packages/battle`: `lesson.ts` (triplets, flams, both hands, a timing window that shrinks with the pattern) and `player.ts`. The game's own battles still use the old sixteenth-note plan.
+- `curriculum.json` is now grouped by course, each with a focus and a line about it.
+- The studio won't save a new pattern over one of the 40 standard rudiments; it becomes a new groove.
+- New `pnpm lesson-check`. Not tried yet: a real phone, so audio delay is unknown, and Claude's real answers in the prompt box.
+
+## 2026-12-23 — Session 22: rudiments and backing tracks, groundwork
+- User: base lessons and battles on real drum rudiments, over AI-made backing tracks of 8 to 16 bars, with rematches as you level up.
+- New: the 40 rudiments as data (`assets/data/rudiments/pas-40.json`, `RudimentDef`) and `docs/RUDIMENTS.md`, with a proposed matrix (Gallon plus six drummers, five tiers). Not decided; the game doesn't use any of it yet.
+- New skill `backing-tracks` for Suno. Not run: the connector wasn't added yet.
+- A drummer still needs to check the points listed in `docs/RUDIMENTS.md`.
+- User decision, same day: **taps only**. No rolls, buzzes or drags, because fingers can't play them; lean into paradiddles, flams, marching, syncopation and 3 over 4.
+  Now 17 of the 40 plus 21 grooves (`grooves.json`), laid out in `curriculum.json`. A test checks that two thumbs can keep up with every lesson.
+- Back burner (user): a listener that hears a real drum or an input device. The parked rudiments wait for it.
 
 ## 2026-12-22 — Session 21: into their shoes
 - User (Figma frame 14:25774): battles are played in first person by tapping the drums themselves; the street is closer; walking up to someone zooms to side by side, accepting goes to first person, all animated.

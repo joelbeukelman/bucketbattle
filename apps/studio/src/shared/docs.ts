@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { CharacterDef, EnvironmentDef, WorldDef } from '@bb/schema';
-import { characterFiles, environmentFiles, worldFiles } from './data';
+import { CharacterDef, EnvironmentDef, LessonDef, WorldDef } from '@bb/schema';
+import { characterFiles, environmentFiles, lessonFiles, worldFiles } from './data';
 
 interface Draft<T> {
   /** The file contents the draft started from. If the file changes, the file wins. */
@@ -91,3 +91,4 @@ export type Docs<T extends { id: string }> = ReturnType<typeof createDocs<T>>;
 export const characters = createDocs<CharacterDef>('characters', 'bb-workshop-drafts-v1', characterFiles, CharacterDef);
 export const worlds = createDocs<WorldDef>('worlds', 'bb-map-drafts-v1', worldFiles, WorldDef);
 export const environments = createDocs<EnvironmentDef>('environments', 'bb-environment-drafts-v1', environmentFiles, EnvironmentDef);
+export const lessons = createDocs<LessonDef>('lessons', 'bb-lesson-drafts-v1', lessonFiles, LessonDef);

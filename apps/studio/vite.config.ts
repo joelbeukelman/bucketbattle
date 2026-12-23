@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { formatData } from './format-data';
+import { saveLesson } from './save-lesson';
 
 const dataDir = resolve(__dirname, '../../assets/data');
 
@@ -21,12 +22,13 @@ function saveData(): Plugin {
         req.on('end', async () => {
           try {
             // Load the schema through Vite: the config itself runs in plain Node, which can't import TS packages.
-            const { CharacterDef, EnvironmentDef, WorldDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
+            const { CharacterDef, EnvironmentDef, LessonDef, WorldDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
             const kind = req.url!.slice(1);
-            const schema = { characters: CharacterDef, environments: EnvironmentDef, worlds: WorldDef }[kind];
+            const schema = { characters: CharacterDef, environments: EnvironmentDef, worlds: WorldDef, lessons: LessonDef }[kind];
             if (!schema) return void res.writeHead(404).end(`unknown kind "${kind}"`);
             const parsed = schema.safeParse(JSON.parse(body));
             if (!parsed.success) return void res.writeHead(400).end(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+            if (kind === 'lessons') return void res.writeHead(200).end(saveLesson(`${dataDir}/rudiments`, parsed.data as import('@bb/schema').LessonDef));
             const dir = `${dataDir}/${kind}`;
             const file = readdirSync(dir).find((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')).id === parsed.data.id);
             if (!file) return void res.writeHead(404).end(`no file holds "${parsed.data.id}"`);

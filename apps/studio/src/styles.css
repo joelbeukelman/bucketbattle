@@ -102,6 +102,79 @@ code { overflow-wrap: anywhere; }
 .flow .later b { color: var(--mute); }
 .flow .later::before { border-style: dashed; }
 
+/* lessons: the directory */
+.directory { overflow-y: auto; padding: 0 var(--pad) max(48px, env(safe-area-inset-bottom, 0px)); }
+.directory > * { max-width: 1360px; margin-inline: auto; }
+.directory-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 0; }
+.directory-bar .note { flex: 1 1 320px; max-width: 78ch; }
+.course { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 0 32px; align-items: start; padding: 24px 0; border-top: 1px solid var(--line2); }
+.course header { position: sticky; top: 16px; display: flex; gap: 16px; }
+.course header img { flex: none; width: 88px; height: 116px; border-radius: 10px; object-fit: cover; object-position: 50% 12%; }
+.course h2 { margin: 0 0 6px; font: 500 34px/1 var(--display); letter-spacing: -.045em; }
+.course header p { margin: 0 0 4px; }
+.course ul { margin: 0; padding: 0; list-style: none; }
+.course li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.course li:last-child { border-bottom: 0; }
+.play { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line2); border-radius: 50%; background: var(--bg); cursor: pointer; }
+.play:hover { background: var(--hover); }
+.course li.on .play { background: var(--fg); color: var(--bg); }
+.course li a { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 0; text-decoration: none; }
+.what { display: grid; gap: 2px; }
+.what b { font: 500 15px/1.25 var(--display); letter-spacing: -.01em; }
+.what small { font-size: 12px; color: var(--mute); }
+.course li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+/* Two bars: a line per beat, a stronger one per bar. */
+.strip { position: relative; height: 52px; margin-right: 8px; border-left: 1px solid var(--line2);
+  background: linear-gradient(90deg, var(--line2) 1px, transparent 1px) 0 0 / 50% 100%, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 12.5% 100%; }
+.strip i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--fg); }
+.strip .high { top: 30%; }
+.strip .low { top: 70%; }
+.strip .accent { width: 13px; height: 13px; margin: -6.5px; }
+.strip .grace { width: 5px; height: 5px; margin: -2.5px; background: var(--mute); }
+.strip .head { top: 0; bottom: 0; width: 2px; height: auto; margin: 0 -1px; border-radius: 0; }
+
+/* lessons: one of them. The stage is dark, like the battle's own lane. */
+.lesson-stage { position: absolute; inset: 0; display: flex; flex-direction: column; background: #1d1d22; color: #fff; }
+.lesson-say { flex: none; display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 10px 20px; }
+.lesson-say p { margin: 0; font: 500 17px/1.3 var(--display); }
+.lesson-say ol { display: flex; gap: 6px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.lesson-say li { padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 12px; }
+.lesson-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 16px; }
+.timeline { container-type: inline-size; display: grid; gap: 14px; max-width: 1200px; margin: auto; }
+.tl-bar { position: relative; --w: calc(100cqw / var(--steps)); --dot: min(24px, calc(var(--w) * .9)); }
+.tl-count, .tl-lane { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); }
+.tl-count span { overflow: visible; white-space: nowrap; font-size: 11px; line-height: 18px; color: rgba(255,255,255,.6); }
+.tl-lane { background: #2c2c34; border-radius: 8px 8px 0 0; }
+.tl-lane.high { --c: var(--high); }
+.tl-lane.low { --c: var(--low); border-radius: 0 0 8px 8px; margin-top: 1px; }
+.tl-step { position: relative; height: 38px; padding: 0; border: 0; border-left: 1px solid rgba(255,255,255,.07); background: none; cursor: pointer; }
+.tl-step.beat { border-left-color: rgba(255,255,255,.34); }
+.tl-step:hover { background: rgba(255,255,255,.1); }
+.tl-step:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+/* A note sits on the line where its step begins. */
+.tl-step i { position: absolute; left: 0; top: 50%; z-index: 1; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--dot) * .76); height: calc(var(--dot) * .76); translate: -50% -50%; border: 2px solid var(--c); border-radius: 50%; background: #2c2c34; color: #fff; font: 500 calc(var(--dot) * .42)/1 var(--font); }
+.tl-lane .tl-step:first-child i { translate: -4px -50%; }
+.tl-step.accent i { width: var(--dot); height: var(--dot); background: var(--c); color: #1d1d22; font-weight: 700; }
+.tl-step i.grace { left: calc(var(--w) * -.22); width: calc(var(--dot) * .4); height: calc(var(--dot) * .4); background: var(--c); }
+.tl-lane .tl-step:first-child i.grace { left: 0; }
+.tl-step.repeat i { opacity: .62; }
+.tl-step i.perfect, .tl-step i.good { opacity: 1; background: var(--c); color: #1d1d22; box-shadow: 0 0 0 3px #fff; }
+.tl-step i.good { box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.tl-step i.miss { opacity: 1; border-color: #ff6b6b; background: none; box-shadow: none; color: #ff6b6b; }
+.tl-head { position: absolute; z-index: 2; top: 16px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #fff; opacity: 0; pointer-events: none; }
+.lesson-pads { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px 20px; }
+.lesson-pads button { height: clamp(72px, 15vh, 132px); border: 0; border-radius: 16px; background: var(--low); color: #1d1d22; font: 600 18px/1 var(--display); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lesson-pads .high { background: var(--high); }
+.lesson-pads kbd { margin-left: 6px; border-color: rgba(0,0,0,.35); color: inherit; }
+.lesson-pads button:focus-visible { outline: 3px solid #fff; }
+.ask textarea, .field textarea { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--fg); font: inherit; line-height: 1.5; resize: vertical; }
+.problem { color: var(--err); }
+.lesson-list { margin: 0 -8px; padding: 0; list-style: none; }
+.lesson-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; padding: 4px 8px; border-radius: 8px; text-decoration: none; }
+.lesson-list a:hover { background: var(--hover); }
+.lesson-list a[aria-current] { background: var(--on); }
+.lesson-list small { font-size: 12px; color: var(--mute); }
+
 @media (max-width: 1080px) {
   .editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 54%) auto minmax(0, 1fr); grid-template-areas: "stage" "tabs" "panel"; }
   .tabs { grid-area: tabs; display: flex; padding: 8px 14px; border-block: 1px solid var(--line); background: var(--bg); }
@@ -109,6 +182,13 @@ code { overflow-wrap: anywhere; }
   .editor[data-tab="edit"] .panel-notes, .editor[data-tab="notes"] .panel-edit { display: none; }
   .playtest { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 66%) minmax(0, 1fr); }
   .panel-play { border-left: 0; border-top: 1px solid var(--line); }
+  .course { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .course header { position: static; }
+}
+@media (pointer: coarse) {
+  .ask textarea, .field textarea { font-size: 16px; }
+  .lesson-list a { min-height: 44px; }
+  .lesson-pads kbd { display: none; }
 }
 @media (max-width: 720px) {
   .top { flex-wrap: wrap; row-gap: 0; }
@@ -118,4 +198,13 @@ code { overflow-wrap: anywhere; }
   .toolbar > * { flex: none; }
   .hub-row { grid-template-columns: minmax(0, 1fr); padding: 18px 0 20px; }
   .hub-items { grid-column: 1; grid-row: auto; }
+  .course li a { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .strip { height: 44px; }
+  .lesson-say { min-height: 48px; padding: 6px 14px; }
+  .lesson-say p { font-size: 15px; }
+  .lesson-scroll { padding: 0 14px 10px; }
+  .lesson-pads { padding: 0 14px 12px; }
+  .lesson-pads button { height: 84px; }
+  .tl-step { height: 28px; }
+  .timeline { gap: 8px; }
 }

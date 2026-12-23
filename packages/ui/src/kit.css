@@ -14,7 +14,7 @@ kbd { font: 500 11px/1 var(--font); color: var(--mute); border: 1px solid var(--
 .btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .btn.primary:hover:not(:disabled) { background: var(--fg); opacity: .88; }
 .btn.ghost { border-color: transparent; color: var(--mute); }
-.btn.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn.on, .btn.on:hover:not(:disabled) { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .btn.small { height: 28px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
 .btn:disabled { opacity: .4; cursor: default; }
 

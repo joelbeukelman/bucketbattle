@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@bb/battle": "workspace:*",
     "@bb/characters": "workspace:*",
     "@bb/engine": "workspace:*",
     "@bb/play": "workspace:*",

@@ -1,13 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Switcher, TopBar, type SwitchItem } from '@bb/ui';
 import { CharacterEditor } from './characters/CharacterEditor';
 import { EnvironmentEditor } from './environments/EnvironmentEditor';
 import { Hub } from './hub/Hub';
+import { Directory } from './lessons/Directory';
+import { LessonEditor } from './lessons/LessonEditor';
 import { MapEditor } from './maps/MapEditor';
 import { Playtest } from './play/Playtest';
-import { characterFiles, environmentFiles, worldFiles } from './shared/data';
-import { characters, environments, worlds } from './shared/docs';
-import { href, pick, pickPlay, useRoute, type Section } from './shared/route';
+import { characterFiles, curriculum, environmentFiles, lessonFiles, worldFiles } from './shared/data';
+import { characters, environments, lessons, worlds } from './shared/docs';
+import { href, pick, pickPlay, slug, useRoute, type Section } from './shared/route';
 
 const ITEMS: SwitchItem[] = [
   { href: href('hub'), name: 'Hub', note: 'Everything in one place' },
@@ -15,12 +17,17 @@ const ITEMS: SwitchItem[] = [
   { href: href('characters'), name: 'Characters', note: `${characterFiles.length} in the cast` },
   { href: href('maps'), name: 'Maps', note: worldFiles.map((w) => w.name).join(', ') },
   { href: href('environments'), name: 'Environments', note: environmentFiles.map((e) => e.name).join(', ') },
+  { href: href('lessons'), name: 'Lessons', note: `${lessonFiles.length} in ${curriculum.courses.length} courses` },
 ];
+const TEACHERS = curriculum.courses.map((c) => characterFiles.find((f) => f.id === c.characterId)!);
 
 function Picks({ section, items, current, dirty }: { section: Section; items: { id: string; name: string }[]; current: string; dirty: Record<string, unknown> }) {
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the list scrolls sideways: keep the open one in sight.
+  useEffect(() => void nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }), [current]);
   if (items.length < 2) return null;
   return (
-    <nav className="picks" aria-label={section}>
+    <nav className="picks" aria-label={section} ref={nav}>
       {items.map((it) => (
         <a key={it.id} href={href(section, it.id)} aria-current={it.id === current ? 'page' : undefined}>
           {it.name}
@@ -35,7 +42,7 @@ export function App() {
   const { section, item } = useRoute();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [section, item]);
-  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty() };
+  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty() };
 
   let nav: ReactNode = null;
   let page: ReactNode = <Hub />;
@@ -51,6 +58,12 @@ export function App() {
     const id = pick(environmentFiles, item);
     nav = <Picks section={section} items={environmentFiles} current={id} dirty={edits.environments} />;
     page = <EnvironmentEditor id={id} />;
+  } else if (section === 'lessons') {
+    const lesson = lessonFiles.find((l) => l.id === item);
+    const teacher = TEACHERS.find((c) => c.id === lesson?.characterId || slug(c.id) === item);
+    const dirty = Object.fromEntries(lessonFiles.filter((l) => edits.lessons[l.id]).map((l) => [l.characterId, true]));
+    nav = <Picks section={section} items={[{ id: '', name: 'All' }, ...TEACHERS]} current={teacher?.id ?? ''} dirty={dirty} />;
+    page = lesson ? <LessonEditor key={lesson.id} id={lesson.id} /> : <Directory characterId={teacher?.id} />;
   } else if (section === 'playtest') {
     page = <Playtest {...pickPlay(worldFiles, environmentFiles, item)} />;
   }

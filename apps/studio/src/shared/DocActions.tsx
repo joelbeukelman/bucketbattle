@@ -9,7 +9,7 @@ export function DocActions<T extends { id: string }>({ docs, id, hint }: { docs:
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'z' || !(e.metaKey || e.ctrlKey) || e.shiftKey) return;
-      if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+      if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type === 'text')) return;
       e.preventDefault();
       docs.undo(id);
     };

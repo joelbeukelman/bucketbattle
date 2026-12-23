@@ -43,9 +43,11 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
 - **Player:** exactly one character has `role: "player"`; the game draws their street version and walks it with `addStride()` (driven by metres covered).
 - GLB export: `src/export.ts`, `pnpm glb [id…]` → `dist/glb/` (not committed).
 - Data: `assets/data/characters/<id>.json` (one per character). Tests: `packages/characters/test/`.
-- Studio app: `apps/studio` (`pnpm studio` → :5174), pages in `src/{hub,characters,maps,environments,play}`, links like
+- Studio app: `apps/studio` (`pnpm studio` → :5174), pages in `src/{hub,characters,lessons,maps,environments,play}`, links like
   `#characters-01-rap`. Drafts, undo and saving are shared by every editor (`src/shared/docs.ts`, `DocActions.tsx`). Dev "Save to repo"
-  posts to `/__studio/save/<characters|worlds|environments>`, which validates and overwrites only the file that already holds that id.
+  posts to `/__studio/save/<characters|worlds|environments|lessons>`, which validates and overwrites only the file (for lessons: the line) that already holds that id.
+- Lessons (`#lessons`, `#lessons-<character>`, `#lessons-<pattern>`): timing, scoring and sound are in `packages/battle` (`lesson.ts`, `player.ts`). The prompt box needs
+  the artifact's `sample` capability; keep it declared.
 - Studio chrome is `packages/ui` (principle U5). Reuse its controls; no new colors in the chrome.
 - Live link (Artifact): https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe
 

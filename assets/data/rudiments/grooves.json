@@ -1,0 +1,23 @@
+[
+  {"id": "pulse", "name": "Quarters and Eighths", "stepsPerBeat": 2, "pattern": "R - L - R L R L", "feel": "Two walking steps, then four running ones. Find the beat before anything else."},
+  {"id": "gallop", "name": "Gallop", "stepsPerBeat": 4, "pattern": ">R - L R >L - R L", "feel": "A long and two shorts, like a horse. Swaps hands every beat."},
+  {"id": "sextuplets", "name": "Sextuplets", "stepsPerBeat": 6, "pattern": ">R L R L R L", "feel": "Six even notes in every beat, hand to hand."},
+  {"id": "herta", "name": "Herta", "stepsPerBeat": 6, "pattern": ">R L R - L -", "feel": "Two quick, two slow. It tumbles."},
+  {"id": "train", "name": "Train", "stepsPerBeat": 4, "pattern": "R L R - L R L -", "feel": "Two shorts and a long: the gallop run backwards."},
+  {"id": "shuffle", "name": "Shuffle", "stepsPerBeat": 3, "pattern": "R - L", "feel": "Long, short, long, short. Triplets with the middle left out."},
+  {"id": "three-three-two", "name": "Three Three Two", "stepsPerBeat": 2, "pattern": "B R L B R L B R", "feel": "Both hands land after three, three, then two. Half the songs you know lean on this."},
+  {"id": "long-threes", "name": "Long Threes", "stepsPerBeat": 4, "pattern": "B R L B R L B R L B R L B R B R", "feel": "Threes roll across the whole bar, then two twos bring you home."},
+  {"id": "walking-accent", "name": "Walking Accent", "stepsPerBeat": 4, "pattern": "B L R L R B R L R L B L R L R B", "feel": "The big hit moves one sixteenth later every beat."},
+  {"id": "boom-boom-bap", "name": "Boom Boom Bap", "stepsPerBeat": 2, "pattern": "L L R - - L R -", "feel": "Low, low, high. The second time around, the low one comes late."},
+  {"id": "the-and", "name": "The And", "stepsPerBeat": 2, "pattern": "L R - R - R L R", "feel": "The beat drops out and you play the gaps."},
+  {"id": "e-and-a", "name": "E And A", "stepsPerBeat": 4, "pattern": "L - - L R - - L - L - - R - - L", "feel": "Low notes land just before and just after where you expect them."},
+  {"id": "late-backbeat", "name": "Late Backbeat", "stepsPerBeat": 4, "pattern": "L - L - - - - R - L L - R - - -", "feel": "The first high note arrives late, on purpose."},
+  {"id": "two-bar-pocket", "name": "Two Bar Pocket", "stepsPerBeat": 4, "pattern": "L - - L R - L - - L - L R - - R - L - L R - - L - R L - R - L -", "feel": "Two bars that answer each other. Everything Bap knows."},
+  {"id": "inverted-paradiddle", "name": "Inverted Paradiddle", "stepsPerBeat": 4, "pattern": ">R L L R >L R R L", "feel": "A paradiddle with the double tucked inside."},
+  {"id": "paradiddle-flip", "name": "Paradiddle Flip", "stepsPerBeat": 4, "pattern": ">R L R R >L R L L >R L L R >L R R L", "feel": "A paradiddle, then the same thing inside out."},
+  {"id": "triplets", "name": "Triplets", "stepsPerBeat": 3, "pattern": ">R L R >L R L", "feel": "Three to a beat. The beat lands on a different hand every time."},
+  {"id": "swing", "name": "Swing", "stepsPerBeat": 3, "pattern": "R - - B - R", "feel": "Ding, ding-a, ding, ding-a: the jazz ride beat."},
+  {"id": "three-over-two", "name": "Three Over Two", "stepsPerBeat": 3, "pattern": "B - R L R -", "feel": "One hand plays three while the other plays two. Say: not dif-fi-cult."},
+  {"id": "waltz-over-four", "name": "Waltz Over Four", "stepsPerBeat": 2, "pattern": "L R R L R R L R R L R R L R R L", "feel": "A waltz played over a four-beat track. It drifts out of line, then snaps back every two bars."},
+  {"id": "three-over-four", "name": "Three Over Four", "stepsPerBeat": 3, "pattern": "B - - L R - L - R L - -", "feel": "One hand keeps four, the other floats three across it."}
+]

@@ -22,6 +22,7 @@ first playable version (`packages/battle`, ADR-0006): any order, with bosses unl
 | Reference links/screenshots + what we took from each | `docs/references/README.md` |
 | Why we chose X over Y | `docs/decisions/ADR-*.md` |
 | Story premise, level structure | `docs/NARRATIVE.md` |
+| Drum patterns (taps only: no rolls, buzzes or drags) and the proposed boss/tier matrix | `docs/RUDIMENTS.md`; data: `assets/data/rudiments/` |
 | Character roster & design briefs; image-gen prompts | `docs/characters/ROSTER.md`; prompts: `prompt-kit.json` → `pnpm prompts` → `PROMPT-MATRIX.md` |
 | What happened, session by session; what's next | `docs/PROGRESS.md` |
 | Repeatable workflows | `.claude/skills/*/SKILL.md` |
@@ -39,8 +40,8 @@ first playable version (`packages/battle`, ADR-0006): any order, with bosses unl
    isn't covered by `VISUAL_PRINCIPLES.md`, propose an addition — don't improvise silently.
 
 ## Run
-`pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm soak` (leaks/errors/budget) · `pnpm battle-check` (wins a battle by touch) · `pnpm sweep` (budget, whole map zoomed out) · `pnpm shots` / `pnpm studio:shots` (screenshots) · `pnpm glb` (export characters).
-Built so far: levels 1 and 2, dressed to the REF-009 bar around the bucket corner (game opens 2 with `?map=level-02`; `packages/play`, shared by game and studio); studio hub with characters, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
+`pnpm install` · `pnpm dev` (game) · `pnpm studio` (studio hub) · `pnpm test` · `pnpm typecheck` · `pnpm soak` (leaks/errors/budget) · `pnpm battle-check` (wins a battle by touch) · `pnpm lesson-check` (plays lessons in the studio) · `pnpm sweep` (budget, whole map zoomed out) · `pnpm shots` / `pnpm studio:shots` (screenshots) · `pnpm glb` (export characters).
+Built so far: levels 1 and 2, dressed to the REF-009 bar around the bucket corner (game opens 2 with `?map=level-02`; `packages/play`, shared by game and studio); studio hub with characters, lessons, maps, environments, playtest — live link https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe.
 Character change requests follow the loop in `.claude/skills/character-studio/SKILL.md`.
 
 ## Session ritual
