@@ -15,7 +15,7 @@ export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Ri
 export { playSticks, createQuirks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
 export type { Music } from './feel';
 export { restArms } from './arms';
-export { buildStick, STICK_LENGTH, stickMaterial, type StickDetail } from './sticks';
+export { buildStick, STICK_LENGTH, STICK_PARTS, stickMaterial, type StickDetail } from './sticks';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
 

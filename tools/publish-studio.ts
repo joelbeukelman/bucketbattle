@@ -14,7 +14,7 @@ const tags = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="\.\/assets\/[
 const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)?.[0] ?? '';
 const page = [
   '<title>Bucket Battle Studio</title>',
-  '<meta name="claude:search" content="Studio for Bucket Battle, a 3D game about street musicians who battle by call and response. Edit the seven characters, the city maps and the light and camera environments, play and change the drum lessons each character teaches, and playtest the current game flow with unsaved edits. A prompt box asks Claude to change a lesson. Edits stay in the browser; Copy JSON hands them back to the repo.">',
+  '<meta name="claude:search" content="Studio for Bucket Battle, a 3D game about street musicians who battle by call and response. Edit the seven characters, the drumsticks, the city maps and the light and camera environments, play and change the drum lessons each character teaches, and playtest the current game flow with unsaved edits. A prompt box asks Claude to change a lesson. Edits stay in the browser; Copy JSON hands them back to the repo.">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   fonts,
   ...tags,

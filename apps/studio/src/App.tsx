@@ -7,14 +7,16 @@ import { Directory } from './lessons/Directory';
 import { LessonEditor } from './lessons/LessonEditor';
 import { MapEditor } from './maps/MapEditor';
 import { Playtest } from './play/Playtest';
-import { characterFiles, curriculum, environmentFiles, lessonFiles, worldFiles } from './shared/data';
-import { characters, environments, lessons, worlds } from './shared/docs';
+import { StickEditor } from './sticks/StickEditor';
+import { characterFiles, curriculum, environmentFiles, lessonFiles, stickFiles, worldFiles } from './shared/data';
+import { characters, environments, lessons, sticks, worlds } from './shared/docs';
 import { href, pick, pickPlay, slug, useRoute, type Section } from './shared/route';
 
 const ITEMS: SwitchItem[] = [
   { href: href('hub'), name: 'Hub', note: 'Everything in one place' },
   { href: href('playtest'), name: 'Playtest', note: 'The game, with your current edits' },
   { href: href('characters'), name: 'Characters', note: `${characterFiles.length} in the cast` },
+  { href: href('sticks'), name: 'Sticks', note: `${stickFiles.length} pairs` },
   { href: href('maps'), name: 'Maps', note: worldFiles.map((w) => w.name).join(', ') },
   { href: href('environments'), name: 'Environments', note: environmentFiles.map((e) => e.name).join(', ') },
   { href: href('lessons'), name: 'Lessons', note: `${lessonFiles.length} in ${curriculum.courses.length} courses` },
@@ -42,7 +44,7 @@ export function App() {
   const { section, item } = useRoute();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [section, item]);
-  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty() };
+  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty(), sticks: sticks.useDirty() };
 
   let nav: ReactNode = null;
   let page: ReactNode = <Hub />;
@@ -64,6 +66,10 @@ export function App() {
     const dirty = Object.fromEntries(lessonFiles.filter((l) => edits.lessons[l.id]).map((l) => [l.characterId, true]));
     nav = <Picks section={section} items={[{ id: '', name: 'All' }, ...TEACHERS]} current={teacher?.id ?? ''} dirty={dirty} />;
     page = lesson ? <LessonEditor key={lesson.id} id={lesson.id} /> : <Directory characterId={teacher?.id} />;
+  } else if (section === 'sticks') {
+    const id = pick(stickFiles, item);
+    nav = <Picks section={section} items={stickFiles} current={id} dirty={edits.sticks} />;
+    page = <StickEditor key={id} id={id} />;
   } else if (section === 'playtest') {
     page = <Playtest {...pickPlay(worldFiles, environmentFiles, item)} />;
   }

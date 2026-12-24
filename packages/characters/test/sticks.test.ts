@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { StickDef, StickShape, type StickLook } from '@bb/schema';
-import { buildStick, type StickDetail } from '../src';
+import { buildStick, STICK_PARTS, type StickDetail } from '../src';
 import file from '../../../assets/data/sticks.json';
 
 const pairs = StickDef.array().parse(file);
@@ -46,6 +46,16 @@ describe('sticks', () => {
       if (look.shape === 'plain') expect(slim, name).toBeGreaterThan(24);
       else if (!['timber', 'pixel'].includes(look.shape)) expect(slim, name).toBeGreaterThan(11);
     }
+  });
+
+  it('can be made thinner or thicker, never longer', () => {
+    const size = (width?: number) => new THREE.Box3().setFromBufferAttribute(buildStick({ ...looks[0]![1], width }, 'hand').attributes.position as THREE.BufferAttribute).getSize(new THREE.Vector3());
+    expect(size(1.4).x / size().x).toBeCloseTo(1.4);
+    expect(size(1.4).y).toBeCloseTo(size().y);
+  });
+
+  it('names every colour of every shape', () => {
+    for (const p of pairs) for (const c of p.colors) expect(STICK_PARTS[p.shape].length, p.id).toBeLessThanOrEqual(c.of.length);
   });
 
   it('faces outwards, so nothing is see-through from the front', () => {

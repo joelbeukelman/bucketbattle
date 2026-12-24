@@ -23,8 +23,9 @@ export const StickShape = z.enum([
   'candy', 'checker', 'paint', 'subway', 'neon', 'pixel', 'geode', 'ember', 'dragon', 'constant', 'tuesday',
 ]);
 export type StickShape = z.infer<typeof StickShape>;
+export const StickWidth = z.number().min(0.7).max(1.4);
 /** A pair as it is drawn: a shape in its colours. */
-export const StickLook = z.object({ shape: StickShape, colors: z.array(Hex).min(3).max(4) }).strict();
+export const StickLook = z.object({ shape: StickShape, colors: z.array(Hex).min(3).max(4), /** Against how the shape is drawn. */ width: StickWidth.optional() }).strict();
 export type StickLook = z.infer<typeof StickLook>;
 
 export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** The player's sticks, carried in one hand when there is no drum (`none`). Musicians have plain ones. */ pair: StickLook.optional() });

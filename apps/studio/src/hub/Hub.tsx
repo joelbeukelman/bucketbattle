@@ -4,7 +4,7 @@ import { createMapProjection, layoutWorld } from '@bb/world';
 import { drawMap } from '@bb/play';
 import { LineField } from '@bb/ui';
 import { characterFiles, curriculum } from '../shared/data';
-import { environments, lessons, worlds } from '../shared/docs';
+import { environments, lessons, sticks, worlds } from '../shared/docs';
 import { href, playHref } from '../shared/route';
 import { Lineup } from './Lineup';
 
@@ -14,6 +14,8 @@ export function Hub() {
   const mapEdits = worlds.useDirty();
   const envEdits = environments.useDirty();
   const lessonEdits = lessons.useDirty();
+  const pairs = sticks.useAll();
+  const pairEdits = sticks.useDirty();
   const first = maps[0]!;
   const day = envs.find((e) => e.id === first.environment) ?? envs[0]!;
   const lookOf = (w: WorldDef) => envs.find((e) => e.id === w.environment) ?? envs[0]!;
@@ -56,6 +58,25 @@ export function Hub() {
                   <span>
                     {characterFiles.find((f) => f.id === c.characterId)!.name}: {c.focus.toLowerCase()}
                     {c.lessons.some((l) => lessonEdits[l.pattern]) ? <span className="dot" title="Unsaved edits" /> : null}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="hub-row">
+          <h2>
+            <a href={href('sticks')}>Sticks</a>
+          </h2>
+          <p>Every pair of drumsticks: its colors, thickness, price and what it does when played. Start new pairs here as drafts.</p>
+          <ul className="hub-items">
+            {pairs.map((p) => (
+              <li key={p.id}>
+                <a href={href('sticks', p.id)}>
+                  <span>
+                    {p.name}
+                    {p.from === 'draft' ? ' (draft)' : ''}
+                    {pairEdits[p.id] ? <span className="dot" title="Unsaved edits" /> : null}
                   </span>
                 </a>
               </li>

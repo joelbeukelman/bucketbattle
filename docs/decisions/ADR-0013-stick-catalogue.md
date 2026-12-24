@@ -9,7 +9,7 @@ no triangles to spare.
 
 ## Decision
 - **One catalogue, `assets/data/sticks.json`** (`StickDef` in `packages/schema`): every pair with its price, line, colours, what Tune will sound
-  like and what Show will leave in the air. `from` says how you get it: `start`, `fans`, `shop` or `story`. Only shop pairs have a price, and there
+  like and what Show will leave in the air. `from` says how you get it: `start`, `fans`, `shop`, `story` or `draft`. Only shop pairs have a price, and there
   is no field that could touch timing or scoring. A `story` pair can't be owned or held: that keeps the Tuesday Sticks locked.
 - **A pair on a character is `StickLook`**: a shape and its colours. Characters need nothing from the catalogue, so the studio can draw them too.
 - **Three versions of each shape** (`packages/characters/src/sticks`): up close (at most 1,100 triangles a stick), in a character's hands in a battle
@@ -21,6 +21,8 @@ no triangles to spare.
   character's hands the sticks are merged into the body.
 - **On the street the player carries both sticks in the right hand.** The left keeps the stance the player chose.
 - **Colours are free, for plain wood too.** The choice is saved in `purse.sticks`.
+- **Pairs are polished in the studio** (`#sticks`): names, prices, colours, thickness and the plan for Tune and Show. A new pair starts as a copy with
+  `from: "draft"`, which the game ignores, so nothing half-done can be bought. A new shape still needs code.
 - **Sticks may not hide the drums.** `pnpm stick-check` puts every pair in hand and fails if less than 85% of a drumhead keeps its own colour.
 
 ## Alternatives

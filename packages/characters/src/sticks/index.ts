@@ -4,6 +4,8 @@ import { Carver } from './carver';
 import { LIGHT, LIT } from './light';
 import { SHAPES } from './shapes';
 
+export { STICK_PARTS } from './parts';
+
 /** `hand`: in first person and in the shop. `battle` and `street`: in a character's hands. */
 export type StickDetail = 'hand' | 'battle' | 'street';
 /** Length of every stick as built, along +Y from its tip at 0. */
@@ -12,8 +14,12 @@ export const STICK_LENGTH = 10;
 const four = ([a, b, c, d]: string[]) => [a!, b!, c!, d ?? c!] as const;
 
 /** One stick, as one geometry. Draw it with `stickMaterial`, or let a character's own material have it. */
-export function buildStick({ shape, colors }: StickLook, detail: StickDetail): THREE.BufferGeometry {
-  const c = four(colors);
+export function buildStick({ shape, colors, width = 1 }: StickLook, detail: StickDetail): THREE.BufferGeometry {
+  const g = shaped(shape, four(colors), detail);
+  return width === 1 ? g : g.scale(width, 1, width);
+}
+
+function shaped(shape: StickLook['shape'], c: ReturnType<typeof four>, detail: StickDetail) {
   if (detail === 'hand') {
     const k = new Carver();
     SHAPES[shape](k, c);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { InstrumentKind, StickLook, StickShape } from './character';
+import { InstrumentKind, StickLook, StickShape, StickWidth } from './character';
 
 const Id = z.string().regex(/^[a-z0-9-]+$/);
 
@@ -28,6 +28,8 @@ export const StickShow = z
   .object({
     trail: z.string().max(40),
     burst: z.string().max(40),
+    /** The big moment, for whoever builds it. */
+    idea: z.string().max(200).optional(),
     /** The shape that flies off a clean hit. */
     effect: z.enum(['grain', 'straw', 'drop', 'curl', 'leaf', 'dust', 'puff', 'sprinkle', 'square', 'splat', 'spark', 'ring', 'pixel', 'shard', 'ember', 'scale', 'halo', 'light']),
   })
@@ -42,9 +44,10 @@ export const StickDef = z
     id: Id,
     name: z.string().max(20),
     shape: StickShape,
+    width: StickWidth.optional(),
     set: z.enum(['found', 'bench', 'street', 'strange']),
-    /** `start`: everybody has them. `fans`: won, always free (ADR-0009). `shop`: bought with tips. `story`: shown, but locked. */
-    from: z.enum(['start', 'fans', 'shop', 'story']),
+    /** `start`: everybody has them. `fans`: won, always free (ADR-0009). `shop`: bought with tips. `story`: shown, but locked. `draft`: only in the studio, until it is ready. */
+    from: z.enum(['start', 'fans', 'shop', 'story', 'draft']),
     /** In tips, for pairs from the shop. */
     price: z.number().int().positive().optional(),
     line: z.string().max(100),
