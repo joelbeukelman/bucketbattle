@@ -22,6 +22,11 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 52: The studio online
+- User: put the studio on the bklmn hub, live, and send edits as a pull request.
+- New `pnpm build:site`, which Vercel runs, builds the game and puts the studio in its `/studio/`, so it is deployed from `main` behind the same sign-in. Nothing new to host. `pnpm build` is still the game alone, so an iPhone app never carries the studio.
+- Unsaved edits show a button in the top bar that opens Claude Code on this repo with every change listed; it starts when you send it there. New pairs of sticks go the same way. Edits too long for a link are copied to paste.
+
 ## 2026-12-24 — Session 51: A quieter interface, ready for iPhone, iPad and Duo
 - User asked for a mobile check against Apple's guidelines, wants to ship on iOS with iPad and iPhone Duo, "a bit more refined", likes ustwo. Approved direction: colour and lettering for the world, not the controls.
 - **A and B are gone.** Tapping a musician walks you over and asks them to battle, beaten ones too (`pick` in `aim.ts`, `asked` in the store). Standing beside someone who takes you on shows one button: Battle, Rematch or Replay. The mini-map is a button.

@@ -83,6 +83,7 @@ function createDocs<T extends { id: string }>(kind: string, storageKey: string, 
       const drafts = store((s) => s.drafts);
       return useMemo(() => files.map((f) => drafts[f.id]?.def ?? f), [drafts]);
     },
+    useDrafts: () => store((s) => s.drafts),
     useDirty: () => store((s) => s.drafts) as Record<string, unknown>,
   };
 }
@@ -93,3 +94,4 @@ export const worlds = createDocs<WorldDef>('worlds', 'bb-map-drafts-v1', worldFi
 export const environments = createDocs<EnvironmentDef>('environments', 'bb-environment-drafts-v1', environmentFiles, EnvironmentDef);
 export const lessons = createDocs<LessonDef>('lessons', 'bb-lesson-drafts-v1', lessonFiles, LessonDef);
 export const sticks = createDocs<StickDef>('sticks', 'bb-stick-drafts-v1', stickFiles, StickDef);
+export const ALL_DOCS = [characters, worlds, environments, lessons, sticks];

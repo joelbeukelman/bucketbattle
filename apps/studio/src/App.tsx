@@ -8,6 +8,7 @@ import { LessonEditor } from './lessons/LessonEditor';
 import { MapEditor } from './maps/MapEditor';
 import { Playtest } from './play/Playtest';
 import { StickEditor } from './sticks/StickEditor';
+import { SendEdits } from './shared/SendEdits';
 import { characterFiles, curriculum, environmentFiles, lessonFiles, stickFiles, worldFiles } from './shared/data';
 import { characters, environments, lessons, sticks, worlds } from './shared/docs';
 import { href, pick, pickPlay, slug, useRoute, type Section } from './shared/route';
@@ -79,6 +80,7 @@ export function App() {
       <TopBar crumb={section === 'hub' ? 'bucket battle' : section} onSwitch={() => setOpen(true)}>
         {nav}
         <div className="right">
+          <SendEdits />
           {section === 'hub' ? (
             <a className="btn primary" href={href('playtest')}>
               Play
