@@ -38,7 +38,7 @@
 .battle-card h2, .pause-card h2, .sheet h2 { font: 400 var(--t-title)/1.1 var(--display); letter-spacing: .06em; color: var(--cream); text-wrap: balance; }
 
 /* `clip`, not only `hidden`: things wait outside the edge (the note lane), and focus could scroll a hidden box to them. */
-.bb-game { position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none;
+.bb-game { container: game / size; position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none;
   --bb-accent: #ffd23f; --bb-ink: #1d1d22; --bb-paper: #f6f3ec; --bb-a: #ff9f1c; --bb-b: #e63946; --bb-radius: 14px;
   font-family: var(--quiet); }
 
@@ -267,3 +267,27 @@
 .hud-fans svg:nth-of-type(2) { margin-left: 6px; }
 @media (max-height: 480px) { .battle-card { width: min(620px, calc(100% - 24px)); padding: 12px 18px 14px; } .battle-card h2:has(+ .stars.pop) { display: inline-block; } .battle-card > .stars.pop { font-size: var(--t-title); margin: 0 0 0 14px; } .prize { margin-top: 6px; padding-block: 4px; } .fans { margin-top: 4px; } .battle-actions { margin-top: 10px; } }
 @media (prefers-reduced-motion: reduce) { .stars.pop .on { animation: none; } }
+
+/*
+ * Room to spare (iPad, an open iPhone Duo, a computer): people on one half, words on the other. Held upright the words take the lower
+ * half, on its side the right one. So nothing to read or press lies across the Duo's fold, which is always the middle of the long side.
+ * By the game's own size, never by the device. The map and the notes of a song are pictures and may cross.
+ */
+@container game (orientation: portrait) and (min-width: 560px) and (min-height: 800px) {
+  .pause { place-items: end center; }
+  .pause-card { width: min(560px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 24px 20px 18px; }
+  .pause-card :is(h2, p, small, .pause-views) { width: 100%; }
+  .pause-card :is(.pause-views, small) { order: 1; }
+  .pause-card p { margin: 6px 0 12px; }
+  .pause-card .bb-big { width: calc(50% - 4px); min-height: 54px; margin: 0 !important; }
+  .pause-views { margin: 8px 0 0; }
+  .pause-card small { margin-top: 8px; }
+  .battle-card { width: min(560px, calc(100% - 32px)); max-height: calc(50cqh - var(--bottom) - 8px); }
+}
+@container game (orientation: landscape) and (min-width: 800px) and (min-height: 481px) {
+  .pause { padding-left: calc(50cqw + 16px); }
+  .pause-card { width: min(380px, 100%); }
+  .battle-card { left: calc(75cqw + 8px - var(--right) / 2); top: 50%; bottom: auto; width: min(440px, calc(50cqw - 16px - var(--right))); max-height: calc(100% - 2 * (var(--top) + 52px)); transform: translate(-50%, -50%); }
+  .hud-prompt { justify-self: end; max-width: calc(50cqw - 16px - var(--right)); }
+  .hud-toast { left: 75%; max-width: calc(50% - 32px); }
+}

@@ -129,8 +129,11 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   names and that one button; everything else is in the rounded system face, in normal case. Six text sizes (`--t-note` to `--t-big`), in rem, so they follow
   the phone's text size. Reduced transparency and increased contrast get solid plates. Pictures of people sit on a light `--window`, or dark hair is lost.
   Only cards over a still picture blur what is behind them (F6). — check: no new screen brings its own panel, button, colour or text size.
+- **U7 On a roomy screen, people on one half and words on the other.** iPad, an open iPhone Duo, a computer: upright the words take the lower half,
+  on its side the right one. Nothing to read or press lies across the middle of the long side, where the Duo folds. Pictures (the map, the notes) may.
 
 ## Change log
+- 2026-12-25: U7 added: layouts for iPad and iPhone Duo.
 - 2026-12-24: U2, U4 and U6 made quieter for iOS, in the spirit of Monument Valley: no A and B, fewer things on the street, flat cream button, six text sizes, safe areas on every side (user).
 - 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).
 - 2026-12-24: W5: bird's-eye and first-person views next to the city view (user).

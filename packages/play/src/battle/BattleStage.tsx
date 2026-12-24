@@ -259,8 +259,10 @@ const between = (a: CameraPose, b: CameraPose, k: number, out: CameraPose) => {
  * One camera for the whole battle. Side by side it frames both drummers whatever the screen shape, leaning towards
  * whoever is playing; `cut.zoom` brings it in from the street and `cut.pov` takes it into the player's eyes.
  */
-function BattleCamera({ performance, stage, taps, pov }: { performance: MutableRefObject<Performance>; stage: Stage; taps: MutableRefObject<Taps>; pov: CameraPose }) {
+function BattleCamera({ performance, stage, taps, pov, asking }: { performance: MutableRefObject<Performance>; stage: Stage; taps: MutableRefObject<Taps>; pov: CameraPose; asking: boolean }) {
   const lean = useRef(0);
+  /** 1 while a card is up: the two drummers make room, to the left half of a roomy screen (play.css), or upwards on an upright one. */
+  const aside = useRef<number>();
   const glow = useRef<THREE.Mesh>(null!);
   const toCity = useMemo(() => stageMatrix(stage), [stage]);
   const face = useRef(cameraPose());
@@ -273,8 +275,15 @@ function BattleCamera({ performance, stage, taps, pov }: { performance: MutableR
     const want = turn === 'them' ? -1 : turn === 'you' ? 1 : 0;
     lean.current += (want - lean.current) * (1 - Math.exp(-dt * 3));
     const half = Math.tan(THREE.MathUtils.degToRad(FACE_FOV / 2));
-    const fit = Math.max(2.35 / 2 / half, 3.2 / 2 / (half * (size.width / size.height)));
     const inPov = reduced ? Math.round(cut.pov) : cut.pov;
+    const roomy = size.width > size.height && size.width >= 800 && size.height > 480;
+    const upright = size.width < size.height;
+    const to = asking && (roomy || upright) ? 1 : 0;
+    aside.current = aside.current === undefined || reduced ? to : aside.current + (to - aside.current) * (1 - Math.exp(-dt * 4));
+    // Not on the street and not in first person: there the drums you see must be the drums you hit.
+    const away = aside.current * (1 - ramp(inPov, 0, 0.5)) * (reduced ? 1 : cut.zoom);
+    const beside = upright ? 0 : away;
+    const fit = Math.max(2.35 / 2 / half, (3.2 - beside * 0.6) / 2 / (half * (size.width / size.height) * (1 - beside / 2)));
     const x = reduced ? 0 : lean.current * 0.14 * (1 - inPov);
     const f = face.current;
     f.position.set(x * 2, 1.5, fit * (1 - Math.abs(x / 0.14) * 0.05) + 0.4);
@@ -301,6 +310,9 @@ function BattleCamera({ performance, stage, taps, pov }: { performance: MutableR
     cut.stage.target.copy(view.target);
     cut.stage.fov = view.fov;
     aimCamera(camera, cut.zoom < 1 && !reduced ? crane(cut.street, cut.stage, cut.zoom, flight.current) : view);
+    const lens = camera as THREE.PerspectiveCamera;
+    if (away > 1e-3) lens.setViewOffset(size.width, size.height, (beside * size.width) / 4, (away - beside) * size.height * 0.13, size.width, size.height);
+    else if (lens.view?.enabled) lens.clearViewOffset();
 
     // In first person only their spot lights up: yours is under your feet.
     glow.current.position.x = lean.current * SPREAD;
@@ -316,14 +328,14 @@ function BattleCamera({ performance, stage, taps, pov }: { performance: MutableR
 const FACE_FOV = 30;
 
 /** The view through the player's eyes for this screen shape, and the drums that belong in it. */
-function FirstPerson({ performance, stage, taps }: { performance: MutableRefObject<Performance>; stage: Stage; taps: MutableRefObject<Taps> }) {
+function FirstPerson({ performance, stage, taps, asking }: { performance: MutableRefObject<Performance>; stage: Stage; taps: MutableRefObject<Taps>; asking: boolean }) {
   const drums = usePlayerDrums();
   const aspect = useThree((s) => s.size.width / s.size.height);
   const layout = useMemo(() => povLayout(aspect), [aspect]);
   const pov = useMemo((): CameraPose => ({ position: new THREE.Vector3(OPPOSITE.x, EYES, OPPOSITE.z), target: new THREE.Vector3(OPPOSITE.x, 0.78, 0), fov: layout.fov }), [layout]);
   return (
     <>
-      <BattleCamera performance={performance} stage={stage} taps={taps} pov={pov} />
+      <BattleCamera performance={performance} stage={stage} taps={taps} pov={pov} asking={asking} />
       <Kit drums={drums} pose={pov} layout={layout} taps={taps} shown={kitShown} />
     </>
   );
@@ -346,7 +358,8 @@ export function usePlayerDrums() {
   return useMemo(() => playerDrums(playerInstrument, gear, purse), [playerInstrument, gear, purse]);
 }
 
-export function BattleStage({ encounter, performance, taps }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps> }) {
+/** `asking`: a card is up. */
+export function BattleStage({ encounter, performance, taps, asking = false }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps>; asking?: boolean }) {
   const { player, layout, environment: { light, atmosphere } } = usePlay();
   const drums = usePlayerDrums();
   const stage = useMemo(() => battleStage(layout, encounter), [layout, encounter]);
@@ -363,7 +376,7 @@ export function BattleStage({ encounter, performance, taps }: { encounter: Place
         <StageLights />
         <Them encounter={encounter} stage={stage} performance={performance} />
         <You def={you} stage={stage} performance={performance} />
-        <FirstPerson performance={performance} stage={stage} taps={taps} />
+        <FirstPerson performance={performance} stage={stage} taps={taps} asking={asking} />
       </group>
       <Ready />
       <Freeze />
