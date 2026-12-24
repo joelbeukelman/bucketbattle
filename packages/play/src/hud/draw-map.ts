@@ -29,15 +29,15 @@ export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layo
     if (discovered && !discovered.has(`${b.row},${b.col}`)) poly({ x: b.outer.x - 6, z: b.outer.z - 6, w: b.outer.w + 12, d: b.outer.d + 12 }, 'rgba(246,243,236,0.92)');
   }
   if (!labels) return;
-  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.font = "15px 'Bucket Cut', system-ui, sans-serif";
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   for (const lot of layout.blocks.flatMap((b) => b.lots)) {
     if (lot.kind !== 'building' || !lot.roofSign) continue;
     const [x, y] = proj.toMap(lot.rect.x + lot.rect.w / 2, lot.rect.z + lot.rect.d / 2);
     ctx.fillStyle = '#fff';
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#1d1d22';
+    ctx.lineWidth = 4;
     ctx.strokeText(lot.roofSign, x, y - 10);
     ctx.fillText(lot.roofSign, x, y - 10);
   }
