@@ -12,6 +12,7 @@
     "shots": "tsx tools/screenshot.ts",
     "soak": "tsx tools/soak.ts",
     "battle-check": "tsx tools/battle-check.ts",
+    "radio-check": "tsx tools/radio-check.ts",
     "lesson-check": "tsx tools/lesson-check.ts",
     "sweep": "tsx tools/budget-sweep.ts",
     "prompts": "tsx tools/build-prompts.ts",

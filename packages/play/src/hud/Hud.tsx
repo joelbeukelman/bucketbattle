@@ -4,6 +4,7 @@ import { usePlay } from '../play-world';
 import { live, useGame } from '../store';
 import { audio } from '../sound';
 import { MapView } from './MapView';
+import { RadioPlayer } from '../radio/RadioPlayer';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -96,11 +97,14 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           )}
         </div>
       )}
-      {onNext && (
-        <button className="hud-next" onClick={onNext}>
-          Go to the next level
-        </button>
-      )}
+      <div className="hud-left">
+        {onNext && (
+          <button className="hud-next" onClick={onNext}>
+            Go to the next level
+          </button>
+        )}
+        <RadioPlayer />
+      </div>
       {toast && <div className="hud-toast">{toast}</div>}
 
       <div className="hud-buttons">

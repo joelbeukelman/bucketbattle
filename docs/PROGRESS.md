@@ -18,6 +18,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 28: a radio for the map
+- User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
+- `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
+- It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
+- **The songs aren't in yet**: they need the user's downloads, Suno's host allowed, and a yes to putting Suno audio in a public repo. Until then the game shows no radio.
+- `pnpm radio-check` drives it on a phone-sized screen; passed with test tones in place of the songs, so it needs the songs to run. Not tried on a phone.
+- There is no lobby screen yet. `RadioPlayer` can go on one when there is.
+
 ## 2026-12-23 — Session 27: five tiers on level 2
 - User: beating Dot opens the next tier on level 2. `WorldDef.tiers` lists them (1 to 5); the same people stay where they are, with new lessons, and bosses lock again. All 38 lessons are now in the game.
 - The first tier keeps the old battle ids, so saved wins still count; later ones are saved as `enc…@2`. The city isn't rebuilt when a tier opens.

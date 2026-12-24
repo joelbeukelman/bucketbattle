@@ -1,6 +1,7 @@
 import { createKit, type DrumKit } from '@bb/battle';
 import type { InstrumentKind } from '@bb/schema';
 import { hitsBetween, type Groove } from './groove';
+import { Radio } from './radio';
 
 const LOOKAHEAD = 0.12;
 
@@ -21,12 +22,27 @@ export class StreetAudio {
   private level = 0;
   private playing: { groove: Groove; drum: InstrumentKind } | null = null;
   private drums!: DrumKit;
+  private radio: Radio | null = null;
+  private songs: readonly string[] = [];
+  private radioHeld = false;
   muted = false;
 
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
     this.playing = groove && { groove, drum };
     if (groove && this.ctx) void this.drums.load(drum);
+  }
+
+  /** The songs of the station you're tuned to, as URLs; none is off. */
+  setStation(songs: readonly string[]) {
+    this.songs = songs;
+    this.radio?.tune(songs);
+  }
+
+  /** Battles are played by ear, so the radio waits for them to end. */
+  holdRadio(on: boolean) {
+    this.radioHeld = on;
+    this.radio?.hold(on);
   }
 
   now(): number {
@@ -37,6 +53,7 @@ export class StreetAudio {
   unlock() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+      this.radio?.resume();
       return;
     }
     const pageNow = performance.now() / 1000;
@@ -54,6 +71,10 @@ export class StreetAudio {
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.radio = new Radio(ctx, this.master);
+    this.radio.duck(this.level);
+    this.radio.hold(this.radioHeld);
+    this.radio.tune(this.songs);
     this.scheduledTo = this.now();
     this.timer = window.setInterval(() => this.pump(), 30);
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -62,11 +83,14 @@ export class StreetAudio {
   private onVisibility = () => {
     if (document.hidden) void this.ctx?.suspend();
     else void this.ctx?.resume();
+    this.radio?.resume();
   };
 
   dispose() {
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    this.radio?.close();
+    this.radio = null;
     void this.ctx?.close();
     this.ctx = null;
   }
@@ -81,6 +105,7 @@ export class StreetAudio {
     if (Math.abs(v - this.level) < 0.01) return;
     this.level = v;
     if (this.ctx) this.bandGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
+    this.radio?.duck(v);
   }
 
   private pump() {
@@ -134,6 +159,11 @@ export class StreetAudio {
   tap() {
     const t = this.ready();
     if (t !== null) this.tone(this.master, t, 620, 880, 0.12, 0.1, 'triangle');
+  }
+  /** Static between two stations. */
+  static() {
+    const t = this.ready();
+    if (t !== null) for (let i = 0; i < 3; i++) this.burst(this.master, t + i * 0.05, 2400 + i * 900, 0.6, 0.09, 0.09);
   }
   /** A basketball meeting the ground; `force` 0..1. */
   bounce(force: number) {

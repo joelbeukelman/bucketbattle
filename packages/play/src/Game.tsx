@@ -14,6 +14,7 @@ import { Ambient } from './scene/Ambient';
 import { Effects } from './scene/Effects';
 import { useQuality } from './quality';
 import { audio } from './sound';
+import { songsOf } from './radio/stations';
 import { QUALITY } from '@bb/engine';
 import { Battle } from './battle/Battle';
 import { cut, flyHome, flyToFace, resetCut, useCut } from './battle/transition';
@@ -63,13 +64,19 @@ export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
     // Browsers only allow sound after a gesture; any tap or key counts.
     const unlock = () => audio.unlock();
     window.addEventListener('pointerdown', unlock);
+    // On touch screens only lifting the finger counts as one.
+    window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', unlock);
     return () => {
       window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('pointerup', unlock);
       window.removeEventListener('keydown', unlock);
       audio.dispose();
     };
   }, []);
+  const station = useGame((s) => s.station);
+  useEffect(() => audio.setStation(songsOf(station)), [station]);
+  useEffect(() => audio.holdRadio(!!battle), [battle]);
   // Fly in when someone faces you, and give the street back once the camera is home again.
   const facing = !!fighting;
   useEffect(() => {

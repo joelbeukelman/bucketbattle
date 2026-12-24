@@ -104,4 +104,34 @@
 @media (hover: hover) { .battle-drum kbd { display: block; } }
 @media (max-height: 520px) { .battle-deck { padding-top: 20px; } .battle-lane { height: 54px; } .battle-card p { font-size: 14px; } .battle-say { top: max(12px, env(safe-area-inset-top)); flex-direction: row; } }
 @media (prefers-reduced-motion: reduce) { .hud, .battle-top, .battle-say p, .battle-card { animation: none; } .battle-deck { transition: opacity .3s; } }
-.hud-next { position: absolute; left: 16px; bottom: max(24px, env(safe-area-inset-bottom)); min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--bb-ink); color: #fff; font-family: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.hud-left { position: absolute; left: 16px; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 10px; pointer-events: none; }
+.hud-left > * { pointer-events: auto; }
+.hud-next { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--bb-ink); color: #fff; font-family: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+
+/* The radio: a pill that says what's on, opening into a set with a tuning dial. Lit in the station's colour. */
+.radio { position: relative; }
+.radio-pill { display: flex; align-items: center; gap: 9px; max-width: min(200px, calc(100vw - 226px)); min-height: 48px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: rgba(29,29,34,0.82); color: #fff; font: 700 14px/1.2 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
+.radio-pill:active, .radio-keys button:active { transform: scale(.94); }
+.radio-bars { display: flex; align-items: flex-end; gap: 2.5px; height: 16px; flex: none; color: var(--station); }
+.radio-bars i { width: 4px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; transform: scaleY(.25); }
+.radio.on .radio-bars i { animation: radio-bar .6s ease-in-out infinite alternate; }
+.radio.on .radio-bars i:nth-child(2) { animation-duration: .43s; }
+.radio.on .radio-bars i:nth-child(3) { animation-duration: .75s; }
+@keyframes radio-bar { to { transform: scaleY(1); } }
+.radio-set { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 2; box-sizing: border-box; width: 268px; padding: 12px; border-radius: 22px; background: var(--bb-paper); color: var(--bb-ink); box-shadow: 0 12px 34px rgba(0,0,0,.3); transform-origin: 40px 100%; animation: radio-open .22s cubic-bezier(.2,1.2,.4,1); }
+@keyframes radio-open { from { opacity: 0; transform: scale(.85); } }
+.radio-face { padding: 12px 14px 6px; border-radius: 14px; background: var(--bb-ink); color: #fff; }
+.radio-face strong { display: block; font-size: 19px; line-height: 1.2; color: var(--station); }
+.radio-face span { font-size: 13px; opacity: .8; }
+.radio-dial { position: relative; height: 44px; margin-top: 4px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px 12px) 0 14px / 100% 10px no-repeat; }
+.radio-dial i { position: absolute; top: 12px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: rgba(255,255,255,.55); }
+.radio-dial b { position: absolute; top: 4px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; background: var(--station); box-shadow: 0 0 10px var(--station); transition: left .22s cubic-bezier(.3,1.3,.5,1); }
+.radio-dial input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: none; }
+.radio-dial:focus-within { outline: 3px solid var(--bb-accent); outline-offset: 2px; border-radius: 6px; }
+.radio-keys { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.radio-keys button { width: 52px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(29,29,34,.1); color: inherit; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
+.radio-keys .power { width: auto; padding: 0 22px; background: var(--bb-ink); color: #fff; font: 800 15px/1 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+.radio button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+/* Clear of the A and B buttons, which reach under it on a phone. */
+@media (max-width: 520px) { .radio-set { bottom: calc(100% + 58px); } }
+@media (prefers-reduced-motion: reduce) { .radio.on .radio-bars i, .radio-set { animation: none; } .radio.on .radio-bars i { transform: scaleY(.7); } .radio-dial b { transition: none; } }
