@@ -29,7 +29,7 @@ See `docs/ARCHITECTURE.md` §9.
 - `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
 - It plays on the home screen too, from a round button under the sound switch, and the song carries on into the game. While it is on, Gallon there only mimes: his groove and a song would clash. The pause menu holds it.
 - User: full screen on small screens. On a phone, either way up, the open radio is now a modal with bigger controls and a close button, see-through so the street stays in sight.
-- User: the view button now sits with the controls at the top, under the sound button beside the minimap.
+- User: pause, sound and view are now one stack of round buttons in the top left. On a phone the level is a ring with its number, one piece per tier.
 
 ## 2026-12-24 — Session 34: bird's-eye and first person
 - User: change perspective on the street from the UI (ADR-0010). New round button above B (or V) goes city → bird's-eye → first person. The choice is saved.

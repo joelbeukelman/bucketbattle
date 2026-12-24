@@ -106,7 +106,7 @@ await page.waitForSelector('.curtain.open', { state: 'attached' });
 await expectPlaying('block-party-a', 'back in the game');
 // Nothing in the corners of the street sits on anything else.
 const clash = await page.evaluate(() => {
-  const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-sound, .hud-minimap, .radio-pill, .hud-view, .hud-btn')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() }));
+  const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-ring, .hud-sound, .hud-minimap, .radio-pill, .hud-view, .hud-btn')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() })).filter((a) => a.r.width);
   return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.name} is on top of ${b.name}`));
 });
 errors.push(...clash);

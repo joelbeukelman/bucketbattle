@@ -16,19 +16,21 @@
 .hud-top > * { pointer-events: auto; }
 /* Everything the pause menu covers. */
 .bb-fill { position: absolute; inset: 0; }
-.hud-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
+.hud-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
 .hud-pause { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(29,29,34,0.82); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
 .hud-pause:active { transform: scale(.9); }
 .hud-pause:focus-visible, .hud-sound:focus-visible, .hud-view:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
 .hud-chip { background: rgba(29,29,34,0.78); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* By the game's own width: the studio also runs it in a phone-sized frame. */
+.hud-ring { position: relative; display: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(29,29,34,0.82); color: #fff; font: 800 19px/1 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
+.hud-ring svg { position: absolute; inset: 0; fill: none; stroke: rgba(255,255,255,.28); stroke-width: 3.5; }
+.hud-ring .lit { stroke: var(--bb-accent); }
+/* On a phone, either way up, the level is only the ring. By the game's own size: the studio also runs it in a phone-sized frame. */
 .hud { container-type: size; }
-.hud-short { display: none; }
-@container (max-width: 560px) { .hud-long { display: none; } .hud-short { display: inline; } }
+@container (max-width: 560px) or (max-height: 480px) { .hud-chips .hud-level { display: none; } .hud-ring { display: grid; } }
 .hud-chip small { display: block; font-size: 0.8em; font-weight: 600; opacity: 0.75; }
-.hud-corner { display: flex; align-items: flex-start; gap: 10px; flex: none; }
-.hud-tools { display: grid; gap: 10px; }
-.hud-sound, .hud-view { width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%; background: rgba(29,29,34,0.78); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease-out; }
+/* The round buttons, stacked in the top left corner. Pause is first, where it also is in a battle. */
+.hud-tools { display: grid; gap: 10px; flex: none; }
+.hud-sound, .hud-view { width: 48px; height: 48px; padding: 0; border: none; border-radius: 50%; background: rgba(29,29,34,0.82); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease-out; }
 .hud-sound:active, .hud-view:active { transform: scale(0.9); }
 .hud-minimap { border-radius: 50%; overflow: hidden; border: 3px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.25); cursor: pointer; flex: none; }
 
