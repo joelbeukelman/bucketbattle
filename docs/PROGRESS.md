@@ -27,6 +27,7 @@ See `docs/ARCHITECTURE.md` §9.
 - New font Bucket Cut: the wordmark's capitals drawn on to a full alphabet, digits and accents (`tools/build-font.ts`, 15 KB, inside the CSS).
 - Fixed on the way: "Tap the drumheads" covered the round counter on a phone on its side; the full map ran to the screen edges.
 - Not tried on a real phone. The blur behind cards is the part to watch on an old one.
+- The open radio is sized from the game's own box, so it also fills the studio's phone preview (it covered A and B there). `radio-check` tests it.
 
 ## 2026-12-24 — Session 35: a radio for the map
 - User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.

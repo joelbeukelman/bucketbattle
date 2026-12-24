@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { FM } from '@bb/schema';
 import { audio } from '../sound';
 import { useGame } from '../store';
@@ -6,18 +6,27 @@ import { songsOf, stations } from './stations';
 
 const along = (frequency: number) => `${((frequency - FM[0]) / (FM[1] - FM[0])) * 100}%`;
 
-/** On a phone, either way up, the open radio takes the whole screen. The same size is in play.css. */
-const SMALL = '(max-width: 520px), (max-height: 480px)';
-
-function useSmallScreen() {
-  const [small, setSmall] = useState(() => matchMedia(SMALL).matches);
-  useEffect(() => {
-    const query = matchMedia(SMALL);
-    const onChange = () => setSmall(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-  return small;
+/** The game's own box, not the window: the studio also runs it in a phone-sized frame. */
+function useFrame(root: RefObject<HTMLElement>, open: boolean) {
+  const [frame, setFrame] = useState({ x: 0, y: 0, w: 0, h: 0, corners: '' });
+  useLayoutEffect(() => {
+    const el = root.current?.closest('.bb-game');
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setFrame({ x: r.x, y: r.y, w: r.width, h: r.height, corners: getComputedStyle(el).borderRadius });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // The frame can also move without changing size.
+    if (open) for (const type of ['scroll', 'resize']) window.addEventListener(type, measure, true);
+    return () => {
+      ro.disconnect();
+      for (const type of ['scroll', 'resize']) window.removeEventListener(type, measure, true);
+    };
+  }, [root, open]);
+  return frame;
 }
 
 /** Keeps the station you chose playing, except while it is held. For whatever fills the screen. */
@@ -36,7 +45,10 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const set = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const full = useSmallScreen();
+  const frame = useFrame(root, open);
+  /** On a phone, either way up, the open radio takes the whole screen. */
+  const low = frame.h <= 480;
+  const full = low || frame.w <= 520;
   const on = tuned !== null;
   // Switched off, the set still shows where the needle was left.
   const [at, setAt] = useState(() => Math.max(0, stations.findIndex((s) => s.id === tuned)));
@@ -91,7 +103,7 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
       onKeyDown={(e) => !['Escape', 'r', 'R'].includes(e.key) && e.stopPropagation()}
     >
       {open && (
-        <dialog key={full ? 'full' : 'small'} ref={set} className="radio-set" open={!full} aria-label="Radio" onCancel={() => setOpen(false)} onClick={(e) => full && e.target === e.currentTarget && setOpen(false)}>
+        <dialog key={full ? 'full' : 'small'} ref={set} className={`radio-set ${low ? 'low' : ''}`} open={!full} style={full ? ({ left: frame.x, top: frame.y, width: frame.w, height: frame.h, borderRadius: frame.corners, '--key': `${Math.min(72, Math.max(60, frame.w * 0.18))}px` } as CSSProperties) : undefined} aria-label="Radio" onCancel={() => setOpen(false)} onClick={(e) => full && e.target === e.currentTarget && setOpen(false)}>
           {full && (
             <button className="radio-close" onClick={() => setOpen(false)} aria-label="Close the radio">
               <Chevron d="M6 6l12 12M18 6L6 18" />
