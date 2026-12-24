@@ -25,7 +25,8 @@ See `docs/ARCHITECTURE.md` §9.
 - User: the cast has no lips; study the faces and smiles. Of three concepts (thin carved lips, full lips, a toothy grin) the user picked full lips, for everyone.
 - Every battle character now has lips, teeth and a tongue in one surface that bends with the mood (`docs/characters/SCULPTED.md`, "Mouths"). Before, a smile was three straight bars and a laugh a separate hole under them.
 - New data: `face.lips`, with a slider in the studio. The street versions are unchanged.
-- Seen on the way, not changed: half-shut and wincing eyelids poke through the brows, on Click and Rudy most.
+- User: fix the eyelids. They were round discs hung from the top of the eye, so they poked through the brows. Now the upper lid closes from the resting lid's edge with a dark edge of its own, the lower one is as wide as the eye where it stands, and both stay under the brow. Grooving and wincing shut less, since the lids now cover what they say.
+- The speckle in Gallon's and Casey's coloured eyes is gone: the iris sat too close to the white.
 
 ## 2026-12-24 — Session 37: battles keep time
 - User: playing it back felt off against the metronome and gave wrong misses. Two causes, both worst on phones and Bluetooth:

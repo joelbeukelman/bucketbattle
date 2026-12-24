@@ -33,6 +33,17 @@ export function eyeLayout(d: Dims) {
   return { r, y: d.headH * 0.46, x: d.headW * 0.235, z: faceZ(d, 0.46) - r * 0.42 };
 }
 
+/** Hang the moving lid from the edge of the resting one, so it closes from there and never reaches the brow. */
+export function hangLid(lid: THREE.Object3D, y: number) {
+  lid.position.y = y;
+  (lid.userData.rest as THREE.Vector3).y = y;
+}
+/** The moving upper lid, from the resting lid's edge (`cut`) to the bottom of the eye, squarer than the eye so its edge stays fairly straight half shut. */
+export const lidOutline = (r: number, cut: number, segments = 14) =>
+  disc(1, 1, segments, cut).map(([x, y]) => (y < 0 ? [Math.sign(x) * Math.abs(x) ** 0.7 * r, (y > cut - 1e-6 ? y : -(Math.abs(y) ** 0.8)) * r] : [x * r, y * r]) as [number, number]);
+/** The lower lid: the bottom of the eye with a straight top. `setFace` narrows it to the width of the eye at its height. */
+export const cheekOutline = (r: number) => disc(r * 1.12, r * 1.12, 12, -0.1);
+
 /** The mouth line: its middle runs `x` to either side, and the corners turn from there. */
 export function mouthLayout(d: Dims) {
   const [x, y] = [d.headH * 0.06 * (d.measured?.mouth ?? 1), d.headH * (d.measured?.mouthY ?? 0.154)];
@@ -243,10 +254,11 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     }
     // Moving lids: folded away until a blink, a squint or a smile brings them in (setFace).
     const shut = mat(shade(def.skin, -0.03));
-    const over = disc(r * 1.1, r * 1.12, hero ? 12 : 6);
-    if (hero) put(plate(disc(r * 1.12, r * 1.12, 12, -0.25), r * 0.5, 0.97), mat('#1c1210'), 0, -r * 0.06, r * 0.02, 0, rig[`${side}Lid`]);
+    hangLid(rig[`${side}Lid`], eye.y + cut * r);
+    const over = lidOutline(r * 1.08, cut, hero ? 14 : 6);
+    if (hero) put(plate(over, r * 0.5, 0.97), mat('#1c1210'), 0, -r * 0.09, 0, 0, rig[`${side}Lid`]);
     put(hero ? plate(over, r * 0.55, 0.92) : decal(over, r * 0.56), shut, 0, 0, 0, 0, rig[`${side}Lid`]);
-    if (hero) put(plate(over, r * 0.48, 0.92), shut, 0, 0, 0, 0, rig[`${side}Cheek`]);
+    if (hero) put(plate(cheekOutline(r), r * 0.48, 0.92), shut, 0, 0, 0, 0, rig[`${side}Cheek`]);
     const brow: [number, number][] = [[-r * 1.12, -r * 0.24], [r * 0.95, -r * 0.2], [r * 1.08, r * 0.05], [r * 0.86, r * 0.28], [-r * 1.06, r * 0.28]];
     put(plate(sx > 0 ? brow : brow.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.36, 0.86, r * 0.6), mat(def.face.brows), 0, r * (0.68 + 0.5 * Math.max(0, cut)), r * 0.3, sx * 0.07, rig[`${side}Brow`]);
   }
