@@ -38,7 +38,7 @@ binary.bklmn.xyz to sign in, then back. It's a copy of `lock/middleware.js` in t
 | Path | What |
 |---|---|
 | `apps/game` | The game (Vite + React Three Fiber) |
-| `apps/studio` | Character Workshop: live faceted models, controls, concept reference |
+| `apps/studio` | The studio: edit characters, sticks, lessons, maps and light. Online at https://bucketbattle.binary.bklmn.xyz/studio/ (sign in on the hub), deployed with the game |
 | `packages/characters` | CharacterDef → hard-faceted rigged model (hero + map renditions) |
 | `packages/engine` | Shared look settings (lighting) for game and studio |
 | `assets/data/characters` | One JSON per character |

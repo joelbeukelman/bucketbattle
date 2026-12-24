@@ -3,12 +3,17 @@
 .app > main { flex: 1; min-height: 0; }
 .dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
 .push { margin-left: auto; }
+.narrow { display: none; }
 
 .picks { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .picks a { flex: none; padding: 7px 10px; border-radius: 8px; color: var(--mute); text-decoration: none; white-space: nowrap; }
 .picks a:hover { color: var(--fg); background: var(--hover); }
 .picks a:focus-visible { outline-offset: -2px; }
 .picks a[aria-current] { color: var(--fg); background: var(--on); }
+
+/* Inside the bklmn hub, whose header already has the wordmark: only the section's name is left of it. */
+[data-in="hub"] .brand > :is(svg:first-child, svg:first-child + span, i) { display: none; }
+[data-in="hub"] .top .crumb { color: var(--fg); }
 
 /* hub */
 .hub { position: relative; overflow-y: auto; }
@@ -197,7 +202,12 @@ code { overflow-wrap: anywhere; }
 }
 @media (max-width: 720px) {
   .top { flex-wrap: wrap; row-gap: 0; }
+  .wide { display: none; }
+  .narrow { display: inline; }
   .picks { order: 3; flex: 1 0 100%; margin: 0 -8px; padding-bottom: 6px; }
+  /* Without the wordmark it all fits on one row. */
+  [data-in="hub"] .top { flex-wrap: nowrap; }
+  [data-in="hub"] .picks { order: 0; flex: 0 1 auto; margin: 0; padding: 0; }
   .stats, .toolbar .note { display: none; }
   .toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 6px 12px; }
   .toolbar > * { flex: none; }

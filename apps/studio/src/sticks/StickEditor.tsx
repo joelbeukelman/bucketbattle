@@ -6,6 +6,8 @@ import { DocActions } from '../shared/DocActions';
 import { Editor } from '../shared/Editor';
 import { environments, sticks } from '../shared/docs';
 import { href } from '../shared/route';
+import { newPairPrompt } from '../shared/request';
+import { SendLink } from '../shared/SendEdits';
 import { words } from '../shared/words';
 import { freeId, newPair } from './new-pair';
 import { StickView, type StickViewKind } from './StickView';
@@ -131,20 +133,13 @@ export function StickEditor({ id }: { id: string }) {
   );
 }
 
-/** Copies the open pair into a new draft. On the live page there is no repo to write to, so it goes on the clipboard. */
+/** Copies the open pair into a new draft. Online there is no repo to write to, so it is sent as a pull request. */
 function NewPair({ like, all }: { like: StickDef; all: StickDef[] }) {
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   useEffect(() => setStatus(''), [name]);
   const make = async () => {
     const pair = newPair(like, name.trim(), all);
-    if (!import.meta.env.DEV) {
-      await navigator.clipboard.writeText(JSON.stringify(pair, null, 2)).then(
-        () => setStatus('Copied. Paste it into the chat to have Claude add it.'),
-        () => setStatus('The browser blocked copying. Describe the pair in the chat instead.'),
-      );
-      return;
-    }
     // The page reloads with the new file, straight to the new pair.
     const before = location.hash;
     location.hash = href('sticks', pair.id);
@@ -159,9 +154,13 @@ function NewPair({ like, all }: { like: StickDef; all: StickDef[] }) {
       <p>Starts as a copy of {like.name}. It stays a draft, out of the game, until you change how you get it.</p>
       <TextField label="Name" value={name} maxLength={20} onChange={setName} />
       <div className="rowwrap">
-        <button type="button" className="btn small" disabled={!name.trim()} onClick={() => void make()}>
-          {import.meta.env.DEV ? 'Add draft' : 'Copy draft'}
-        </button>
+        {import.meta.env.DEV || !name.trim() ? (
+          <button type="button" className="btn small" disabled={!name.trim()} onClick={() => void make()}>
+            {import.meta.env.DEV ? 'Add draft' : 'Send as pull request'}
+          </button>
+        ) : (
+          <SendLink className="btn small" label="Send as pull request" prompt={newPairPrompt(newPair(like, name.trim(), all))} />
+        )}
       </div>
       <p className="note" role="status">
         {status}
