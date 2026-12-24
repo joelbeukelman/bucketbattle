@@ -245,7 +245,7 @@ function BodyTab({ look, onChange }: TabProps) {
         {BODY.map(({ key, label, min, max }) => (
           <label key={key}>
             <span>{label}</span>
-            <input type="range" min={0} max={100} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange({ ...look, body: { ...look.body, [key]: +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3) } })} />
+            <input type="range" min={0} max={100} style={{ '--v': `${((look.body[key] - min) / (max - min)) * 100}%` } as CSSProperties} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange({ ...look, body: { ...look.body, [key]: +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3) } })} />
           </label>
         ))}
       </div>
