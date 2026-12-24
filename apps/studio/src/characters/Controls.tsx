@@ -31,11 +31,16 @@ const BODY: [keyof CharacterDef['body'], string, number, number, number][] = [
   ['height', 'Height (m)', 1.2, 2.1, 0.01],
   ['headScale', 'Head size', 0.7, 1.5, 0.01],
   ['headWidth', 'Head width', 0.7, 1.3, 0.01],
-  ['earScale', 'Ear size', 0.5, 1.8, 0.01],
+  ['earScale', 'Ear size', 0.5, 2.2, 0.01],
+  ['jaw', 'Jaw width', 0.5, 1.4, 0.01],
+  ['eyes', 'Eye size', 0.6, 1.4, 0.01],
+  ['brows', 'Brow size', 0.4, 2, 0.01],
+  ['nose', 'Nose size', 0.5, 2.2, 0.01],
   ['build', 'Limb thickness', 0.6, 1.6, 0.01],
   ['shoulders', 'Shoulder width', 0.7, 1.4, 0.01],
   ['legs', 'Leg length', 0.8, 1.25, 0.01],
-  ['neck', 'Neck length', 0.5, 2, 0.01],
+  ['neck', 'Neck length', 0.5, 2.2, 0.01],
+  ['shoes', 'Shoe size', 0.7, 1.6, 0.01],
 ];
 
 const two = (v: number) => v.toFixed(2);
@@ -48,7 +53,7 @@ export function Controls({ def, update }: { def: CharacterDef; update: (fn: (d: 
           <Slider key={key} label={label} min={min} max={max} step={step} format={two} value={def.body[key]} onChange={(v) => update((d) => void (d.body[key] = v))} />
         ))}
         <Slider label="Heavy lids" min={0} max={1} step={0.01} format={two} value={def.face.lids} onChange={(v) => update((d) => void (d.face.lids = v))} />
-        <Slider label="Lips" min={0.6} max={1.4} step={0.05} format={two} value={def.face.lips} onChange={(v) => update((d) => void (d.face.lips = v))} />
+        <Slider label="Lips" min={0.3} max={1.4} step={0.05} format={two} value={def.face.lips} onChange={(v) => update((d) => void (d.face.lips = v))} />
         <Slider label="Mouth, frown to smile" min={-1} max={1} step={0.05} format={two} value={def.face.mouth} onChange={(v) => update((d) => void (d.face.mouth = v))} />
         <div className="swatches">
           <ColorField label="Skin" value={def.skin} onChange={(v) => update((d) => void (d.skin = v))} />

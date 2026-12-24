@@ -21,8 +21,12 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-24 — Session 47: Face sliders first
-- User: move the face sliders to the top. The Face tab opens on them, then eyes, mouth, facial hair and eyebrow colour.
+## 2026-12-24 — Session 47: A simpler character creator
+- User: condense the details into ready-made themes and combinations; keep the fine control in the studio.
+- Eight tabs became five: Outfit (8 whole outfits, 6 colour sets), Body (skin, 7 builds), Face (7 faces, facial hair), Hair (style, colour; brows follow), Extras (hats and add-ons, prizes included).
+- The choices live in `packages/characters/src/presets.ts`, and the dice roll the same ones. A colour set stays on when the outfit changes; won prizes stay on too.
+- The sliders and the colour of each part of a garment are only in the studio now, which gained jaw, eyes, brows, nose and shoes. It edits the cast and Pocket, not characters players saved.
+- Saved characters look as they did until something is picked.
 
 ## 2026-12-24 — Session 46: More personality for characters players make
 - User: keep the personality of the exaggerated styles in characters people make.

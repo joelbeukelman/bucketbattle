@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
-import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, reshape, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
+import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, setFigure, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
 import { rng } from '../src/geometry';
 
 const pocket = CharacterDef.parse(JSON.parse(readFileSync('assets/data/characters/07-kid.json', 'utf8')));
@@ -140,9 +140,9 @@ describe('wardrobe', () => {
     const look = randomLook(pocket, rng(2));
     expect(look.form).toBe('sculpted');
     expect(look.measured).toEqual(pocket.measured);
-    const wide = reshape(pocket, 'build', 1.3);
-    expect({ ...wide.body, ...wide.street }.build).toBe(1.3);
-    expect(wide.street!.headScale).toBe(pocket.street!.headScale);
+    const wide = setFigure(pocket, 'sturdy');
+    expect({ ...wide.body, ...wide.street }.build).toBe(1.4);
+    expect(wide.street!.earScale).toBe(pocket.street!.earScale);
     expect(CharacterDef.safeParse(wide).success).toBe(true);
   });
 });

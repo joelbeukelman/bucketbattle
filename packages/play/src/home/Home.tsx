@@ -50,7 +50,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
   const { games, characters, draft } = saves;
   const pocket = world.player;
   const [screen, setScreen] = useState<Screen>(dressing ? { at: 'create', id: dressing.who === POCKET ? undefined : dressing.who, from: 'game' } : { at: 'menu' });
-  const [tab, setTab] = useState<Tab>('body');
+  const [tab, setTab] = useState<Tab>('outfit');
   const [reaction, setReaction] = useState<Reaction | null>(null);
   /** What the creator is working on. */
   const [editing, setEditing] = useState<CharacterDef>(() => (dressing ? lookOf(dressing.who, characters, pocket) : pocket));
@@ -108,13 +108,13 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
     const look = draft ?? randomLook(pocket);
     setEditing(look);
     saves.setDraft(look);
-    setTab('body');
+    setTab('outfit');
     go({ at: 'create', from });
     setReaction({ gesture: 'wave' });
   };
   const edit = (id: string) => {
     setEditing(lookOf(id, characters, pocket));
-    setTab('body');
+    setTab('outfit');
     go({ at: 'create', id, from: 'who' });
   };
   const change = (look: CharacterDef, r?: Reaction) => {
