@@ -94,7 +94,7 @@ export const CharacterDef = z.object({
   role: z.enum(['musician', 'player']).default('musician'),
   /**
    * How the battle rendition is built. `sculpted` follows the character's turnaround (docs/characters/SCULPTED.md);
-   * New player characters share Pocket's measurements. `classic` is left for ones saved before Pocket had a turnaround.
+   * New player characters share Pocket's measurements. `classic` is the older look, which nobody in the game uses in battle any more.
    */
   form: z.enum(['classic', 'sculpted']).default('classic'),
   /** How they stand when nothing is happening: hands in jacket pockets, a thumb in the belt, a hand on the hip, behind the back, or on the backpack straps. */

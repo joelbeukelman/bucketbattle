@@ -105,6 +105,8 @@ interface SavesStore extends Saves {
   keep: (look: CharacterDef, id?: string) => string;
   /** Only for characters nobody is playing. */
   forget: (id: string) => void;
+  /** Gives every saved character, and the one being made, the proportions Pocket has now. Everything the player chose stays. */
+  refit: (pocket: CharacterDef) => void;
   setDraft: (draft: CharacterDef | null) => void;
   setMuted: (muted: boolean) => void;
   setView: (view: View) => void;
@@ -144,6 +146,12 @@ export const useSaves = create<SavesStore>((set, get) => {
     },
     forget: (id) => {
       if (!get().games.some((g) => g.who === id)) save({ characters: get().characters.filter((c) => c.id !== id) });
+    },
+    refit: ({ form, measured }) => {
+      const fits = (l: CharacterDef) => l.form === form && JSON.stringify(l.measured) === JSON.stringify(measured);
+      const { characters, draft } = get();
+      if (characters.every((c) => fits(c.look)) && (!draft || fits(draft))) return;
+      save({ characters: characters.map((c) => (fits(c.look) ? c : { ...c, look: { ...c.look, form, measured } })), draft: draft && { ...draft, form, measured } });
     },
     setDraft: (draft) => save({ draft }),
     setView: (view) => get().view !== view && save({ view }),
