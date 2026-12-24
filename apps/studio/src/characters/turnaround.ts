@@ -1,7 +1,7 @@
 /** Runs in a bare page for tools/turnaround.ts: one character, four views, drawn the way the turnaround sheets are. */
 import * as THREE from 'three';
-import { applyPose, buildCharacter, createLife, playSticks, restArms, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
-import type { CharacterDef, EnvironmentDef } from '@bb/schema';
+import { applyPose, buildCharacter, buildStick, createLife, playSticks, restArms, stickMaterial, type Gesture, type Mood, type Pose, type Rig } from '@bb/characters';
+import type { CharacterDef, EnvironmentDef, StickLook } from '@bb/schema';
 import { LIGHTING } from '@bb/engine';
 import { hitsBetween, strokeAt, streetGroove } from '@bb/audio';
 
@@ -278,4 +278,33 @@ function reel(r: Reel) {
   const hits = (from: number, to: number) => hitsBetween(groove, from, to).map(({ time, hit }) => ({ time, loudness: hit.loudness, pad: hit.pad }));
   Object.assign(window, { frame, hits });
 }
-Object.assign(window, { sheet, lineup, reel });
+
+/** Pairs of sticks in columns: close up from both sides, then as a character holds them in a battle and on the street. */
+function sticks({ looks, width, height }: { looks: StickLook[]; width: number; height: number }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  document.body.replaceChildren(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#8f9496');
+  const sun = new THREE.DirectionalLight('#fff3e0', 2.6);
+  sun.position.set(3, 5, 8);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b39a86', 2), sun);
+  const plain = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
+  const step = 8;
+  looks.forEach((look, i) => {
+    (['hand', 'hand', 'battle', 'street'] as const).forEach((detail, j) => {
+      const m = new THREE.Mesh(buildStick(look, detail), detail === 'hand' ? stickMaterial() : plain);
+      m.position.set(i * step + [0, 2.1, 4, 5.4][j]!, 0, 0);
+      m.rotation.set(0.15, j === 1 ? 2.2 : 0.4, 0);
+      scene.add(m);
+    });
+  });
+  const w = looks.length * step;
+  const h = (w * height) / width;
+  const cam = new THREE.OrthographicCamera(-1.6, w - 1.6, 5 + h / 2, 5 - h / 2, 0.1, 100);
+  cam.position.z = 40;
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL('image/png');
+}
+Object.assign(window, { sheet, lineup, reel, sticks });

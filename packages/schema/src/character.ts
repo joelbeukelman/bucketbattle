@@ -17,7 +17,17 @@ export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspend
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
 export type InstrumentKind = z.infer<typeof InstrumentKind>;
-export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** Colour of the sticks; wood if left out. */ sticks: Hex.optional() });
+/** The shapes a drumstick can have; each has a builder in `packages/characters/src/sticks`. */
+export const StickShape = z.enum([
+  'plain', 'metal', 'glow', 'takeout', 'broom', 'spoon', 'pencil', 'timber', 'bundle', 'whisk', 'puff',
+  'candy', 'checker', 'paint', 'subway', 'neon', 'pixel', 'geode', 'ember', 'dragon', 'constant', 'tuesday',
+]);
+export type StickShape = z.infer<typeof StickShape>;
+/** A pair as it is drawn: a shape in its colours. */
+export const StickLook = z.object({ shape: StickShape, colors: z.array(Hex).min(3).max(4) }).strict();
+export type StickLook = z.infer<typeof StickLook>;
+
+export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** The player's sticks, carried in one hand when there is no drum (`none`). Musicians have plain ones. */ pair: StickLook.optional() });
 
 export const DrummingStyle = z.enum(['street', 'lazy', 'windmill', 'shuffle', 'swing', 'parade', 'pop']);
 export type DrummingStyle = z.infer<typeof DrummingStyle>;

@@ -3,7 +3,8 @@ import type { CharacterDef, WorldDef } from '@bb/schema';
 import { randomLook } from '@bb/characters';
 import { PlayProvider, type PlayWorld } from '../play-world';
 import { SoundIcon, BackIcon } from '../hud/icons';
-import { fansOf, playerDrums, starCount, type Gear } from '../career';
+import { carrying, fansOf, playerDrums, starCount, sticksOf, type Gear } from '../career';
+import { EMPTY, type Purse } from '../purse';
 import { latest, lookOf, POCKET, useSaves, type SavedGame } from '../saves';
 import { audio, play, setMuted } from '../sound';
 import { useGame } from '../store';
@@ -60,6 +61,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
   const spin = useRef(0);
   const muted = useGame((s) => s.muted);
   const [gear, setGear] = useState<Gear | undefined>(dressing?.gear);
+  const [purse, setPurse] = useState<Purse>(dressing?.purse ?? EMPTY);
   /** What you have won stays yours in every game. */
   const fans = Math.max(0, ...games.map(fansOf));
   const recent = latest(games);
@@ -134,7 +136,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
     const id = keep();
     setReaction({ gesture: 'cheer', mood: 'thrilled' });
     if (screen.from === 'game') {
-      saves.update(dressing!.id, { who: id, gear });
+      saves.update(dressing!.id, { who: id, gear, purse });
       return onPlay(dressing!.id);
     }
     if (!screen.id) return onStart(id);
@@ -144,7 +146,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
   };
 
   // Kept the same object until something changes, so the character isn't rebuilt for nothing.
-  const dressed = useMemo(() => bare(editing, tab), [editing, tab]);
+  const dressed = useMemo(() => (tab === 'drums' && gear ? carrying(editing, sticksOf(gear, purse)) : bare(editing, tab)), [editing, tab, gear, purse]);
   const onShow = screen.at === 'create' ? dressed : screen.at === 'who' ? lookOf(who, characters, pocket) : lookOf(last?.who ?? characters.at(-1)?.id ?? POCKET, characters, pocket);
 
   // Turn the character round with a finger, a mouse or the arrow keys.
@@ -195,7 +197,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
               done={screen.from === 'game' ? 'Back to the game' : screen.id ? 'Save changes' : 'Start playing'}
               onDone={finish}
               fans={fans}
-              kit={gear && { gear, onGear: setGear, drums: playerDrums(drum, gear) }}
+              kit={gear && { gear, onGear: setGear, purse, onPurse: setPurse, drums: playerDrums(drum, gear, purse) }}
               onKeep={
                 screen.from !== 'game' && !screen.id
                   ? () => {

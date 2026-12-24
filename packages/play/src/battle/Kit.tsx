@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Mark, Pad } from '@bb/battle';
+import { buildStick, stickMaterial } from '@bb/characters';
 import type { PlayerDrums } from '../career';
 import type { CameraPose } from './transition';
 import { restPoint, type PovLayout } from './pov-layout';
@@ -82,11 +83,8 @@ function snare(color: string) {
   return all;
 }
 
-/** Tip at the origin, running up +Y towards the hand; one unit is a drum radius. */
-function stick({ wood, tip }: PlayerDrums['sticks']) {
-  const g = turned([[0, 5.2, wood], [0.052, 5.2, wood], [0.042, 1.2, wood], [0.026, 0.12, wood], [0.04, 0.1, tip], [0.052, 0.04, tip], [0.04, -0.02, tip], [0, -0.04, tip]]);
-  return g;
-}
+/** Drum radii to one unit of a stick, which is 10 long: the hands stay out of the picture. */
+const STICK_SCALE = 0.36;
 
 /** Height of a stick tip over the head: on it the moment you tap, a quick rebound, then a low hover. */
 const bounce = (s: number) => 0.13 * (1 - Math.exp(-s / 0.06)) + 0.5 * (s / 0.08) * Math.exp(1 - s / 0.08);
@@ -148,7 +146,7 @@ export function Kit({ drums: mine, pose, layout, taps, shown }: { drums: PlayerD
   const made = useMemo(() => {
     const shape = worn ? snare : bucket;
     const drum = (pad: Pad) => ({ geometry: shape(colors[pad]), material: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, emissive: colors[pad], emissiveIntensity: 0 }) });
-    return { low: drum('low'), high: drum('high'), stick: stick(look), wood: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: look.id === 'gold' ? 0.35 : 0.8, ...(look.glow && { emissive: look.wood, emissiveIntensity: look.glow }) }) };
+    return { low: drum('low'), high: drum('high'), stick: buildStick(look, 'hand'), wood: stickMaterial() };
   }, [worn, colors.low, colors.high, look]);
   useEffect(
     () => () => {
@@ -193,7 +191,7 @@ export function Kit({ drums: mine, pose, layout, taps, shown }: { drums: PlayerD
       tip.copy(centre).addScaledVector(X, u * size).addScaledVector(Z, v * size).addScaledVector(Y, height * size);
       const m = sticks.current[pad]!;
       m.position.copy(tip);
-      m.scale.setScalar(size);
+      m.scale.setScalar(size * STICK_SCALE);
       m.quaternion.setFromUnitVectors(UP, along.subVectors(hand, tip).normalize());
 
       const shadow = shades.current[pad]!;

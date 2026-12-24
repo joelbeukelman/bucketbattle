@@ -1,0 +1,359 @@
+[
+  {
+    "id": "plain",
+    "name": "Plain wood",
+    "shape": "plain",
+    "set": "found",
+    "from": "start",
+    "line": "Everybody starts here. Nothing wrong with here.",
+    "colors": [
+      { "id": "hickory", "name": "Hickory", "of": ["#e39a52", "#f0b47a", "#c97f3c"] },
+      { "id": "maple", "name": "Maple", "of": ["#f0cf9a", "#fbe6c2", "#d9b074"] },
+      { "id": "walnut", "name": "Walnut", "of": ["#7d4b30", "#a2694a", "#5e3521"] }
+    ]
+  },
+  {
+    "id": "red",
+    "name": "Red tips",
+    "shape": "plain",
+    "set": "found",
+    "from": "fans",
+    "line": "Dipped by hand, for a familiar face.",
+    "colors": [
+      { "id": "red", "name": "Red tips", "of": ["#f2dcb4", "#e0342b", "#d8bd8c"] }
+    ]
+  },
+  {
+    "id": "gold",
+    "name": "Gold",
+    "shape": "metal",
+    "set": "found",
+    "from": "fans",
+    "line": "You can’t buy these. You can only be cheered into them.",
+    "colors": [
+      { "id": "gold", "name": "Gold", "of": ["#e8a91c", "#ffe07a", "#c98a10"] }
+    ]
+  },
+  {
+    "id": "glow",
+    "name": "Glow",
+    "shape": "glow",
+    "set": "found",
+    "from": "fans",
+    "line": "They light up when the whole block knows your name.",
+    "colors": [
+      { "id": "glow", "name": "Glow", "of": ["#7dff5a", "#e6ffd0", "#5fdc40"] }
+    ]
+  },
+  {
+    "id": "takeout",
+    "name": "Takeout",
+    "shape": "takeout",
+    "set": "found",
+    "from": "shop",
+    "price": 30,
+    "line": "Two orders of dumplings, one pair of sticks.",
+    "sound": { "like": "light and clicky", "kit": "practice-pad", "rate": 1.35, "highpass": 500, "layer": "click", "amount": 0.5 },
+    "show": { "trail": "a red lacquer ribbon", "burst": "grains of rice", "effect": "grain" },
+    "colors": [
+      { "id": "lacquer", "name": "Lacquer", "of": ["#c92a2a", "#f2c14e", "#fff3dc"] },
+      { "id": "bamboo", "name": "Bamboo", "of": ["#d8b36a", "#7f9a3b", "#fff3dc"] },
+      { "id": "midnight", "name": "Midnight", "of": ["#23262f", "#e94f7c", "#ffe3ea"] },
+      { "id": "jade", "name": "Jade", "of": ["#1f8a68", "#f2e2a8", "#f5fff4"] }
+    ]
+  },
+  {
+    "id": "broom",
+    "name": "Broom Handles",
+    "shape": "broom",
+    "set": "found",
+    "from": "shop",
+    "price": 30,
+    "line": "Swept this shop for thirty years. Now they get to be loud.",
+    "sound": { "like": "thick and woody", "kit": "double-bucket", "rate": 0.94, "lowpass": 3200 },
+    "show": { "trail": "a dusty sweep", "burst": "broom straws", "effect": "straw" },
+    "colors": [
+      { "id": "shop-red", "name": "Shop red", "of": ["#d8412f", "#d9a566", "#f4d06a"] },
+      { "id": "janitor-blue", "name": "Janitor blue", "of": ["#2f6fc0", "#d9a566", "#f6e3b0"] },
+      { "id": "school-green", "name": "School green", "of": ["#3c8b4e", "#cf9b5d", "#f2d680"] }
+    ]
+  },
+  {
+    "id": "spoon",
+    "name": "Wooden Spoons",
+    "shape": "spoon",
+    "set": "found",
+    "from": "shop",
+    "price": 40,
+    "line": "Inez wants these back. Don’t tell Inez.",
+    "sound": { "like": "round and hollow", "kit": "bucket-stack", "rate": 1.18, "peak": 700, "layer": "pock", "amount": 0.6 },
+    "show": { "trail": "a curl of steam", "burst": "drops of soup", "effect": "drop" },
+    "colors": [
+      { "id": "olive-wood", "name": "Olive wood", "of": ["#c98d4e", "#8a5a2c", "#e2572b"] },
+      { "id": "beetroot", "name": "Beetroot", "of": ["#d9a873", "#a3224e", "#d42a63"] },
+      { "id": "pesto", "name": "Pesto", "of": ["#d6b27c", "#4f7a2a", "#79a83a"] }
+    ]
+  },
+  {
+    "id": "pencil",
+    "name": "Number Twos",
+    "shape": "pencil",
+    "set": "found",
+    "from": "shop",
+    "price": 40,
+    "line": "If you miss, there’s an eraser. That’s a joke. There’s no eraser for missing.",
+    "sound": { "like": "dry and scratchy", "kit": "practice-pad", "rate": 1.1, "layer": "scratch", "amount": 0.5 },
+    "show": { "trail": "a scribbled line", "burst": "pencil shavings", "effect": "curl" },
+    "colors": [
+      { "id": "classic", "name": "Classic", "of": ["#f7b920", "#f08aa0", "#33333b"] },
+      { "id": "art-class", "name": "Art class", "of": ["#e8473f", "#7fd0c4", "#e8473f"] },
+      { "id": "blueprint", "name": "Blueprint", "of": ["#2f7fd1", "#f6d24a", "#2f7fd1"] },
+      { "id": "goth", "name": "Goth", "of": ["#2a2a33", "#b06cf0", "#b06cf0"] }
+    ]
+  },
+  {
+    "id": "timber",
+    "name": "Park Timber",
+    "shape": "timber",
+    "set": "bench",
+    "from": "shop",
+    "price": 45,
+    "line": "Came down in the storm. Still thinks it’s a tree.",
+    "sound": { "like": "warm and knocky", "kit": "double-bucket", "rate": 1.08, "peak": 900, "layer": "pock", "amount": 0.35 },
+    "show": { "trail": "a drift of pollen", "burst": "leaves", "effect": "leaf" },
+    "colors": [
+      { "id": "spring", "name": "Spring", "of": ["#6e4a34", "#e6c08c", "#6fb544"] },
+      { "id": "october", "name": "October", "of": ["#5d3b2b", "#e2b27c", "#ee7b2b"] },
+      { "id": "blossom", "name": "Blossom", "of": ["#58393a", "#ecc9a4", "#f59ac0"] }
+    ]
+  },
+  {
+    "id": "bundle",
+    "name": "The Bundle",
+    "shape": "bundle",
+    "set": "bench",
+    "from": "shop",
+    "price": 50,
+    "line": "Nineteen skinny sticks. Together they’re a hit.",
+    "sound": { "like": "loose and papery", "kit": "snare", "rate": 1.05, "highpass": 350, "layer": "flam", "amount": 0.55 },
+    "show": { "trail": "a fan of thin lines", "burst": "splinters", "effect": "straw" },
+    "colors": [
+      { "id": "tangerine", "name": "Tangerine", "of": ["#e8bd7e", "#fb7a1e", "#26272c"] },
+      { "id": "grape", "name": "Grape", "of": ["#e6c08a", "#8a4fd0", "#f6d24a"] },
+      { "id": "mint", "name": "Mint", "of": ["#ecca98", "#2fc6a4", "#e94f5f"] }
+    ]
+  },
+  {
+    "id": "whisk",
+    "name": "Night Brushes",
+    "shape": "whisk",
+    "set": "bench",
+    "from": "shop",
+    "price": 50,
+    "line": "Dot asked for quiet. This is as quiet as I go.",
+    "sound": { "like": "a soft swish", "kit": "practice-pad", "rate": 0.9, "gain": 0.35, "layer": "swish", "amount": 1 },
+    "show": { "trail": "silver smoke", "burst": "fine silver dust", "effect": "dust" },
+    "colors": [
+      { "id": "purple", "name": "Purple", "of": ["#5a3a94", "#c9b8f0", "#e3e6ee"] },
+      { "id": "copper", "name": "Copper", "of": ["#23424a", "#e58a4c", "#f0a873"] },
+      { "id": "rose", "name": "Rose", "of": ["#8e2b4f", "#ffd0dc", "#ffe1cf"] }
+    ]
+  },
+  {
+    "id": "puff",
+    "name": "Thunder Puffs",
+    "shape": "puff",
+    "set": "bench",
+    "from": "shop",
+    "price": 60,
+    "line": "Hit the bucket, wake the block.",
+    "sound": { "like": "deep and slow", "kit": "double-bucket", "rate": 0.68, "gain": 1.3, "lowpass": 900, "layer": "boom", "amount": 0.9 },
+    "show": { "trail": "a heavy rolling cloud", "burst": "puffs of felt", "effect": "puff" },
+    "colors": [
+      { "id": "storm", "name": "Storm", "of": ["#4c5a86", "#f6d24a", "#e8c594"] },
+      { "id": "peach", "name": "Peach", "of": ["#ff9b7a", "#fff1df", "#c98d5a"] },
+      { "id": "moss", "name": "Moss", "of": ["#7d9a45", "#f6e7b8", "#8a5a34"] },
+      { "id": "marshmallow", "name": "Marshmallow", "of": ["#fff4ea", "#f58fb0", "#d9a873"] }
+    ]
+  },
+  {
+    "id": "candy",
+    "name": "Sugar Rush",
+    "shape": "candy",
+    "set": "street",
+    "from": "shop",
+    "price": 50,
+    "line": "Do not lick the merchandise.",
+    "sound": { "like": "bright and snappy", "kit": "snare", "rate": 1.32, "layer": "ding", "amount": 0.35 },
+    "show": { "trail": "a striped swirl", "burst": "sprinkles", "effect": "sprinkle" },
+    "colors": [
+      { "id": "cherry", "name": "Cherry", "of": ["#e6283c", "#fff6ee", "#e6283c"] },
+      { "id": "bubblegum", "name": "Bubblegum", "of": ["#ff6fa8", "#8fe3ff", "#fff3a8"] },
+      { "id": "sour-lime", "name": "Sour lime", "of": ["#8ed12f", "#fff9d6", "#ff8a1f"] },
+      { "id": "licorice", "name": "Licorice", "of": ["#26232b", "#ff5d8f", "#ffd23f"] }
+    ]
+  },
+  {
+    "id": "checker",
+    "name": "Kickflip",
+    "shape": "checker",
+    "set": "street",
+    "from": "shop",
+    "price": 55,
+    "line": "Deuce rode one of these into my window. Twice.",
+    "sound": { "like": "tight and cracking", "kit": "marching-snare", "rate": 1.12, "highpass": 200, "layer": "click", "amount": 0.4 },
+    "show": { "trail": "a black and white blur", "burst": "loose squares", "effect": "square" },
+    "colors": [
+      { "id": "two-tone", "name": "Two-tone", "of": ["#1f2026", "#f7f3e9", "#e63946"] },
+      { "id": "pool-party", "name": "Pool party", "of": ["#1f6fb0", "#fdf6e0", "#ffd23f"] },
+      { "id": "hot-dog", "name": "Hot dog", "of": ["#e63946", "#ffd23f", "#26272c"] }
+    ]
+  },
+  {
+    "id": "paint",
+    "name": "Wet Paint",
+    "shape": "paint",
+    "set": "street",
+    "from": "shop",
+    "price": 65,
+    "line": "Paz dropped these off. They’re still dripping. They’re always still dripping.",
+    "sound": { "like": "fat and splashy", "kit": "bucket-stack", "rate": 0.86, "layer": "splash", "amount": 0.6 },
+    "show": { "trail": "a wet brushstroke", "burst": "paint splats", "effect": "splat" },
+    "colors": [
+      { "id": "mural", "name": "Mural", "of": ["#ff5d3b", "#ffd23f", "#1fb5a8", "#fff8ea"] },
+      { "id": "popsicle", "name": "Popsicle", "of": ["#ff4fa0", "#ff9f1c", "#7a55e7", "#fff8ea"] },
+      { "id": "pool", "name": "Pool", "of": ["#1c7fe0", "#38d6c9", "#c6f24a", "#fff8ea"] },
+      { "id": "night-wall", "name": "Night wall", "of": ["#ff3f7f", "#3ce0ff", "#d6f53a", "#25232e"] }
+    ]
+  },
+  {
+    "id": "subway",
+    "name": "Last Stop",
+    "shape": "subway",
+    "set": "street",
+    "from": "shop",
+    "price": 70,
+    "line": "Poles off a car they retired. You can still hear the brakes.",
+    "sound": { "like": "steel on steel", "kit": "marching-snare", "rate": 0.92, "layer": "clang", "amount": 0.55 },
+    "show": { "trail": "the lights of a passing train", "burst": "sparks", "effect": "spark" },
+    "colors": [
+      { "id": "red-line", "name": "Red line", "of": ["#e63946", "#cfd3da", "#ffd23f"] },
+      { "id": "blue-line", "name": "Blue line", "of": ["#2f7fd1", "#cfd3da", "#ff8a1f"] },
+      { "id": "green-line", "name": "Green line", "of": ["#2f9e5a", "#b9bfc9", "#c884f0"] },
+      { "id": "brass", "name": "Brass", "of": ["#26272c", "#e3b458", "#2fc6b8"] }
+    ]
+  },
+  {
+    "id": "neon",
+    "name": "Open Late",
+    "shape": "neon",
+    "set": "street",
+    "from": "shop",
+    "price": 90,
+    "line": "Half the signs on this street are missing a letter. Don’t ask.",
+    "sound": { "like": "an electric zap", "kit": "practice-pad", "rate": 1, "layer": "zap", "amount": 0.75 },
+    "show": { "trail": "a solid bar of light", "burst": "rings of light", "effect": "ring" },
+    "colors": [
+      { "id": "diner", "name": "Diner", "of": ["#ff3f8e", "#35e6ff", "#26303a"] },
+      { "id": "arcade", "name": "Arcade", "of": ["#7dff5a", "#ff5ce1", "#26232e"] },
+      { "id": "motel", "name": "Motel", "of": ["#ffb52e", "#ff5a3c", "#2b2430"] },
+      { "id": "aquarium", "name": "Aquarium", "of": ["#3d8bff", "#4dffd2", "#1f2a36"] }
+    ]
+  },
+  {
+    "id": "pixel",
+    "name": "Extra Life",
+    "shape": "pixel",
+    "set": "strange",
+    "from": "shop",
+    "price": 75,
+    "line": "Fell out of the arcade machine. The machine has been fine since.",
+    "sound": { "like": "little square beeps", "kit": "practice-pad", "rate": 1.2, "gain": 0.5, "layer": "chip", "amount": 0.7 },
+    "show": { "trail": "a stack of afterimages", "burst": "pixels", "effect": "pixel" },
+    "colors": [
+      { "id": "player-one", "name": "Player one", "of": ["#e63946", "#2f7fd1", "#ffd23f"] },
+      { "id": "player-two", "name": "Player two", "of": ["#3fae5a", "#8a5a34", "#f7f3e9"] },
+      { "id": "handheld", "name": "Handheld", "of": ["#2f4a2a", "#6f8f2f", "#b9cc3f"] },
+      { "id": "boss", "name": "Boss", "of": ["#6a3bc0", "#1f1c2a", "#ff4fa0"] }
+    ]
+  },
+  {
+    "id": "geode",
+    "name": "Geode",
+    "shape": "geode",
+    "set": "strange",
+    "from": "shop",
+    "price": 100,
+    "line": "I cracked a cobblestone and found these. Best Tuesday I ever had.",
+    "sound": { "like": "a glassy ring", "kit": "snare", "rate": 1.2, "gain": 0.7, "layer": "glass", "amount": 0.7 },
+    "show": { "trail": "splintered light", "burst": "crystal shards", "effect": "shard" },
+    "colors": [
+      { "id": "amethyst", "name": "Amethyst", "of": ["#a45cf0", "#e4c2ff", "#5d5563"] },
+      { "id": "aqua", "name": "Aqua", "of": ["#2fbfe0", "#c8fbff", "#4c5966"] },
+      { "id": "rose", "name": "Rose", "of": ["#ff7fa8", "#ffe0ea", "#6b5558"] },
+      { "id": "citrine", "name": "Citrine", "of": ["#ffab1f", "#fff0b0", "#5c5247"] }
+    ]
+  },
+  {
+    "id": "ember",
+    "name": "Hot Coals",
+    "shape": "ember",
+    "set": "strange",
+    "from": "shop",
+    "price": 110,
+    "line": "Keep them off the paper bags. And the brooms. And me.",
+    "sound": { "like": "a crackling thud", "kit": "double-bucket", "rate": 0.85, "layer": "crackle", "amount": 0.7 },
+    "show": { "trail": "a tongue of flame", "burst": "embers", "effect": "ember" },
+    "colors": [
+      { "id": "campfire", "name": "Campfire", "of": ["#ff6a1f", "#ffd23f", "#26222a"] },
+      { "id": "blue-flame", "name": "Blue flame", "of": ["#2f8bff", "#a6f0ff", "#20242e"] },
+      { "id": "witch", "name": "Witch", "of": ["#7ddf2f", "#eaff8a", "#231f2b"] },
+      { "id": "magenta", "name": "Magenta", "of": ["#ff2f8a", "#ffc0e4", "#26202a"] }
+    ]
+  },
+  {
+    "id": "dragon",
+    "name": "Little Dragon",
+    "shape": "dragon",
+    "set": "strange",
+    "from": "shop",
+    "price": 150,
+    "line": "It’s chasing the pearl. It has never once caught the pearl.",
+    "sound": { "like": "a drum with a growl in it", "kit": "double-bucket", "rate": 0.8, "layer": "growl", "amount": 0.7 },
+    "show": { "trail": "a curling tail of fire", "burst": "scales and sparks", "effect": "scale" },
+    "colors": [
+      { "id": "jade", "name": "Jade", "of": ["#1fa36f", "#ffd76a", "#8e1f2f", "#e9fff2"] },
+      { "id": "scarlet", "name": "Scarlet", "of": ["#e0342b", "#ffc93f", "#231f2b", "#fff0da"] },
+      { "id": "ink", "name": "Ink", "of": ["#2b2d3a", "#d9b25c", "#6d1f3f", "#ff8fb0"] },
+      { "id": "cloud", "name": "Cloud", "of": ["#f4f0ff", "#8fc9ff", "#5a6fc0", "#ffd9f0"] }
+    ]
+  },
+  {
+    "id": "constant",
+    "name": "Constant C-1",
+    "shape": "constant",
+    "set": "strange",
+    "from": "shop",
+    "price": 120,
+    "line": "A man in a very clean coat left these. They hit exactly where you’d expect. Every time.",
+    "sound": { "like": "one perfect click", "kit": "practice-pad", "rate": 1, "gain": 0.25, "layer": "pure", "amount": 0.6 },
+    "show": { "trail": "nothing out of place", "burst": "a single clean ring", "effect": "halo" },
+    "colors": [
+      { "id": "white", "name": "White", "of": ["#e9f2ff", "#a9dcff", "#dfe6ee"] },
+      { "id": "also-white", "name": "Also white", "of": ["#dfeaf8", "#bfe6ff", "#d8e0ea"] }
+    ]
+  },
+  {
+    "id": "tuesday",
+    "name": "The Tuesday Sticks",
+    "shape": "tuesday",
+    "set": "bench",
+    "from": "story",
+    "line": "Not for sale. Finish the song and we’ll talk.",
+    "sound": { "like": "everybody at once", "kit": "double-bucket", "rate": 1, "layer": "crowd", "amount": 0.8 },
+    "show": { "trail": "every color in the shop", "burst": "sixteen small lights", "effect": "light" },
+    "colors": [
+      { "id": "as-found", "name": "As found", "of": ["#d9a566", "#d8412f", "#2f7fd1", "#f6b91f"] }
+    ]
+  }
+]

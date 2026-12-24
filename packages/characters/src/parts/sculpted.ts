@@ -129,7 +129,7 @@ export function hide(rows: Point[][], paint?: (row: number, col: number) => stri
 export const SIDES = [['Left', 1], ['Right', -1]] as const;
 export const step = THREE.MathUtils.smoothstep;
 
-export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
+export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grips: (side: 'Left' | 'Right') => boolean) {
   const origin = (bone: BoneName) => {
     const p = new THREE.Vector3();
     for (let o: THREE.Object3D | null = rig[bone]; o?.userData.rest; o = o.parent) p.add(o.userData.rest as THREE.Vector3);
@@ -146,7 +146,7 @@ export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grip: boolea
     torso(def, d, rig, put);
     arms(def, d, put);
   } else dress(def, d, rig, put);
-  hands(def, d, rig, grip);
+  hands(def, d, rig, grips);
   legs(def, d, put);
   for (const [side, sx] of SIDES) shoe(def, d, side, sx, put);
   neckAndHead(def, d, rig, put);
@@ -280,13 +280,14 @@ function arms(def: CharacterDef, d: Dims, put: Put) {
 }
 
 /** Long tapering fingers, each bent at two knuckles; a fist is the same hand curled further. */
-function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
+function hands(def: CharacterDef, d: Dims, rig: Rig, grips: (side: 'Left' | 'Right') => boolean) {
   const skin = mat(def.skin);
   const tip = mat(mix(def.skin, '#c8432c', 0.14));
   const L = d.hand;
   const t = L * 0.1 + d.H * 0.008;
   const w = L * 0.22 + d.H * 0.021;
   for (const [side, sx] of SIDES) {
+    const grip = grips(side);
     // Hanging, the back of the hand turns forward; round a stick it has to face the way the grip does.
     const place = (g: THREE.BufferGeometry, m: THREE.Material, at: Point = [0, 0, 0]) => {
       g.translate(...at);

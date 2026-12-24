@@ -44,7 +44,7 @@ interface Props {
   /** Fans you have to spend on looks: what they open isn't locked. */
   fans: number;
   /** The drums of the game being played; without one there are none to choose for. */
-  kit?: Pick<ComponentProps<typeof DrumsTab>, 'gear' | 'onGear' | 'drums'>;
+  kit?: Pick<ComponentProps<typeof DrumsTab>, 'gear' | 'onGear' | 'purse' | 'onPurse' | 'drums'>;
 }
 
 export function Creator({ look, tab, onTab, onChange, roll, onBack, done, onDone, onKeep, fans, kit }: Props) {
@@ -216,7 +216,7 @@ function OutfitTab({ look, onChange }: TabProps) {
     </>
   );
 }
-const bands = ([a, b, c]: string[]) => `linear-gradient(120deg, ${a} 40%, ${b} 40% 70%, ${c} 70%)`;
+export const bands = ([a, b, c]: string[]) => `linear-gradient(120deg, ${a} 40%, ${b} 40% 70%, ${c} 70%)`;
 
 function BodyTab({ look, onChange }: TabProps) {
   return (

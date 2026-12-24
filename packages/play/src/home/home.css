@@ -134,3 +134,6 @@
 .tile.shut:disabled { opacity: 1; background: linear-gradient(160deg, #8fb3b1, #6d9693); }
 .tile.shut canvas, .tile.shut .gear { opacity: .4; }
 .tile em { position: absolute; top: 6px; right: 6px; padding: 2px 8px; border-radius: 999px; background: #12262f; color: #fff; font-style: normal; font-weight: 700; font-size: 12px; }
+/* The colours of the pair you picked, right under its row; the tiles after it close the gap. */
+.pairs { grid-auto-flow: dense; }
+.pairs .palettes { grid-column: 1 / -1; margin: 0 0 4px; }

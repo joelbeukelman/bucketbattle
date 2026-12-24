@@ -15,5 +15,5 @@ The user asked for a home screen (new game, resume, create a character), a chara
 
 ## Consequences
 - Saves don't move between devices, and clearing the browser's data removes them. Accounts would need a server; `saves.ts` is the only place that reads or writes.
-- The player alone may use up to 2,650 triangles on the street (others 2,000), because any mix of clothes must fit.
+- The player alone may use up to 2,750 triangles on the street (others 2,000), because any mix of clothes must fit, sticks included (ADR-0013).
 - `?map=level-02` skips the home screen, for tools and bug reports.

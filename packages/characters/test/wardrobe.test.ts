@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CharacterDef } from '@bb/schema';
+import { CharacterDef, type StickLook } from '@bb/schema';
 import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, setFigure, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
 import { rng } from '../src/geometry';
 
 const pocket = CharacterDef.parse(JSON.parse(readFileSync('assets/data/characters/07-kid.json', 'utf8')));
 const slots = Object.keys(WARDROBE) as Slot[];
-/** Pads on in battle, so the instrument has to fit the budget too. */
+/** The sticks with the most to them. */
+const DRAGON: StickLook = { shape: 'dragon', colors: ['#1fa36f', '#ffd76a', '#8e1f2f', '#e9fff2'] };
+/** Pads on in battle and sticks in hand on the street, so both have to fit the budget too. */
 const cost = (def: CharacterDef, rendition: 'hero' | 'map') => {
-  const built = buildCharacter({ ...def, instrument: { kind: rendition === 'hero' ? 'bucket-stack' : 'none', color: '#2fc6b8' } }, rendition, rendition === 'hero' ? 'drum' : 'idle');
+  const built = buildCharacter({ ...def, instrument: { kind: rendition === 'hero' ? 'bucket-stack' : 'none', color: '#2fc6b8', pair: DRAGON } }, rendition, rendition === 'hero' ? 'drum' : 'idle');
   built.dispose();
   return built;
 };
@@ -41,7 +43,7 @@ describe('wardrobe', () => {
 
   it('stays in budget with the heaviest thing in every slot, on every body', () => {
     // The street allows the cast 2,000 each because many stand on one map. There is only ever one player, so theirs may cost a little more.
-    for (const [rendition, most] of [['hero', 15_000], ['map', 2_650]] as const) {
+    for (const [rendition, most] of [['hero', 15_000], ['map', 2_750]] as const) {
       const tri = (def: CharacterDef) => cost(def, rendition).triangles;
       let heavy: CharacterDef = { ...pocket, accessories: [], face: { ...pocket.face, lids: 0.72, beard: true } };
       // Hair and hat depend on each other, so they are tried in pairs.

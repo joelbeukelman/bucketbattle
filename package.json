@@ -25,6 +25,8 @@
     "drum-film": "tsx tools/drum-film.ts",
     "turnaround": "tsx tools/turnaround.ts",
     "lineup": "tsx tools/lineup.ts",
+    "stick-sheet": "tsx tools/stick-sheet.ts",
+    "stick-check": "tsx tools/stick-check.ts",
     "glb": "tsx tools/export-glb.ts",
     "studio:publish": "tsx tools/publish-studio.ts"
   },
