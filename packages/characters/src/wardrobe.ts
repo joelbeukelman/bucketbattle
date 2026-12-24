@@ -114,6 +114,7 @@ export const BODY = [
   { key: 'headWidth', label: 'Face width', min: 0.84, max: 1.12 },
   { key: 'earScale', label: 'Ears', min: 0.7, max: 1.45 },
 ] as const;
+export type BodyKey = (typeof BODY)[number]['key'];
 export const EYES = [
   { id: 'wide', label: 'Wide', lids: 0.08 },
   { id: 'easy', label: 'Easy', lids: 0.4 },
@@ -169,8 +170,14 @@ export const NAME_LENGTH = 14;
 /** How different two colours are, 0 to 441. */
 const apart = (a: string, b: string) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
 
+/** Set one body slider. A character with its own street build follows the slider there too. */
+export function reshape(def: CharacterDef, key: BodyKey, value: number): CharacterDef {
+  const { [key as 'build']: _, ...street } = def.street ?? {};
+  return { ...def, body: { ...def.body, [key]: value }, ...(def.street && { street }) };
+}
+
 /** A whole new look, dressed from the wardrobe. `rand` returns 0 to 1. */
-export function randomLook(rand: () => number = Math.random): CharacterDef {
+export function randomLook(like?: Pick<CharacterDef, 'form' | 'measured'>, rand: () => number = Math.random): CharacterDef {
   const pick = <T,>(from: readonly T[]) => from[Math.floor(rand() * from.length) % from.length]!;
   const skin = pick(SKINS);
   // Clothes share a few colours, so a random outfit still looks chosen, and none of them is lost against the skin.
@@ -187,6 +194,8 @@ export function randomLook(rand: () => number = Math.random): CharacterDef {
     name: pick(NAMES),
     genre: 'Player',
     role: 'player',
+    form: like?.form ?? 'classic',
+    ...(like?.measured && { measured: like.measured }),
     body: { neck: 1, ...Object.fromEntries(BODY.map((b) => [b.key, span(b)])) },
     skin,
     face: { brows: hairColor === '#efdcae' ? '#a8642c' : hairColor, lids: pick([0.08, 0.08, 0.4]), mouth: pick([0.8, 0.8, 0]), beard: false, goatee: rand() < 0.1 },

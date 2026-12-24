@@ -71,4 +71,13 @@ export const SHEETS: Record<string, SheetLayout> = {
       { turn: 100, x: 1236, foot: 783, top: 37, crop: [1020, 1375] },
     ],
   },
+  '07-kid': {
+    image: art('07-kid'),
+    views: [
+      { turn: 0, x: 243, foot: 785, top: 22, crop: [80, 395] },
+      { turn: -35, x: 575, foot: 785, top: 22, crop: [420, 720] },
+      { turn: -90, x: 878, foot: 785, top: 17, crop: [745, 1045] },
+      { turn: 165, x: 1200, foot: 785, top: 18, crop: [1070, 1360] },
+    ],
+  },
 };

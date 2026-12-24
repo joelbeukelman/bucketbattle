@@ -6,7 +6,7 @@ import { add, box, cyl, loft, lump, mat, mix, noise, plate, rect, rng, shade, to
 import { buildHair } from './body';
 import { buildAccessories } from './props';
 import { buildHat, chestLocal, onTorso, print, stick, strap, strapAcross, zip } from './wear';
-import { elbowed, SIDES, step, yoke, type Put } from './sculpted';
+import { elbowed, hide, SIDES, step, yoke, type Put } from './sculpted';
 
 /** Tops, hats, hair and trinkets of the sculpted form. Sizes are shares of standing height, measured off each turnaround. */
 
@@ -58,19 +58,20 @@ export function dress(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const a = d.armR / H;
 
   if (t.kind === 'tee' || t.kind === 'raglan') {
-    const long = t.kind === 'raglan' || !!t.color3;
-    const sleeves = t.kind === 'raglan' ? c2 : t.color;
+    if (t.kind === 'raglan') return baseballTee(def, d, rig, put, { cut, shell, sleeve, ball });
+    const long = !!t.color3;
+    const sleeves = t.color;
     // The long one hangs like a dress; the short one is tucked in.
     d.torso = long
       ? cut([[-0.13, 0.0705, 0.057], [0.1, 0.0675, 0.054], [0.45, 0.064, 0.05], [0.8, 0.061, 0.045], [0.95, 0.054, 0.039], [1.02, 0.037, 0.032], [1.06, 0.026, 0.026]])
       : cut([[0.22, 0.0585, 0.05], [0.33, 0.0605, 0.053], [0.5, 0.058, 0.05], [0.8, 0.057, 0.045], [0.94, 0.05, 0.038], [1.02, 0.034, 0.03], [1.06, 0.026, 0.025]]);
-    shell(d.torso, t.color, { paint: t.kind === 'raglan' ? ({ v, a: r }) => (v > 0.8 && Math.abs(Math.sin(r)) > 0.6 ? c2 : t.color) : weave(t.color) });
+    shell(d.torso, t.color, { paint: weave(t.color) });
     crew(shade(sleeves, long ? 0.04 : -0.04));
-    const end = t.kind === 'raglan' ? 0.62 : long ? 0.425 : 0.29;
+    const end = long ? 0.425 : 0.29;
     sleeve([[-0.06, 0.011, 0.018, -0.03], [-0.01, 0.0195, 0.029, -0.015], [0.08, 0.025, 0.035, -0.005], [end * 0.6, 0.0275, 0.039], [end, long ? 0.032 : 0.029, long ? 0.045 : 0.038, 0.003]], sleeves, { capBottom: true });
     ball(0.021, sleeves);
     sleeve([[0.12, a * 1.2, a * 1.35], [0.28, a * 1.24, a * 1.38], [0.45, a * 1.02, a * 1.12], [0.64, a * 1.22, a * 1.34], [0.76, a * 1.1, a * 1.2], [0.94, a * 0.82, a * 0.96], [1.03, a * 0.84, a * 1.02]], def.skin, { segments: 8, skin: true });
-    if (t.kind === 'tee' && t.color2) print(def, d, rig);
+    if (t.color2) print(def, d, rig);
   } else if (t.kind === 'bomber') {
     const under = t.under ?? '#1f4d3a';
     shell(cut([[-0.125, 0.094, 0.073], [0.1, 0.092, 0.072], [0.6, 0.074, 0.058], [0.95, 0.056, 0.042], [1.03, 0.034, 0.032]]), under);
@@ -181,6 +182,47 @@ interface Kit {
   shell: (rings: Ring[], c: string, o?: LoftOpts) => void;
   sleeve: (line: Tube, c: string, o?: LoftOpts) => void;
   ball: (r: number, c: string) => void;
+}
+
+/** A boxy baseball tee: wide open sleeves in a second colour, a deep sewn hem and a star on the chest. */
+function baseballTee(def: CharacterDef, d: Dims, rig: Rig, put: Put, { cut, shell, sleeve, ball }: Kit) {
+  const { H, shoulderY: top } = d;
+  const t = def.top;
+  const c2 = t.color2 ?? shade(t.color, -0.1);
+  const a = d.armR / H;
+  d.torso = cut([[0.11, 0.0785, 0.068], [0.3, 0.0745, 0.0635], [0.6, 0.0655, 0.055], [0.85, 0.058, 0.0465], [0.96, 0.048, 0.038], [1.02, 0.034, 0.031], [1.06, 0.025, 0.025]]);
+  // The seam climbs from the armpit to the collar.
+  shell(d.torso, t.color, { paint: ({ v, a: r, row, col }) => shade(v > 0.62 && Math.abs(Math.sin(r)) > 1.45 - v * 0.75 ? c2 : t.color, (noise(row, col, 4) - 0.5) * 0.024) });
+  shell(cut([[0.085, 0.077, 0.0665], [0.095, 0.081, 0.0705], [0.185, 0.0805, 0.0695], [0.195, 0.077, 0.066]]), shade(t.color, 0.012), { shape: undefined });
+  const collar = torus(H * 0.0255, H * 0.0055, { radial: 4, tubular: 12 });
+  collar.rotateX(Math.PI / 2 - 0.16);
+  collar.translate(0, top + H * 0.008, H * 0.002);
+  put('Spine2', collar, mat(c2, 'cloth'));
+  sleeve([[-0.07, 0.011, 0.018, -0.032], [-0.01, 0.0215, 0.029, -0.014], [0.08, 0.0265, 0.035, -0.004], [0.3, 0.0315, 0.0405, -0.001], [0.415, 0.034, 0.0425, 0]], c2);
+  sleeve([[0.4, 0.0345, 0.043, 0], [0.41, 0.036, 0.0445, 0], [0.475, 0.0365, 0.045, 0.001], [0.48, 0.028, 0.036, 0]], shade(c2, 0.015), { capTop: false });
+  ball(0.021, c2);
+  sleeve([[0.12, a * 1.2, a * 1.3], [0.3, a * 1.2, a * 1.3], [0.45, a * 1.04, a * 1.14], [0.64, a * 1.2, a * 1.3], [0.8, a * 1.1, a * 1.2], [0.94, a * 0.96, a * 1.06], [1.03, a, a * 1.12]], def.skin, { segments: 8, skin: true } as LoftOpts);
+  if (!t.color3) return;
+  const star = (R: number) => Array.from({ length: 10 }, (_, i): [number, number] => [Math.sin((-i / 5) * Math.PI) * R * (i % 2 ? 0.47 : 1), Math.cos((-i / 5) * Math.PI) * R * (i % 2 ? 0.47 : 1)]);
+  const y = d.hipY + d.torsoLen * 0.71;
+  // Raised to a ridge along every arm: each half point catches the light its own way.
+  const R = H * 0.042;
+  const rim = star(R);
+  const pos: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  rim.forEach((p, i) => {
+    const q = rim[(i + 1) % rim.length]!;
+    pos.push(0, 0, H * 0.011, p[0], p[1], 0, q[0], q[1], 0);
+    c.set(shade(t.color3!, i % 2 ? 0.05 : -0.05));
+    for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  g.rotateX(-0.09);
+  stick(d, rig, g, mat(t.color3), 0, y, { lift: 0.004 });
 }
 
 /** Frock coat: narrow chest, skirt flaring to the thigh, ladder of braid, fringed shoulders and deep turned-back cuffs. */
@@ -337,6 +379,22 @@ export function hair(def: CharacterDef, d: Dims, rig: Rig) {
     for (let i = 0; i < n; i++) f(from + ((to - from) * i) / Math.max(1, n - 1), i);
   };
 
+  if (kind === 'afro' && ['none', 'headband'].includes(def.hat.kind)) {
+    // A round, cut shape set back on the skull: its front edge slopes from the crown down behind the temples.
+    const [cy, cz] = [h * 0.625, -h * 0.225];
+    add(head, lump(h * 0.54, h * 0.53, h * 0.49, {
+      detail: 3,
+      jitter: 0.07,
+      seed: 4,
+      shape: (v) => {
+        const edge = h * (0.085 + 0.44 * ((v.y + cy) / h)) - cz - h * 0.2;
+        if (v.z > edge) v.z = edge + (v.z - edge) * 0.16;
+        // Narrower towards the nape.
+        if (v.y < 0) v.x *= 1 + (v.y / h) * 0.3;
+      },
+    }), tint(), [0, cy, cz - d.headZ]);
+    return;
+  }
   if (kind === 'long-straight') {
     // Curtains in front of the shoulders, a longer sheet behind them.
     for (const sx of [1, -1]) spread(0.78, 1.28, 5, (a, i) => lock(sx * a, 0.74, 0.425, H * 0.0085, 1.1 + (i % 2) * 0.03, 0.028));
@@ -363,10 +421,11 @@ export function hair(def: CharacterDef, d: Dims, rig: Rig) {
   if (kind === 'dreads-up') {
     /** A felted rope between two points, sagging or bowing on the way, cut blunt. */
     const rope = (a: THREE.Vector3, b: THREE.Vector3, r: number, bow = new THREE.Vector3()) => {
-      const n = 4;
+      // Players can wear these with anything, so theirs have fewer sides.
+      const [n, sides] = def.role === 'player' ? [3, 5] : [4, 7];
       const c = a.clone().lerp(b, 0.5).add(bow);
       const curve = new THREE.QuadraticBezierCurve3(a, c, b);
-      const g = new THREE.TubeGeometry(curve, n, r, 7, false).toNonIndexed();
+      const g = new THREE.TubeGeometry(curve, n, r, sides, false).toNonIndexed();
       const p = g.attributes.position!;
       // Lumpy: every ring and corner a little off, matched by position so the skin stays closed.
       for (let i = 0; i < p.count; i++) {
@@ -378,7 +437,7 @@ export function hair(def: CharacterDef, d: Dims, rig: Rig) {
       const m = tint(0.05);
       add(head, g, m);
       for (const [q, dir] of [[b, curve.getTangent(1)], [a, curve.getTangent(0).negate()]] as const) {
-        const cap = cyl(r * 0.72, r * 1.0, r * 0.35, { segments: 7 });
+        const cap = cyl(r * 0.72, r * 1.0, r * 0.35, { segments: sides });
         cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
         add(head, cap, m, [q.x, q.y, q.z]);
       }
@@ -437,10 +496,96 @@ export function trinkets(def: CharacterDef, d: Dims, rig: Rig) {
       const e = d.earScale;
       for (const sx of [1, -1]) add(rig.Head, torus(H * 0.0135, H * 0.0036, { radial: 5, tubular: 10 }), mat(a.color, 'metal'), [sx * (w * 0.5 + h * 0.07 * e), h * (m.earY - 0.158 * e) - H * 0.009, -h * 0.09 - d.headZ], [0, sx * 0.95, 0]);
     } else if (a.kind === 'chain' && (a.color2 || a.size <= 0.7)) pendant(d, rig, a.color, a.color2 ?? a.color, a.size);
+    else if (a.kind === 'headphones') headphones(d, rig, a.color, a.color2 ?? '#7fd6ff');
+    else if (a.kind === 'pencils') pencils(d, rig, a.color, a.color2 ?? '#ef8fa3');
+    else if (a.kind === 'backpack' && def.role === 'player') dayPack(d, rig, a.color, a.color2 ?? shade(a.color, 0.1));
     else if (a.kind === 'backpack') backpack(d, rig, a.color, a.color2 ?? shade(a.color, 0.1));
     else rest.push(a);
   }
   buildAccessories({ ...def, accessories: rest }, d, rig);
+}
+
+/** Worn round the neck: big cups on the collarbones facing out to the sides, and the band sloping up behind. */
+function headphones(d: Dims, rig: Rig, color: string, pad: string) {
+  const { H } = d;
+  const shell = mat(color, 'gloss');
+  const y = chestLocal(d, d.shoulderY - H * 0.002);
+  const R = H * 0.0345;
+  const [x, z] = [H * 0.0475, H * 0.05];
+  const pts = [[x * 1.15, y + R * 0.7, z - H * 0.004], [H * 0.067, y + H * 0.034, H * 0.012], [H * 0.056, y + H * 0.044, -H * 0.03], [0, y + H * 0.05, -H * 0.05]] as const;
+  const curve = new THREE.CatmullRomCurve3([...pts, ...pts.slice(0, -1).map(([a, b, c]) => [-a, b, c] as const).reverse()].map((p) => new THREE.Vector3(...p)));
+  // A flat band standing on edge.
+  const n = 20;
+  const rows = [[0, -1], [1, -1], [1, 1], [0, 1], [0, -1]].map(([out, up]) => Array.from({ length: n + 1 }, (_, i): [number, number, number] => {
+    const p = curve.getPoint(i / n);
+    const away = new THREE.Vector3(p.x, 0, p.z - H * 0.01).normalize().multiplyScalar(H * 0.007 * out!);
+    return [p.x + away.x, p.y + H * 0.0115 * up!, p.z + away.z];
+  }));
+  add(rig.Spine2, hide(rows, (_, c) => shade(color, (c % 2) * -0.012)), shell);
+  for (const sx of [1, -1]) {
+    const cup = (r: number, from: number, to: number, m: THREE.Material, taper = 1) => {
+      const g = cyl(r * taper, r, H * (to - from), { segments: 10 });
+      g.translate(0, H * (to + from) * 0.5, 0);
+      g.rotateZ((-sx * Math.PI) / 2);
+      // Turned a little to the front, and in at the bottom.
+      g.rotateY(-sx * 0.32);
+      g.rotateZ(sx * 0.1);
+      add(rig.Spine2, g, m, [sx * x, y, z]);
+    };
+    cup(R * 0.93, -0.024, -0.007, mat(mix(pad, '#ffffff', 0.25), 'cloth'), 1.04);
+    cup(R * 0.55, -0.025, -0.02, mat('#23262e', 'cloth'));
+    cup(R, -0.007, 0.012, shell);
+    cup(R * 0.98, 0.012, 0.019, shell, 0.8);
+    cup(R * 0.62, 0.019, 0.0215, mat(pad, 'gloss'), 0.92);
+  }
+}
+
+/** A sharpened pencil behind each ear, eraser up and back: the first pair of sticks. */
+function pencils(d: Dims, rig: Rig, color: string, rubber: string) {
+  const { headH: h } = d;
+  const r = h * 0.031;
+  const wood = '#e8c08a';
+  for (const sx of [1, -1]) {
+    const piece = (g: THREE.BufferGeometry, y: number, m: THREE.Material) => {
+      g.translate(0, h * y, 0);
+      g.rotateX(-1.12);
+      g.rotateY(sx * -0.42);
+      add(rig.Head, g, m, [sx * h * 0.53, h * 0.615, -h * 0.1 - d.headZ]);
+    };
+    piece(cyl(r, r, h * 0.27, { segments: 6 }), 0, mat(color));
+    piece(cyl(r, h * 0.009, h * 0.07, { segments: 6 }), -0.17, mat(wood));
+    piece(cyl(h * 0.009, h * 0.001, h * 0.022, { segments: 6 }), -0.216, mat('#26221f'));
+    piece(cyl(r * 1.06, r * 1.06, h * 0.03, { segments: 6 }), 0.15, mat('#c9ccd0', 'metal'));
+    piece(cyl(r * 0.92, r, h * 0.05, { segments: 6 }), 0.19, mat(rubber));
+  }
+}
+
+/** The player's school pack: a round-topped bag with a zipped front pocket, side pouches, a handle and wide straps. */
+function dayPack(d: Dims, rig: Rig, color: string, accent: string) {
+  const { H, hipY, torsoLen } = d;
+  const y0 = chestLocal(d, hipY + torsoLen * 0.11);
+  const tall = torsoLen * 0.95;
+  const front = -d.torso.reduce((m, r) => Math.max(m, r.rz ?? r.rx), 0) + H * 0.02;
+  const cloth = mat(color, 'cloth');
+  /** [up, half width, front, back], both measured behind the body. */
+  const bag = (rows: [v: number, rx: number, near: number, far: number][], c: string, x = 0, seed = 2) =>
+    add(rig.Spine2, loft(rows.map(([v, rx, near, far]) => ({ y: tall * v, rx: H * rx, rz: (H * (far - near)) / 2, z: front - (H * (far + near)) / 2, n: 3 })), { segments: 12, jitter: 0.03, seed, paint: ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.022) }), cloth, [x, y0, 0]);
+  bag([[0, 0.078, 0.008, 0.09], [0.04, 0.09, 0, 0.102], [0.4, 0.0915, -0.004, 0.105], [0.7, 0.085, -0.014, 0.098], [0.86, 0.073, -0.02, 0.087], [0.96, 0.052, -0.016, 0.072], [1, 0.03, -0.006, 0.054]], color);
+  bag([[0.03, 0.06, 0.08, 0.13], [0.06, 0.07, 0.08, 0.146], [0.36, 0.071, 0.08, 0.143], [0.47, 0.058, 0.08, 0.127], [0.53, 0.034, 0.08, 0.11]], shade(color, 0.012), 0, 5);
+  for (const sx of [1, -1]) {
+    bag([[0.03, 0.016, 0.018, 0.076], [0.07, 0.024, 0.012, 0.084], [0.33, 0.0235, 0.012, 0.082], [0.37, 0.018, 0.018, 0.074]], shade(color, 0.02), sx * H * 0.094, 7);
+    add(rig.Spine2, box(H * 0.006, H * 0.017, H * 0.015), mat(accent, 'cloth'), [sx * H * 0.118, y0 + tall * 0.26, front - H * 0.05]);
+    strap(d, rig, cloth, [sx * d.torsoW * 0.385, hipY + torsoLen * 0.24], [sx * d.torsoW * 0.29, d.shoulderY - H * 0.002], H * 0.027, { lift: 0.007, steps: 10 });
+  }
+  // Zips: over the top of the bag and of its pocket.
+  const zipper = (rx: number, v: number, rise: number, out: number) => {
+    const pts = Array.from({ length: 9 }, (_, i) => ((a) => new THREE.Vector3(-Math.cos(a) * H * rx, y0 + tall * (v + Math.sin(a) * rise), front - H * (out - Math.sin(a) * 0.012)))((i / 8) * Math.PI));
+    add(rig.Spine2, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, H * 0.003, 4).toNonIndexed(), mat(accent, 'cloth'));
+  };
+  zipper(0.052, 0.37, 0.115, 0.139);
+  zipper(0.058, 0.62, 0.24, 0.1);
+  const handle = torus(H * 0.02, H * 0.0055, { radial: 4, tubular: 8, arc: Math.PI });
+  add(rig.Spine2, handle, cloth, [0, y0 + tall * 0.97, front - H * 0.028]);
 }
 
 /** School bag against the back: flap over the top, buckled straps, a pocket and pouches at the sides. */

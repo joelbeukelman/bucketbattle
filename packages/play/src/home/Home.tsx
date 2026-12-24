@@ -105,7 +105,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
   });
 
   const create = (from: 'menu' | 'who') => {
-    const look = draft ?? randomLook();
+    const look = draft ?? randomLook(pocket);
     setEditing(look);
     saves.setDraft(look);
     setTab('body');
@@ -190,6 +190,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
                 spin.current = 0;
               }}
               onChange={change}
+              roll={() => randomLook(pocket)}
               onBack={back}
               done={screen.from === 'game' ? 'Back to the game' : screen.id ? 'Save changes' : 'Start playing'}
               onDone={finish}

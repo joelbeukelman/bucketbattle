@@ -57,7 +57,7 @@ export function solveStances(rig: Rig, d: Dims, { stance: wanted, instrument, ac
   // The two arms never hang alike.
   const hang = (sx: number): Reach => {
     const y = armY - len * (sx > 0 ? 0.945 : 0.97);
-    return { wrist: drop(Math.max(d.shoulderX * 1.08, cloth(y).rx + H * 0.016), H * (sx > 0 ? 0.052 : 0.03), sx > 0 ? 0.95 : 0.975), elbow: [0.45, 0, -1], hand: [-0.12, -1, sx > 0 ? 0.3 : 0.18] };
+    return { wrist: drop(Math.max(d.shoulderX * 1.08, cloth(y).rx + H * (d.measured?.armsOut ?? 0.016)), H * (sx > 0 ? 0.052 : 0.03), sx > 0 ? 0.95 : 0.975), elbow: [0.45, 0, -1], hand: [-0.12, -1, sx > 0 ? 0.3 : 0.18] };
   };
   const waist = hipY + H * 0.035;
   const chest = shoulderY - H * 0.125;

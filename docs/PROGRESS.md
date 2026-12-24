@@ -4,7 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
-- **New proportions: user review of all seven musicians in battle, on a phone too.** Pocket needs a turnaround drawing before the player can follow (`docs/characters/SCULPTED.md`).
+- **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`). Decide whether characters saved before Pocket's turnaround should change to the new proportions.
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
@@ -20,6 +20,13 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-24 — Session 40: Pocket from the drawing
+- The user supplied Pocket's turnaround. The battle version is measured and rebuilt from it: outline overlap 84% 82% 90% 86%, 7,790 triangles.
+- New for Pocket: round afro with a clear hairline, star tee, turned-up shorts, day pack, headphones facing out, a pencil behind each ear, deeper colours.
+- The street version keeps its shape and takes the new colours.
+- New characters in the creator take Pocket's proportions. Saved ones keep the old form until the user decides.
+- Body sliders now reach the street version of a character with its own street build.
 
 ## 2026-12-24 — Session 39: one finger walks, two look
 - User: taps don't register, only the camera pans, and you have to turn the camera to find where to tap. Keep tapping to walk, no direction buttons, a more dynamic camera, two fingers to pan (ADR-0011).

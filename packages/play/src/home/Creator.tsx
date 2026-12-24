@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterDef } from '@bb/schema';
-import { BEARDS, BODY, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, randomLook, recolor, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
+import { BEARDS, BODY, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, recolor, reshape, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
 import { BackIcon, DiceIcon } from '../hud/icons';
 import { play } from '../sound';
 import { locked } from '../career';
@@ -46,6 +46,8 @@ interface Props {
   tab: Tab;
   onTab: (tab: Tab) => void;
   onChange: (look: CharacterDef, reaction?: Reaction) => void;
+  /** A new random look. */
+  roll: () => CharacterDef;
   onBack: () => void;
   /** The way out, in the words of wherever you came from. */
   done: string;
@@ -58,7 +60,7 @@ interface Props {
   kit?: Pick<ComponentProps<typeof DrumsTab>, 'gear' | 'onGear' | 'drums'>;
 }
 
-export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKeep, fans, kit }: Props) {
+export function Creator({ look, tab, onTab, onChange, roll, onBack, done, onDone, onKeep, fans, kit }: Props) {
   const tabsHere = TABS.filter((t) => t.id !== 'drums' || kit);
   const tabs = useRef<HTMLDivElement>(null);
   const name = look.name.trim();
@@ -88,7 +90,7 @@ export function Creator({ look, tab, onTab, onChange, onBack, done, onDone, onKe
           onClick={() => {
             play('shake');
             // Your name is yours; only the look is rolled.
-            onChange({ ...randomLook(), name: look.name }, { gesture: 'cheer' });
+            onChange({ ...roll(), name: look.name }, { gesture: 'cheer' });
           }}
           aria-label="Surprise me"
         >
@@ -245,7 +247,7 @@ function BodyTab({ look, onChange }: TabProps) {
         {BODY.map(({ key, label, min, max }) => (
           <label key={key}>
             <span>{label}</span>
-            <input type="range" min={0} max={100} style={{ '--v': `${((look.body[key] - min) / (max - min)) * 100}%` } as CSSProperties} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange({ ...look, body: { ...look.body, [key]: +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3) } })} />
+            <input type="range" min={0} max={100} style={{ '--v': `${((look.body[key] - min) / (max - min)) * 100}%` } as CSSProperties} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange(reshape(look, key, +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3)))} />
           </label>
         ))}
       </div>

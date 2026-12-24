@@ -76,12 +76,14 @@ const HEAD: [y: number, half: number, front: number, back: number, n: number][] 
   [0.86, 0.43, 0.46, -0.42, 2.6],
   [0.97, 0.26, 0.28, -0.26, 2.3],
 ];
+const foreheadSlope = (d: Dims, y: number) => d.measured!.forehead * THREE.MathUtils.smoothstep(y, 0.5, 0.9);
 export const sculptedHead = (d: Dims): Ring[] => {
   const h = d.headH;
   const wide = d.headW / (h * 0.93);
   // The jaw widens or narrows the lower third only.
   const jaw = (y: number) => 1 + (d.measured!.jaw - 1) * Math.max(0, 1 - y / 0.36);
-  return HEAD.map(([y, half, f, back, n]) => [y, half, f, back * d.measured!.headBack, n] as const).map(([y, half, f, b, n]) => ({ y: y * h, rx: Math.min(half * jaw(y), 0.468) * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n }));
+  const slope = (y: number) => foreheadSlope(d, y);
+  return HEAD.map(([y, half, f, back, n]) => [y, half, f - slope(y), back * d.measured!.headBack, n] as const).map(([y, half, f, b, n]) => ({ y: y * h, rx: Math.min(half * jaw(y), 0.468) * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n }));
 };
 export function sculptedEye(d: Dims) {
   const h = d.headH;
@@ -138,7 +140,7 @@ export function buildSculpted(def: CharacterDef, d: Dims, rig: Rig, grip: boolea
   if (def.hat.kind !== 'snapback-back') hat(def, d, rig);
   if (def.hair.kind !== 'twists') hair(def, d, rig);
   const heavy = (a: CharacterDef['accessories'][number]) => a.kind === 'chain' && !a.color2 && a.size > 0.7;
-  for (const a of def.accessories) if (heavy(a)) chain(d, rig, a.color, a.size);
+  for (const a of def.accessories) if (heavy(a)) chain(d, rig, a.color, a.size, def.role === 'player');
   trinkets({ ...def, accessories: def.accessories.filter((a) => !heavy(a)) }, d, rig);
 }
 export type Put = (bone: BoneName, geo: THREE.BufferGeometry, m: THREE.Material, weights?: Weigh) => THREE.Mesh;
@@ -505,7 +507,8 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
         const side = Math.abs(a);
         if (covered) {
           const fade = mix(hair, def.skin, 0.16);
-          if (v > (['none', 'headband'].includes(def.hat.kind) ? 0.72 : 0.9)) return hair;
+          // An afro keeps a high, clear hairline.
+          if (v > (['none', 'headband'].includes(def.hat.kind) ? (def.hair.kind === 'afro' ? 0.8 : 0.72) : 0.9)) return hair;
           // Shaved sides: a hard edge at the temple, a pointed sideburn before the ear, skin again under the nape.
           if (side > 1.2 && v > 0.42 && (side > 1.5 || v > 0.6)) return shade(fade, (noise(row, col, 3) - 0.5) * 0.02);
           if (side > 1.7 && v > 0.17) return mix(hair, def.skin, v > 0.3 ? 0.35 : 0.6);
@@ -531,7 +534,7 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const nz = faceZ(d, m.noseY);
   const big = m.nose;
   const under = mix(warm, '#2a0c08', 0.6);
-  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * big, rz: h * 0.1, z: nz + (out * big - 0.1) * h, n });
+  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * big, rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
   add(head, loft([N(0.262, 0.055, 0.03), N(0.297, 0.112, 0.118), N(0.352, 0.1, 0.142), N(0.412, 0.058, 0.062), N(0.6, 0.05, 0.018), N(0.68, 0.052, 0.004)], {
     segments: 8,
     paint: ({ row, col }) => (row === 0 ? under : row === 1 ? (col === 0 ? shade(warm, 0.03) : warm) : row === 2 ? shade(warm, 0.04) : row === 3 ? mix(def.skin, warm, 0.35) : def.skin),
@@ -619,8 +622,8 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     put(plate(over, r * 0.645, 0.92), shut, 0, 0, 0, rig[`${side}Lid`]);
     put(plate(cheekOutline(r), r * 0.6, 0.92), shut, 0, 0, 0, rig[`${side}Cheek`]);
     // Brow: one plank, square inside, clipped at the temple. The two nearly meet.
-    const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * 0.012)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
-    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2, rig[`${side}Brow`]);
+    const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * d.measured!.browGap)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
+    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2 - foreheadSlope(d, d.measured!.eyeY + (r * cut + bh * 0.8) / h) * h, rig[`${side}Brow`]);
   }
 }
 
@@ -683,8 +686,8 @@ function capAndHair(def: CharacterDef, d: Dims, rig: Rig) {
     }
 }
 
-/** Heavy curb chain: fat links lying over each other, lit and shadowed by hand since there is nothing to reflect. */
-function chain(d: Dims, rig: Rig, color: string, size: number) {
+/** Heavy curb chain: fat links lying over each other, lit and shadowed by hand since there is nothing to reflect. `light` links have fewer sides: players can wear it with anything. */
+function chain(d: Dims, rig: Rig, color: string, size: number, light: boolean) {
   const { H } = d;
   const top = d.shoulderY + H * 0.026;
   const low = d.shoulderY - H * 0.148;
@@ -702,7 +705,7 @@ function chain(d: Dims, rig: Rig, color: string, size: number) {
   const gold = mat(color, 'metal');
   const [lit, dim] = [mix(color, '#ffd84a', 0.6), mix(color, '#4a1a00', 0.72)];
   for (let i = 0; i < count; i++) {
-    const g = torus(r, r * 0.4, { radial: 5, tubular: 8 }).toNonIndexed();
+    const g = torus(r, r * 0.4, light ? { radial: 4, tubular: 6 } : { radial: 5, tubular: 8 }).toNonIndexed();
     const p = g.attributes.position!;
     const col = new Float32Array(p.count * 3);
     const c = new THREE.Color();

@@ -6,7 +6,7 @@ export type Area = 'all' | 'head' | 'upper' | 'top' | 'legs' | 'feet';
 export function crop(def: CharacterDef, area: Area) {
   const { headBase, headH, headW, H } = computeDims(def, 'hero');
   const tall = { none: 0.12, 'snapback-back': 0.12, headband: 0.12, beanie: 0.2, cowboy: 0.4, shako: 0.75, 'bucket-hat': 0.2, crown: 0.42 }[def.hat.kind];
-  const hair = ['none', 'headband'].includes(def.hat.kind) ? ({ afro: 0.5, 'dreads-up': 0.6 }[def.hair.kind as string] ?? 0.05) : 0;
+  const hair = ['none', 'headband'].includes(def.hat.kind) ? ({ afro: def.form === 'sculpted' ? 0.18 : 0.5, 'dreads-up': 0.6 }[def.hair.kind as string] ?? 0.05) : 0;
   const crown = headBase + headH * (1 + Math.max(tall, hair));
   const [from, to, wide] = {
     all: [-0.05, crown + 0.04, H * 0.62],
