@@ -65,6 +65,7 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
    `characters-<id>.png` and `characters-<id>-both.png` next to the concept. Fix until it matches the request.
 3. `pnpm studio:publish`, then update the live link: `apps/studio/dist/artifact.html` as `index.html`, plus the files listed in
    `apps/studio/dist/artifact-files.json` that aren't there yet. Remove the previous build's `assets/index-*` files (names are hashed).
+   The copy at `/studio/` needs nothing: it is deployed with the game when `main` changes.
 4. Commit + push. Tell the user what changed and anything you couldn't match.
 - Builder changes affect every character: run shots for all seven, not just the one asked about.
 - If the user edited in the live page, they'll paste JSON or describe it; merge into the file, don't overwrite blindly.

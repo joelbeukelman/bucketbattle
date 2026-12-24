@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "pnpm --filter @bb/game dev",
-    "build": "pnpm --filter @bb/game build",
+    "build": "pnpm --filter @bb/game build && pnpm --filter @bb/studio build --base=/studio/ --outDir ../game/dist/studio --emptyOutDir",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "validate:worlds": "tsx tools/validate-worlds.ts",

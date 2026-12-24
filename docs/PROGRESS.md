@@ -22,6 +22,11 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 50: The studio online
+- User: put the studio on the bklmn hub, live, and send edits as a pull request.
+- `pnpm build` now also builds the studio into the game's `/studio/`, so it is deployed from `main` behind the same sign-in. Nothing new to host.
+- Unsaved edits show a button in the top bar that opens Claude Code on this repo with every change listed; it starts when you send it there. New pairs of sticks go the same way. Edits too long for a link are copied to paste.
+
 ## 2026-12-24 — Session 49: Drumsticks
 - User: step 2 of the drum shop. The stick catalogue as data, the sticks in battles, on the street and in the creator, light versions for the street, and the heavy pairs trimmed.
 - 18 pairs to buy, the plain one, the three won with fans and the locked Tuesday Sticks are now `assets/data/sticks.json` (ADR-0013). Nothing sells them yet, so in play you only see plain wood and the fan sticks, now rebuilt as real models.
