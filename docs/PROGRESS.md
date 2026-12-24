@@ -22,8 +22,8 @@ See `docs/ARCHITECTURE.md` §9.
 - User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
 - `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
 - It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
-- **The songs aren't in yet**: they need the user's downloads, Suno's host allowed, and a yes to putting Suno audio in a public repo. Until then the game shows no radio.
-- `pnpm radio-check` drives it on a phone-sized screen; passed with test tones in place of the songs, so it needs the songs to run. Not tried on a phone.
+- 17 of the 20 songs are in `assets/radio` (15 MB, all at the same loudness); the user agreed to the downloads and to the public repo. Three were still queued at Suno: see the README there.
+- `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
 - There is no lobby screen yet. `RadioPlayer` can go on one when there is.
 
 ## 2026-12-23 — Session 27: five tiers on level 2
