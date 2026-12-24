@@ -120,7 +120,14 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 - **U4 HUD on the edges, world in the middle.** Stats top corners, actions bottom;
   objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
+- **U6 Game UI is tinted glass, lettering is cut card** (user decision, 2026-12-24). Three layers: a teal **plate**, dark **wells**
+  sunk into it for words and values, round **knobs** on top. White fills show amounts, yellow marks what is chosen, orange is the one thing
+  to press. Titles, names and buttons are in **Bucket Cut**, the wordmark's letters as a font (`pnpm font`); sentences stay in the rounded system font.
+  The tokens (`--plate`, `--well`, `--knob`, `--lit`, `--window`) are at the top of `packages/play/src/play.css`. Pictures of people sit on a
+  light `--window`, or dark hair is lost. Only cards over a still picture blur what is behind them (F6). — check: no new screen brings its own panel, button or colour.
+
 ## Change log
+- 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).
 - 2026-12-22: W5 exception for battles: side by side, then first person (user).
 - 2026-12-21: REF-009 added as the quality bar. New Finish section F1–F6 (provisional); C7, W5 and W6 unchanged.
 - 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).

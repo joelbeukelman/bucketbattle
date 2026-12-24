@@ -139,8 +139,8 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       {mapOpen && (
         <div className="hud-fullmap" onPointerDown={() => useGame.getState().toggleMap(false)}>
           <div className="hud-fullmap-card" onPointerDown={(e) => e.stopPropagation()}>
-            <MapView size={Math.max(120, Math.min(box.w, box.h) - 64)} full />
-            <p>Tap the map to walk there · B / M to close</p>
+            <MapView size={Math.max(120, Math.min(box.w - 56, box.h - 120))} full />
+            <p>Tap the map to walk there, or <span className="key">B</span> to close</p>
           </div>
         </div>
       )}

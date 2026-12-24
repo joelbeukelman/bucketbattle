@@ -20,6 +20,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 31: glass UI and the game's own lettering
+- User: polish all on-screen UI like a glass game-UI kit they sent, in the game's colours, with headers in the style of the game. Rules are in U6 (VISUAL_PRINCIPLES).
+- Every screen changed: home, creator, street, map, radio, battle, results, pause. Sizes, places and wording of controls stayed, apart from a few small fixes.
+- New font Bucket Cut: the wordmark's capitals drawn on to a full alphabet, digits and accents (`tools/build-font.ts`, 15 KB, inside the CSS).
+- Fixed on the way: "Tap the drumheads" covered the round counter on a phone on its side; the full map ran to the screen edges.
+- Not tried on a real phone. The blur behind cards is the part to watch on an old one.
+
 ## 2026-12-24 — Session 30: a radio for the map
 - User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
 - `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
