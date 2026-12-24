@@ -98,6 +98,26 @@ describe('wardrobe', () => {
     expect(randomLook(pocket, rng(4))).toEqual(randomLook(pocket, rng(4)));
   });
 
+  it('gives every random character something to be remembered for, inside the sliders', () => {
+    for (let i = 0; i < 200; i++) {
+      const look = randomLook(pocket, rng(i));
+      const pushed = BODY.filter(({ key, min, max }) => {
+        expect(look.body[key], key).toBeGreaterThanOrEqual(min);
+        expect(look.body[key], key).toBeLessThanOrEqual(max);
+        return Math.abs(look.body[key] / (key === 'height' ? 1.52 : 1) - 1) > 0.11;
+      });
+      expect(pushed.length, `${i}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('only puts hands in pockets that are there', () => {
+    for (let i = 0; i < 200; i++) {
+      const look = randomLook(pocket, rng(i));
+      if (look.stance === 'pockets') expect(['bomber', 'colorblock-jacket']).toContain(look.top.kind);
+    }
+    expect(wear({ ...wear(pocket, 'top', 'bomber'), stance: 'pockets' }, 'top', 'tee').stance).toBe('loose');
+  });
+
   it('gives new characters the proportions of Pocket, and lets the sliders reach the street too', () => {
     const look = randomLook(pocket, rng(2));
     expect(look.form).toBe('sculpted');

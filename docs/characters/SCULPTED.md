@@ -62,6 +62,7 @@ so Click's bag and Dot's shorts keep their look.
 - The drawing shows one pencil at a time; the model has two, because they are the first pair of sticks.
 - `ear`, `smirk`, `handTurn` and `curl` came later the same way. With `armsOut` over 0.05 the arm slopes out in one line, and the sheet shows the game's own hanging arms.
 - The hi-tops have a heel counter that sweeps to the sole, an ankle patch and eyelets (`panels` in `sculpted-legs.ts`).
+- The creator's sliders for neck, shoes, eyes, brows, nose and jaw (`body` in the schema) multiply these measurements in `sculptedDims`.
 - Still short: the padded roll round the ankle of the shoes.
 
 ## Mouths

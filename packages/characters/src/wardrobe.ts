@@ -104,16 +104,25 @@ export const COLOR_NAMES: Record<string, string> = {
   '#f4efe2': 'Cream', '#d9c7a0': 'Khaki', '#9aa0a6': 'Grey', '#5a5d66': 'Slate', '#26272c': 'Charcoal', '#e5573f': 'Coral', '#b3262f': 'Red', '#fb7a1e': 'Orange', '#f6b91f': 'Yellow', '#8bbf3f': 'Lime', '#2f7d4f': 'Green', '#2fc6b8': 'Teal', '#7fd6ff': 'Sky', '#2f7fd1': 'Blue', '#35426e': 'Navy', '#7a55c7': 'Purple', '#e94fb0': 'Magenta', '#8a5a34': 'Tan',
 };
 
-/** Sliders over `CharacterDef.body`: the middle of the cast's proportions, not the schema's extremes. */
-export const BODY = [
-  { key: 'height', label: 'Height', min: 1.3, max: 1.76 },
-  { key: 'build', label: 'Build', min: 0.72, max: 1.3 },
-  { key: 'shoulders', label: 'Shoulders', min: 0.8, max: 1.25 },
-  { key: 'legs', label: 'Legs', min: 0.88, max: 1.16 },
-  { key: 'headScale', label: 'Head', min: 0.88, max: 1.18 },
-  { key: 'headWidth', label: 'Face width', min: 0.84, max: 1.12 },
-  { key: 'earScale', label: 'Ears', min: 0.7, max: 1.45 },
+/** Sliders over `CharacterDef.body`, wide enough for a caricature. `BUILD` is the figure, `FEATURES` the head. */
+export const BUILD = [
+  { key: 'height', label: 'Height', min: 1.26, max: 1.86 },
+  { key: 'build', label: 'Build', min: 0.65, max: 1.5 },
+  { key: 'shoulders', label: 'Shoulders', min: 0.78, max: 1.36 },
+  { key: 'legs', label: 'Legs', min: 0.85, max: 1.22 },
+  { key: 'neck', label: 'Neck', min: 0.55, max: 2.1 },
+  { key: 'shoes', label: 'Shoe size', min: 0.75, max: 1.5 },
 ] as const;
+export const FEATURES = [
+  { key: 'headScale', label: 'Head', min: 0.8, max: 1.32 },
+  { key: 'headWidth', label: 'Face width', min: 0.82, max: 1.2 },
+  { key: 'jaw', label: 'Jaw', min: 0.6, max: 1.35 },
+  { key: 'eyes', label: 'Eye size', min: 0.65, max: 1.3 },
+  { key: 'brows', label: 'Brow size', min: 0.5, max: 1.8 },
+  { key: 'nose', label: 'Nose', min: 0.6, max: 1.75 },
+  { key: 'earScale', label: 'Ears', min: 0.7, max: 2.07 },
+] as const;
+export const BODY = [...BUILD, ...FEATURES] as const;
 export type BodyKey = (typeof BODY)[number]['key'];
 export const EYES = [
   { id: 'wide', label: 'Wide', lids: 0.08 },
@@ -154,7 +163,12 @@ export const recolor = (def: CharacterDef, slot: Slot, key: string, color: strin
 
 /** Pencils only hold in big hair with nothing on top. */
 export const canWear = (def: CharacterDef, extra: string) => extra !== 'pencils' || ((def.hair.kind === 'afro' || def.hair.kind === 'dreads-up') && ['none', 'headband'].includes(def.hat.kind));
-const tidy = (def: CharacterDef): CharacterDef => (def.accessories.every((a) => canWear(def, a.kind)) ? def : { ...def, accessories: def.accessories.filter((a) => canWear(def, a.kind)) });
+/** Hands only go in pockets that are there. */
+const POCKETS = ['bomber', 'colorblock-jacket'];
+const tidy = (def: CharacterDef): CharacterDef => {
+  const next = def.stance === 'pockets' && !POCKETS.includes(def.top.kind) ? { ...def, stance: 'loose' as const } : def;
+  return next.accessories.every((a) => canWear(next, a.kind)) ? next : { ...next, accessories: next.accessories.filter((a) => canWear(next, a.kind)) };
+};
 
 export function toggleExtra(def: CharacterDef, id: string): CharacterDef {
   if (def.accessories.some((a) => a.kind === id)) return { ...def, accessories: def.accessories.filter((a) => a.kind !== id) };
@@ -176,6 +190,31 @@ export function reshape(def: CharacterDef, key: BodyKey, value: number): Charact
   return { ...def, body: { ...def.body, [key]: value }, ...(def.street && { street }) };
 }
 
+type Range = [min: number, max: number];
+type Shape = Partial<Record<BodyKey, Range>>;
+/** What a random character is before anything is exaggerated. */
+const CALM: Record<BodyKey, Range> = {
+  height: [1.42, 1.62], build: [0.88, 1.08], shoulders: [0.94, 1.06], legs: [0.96, 1.05], neck: [0.85, 1.2], shoes: [0.94, 1.08],
+  headScale: [0.96, 1.06], headWidth: [0.94, 1.05], jaw: [0.88, 1.08], eyes: [0.9, 1.06], brows: [0.8, 1.1], nose: [0.85, 1.25], earScale: [0.85, 1.2],
+};
+/** One of each is pushed far, so everyone is remembered for something and the rest leaves it room. */
+const FIGURES: Shape[] = [
+  { height: [1.74, 1.86], build: [0.65, 0.76], legs: [1.12, 1.22], shoulders: [0.8, 0.9], neck: [1.4, 1.8] },
+  { height: [1.26, 1.36], build: [1.3, 1.5], legs: [0.85, 0.91], shoulders: [1.22, 1.36], neck: [0.55, 0.7] },
+  { neck: [1.75, 2.1], shoulders: [0.8, 0.9] },
+  { shoes: [1.34, 1.5], build: [0.68, 0.8] },
+  { headScale: [1.22, 1.32], height: [1.28, 1.4], build: [0.7, 0.85] },
+  { headScale: [0.8, 0.86], shoulders: [1.2, 1.34], build: [1.1, 1.3] },
+];
+const FACES: Shape[] = [
+  { earScale: [1.75, 2.07] },
+  { eyes: [1.2, 1.3], nose: [0.6, 0.8], jaw: [0.62, 0.78] },
+  { eyes: [0.65, 0.74], nose: [1.45, 1.75], brows: [1.2, 1.5] },
+  { brows: [1.55, 1.8], jaw: [1.15, 1.35] },
+  { headWidth: [0.82, 0.87], nose: [1.4, 1.7], jaw: [0.65, 0.8] },
+  { headWidth: [1.13, 1.2], jaw: [1.2, 1.35], eyes: [0.75, 0.88] },
+];
+
 /** A whole new look, dressed from the wardrobe. `rand` returns 0 to 1. */
 export function randomLook(like?: Pick<CharacterDef, 'form' | 'measured'>, rand: () => number = Math.random): CharacterDef {
   const pick = <T,>(from: readonly T[]) => from[Math.floor(rand() * from.length) % from.length]!;
@@ -188,7 +227,7 @@ export function randomLook(like?: Pick<CharacterDef, 'form' | 'measured'>, rand:
     return { color: theme[0]!, ...Object.fromEntries(c.parts.map((p, i) => [p.key, rand() < 0.3 ? p.start : theme[(i + Math.floor(rand() * 2)) % 3]!])), kind: c.kind };
   };
   const hairColor = rand() < 0.75 ? pick(HAIR_COLORS.slice(0, 5)) : pick(HAIR_COLORS);
-  const span = ({ min, max }: { min: number; max: number }) => +(min + (max - min) * (0.2 + rand() * 0.6)).toFixed(3);
+  const shape: Record<BodyKey, Range> = { ...CALM, ...pick(FIGURES), ...pick(FACES) };
   let def = {
     id: '07-kid',
     name: pick(NAMES),
@@ -196,9 +235,10 @@ export function randomLook(like?: Pick<CharacterDef, 'form' | 'measured'>, rand:
     role: 'player',
     form: like?.form ?? 'classic',
     ...(like?.measured && { measured: like.measured }),
-    body: { neck: 1, ...Object.fromEntries(BODY.map((b) => [b.key, span(b)])) },
+    stance: pick(['loose', 'loose', 'pockets', 'hip', 'belt', 'behind']),
+    body: Object.fromEntries(BODY.map(({ key }) => [key, +(shape[key][0] + (shape[key][1] - shape[key][0]) * rand()).toFixed(3)])),
     skin,
-    face: { brows: hairColor === '#efdcae' ? '#a8642c' : hairColor, lids: pick([0.08, 0.08, 0.4]), mouth: pick([0.8, 0.8, 0]), beard: false, goatee: rand() < 0.1 },
+    face: { brows: hairColor === '#efdcae' ? '#a8642c' : hairColor, lids: pick([0.08, 0.08, 0.4, 0.72]), mouth: pick([0.8, 0.8, 0, -1]), lips: pick([0.45, 0.7, 1, 1.25]), beard: false, goatee: rand() < 0.1 },
     hair: { kind: pick(WARDROBE.hair.slice(1)).kind, color: hairColor },
     // Half of them bareheaded, and the marching hat only by choice.
     hat: rand() < 0.5 ? { kind: 'none', color: theme[0]! } : dress('hat', WARDROBE.hat.slice(1, 5)),
@@ -210,6 +250,7 @@ export function randomLook(like?: Pick<CharacterDef, 'form' | 'measured'>, rand:
     instrument: { kind: 'none', color: '#f6b91f' },
     history: [],
   } as unknown as CharacterDef;
+  def = tidy(def);
   for (let n = Math.floor(rand() * 3); n > 0; n--) def = toggleExtra(def, pick(EXTRAS.filter((e) => !e.prize)).id);
   return def;
 }

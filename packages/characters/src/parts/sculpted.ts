@@ -18,7 +18,21 @@ import { laced, trousers } from './sculpted-legs';
  */
 export function sculptedDims(def: CharacterDef): Dims {
   const b = def.body;
-  const m = def.measured;
+  const drawn = def.measured;
+  const grown = Math.sqrt(b.shoes);
+  const m = {
+    ...drawn,
+    // Eyes never touch over the nose, however narrow the face.
+    eye: Math.min(drawn.eye * b.eyes, ((drawn.headWidth * b.headWidth) / drawn.head) * drawn.eyeX * 0.95),
+    brow: drawn.brow * b.brows,
+    nose: drawn.nose * b.nose,
+    jaw: drawn.jaw * b.jaw,
+    footLength: drawn.footLength * b.shoes,
+    footWidth: drawn.footWidth * grown,
+    footHeight: drawn.footHeight * grown,
+    // Bigger shoes stand further apart.
+    stance: drawn.stance + Math.max(0, (drawn.footWidth * (grown - 1)) / 2),
+  };
   const H = b.height;
   const hipY = H * m.hip * b.legs;
   const torsoLen = H * (m.shoulder - m.hip);
@@ -534,7 +548,10 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const nz = faceZ(d, m.noseY);
   const big = m.nose;
   const under = mix(warm, '#2a0c08', 0.6);
-  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * big, rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
+  // A bigger nose grows forward and down more than sideways, and its bridge keeps clear of the eyes.
+  const slim = big / def.body.nose;
+  const wide = slim * def.body.nose ** 0.75;
+  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * (y < 0.4 ? wide : slim), rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
   add(head, loft([N(0.262, 0.055, 0.03), N(0.297, 0.112, 0.118), N(0.352, 0.1, 0.142), N(0.412, 0.058, 0.062), N(0.6, 0.05, 0.018), N(0.68, 0.052, 0.004)], {
     segments: 8,
     paint: ({ row, col }) => (row === 0 ? under : row === 1 ? (col === 0 ? shade(warm, 0.03) : warm) : row === 2 ? shade(warm, 0.04) : row === 3 ? mix(def.skin, warm, 0.35) : def.skin),
@@ -592,6 +609,8 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
   const { r, x: ex, y: ey, z: ez } = eyeLayout(d);
   /** Brow height, whatever the size of the eye. */
   const bh = h * 0.158 * d.measured!.brow;
+  /** Bigger brows grow where they are, instead of climbing into the hair. */
+  const rise = bh / def.body.brows;
   const cut = 1 - def.face.lids * 1.45;
   const socket = mix(def.skin, mix(warm, '#2a0c08', 0.55), 0.6);
   for (const [side, sx] of SIDES) {
@@ -623,7 +642,7 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     put(plate(cheekOutline(r), r * 0.6, 0.92), shut, 0, 0, 0, rig[`${side}Cheek`]);
     // Brow: one plank, square inside, clipped at the temple. The two nearly meet.
     const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * d.measured!.browGap)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
-    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2 - foreheadSlope(d, d.measured!.eyeY + (r * cut + bh * 0.8) / h) * h, rig[`${side}Brow`]);
+    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + rise * 0.66, r * 0.2 - foreheadSlope(d, d.measured!.eyeY + (r * cut + rise * 0.8) / h) * h, rig[`${side}Brow`]);
   }
 }
 
@@ -674,9 +693,11 @@ function capAndHair(def: CharacterDef, d: Dims, rig: Rig) {
       add(head, lump(s, s * 0.72, s, { detail: 0, jitter: 0.2, seed: i }), mat(shade(def.hair.color, 0.03 + rand() * 0.035), 'cloth'), [p.x, p.y, p.z], [i * 0.9, i * 1.1, 0.35]);
     }
   };
-  twist([[-0.13, 1.0, 0.485], [-0.165, 0.97, 0.52], [-0.18, 0.87, 0.575]], 6, 0.056);
-  twist([[-0.02, 1.005, 0.485], [0.0, 0.975, 0.52], [0.02, 0.89, 0.57]], 7, 0.043);
-  twist([[0.08, 0.995, 0.495], [0.16, 0.985, 0.505], [0.24, 0.92, 0.545], [0.29, 0.845, 0.565]], 11, 0.04);
+  // Any other hat covers them.
+  const loose = ['none', 'headband', 'snapback-back'].includes(def.hat.kind);
+  if (loose) twist([[-0.13, 1.0, 0.485], [-0.165, 0.97, 0.52], [-0.18, 0.87, 0.575]], 6, 0.056);
+  if (loose) twist([[-0.02, 1.005, 0.485], [0.0, 0.975, 0.52], [0.02, 0.89, 0.57]], 7, 0.043);
+  if (loose) twist([[0.08, 0.995, 0.495], [0.16, 0.985, 0.505], [0.24, 0.92, 0.545], [0.29, 0.845, 0.565]], 11, 0.04);
   for (const sx of [1, -1])
     for (let k = 0; k < 5; k++) {
       const a = 1.2 + k * 0.36;
