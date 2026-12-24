@@ -54,7 +54,9 @@ for (let r = 0; r < rounds; r++) {
         await page.getByRole('button', { name: 'Leave the battle' }).click();
         await page.waitForSelector('.battle', { state: 'detached' });
       }
-      for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
+      await page.locator('.hud-pause').click();
+      for (let n = 0; n < 2; n++) await page.getByRole('button', { name: /^Turn sound/ }).click();
+      await page.getByRole('button', { name: 'Resume' }).click();
     }
     // Through all three views, so walking, zooming and battles are tried from each.
     await page.keyboard.press('v');

@@ -22,6 +22,7 @@ pnpm test             # world generation, schema, collision, map projection
 pnpm typecheck
 pnpm build
 pnpm touch-check      # with `pnpm dev` running: walking and looking by touch, in all three views
+pnpm ui-check         # with `pnpm dev` running: every control on nine screen sizes, inside its safe area
 pnpm career-check     # with `pnpm dev` running: stars, practice, fans and rewards, on three screens
 pnpm flow-check       # with `pnpm dev` running: home, character creator, saves and pause, by tapping through them
 pnpm shots            # with `pnpm dev` running: screenshots → docs/progress/<date>/

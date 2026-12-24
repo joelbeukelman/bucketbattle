@@ -53,7 +53,7 @@ await page.evaluate((who) => {
 await page.locator('.battle-card .primary').click();
 await page.waitForSelector('.battle.playing');
 
-// Walk away mid-battle: the drums stop at once, and A asks them again.
+// Walk away mid-battle: the drums stop at once, and Battle asks them again.
 const open = () => page.evaluate(() => (window as any).__openAudio() as number);
 await page.locator('.hud-pause').click();
 const during = await open(); // now, because the first button press opens the menu's own sound, which stays
@@ -62,7 +62,7 @@ await page.waitForSelector('.battle.leaving');
 await page.waitForTimeout(150);
 if ((await open()) !== during - 1) errors.push(`drums still open after leaving (${during} → ${await open()})`);
 await page.waitForSelector('.battle', { state: 'detached' });
-await page.locator('.hud-btn-a').click();
+await page.locator('.hud-battle').click();
 await page.locator('.battle-card .primary').click();
 await page.waitForSelector('.battle.playing');
 

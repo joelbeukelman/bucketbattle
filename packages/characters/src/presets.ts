@@ -138,20 +138,40 @@ export function paletteOf(def: CharacterDef) {
   const parts = wearing(def, 'top').parts;
   return PALETTES.find((p) => Object.entries(only(parts, dyed('top', '', p))).every(([k, v]) => (def.top as Clothes)[k] === v))?.id;
 }
-/** What is worn, back in the colours it came in. Only for a whole outfit. */
+const starts = (parts: { key: string; start: string }[]) => Object.fromEntries(parts.map((p) => [p.key, p.start]));
+/** One garment in the colours it was made for: this outfit's, else the first outfit that has it, else its own. */
+function original(def: CharacterDef, slot: Outer, id: string, outfit?: Outfit): CharacterDef {
+  const o = [outfit, ...OUTFITS].find((o) => o?.[slot][0] === id);
+  if (o) return clothe(def, o, [slot]);
+  const on = wear(def, slot, id);
+  return { ...on, [slot]: { ...on[slot], ...starts(wearing(on, slot).parts) } };
+}
+/** What is worn, back in the colours it came in. */
 export function ownColors(def: CharacterDef): CharacterDef {
   const o = OUTFITS.find((o) => o.id === outfitOf(def));
-  if (!o) return def;
-  const start = (a: Extra) => ({ ...a, ...Object.fromEntries(EXTRAS.find((e) => e.id === a.kind)!.parts.map((p) => [p.key, p.start])) });
-  const hat = wearing(def, 'hat').id === o.hat[0];
-  return { ...clothe(def, o, CLOTHES.filter((slot) => slot !== 'hat' || hat)), accessories: def.accessories.map((a) => ((e) => (e ? extra(e) : start(a)))(o.extras.find(([kind]) => kind === a.kind))) };
+  const clothed = CLOTHES.reduce((next, slot) => original(next, slot, wearing(def, slot).id, o), def);
+  const accessories = def.accessories.map((a) => {
+    const made = o?.extras.find(([kind]) => kind === a.kind);
+    return made ? extra(made) : { ...a, ...starts(EXTRAS.find((e) => e.id === a.kind)?.parts ?? []) };
+  });
+  return { ...clothed, accessories };
+}
+
+export type Piece = Exclude<Outer, 'hat'>;
+/** Long legs hide socks, so there is nothing to swap. */
+export const showsSocks = (def: CharacterDef) => def.bottom.kind === 'shorts' || def.bottom.kind === 'baggy-shorts';
+/** Change one garment and keep the rest. It joins the colour set being worn. */
+export function swapPiece(def: CharacterDef, slot: Piece, id: string): CharacterDef {
+  const palette = paletteOf(def);
+  const next = original(def, slot, id, OUTFITS.find((o) => o.id === outfitOf(wear(def, slot, id))));
+  return palette ? setPalette(next, palette) : next;
 }
 
 /** Add or change one hat or extra, in the colour set being worn. */
 export function addOn(def: CharacterDef, slot: 'hat' | 'extra', id: string): CharacterDef {
   const palette = paletteOf(def);
   let next = slot === 'extra' ? toggleExtra(def, id) : wear(def, 'hat', id);
-  if (slot === 'hat') next = { ...next, hat: { ...next.hat, ...Object.fromEntries(wearing(next, 'hat').parts.map((p) => [p.key, p.start])) } };
+  if (slot === 'hat') next = { ...next, hat: { ...next.hat, ...starts(wearing(next, 'hat').parts) } };
   return palette ? setPalette(next, palette) : next;
 }
 

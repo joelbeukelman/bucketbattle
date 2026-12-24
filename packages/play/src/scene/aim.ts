@@ -12,11 +12,11 @@ export interface Somebody {
   at: readonly [number, number];
   radius: number;
 }
-export interface AimOptions {
+export interface AimOptions<T extends Somebody = Somebody> {
   /** You. */
   from: { x: number; z: number };
   walls: readonly Wall[];
-  people: readonly Somebody[];
+  people: readonly T[];
   /** Seen from above: any distance goes, and near you buildings are cut away, so there a tap goes through them. */
   above?: { cutaway: number };
 }
@@ -25,8 +25,11 @@ const hit = new THREE.Vector3();
 const box = new THREE.Box3();
 const [feet, head] = [new THREE.Vector3(), new THREE.Vector3()];
 
-/** Where a tap means you to go. There is always an answer: a wall sends you up to it, and the sky that way. */
-export function aim(ray: THREE.Ray, { from, walls, people, above }: AimOptions): [x: number, z: number] {
+/** Where a tap means you to go. */
+export const aim = (ray: THREE.Ray, options: AimOptions) => pick(ray, options).at;
+
+/** Where a tap means you to go, and who it is on. There is always somewhere: a wall sends you up to it, and the sky that way. */
+export function pick<T extends Somebody>(ray: THREE.Ray, { from, walls, people, above }: AimOptions<T>): { at: [x: number, z: number]; who?: T } {
   // The ground, or as far as you can see.
   const t = ray.direction.y < -1e-4 ? -ray.origin.y / ray.direction.y : Infinity;
   let reach = t;
@@ -48,18 +51,22 @@ export function aim(ray: THREE.Ray, { from, walls, people, above }: AimOptions):
       const far = hit.distanceTo(ray.origin);
       if (far < reach) [reach, x, z] = [far, hit.x, hit.z];
     }
+  let who: T | undefined;
   for (const p of people) {
     feet.set(p.at[0], 0, p.at[1]);
     head.set(p.at[0], 2.4, p.at[1]);
     if (ray.distanceSqToSegment(feet, head, hit) > NEAR_THEM ** 2 || hit.distanceTo(ray.origin) > reach + 3) continue;
     const away = Math.hypot(from.x - p.at[0], from.z - p.at[1]);
     // Already there.
-    if (away <= p.radius) continue;
+    if (away <= p.radius) {
+      who = p;
+      continue;
+    }
     const k = (p.radius * UP_TO) / away;
-    return [p.at[0] + (from.x - p.at[0]) * k, p.at[1] + (from.z - p.at[1]) * k];
+    return { at: [p.at[0] + (from.x - p.at[0]) * k, p.at[1] + (from.z - p.at[1]) * k], who: p };
   }
-  if (above) return [x, z];
+  if (above) return { at: [x, z], who };
   // Near the horizon a tap lands streets away: walk that way, but not all day.
   const k = Math.min(1, FARTHEST / Math.max(1e-3, Math.hypot(x - from.x, z - from.z)));
-  return [from.x + (x - from.x) * k, from.z + (z - from.z) * k];
+  return { at: [from.x + (x - from.x) * k, from.z + (z - from.z) * k], who };
 }

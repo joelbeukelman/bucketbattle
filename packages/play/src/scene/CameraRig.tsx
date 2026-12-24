@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
-import { usePlay, type PlacedEncounter } from '../play-world';
+import { takesYouOn, usePlay, type PlacedEncounter } from '../play-world';
 import { winsNeeded } from '@bb/battle';
 import { live, useGame } from '../store';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
 import { gait } from '../battle/walk';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
 import { createGestures } from './gestures';
-import { aim } from './aim';
+import { pick } from './aim';
 import { BIRD, birdPose, CITY_YAW, EYES, eyesPose, freeWay, STREET_HAZE, type Stand, type View, type Wall } from './views';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. The two views on the street are in views.ts. */
@@ -66,13 +66,22 @@ export function CameraRig() {
   useEffect(() => void (dist.current = framing.distance), [framing.distance]);
 
   const gestures = useRef<ReturnType<typeof createGestures> | null>(null);
-  /** The place in the world under a point of the screen, in pixels. */
-  const spot = useRef((_x: number, _y: number): [number, number] => [0, 0]);
+  /** The place in the world under a point of the screen, in pixels, and the musician there. */
+  const spot = useRef((_x: number, _y: number): { at: [number, number]; who?: PlacedEncounter } => ({ at: [0, 0] }));
   spot.current = (x, y) => {
     raycaster.setFromCamera(ndc2.set((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
     const above = useGame.getState().view === 'city' ? { cutaway: CUTAWAY_RADIUS } : undefined;
-    return aim(raycaster.ray, { from: live.player, walls, people: encounters, above });
+    return pick(raycaster.ray, { from: live.player, walls, people: encounters, above });
   };
+
+  useEffect(() => {
+    // Dev hook for tools/ui-check.ts: where somebody standing there is on the screen, in pixels.
+    if (import.meta.env.DEV)
+      (window as any).__bbScreen = ([x, z]: [number, number]) => {
+        const at = new THREE.Vector3(x, 1.2, z).project(camera);
+        return [((at.x + 1) / 2) * size.width, ((1 - at.y) / 2) * size.height];
+      };
+  }, [camera, size]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -106,10 +115,18 @@ export function CameraRig() {
     };
     const g = createGestures({
       tap: (x, y) => {
-        if (useGame.getState().battle) return;
+        const game = useGame.getState();
+        if (game.battle) return;
+        const { at, who } = spot.current(x, y);
+        // Next to them already: a tap on them is all it takes.
+        if (who && who.id === game.nearbyEncounter) {
+          game.setTarget(null);
+          if (takesYouOn(encounters, who, game.won)) game.setBattle(who.id);
+          return;
+        }
         // Off you go, and the camera with you.
         live.turned = -Infinity;
-        useGame.getState().setTarget(spot.current(x, y));
+        game.setTarget(at, who?.id);
       },
       look,
       pinch: (k) => zoomBy(1 / k),
@@ -142,7 +159,7 @@ export function CameraRig() {
       window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('blur', onCancel);
     };
-  }, [gl, framing]);
+  }, [gl, framing, encounters]);
 
   useFrame((_, dt) => {
     const p = live.player;
@@ -152,7 +169,7 @@ export function CameraRig() {
         useGame.getState().setTarget(null);
         live.turned = -Infinity;
       }
-      live.steer = spot.current(held.x, held.y);
+      live.steer = spot.current(held.x, held.y).at;
     } else live.steer = null;
     // Lean in when a musician is in reach: closer, and framed between the two of you.
     const near = encounters.find((e) => e.id === useGame.getState().nearbyEncounter);
@@ -288,9 +305,7 @@ function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: nu
     if (!beyond && !hidden) return void (el.style.display = 'none');
     const x = beyond ? side * 0.88 : ndc.x;
     const y = beyond ? 0.1 : THREE.MathUtils.clamp(ndc.y, -0.1, 0.5);
-    el.style.display = 'block';
-    el.style.transform = `translate(${((x + 1) / 2) * size.width}px, ${((1 - y) / 2) * size.height}px) translate(-50%, -50%) rotate(${beyond ? (side > 0 ? 0 : 180) : 90}deg)`;
-    return;
+    return place(el, ((x + 1) / 2) * size.width, ((1 - y) / 2) * size.height, beyond ? (side > 0 ? 0 : Math.PI) : Math.PI / 2);
   }
   ndc.project(camera);
   const onScreen = Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.85 && ndc.z < 1;
@@ -303,6 +318,13 @@ function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: nu
   ay *= k;
   const x = ((ax + 1) / 2) * size.width;
   const y = ((1 - ay) / 2) * size.height;
+  place(el, x, y, Math.atan2(-ay, ax));
+}
+
+/** The arrow at a point of the screen, but never on the controls or under a camera: its parent is the room it has. */
+function place(el: HTMLElement, x: number, y: number, turn: number) {
+  const room = el.parentElement!;
+  const within = (v: number, from: number, length: number) => THREE.MathUtils.clamp(v - from, 16, Math.max(16, length - 16));
   el.style.display = 'block';
-  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${Math.atan2(-ay, ax)}rad)`;
+  el.style.transform = `translate(${within(x, room.offsetLeft, room.offsetWidth)}px, ${within(y, room.offsetTop, room.offsetHeight)}px) translate(-50%, -50%) rotate(${turn}rad)`;
 }

@@ -115,16 +115,16 @@ EncounterDef { id, musicianId, position:[x,z], facing, radius, boss?: {wins} }
 
 ### 4.3 Player & camera
 - A circle on the ground against static boxes (`resolveCircle`). Controls: one finger walks (tap to go there, hold to steer), two look
-  (`scene/gestures.ts`, ADR-0011), WASD (desktop), and an interact button (REF-002 A/B buttons).
+  (`scene/gestures.ts`, ADR-0011), WASD (desktop), and one button that appears beside a musician (Battle, Rematch or Replay); tapping them asks too.
 - `scene/aim.ts` turns a tap into a spot: the ground, up to a wall, in front of a musician, or towards the sky. `route` (`@bb/world`) finds the way there round buildings.
 - **Fixed isometric-style follow camera** (W5): narrow-FOV perspective, high
   angle, smooth follow, pinch/scroll zoom between close (REF-001) and overview
   (REF-002). No collision handling needed, since nothing comes between a camera
   this high and the player. Buildings in front of the player fade/cut away.
-- Interact prompt when inside an `EncounterDef.radius`; off-screen musicians/
+- Battle prompt when inside an `EncounterDef.radius`; off-screen musicians/
   objectives get an edge arrow (U4).
 - Post-processing stack per W7, behind quality presets (`clean`, `mood`, `full`).
-- **Three views** (`scene/views.ts`, round button or V; kept in saves): city (above), bird's-eye (above and behind you) and first person.
+- **Three views** (`scene/views.ts`, pause menu or V; kept in saves): city (above), bird's-eye (above and behind you) and first person.
   In the last two, W/S walk and A/D turn. The view comes round behind you as you walk; two fingers or a right-drag look around, and in the city view slide it.
   `pnpm touch-check` tries the gestures in all three.
   A wall behind you pushes the camera in. `store.low` is on while the camera is among the buildings: it mounts the back walls

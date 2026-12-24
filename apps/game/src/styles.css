@@ -1,2 +1,4 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #d9d4ca; }
+/* On an iPhone or iPad, 1rem is the text size chosen in Settings (17 px as it comes). */
+@supports (-webkit-touch-callout: none) { html { font: -apple-system-body; } }

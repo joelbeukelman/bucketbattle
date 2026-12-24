@@ -80,7 +80,7 @@ async function battles() {
     teleport(encounters[0].at[0] + 2, encounters[0].at[1] + 2);
   });
   // Already beaten, so they wait to be asked.
-  await page.locator('.hud-btn-a').click();
+  await page.locator('.hud-battle').click();
   await page.locator('.battle-card').waitFor();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${out}/battle-beside.png` });

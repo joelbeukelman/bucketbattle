@@ -1,6 +1,7 @@
+import { useGame } from '../src/store';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { aim, FARTHEST } from '../src/scene/aim';
+import { aim, pick, FARTHEST } from '../src/scene/aim';
 import { createGestures } from '../src/scene/gestures';
 
 const record = () => {
@@ -72,5 +73,21 @@ describe('where a tap goes', () => {
     const [x, z] = aim(ray(0, 1.8, 9), { from, walls: [], people: [{ at: [0, 9], radius: 4 }] });
     expect(x).toBeCloseTo(0);
     expect(z).toBeCloseTo(9 - 2.4);
+  });
+  it('says who you tapped, from afar and when you are already with them', () => {
+    const them = { at: [0, 9] as [number, number], radius: 4 };
+    expect(pick(ray(0, 1.8, 9), { from, walls: [], people: [them] }).who).toBe(them);
+    expect(pick(ray(0, 1.8, 9), { from: { x: 0, z: 6 }, walls: [], people: [them] }).who).toBe(them);
+    expect(pick(ray(5, 0, 9), { from, walls: [], people: [them] }).who).toBeUndefined();
+  });
+});
+
+describe('asking for a battle', () => {
+  it('lasts until you go somewhere else', () => {
+    const g = useGame.getState();
+    g.setTarget([1, 2], 'deuce');
+    expect(useGame.getState().asked).toBe('deuce');
+    g.setTarget([5, 5]);
+    expect(useGame.getState().asked).toBeNull();
   });
 });

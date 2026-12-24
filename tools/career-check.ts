@@ -111,7 +111,7 @@ async function run(name: keyof typeof screens) {
   await near(dot);
   await page.locator('.hud-prompt.locked').waitFor();
   await shot('boss-prompt', 1500);
-  await page.locator('.hud-btn-a').click();
+  await page.locator('.hud-battle').click();
   await page.locator('.battle-songs').waitFor();
   if (!(await button('Tier 4').isDisabled())) fail('a locked boss battle can be chosen');
   await shot('songs');
