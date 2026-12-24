@@ -40,6 +40,8 @@ export const Measured = z.object({
   headForward: share(0.012),
   /** Depth of the back of the skull. */
   headBack: times(),
+  /** How far the top of the forehead slopes back, as a share of head height. */
+  forehead: share(0),
   knee: share(0.262),
   ankle: share(0.075),
   /** How far the ankles are set behind the body. */
@@ -57,6 +59,12 @@ export const Measured = z.object({
   footLength: share(0.226),
   footWidth: share(0.116),
   toeOut: share(0.37),
+  /** Height of laced shoes, against the usual cut. */
+  footHeight: times(),
+  /** How far the heel of a laced shoe sticks out behind the ankle. */
+  heel: share(0.042),
+  /** How far the hands hang clear of the clothes. */
+  armsOut: share(0.016),
   /** Face, as shares of head height: 0 is the chin, 1 the crown. */
   eye: share(0.158),
   eyeY: share(0.485),
@@ -67,6 +75,8 @@ export const Measured = z.object({
   earY: share(0.345),
   nose: times(),
   brow: times(),
+  /** Skin between the brows, each side of the middle, as a share of head height. */
+  browGap: share(0.012),
   /** Slope of the brows: positive drops the inner ends into a scowl. */
   scowl: share(0),
   /** Width of the mouth. */
@@ -84,7 +94,7 @@ export const CharacterDef = z.object({
   role: z.enum(['musician', 'player']).default('musician'),
   /**
    * How the battle rendition is built. `sculpted` follows the character's turnaround (docs/characters/SCULPTED.md);
-   * `classic` is for characters with no turnaround to measure: Pocket and the ones players make.
+   * New player characters share Pocket's measurements. `classic` is left for ones saved before Pocket had a turnaround.
    */
   form: z.enum(['classic', 'sculpted']).default('classic'),
   /** How they stand when nothing is happening: hands in jacket pockets, a thumb in the belt, a hand on the hip, behind the back, or on the backpack straps. */

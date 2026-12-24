@@ -3,20 +3,30 @@
   "name": "Pocket",
   "genre": "Player",
   "role": "player",
-  "body": { "height": 1.44, "headScale": 1.06, "build": 0.95, "shoulders": 0.95, "legs": 0.97, "earScale": 1.15, "neck": 1 },
-  "skin": "#8a573a",
-  "face": { "brows": "#1b1210", "lids": 0.12, "mouth": 0.8, "beard": false },
-  "hair": { "kind": "afro", "color": "#2b1a14" },
+  "form": "sculpted",
+  "body": { "height": 1.44, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.8, "neck": 1 },
+  "street": { "headScale": 1.06, "build": 0.95, "shoulders": 0.95, "legs": 0.97, "earScale": 1.15 },
+  "measured": {
+    "hip": 0.42, "shoulder": 0.718, "chin": 0.772, "head": 0.228, "headWidth": 0.16, "headForward": 0.01,
+    "knee": 0.28, "ankle": 0.1, "ankleBack": 0.022, "shoulderX": 0.076, "hipX": 0.05, "stance": 0.008,
+    "wrist": 0.396, "hand": 0.112, "arm": 0.0108, "leg": 0.0185, "neck": 0.0165,
+    "footLength": 0.252, "footWidth": 0.126, "toeOut": 0.17, "footHeight": 1.17,
+    "eye": 0.115, "eyeY": 0.485, "eyeX": 0.265, "noseY": 0.385, "mouthY": 0.27, "earY": 0.325, "nose": 0.72, "brow": 0.95, "scowl": 0.13, "browGap": 0.05, "forehead": 0.17, "armsOut": 0.075, "heel": 0.066, "mouth": 0.74, "jaw": 1
+  },
+  "skin": "#9a6542",
+  "face": { "brows": "#17120f", "lids": 0.1, "mouth": 0.42, "lips": 0.8, "beard": false },
+  "hair": { "kind": "afro", "color": "#251d17" },
   "hat": { "kind": "none", "color": "#2fc6b8" },
-  "top": { "kind": "raglan", "color": "#f1e7d0", "color2": "#e5573f", "color3": "#f6b91f" },
-  "bottom": { "kind": "baggy-shorts", "color": "#35426e", "length": 1 },
-  "socks": { "kind": "tube", "color": "#f4efe2", "color2": "#2fc6b8" },
-  "shoes": { "kind": "hi-tops", "color": "#efe8d8", "color2": "#2fc6b8", "sole": "#fbf8f0", "laces": "#e5573f" },
+  "top": { "kind": "raglan", "color": "#ecd3a0", "color2": "#ee5f4e", "color3": "#f0a41e" },
+  "bottom": { "kind": "baggy-shorts", "color": "#2f5068", "length": 1 },
+  "socks": { "kind": "tube", "color": "#ecd8ac", "color2": "#0c5a57" },
+  "shoes": { "kind": "hi-tops", "color": "#f0dcb0", "color2": "#0c5a57", "sole": "#0a4f4b", "laces": "#d6463c" },
   "accessories": [
-    { "kind": "backpack", "color": "#2fc6b8", "color2": "#1f8f8a", "size": 1 },
-    { "kind": "headphones", "color": "#dfe6ee", "color2": "#7fd6ff", "size": 1 },
+    { "kind": "backpack", "color": "#0c5a57", "color2": "#23857c", "size": 1 },
+    { "kind": "headphones", "color": "#e6ece9", "color2": "#a9dbd6", "size": 1 },
     { "kind": "pencils", "color": "#f6b91f", "color2": "#ef8fa3", "size": 1 }
   ],
   "instrument": { "kind": "none", "color": "#f6b91f" },
-  "history": [{ "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." }, { "date": "2026-12-21", "note": "First design of the player: afro with two pencils, headphones off the ears, baseball tee, teal backpack." }]
+  "reference": "docs/references/images/char-07-kid-turnaround.jpg",
+  "history": [{ "date": "2026-12-24", "note": "Battle version rebuilt from the user's turnaround in the sculpted form: afro cut clear of the face, star tee, cuffed shorts, day pack, headphones facing out and a pencil behind each ear. The street version keeps its build and takes the new colours." }, { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." }, { "date": "2026-12-21", "note": "First design of the player: afro with two pencils, headphones off the ears, baseball tee, teal backpack." }]
 }

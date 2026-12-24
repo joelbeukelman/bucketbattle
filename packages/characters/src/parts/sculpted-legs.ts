@@ -110,6 +110,11 @@ export function trousers(def: CharacterDef, d: Dims, put: Put) {
         ? [leg(hemY, 0.0425, 0.045, 0.001), leg(hipY - H * 0.035, 0.0405, 0.044, 0.004), leg(hipY + H * 0.03, 0.037, 0.042, 0.012)]
         : [leg(hemY, 0.04, 0.045, 0, 3), leg(hemY + H * 0.012, 0.0455, 0.0505, 0, 3), leg(hemY + H * 0.07, 0.0465, 0.0515, 0.002, 3), leg(hipY - H * 0.045, 0.0425, 0.051, 0.006, 3), leg(hipY + H * 0.02, 0.035, 0.05, 0.014, 2.8)];
     put(`${side}UpLeg`, loft(shape, { segments: 10, jitter: 0.03, seed: 4 + sx, paint: ({ row, col }) => shade(b.color, (noise(row, col, 7) - 0.5) * 0.014) }), cloth, hang);
+    if (def.role === 'player' && b.kind === 'baggy-shorts') {
+      // Turned-up hems.
+      const cuff = [hemY - H * 0.003, hemY + H * 0.001, hemY + H * 0.032, hemY + H * 0.036].map((y, i): Ring => ((r) => ({ ...r, y, rx: r.rx * (i === 0 || i === 3 ? 1.01 : 1.07), rz: r.rz * (i === 0 || i === 3 ? 1.01 : 1.07) }))(ringAt(shape, Math.max(y, hemY + H * 0.012))));
+      put(`${side}UpLeg`, loft(cuff, { segments: 10, jitter: 0.02, paint: ({ row, col }) => shade(b.color, 0.03 + (noise(row, col, 5) - 0.5) * 0.02) }), cloth, hang);
+    }
     const lk = d.legR / (H * 0.0165);
     const skin = (y: number, r: number): Ring => ({ y, rx: H * r * lk, rz: H * r * 1.12 * lk, x: x(y), z: z(y), n: 2.4 });
     const sockTop = s.kind === 'none' ? ankleY : kneeY - H * 0.017;
@@ -157,12 +162,14 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
   const s = def.shoes;
   const m = d.measured!;
   const kind = s.kind as keyof typeof SHOES;
-  const cut = SHOES[kind];
+  const up = m.footHeight;
+  const cut = { ...SHOES[kind], sole: SHOES[kind].sole * up, last: SHOES[kind].last.map(([u, half, crown, top]): Station => [u, half, crown, top * up]) };
+  const own = def.role === 'player';
   const wide = d.footW / (H * 0.116);
   const accent = s.color2 ?? s.color;
   const sole = s.sole ?? '#f2efe8';
   const place = (g: THREE.BufferGeometry) => {
-    g.translate(0, 0, -H * 0.042);
+    g.translate(0, 0, -H * m.heel);
     g.rotateY(sx * m.toeOut);
     g.translate(sx * (d.hipX + H * m.stance), 0, d.ankleZ);
     return g;
@@ -189,6 +196,8 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
     if (k >= 4 && u < 0.38) return lining;
     if (kind === 'work-boots') return facet(k === 3 && u < 0.4 ? mix(s.color, accent, 0.6) : u < 0.08 ? mix(s.color, accent, 0.4) : u > 0.68 ? shade(s.color, 0.03) : s.color);
     if (kind === 'platform-sneakers') return facet(u > 0.68 ? shade(s.color, 0.03) : k === 2 && u > 0.3 && u < 0.5 ? shade(s.color, 0.09) : s.color);
+    // The player's: plain, with a deep heel counter and a patch at the ankle.
+    if (own && !s.toe) return facet((k === 0 && u < 0.4) || (k === 1 && u < 0.16) || (k === 2 && u > 0.2 && u < 0.4) ? accent : s.color);
     if (u > 0.6) return facet(k === 0 && u < 0.7 ? accent : toe);
     if (k >= 3) return facet(u > 0.4 ? s.color : accent);
     if (k === 2) return facet(u > 0.3 ? accent : s.color);
@@ -201,7 +210,7 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
     return [p, p.map(() => mid)];
   };
   on(hide(closed(rows[rows.length - 1]!), () => toe), mat(toe));
-  on(hide(closed(rows[0]!), (_, c) => (kind === 'hi-tops' && c > 2 && c < 8 ? accent : s.color), true), mat(s.color));
+  on(hide(closed(rows[0]!), (_, c) => (kind === 'hi-tops' && (own ? c < 2 || c > 8 : c > 2 && c < 8) ? accent : s.color), true), mat(s.color));
 
   // Cupsole: a slab with moulded lines round it, lifting a little at the toe.
   const edge = (k: number): [number, number][] => {
@@ -257,7 +266,7 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
     on(g, mat(color, 'cloth'));
   };
   tongue(tw, th, H * 0.0055, kind === 'work-boots' ? accent : s.color);
-  if (kind === 'hi-tops' && !s.strap) tongue(tw * 0.72, th * 0.86, H * 0.0068, s.toe ? s.color : '#f1efea', H * 0.002);
+  if (kind === 'hi-tops' && !s.strap) tongue(tw * 0.72, th * 0.86, H * 0.0068, s.toe || own ? shade(s.color, 0.02) : '#f1efea', H * 0.002);
   for (const k of [1, -1]) {
     const loop = torus(H * 0.0125, cord * 0.42, { radial: 4, tubular: 8 });
     loop.scale(1.35, 0.8, 1);

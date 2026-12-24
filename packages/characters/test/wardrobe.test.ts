@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
-import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
+import { BODY, buildCharacter, canWear, EXTRAS, MAX_EXTRAS, randomLook, reshape, toggleExtra, WARDROBE, wear, wearing, type Slot } from '../src';
 import { rng } from '../src/geometry';
 
 const pocket = CharacterDef.parse(JSON.parse(readFileSync('assets/data/characters/07-kid.json', 'utf8')));
@@ -87,14 +87,24 @@ describe('wardrobe', () => {
     const prizes = [...Object.values(WARDROBE).flat(), ...EXTRAS].filter((c) => c.prize).map((c) => c.kind);
     expect(prizes.length).toBeGreaterThan(0);
     for (let i = 0; i < 200; i++) {
-      const look = randomLook(rng(i));
+      const look = randomLook(pocket, rng(i));
       expect(prizes).not.toContain(look.hat.kind);
       for (const a of look.accessories) expect(prizes).not.toContain(a.kind);
     }
   });
 
   it('makes random looks that are valid and the same for the same dice', () => {
-    for (let i = 0; i < 60; i++) expect(CharacterDef.safeParse(randomLook(rng(i))).success).toBe(true);
-    expect(randomLook(rng(4))).toEqual(randomLook(rng(4)));
+    for (let i = 0; i < 60; i++) expect(CharacterDef.safeParse(randomLook(pocket, rng(i))).success).toBe(true);
+    expect(randomLook(pocket, rng(4))).toEqual(randomLook(pocket, rng(4)));
+  });
+
+  it('gives new characters the proportions of Pocket, and lets the sliders reach the street too', () => {
+    const look = randomLook(pocket, rng(2));
+    expect(look.form).toBe('sculpted');
+    expect(look.measured).toEqual(pocket.measured);
+    const wide = reshape(pocket, 'build', 1.3);
+    expect({ ...wide.body, ...wide.street }.build).toBe(1.3);
+    expect(wide.street!.headScale).toBe(pocket.street!.headScale);
+    expect(CharacterDef.safeParse(wide).success).toBe(true);
   });
 });

@@ -1,8 +1,8 @@
 # Sculpted characters
 
 How the battle version of each musician is built: measured off the concept art instead of drawn by eye.
-**Decided 2026-12-23: match the art** (option A; the pushed-further option B was dropped). All seven musicians use it.
-Pocket and characters made in the creator stay `classic`, because there is no turnaround to measure.
+**Decided 2026-12-23: match the art** (option A; the pushed-further option B was dropped). All seven musicians and Pocket use it.
+New characters made in the creator take Pocket's measurements; ones saved before 2026-12-24 stay `classic`.
 
 - Turn it on with `"form": "sculpted"` in the character JSON.
 - `measured` holds the proportions, as shares of standing height (feet to the top of the skull, no hat). Each field is explained in
@@ -28,6 +28,7 @@ Overlap per view, in the order they stand on the sheet:
 | Dot | 75% 75% 79% 75% | 87% 83% 89% 86% | 8,493 → 8,997 |
 | Rudy | 77% 75% 69% 73% | 83% 83% 70% 77% | 7,887 → 7,483 |
 | Click | 74% 79% 75% 59% | 78% 86% 80% 76% | 9,759 → 10,477 |
+| Pocket | 64% 70% 65% 68% (measurements only) | 84% 82% 90% 86% | 7,236 → 7,790 |
 
 Overlap only judges the outline; faces, folds and colour are judged by eye. The sheets also disagree with themselves:
 Gallon's front view has no beanie, Click's headband comes and goes, and Dot's side view grows a cap brim. No model can match every view.
@@ -53,8 +54,13 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 - With arms straight up, a small ball shows at the shoulder.
 
 ## Pocket
-The player has no concept art. A turnaround in the same style (front, 3/4, side, back) is needed before measuring. The prompt is in `PROMPT-MATRIX.md` under `07-kid`.
-Whatever is decided there also decides what the creator's characters look like.
+Measured from the user's turnaround (2026-12-24). Pocket's own pieces, in `sculpted-wear.ts` and `sculpted-legs.ts`: the round afro cut clear of the face,
+star tee, turned-up shorts, day pack, headphones facing out and a pencil behind each ear. The pack, shorts and shoe colouring only apply to `role: player`,
+so Click's bag and Dot's shorts keep their look.
+- `measured` gained `footHeight`, `heel`, `armsOut`, `forehead` and `browGap`; the defaults leave the band as it was.
+- Players can wear anything together, so their chain and dreads have fewer sides than the band's. That keeps the heaviest outfit under 15,000.
+- The drawing shows one pencil at a time; the model has two, because they are the first pair of sticks.
+- Still short: the hands hang closer than drawn, and the shoes have one ankle patch and no sweep along the side.
 
 ## Mouths
 
