@@ -4,3 +4,4 @@ export * from './musician';
 export * from './environment';
 export * from './rudiment';
 export * from './backing';
+export * from './radio';

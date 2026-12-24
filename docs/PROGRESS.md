@@ -21,6 +21,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 35: a radio for the map
+- User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
+- `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
+- It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
+- All 20 songs are in `assets/radio` (about 18 MB, all at the same loudness); the user agreed to the downloads and to the public repo.
+- `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
+- It plays on the home screen too, from a round button under the sound switch, and the song carries on into the game. While it is on, Gallon there only mimes: his groove and a song would clash. The pause menu holds it.
+
 ## 2026-12-24 — Session 34: bird's-eye and first person
 - User: change perspective on the street from the UI (ADR-0010). New round button above B (or V) goes city → bird's-eye → first person. The choice is saved.
 - Down there you drag to look, tap to walk, and the arrow keys turn you. The yellow arrow points left or right, or marks a musician hidden by a building.

@@ -6,6 +6,7 @@ import { setMuted } from '../sound';
 import { PauseButton } from './Pause';
 import { MapView } from './MapView';
 import { VIEW_NAMES } from '../scene/views';
+import { RadioPlayer } from '../radio/RadioPlayer';
 import { FansIcon, SoundIcon, ViewIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
@@ -120,11 +121,14 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           )}
         </div>
       )}
-      {onNext && (
-        <button className="hud-next" onClick={onNext}>
-          Go to the next level
-        </button>
-      )}
+      <div className="hud-dock">
+        {onNext && (
+          <button className="hud-next" onClick={onNext}>
+            Go to the next level
+          </button>
+        )}
+        <RadioPlayer />
+      </div>
       {toast && <div className="hud-toast">{toast}</div>}
 
       <div className="hud-buttons">

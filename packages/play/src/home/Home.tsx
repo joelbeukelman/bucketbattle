@@ -7,6 +7,7 @@ import { fansOf, playerDrums, starCount, type Gear } from '../career';
 import { latest, lookOf, POCKET, useSaves, type SavedGame } from '../saves';
 import { audio, play, setMuted } from '../sound';
 import { useGame } from '../store';
+import { RadioPlayer, useRadio } from '../radio/RadioPlayer';
 import { bare, Creator, shotOf, type Tab } from './Creator';
 import { FrontStage, type Reaction } from './FrontStage';
 import { ThumbStudio, Thumb } from './thumbs';
@@ -67,13 +68,18 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
   useEffect(() => {
     const unlock = () => audio.unlock();
     window.addEventListener('pointerdown', unlock);
+    window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', unlock);
     return () => {
       window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('pointerup', unlock);
       window.removeEventListener('keydown', unlock);
     };
   }, []);
-  useEffect(() => audio.setBandLevel(screen.at === 'create' ? 0.16 : 0.42), [screen.at]);
+  useRadio();
+  const radio = useGame((s) => s.station !== null);
+  // Two songs at two speeds is noise: while the radio is on, the musician here only mimes.
+  useEffect(() => audio.setBandLevel(radio ? 0 : screen.at === 'create' ? 0.16 : 0.42), [screen.at, radio]);
   // The next screen starts at its own first control, for keys and screen readers.
   const shown = useRef(screen.at);
   useEffect(() => {
@@ -307,9 +313,12 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
           </div>
         )}
         {screen.at !== 'create' && (
-          <button className="round home-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
-            <SoundIcon muted={muted} />
-          </button>
+          <div className="home-corner">
+            <button className="round" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+              <SoundIcon muted={muted} />
+            </button>
+            <RadioPlayer compact />
+          </div>
         )}
       </ThumbStudio>
     </div>
