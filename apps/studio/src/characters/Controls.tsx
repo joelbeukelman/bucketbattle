@@ -48,6 +48,7 @@ export function Controls({ def, update }: { def: CharacterDef; update: (fn: (d: 
           <Slider key={key} label={label} min={min} max={max} step={step} format={two} value={def.body[key]} onChange={(v) => update((d) => void (d.body[key] = v))} />
         ))}
         <Slider label="Heavy lids" min={0} max={1} step={0.01} format={two} value={def.face.lids} onChange={(v) => update((d) => void (d.face.lids = v))} />
+        <Slider label="Lips" min={0.6} max={1.4} step={0.05} format={two} value={def.face.lips} onChange={(v) => update((d) => void (d.face.lips = v))} />
         <Slider label="Mouth, frown to smile" min={-1} max={1} step={0.05} format={two} value={def.face.mouth} onChange={(v) => update((d) => void (d.face.mouth = v))} />
         <div className="swatches">
           <ColorField label="Skin" value={def.skin} onChange={(v) => update((d) => void (d.skin = v))} />

@@ -48,10 +48,17 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 
 ## Still short of the art
 - Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture (C7: hard facets).
-- Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are thin lines.
+- Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are full, like Casey's.
 - The art has cooler, more directional light. That is lighting, not modelling, and would touch every scene.
 - With arms straight up, a small ball shows at the shoulder.
 
 ## Pocket
 The player has no concept art. A turnaround in the same style (front, 3/4, side, back) is needed before measuring. The prompt is in `PROMPT-MATRIX.md` under `07-kid`.
 Whatever is decided there also decides what the creator's characters look like.
+
+## Mouths
+
+- **Everyone has full lips in battle** (user's pick of three concepts, 2026-12-24): a shaded upper lip with a dip in the middle, a lower one that catches the light, teeth and a tongue behind them. The street version keeps a line, because lips don't show at that size.
+- The mouth is one surface with a fixed set of facets (`parts/lips.ts`). `setFace` gives it a curve and how far it is open, and it is redrawn in place inside the merged mesh, so it costs no extra draw call.
+- The deadpan is a mild frown; the full one is kept for a wince. An open mouth loses the frown and stops short of the chin, and the upper lip lifts where the chin is close (Click).
+- `face.lips` (0.6 to 1.4) sets how full they are, `face.mouth` the resting curve.

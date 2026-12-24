@@ -1,10 +1,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { JOINTS, type BoneName, type Rig } from './rig';
+import type { MouthShape } from './parts/lips';
 import { finishMaterial, noise, type Finish } from './geometry';
 
 /** Optional `mesh.userData.weights`: how a point (character space, rest pose) is shared between up to four joints, adding up to 1. */
 export type Weigh = (p: THREE.Vector3) => [BoneName, number][];
+
+/** Where the lips landed in a merged mesh, in points. */
+interface Mouth {
+  shape: MouthShape;
+  from: number;
+  size: number;
+  /** From the head to character space, at rest. */
+  at: THREE.Matrix4;
+}
 
 /**
  * Collapse the ~100 part meshes the builders make into a handful of draw calls
@@ -32,7 +42,7 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
     bones[name] = bone;
   }
 
-  const buckets = new Map<string, { skinned: boolean; finish: Finish; geos: THREE.BufferGeometry[] }>();
+  const buckets = new Map<string, { skinned: boolean; finish: Finish; geos: THREE.BufferGeometry[]; mouth?: Mouth }>();
   const sources = new Set<THREE.Material>();
   const take = (mesh: THREE.Mesh, boneIndex: number | null) => {
     const m = mesh.material as THREE.MeshStandardMaterial;
@@ -68,6 +78,7 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
     const key = `${boneIndex === null ? 'static' : 'skin'}:${finish === 'cloth' ? 'matte' : finish}`;
     let b = buckets.get(key);
     if (!b) buckets.set(key, (b = { skinned: boneIndex !== null, finish, geos: [] }));
+    if (mesh.userData.mouth) b.mouth = { shape: mesh.userData.mouth, from: b.geos.reduce((sum, x) => sum + x.attributes.position!.count, 0), size: n, at: mesh.matrixWorld.clone() };
     b.geos.push(g);
   };
 
@@ -102,10 +113,29 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
     // Bounds come from the bind pose; posed arms can leave them, and there are only a few draws.
     mesh.frustumCulled = false;
     root.add(mesh);
+    if (b.mouth) bones.Head.userData.mouth = mouthMover(geo, b.mouth);
     if (mesh instanceof THREE.SkinnedMesh) mesh.bind(skeleton, new THREE.Matrix4());
   }
   // Per-part flat materials were only colour carriers and were never rendered.
   for (const m of sources) m.dispose();
 
   return { rig: bones };
+}
+
+/** Bends the lips where they ended up in the merged mesh, and sends only those points to the graphics card. */
+function mouthMover(geo: THREE.BufferGeometry, { shape, from, size, at }: Mouth) {
+  const all = geo.attributes.position as THREE.BufferAttribute;
+  all.setUsage(THREE.DynamicDrawUsage);
+  const points = new Float32Array(size * 3);
+  let was = [NaN, NaN];
+  return (curve: number, open: number) => {
+    if (Math.abs(curve - was[0]!) < 0.004 && Math.abs(open - was[1]!) < 0.004) return;
+    was = [curve, open];
+    shape(curve, open, points);
+    new THREE.BufferAttribute(points, 3).applyMatrix4(at);
+    all.array.set(points, from * 3);
+    all.clearUpdateRanges();
+    all.addUpdateRange(from * 3, points.length);
+    all.needsUpdate = true;
+  };
 }

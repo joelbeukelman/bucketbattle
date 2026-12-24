@@ -21,6 +21,12 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 38: lips
+- User: the cast has no lips; study the faces and smiles. Of three concepts (thin carved lips, full lips, a toothy grin) the user picked full lips, for everyone.
+- Every battle character now has lips, teeth and a tongue in one surface that bends with the mood (`docs/characters/SCULPTED.md`, "Mouths"). Before, a smile was three straight bars and a laugh a separate hole under them.
+- New data: `face.lips`, with a slider in the studio. The street versions are unchanged.
+- Seen on the way, not changed: half-shut and wincing eyelids poke through the brows, on Click and Rudy most.
+
 ## 2026-12-24 — Session 37: battles keep time
 - User: playing it back felt off against the metronome and gave wrong misses. Two causes, both worst on phones and Bluetooth:
   - A tap was judged as if the phone sounds at once. Lining your drum up with the click by ear put you early by the phone's delay: at 100 ms, perfect playing scored 40%. Now `lagOf` learns each player's constant offset (up to 200 ms) from their own taps and takes it out. Uneven playing still costs.

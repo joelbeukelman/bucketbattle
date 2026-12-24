@@ -123,6 +123,8 @@ export const CharacterDef = z.object({
       lids: z.number().min(0).max(1).default(0.45),
       /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
       mouth: z.number().min(-1).max(1).default(-1),
+      /** How full the lips are, battle version only: 1 = the cast's. */
+      lips: z.number().min(0.6).max(1.4).default(1),
       beard: z.boolean().default(false),
       /** A tuft on the chin only. */
       goatee: z.boolean().default(false),

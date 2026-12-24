@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Weigh } from '../consolidate';
 import type { BoneName, Dims, Rig } from '../rig';
-import { add, box, disc, loft, lump, mat, mix, noise, patches, plate, rect, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
-import { eyeLayout, faceZ, headRings, mouthLayout, mouthZ } from './body';
+import { add, box, disc, loft, lump, mat, mix, noise, patches, plate, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
+import { eyeLayout, faceZ, headRings } from './body';
+import { buildLips } from './lips';
 import { chestLocal, onTorso, stick, strap } from './wear';
 import { dress, hair, hat, trinkets } from './sculpted-wear';
 import { laced, trousers } from './sculpted-legs';
@@ -545,7 +546,7 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
     add(head, loft([tuft(-drop, 0.35, 0.015), tuft(-drop * 0.4, 0.85, 0.02), tuft(up * 0.6, 1, 0.012), tuft(up, 0.8, -0.005)], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
   }
 
-  mouth(def, d, rig);
+  buildLips(def, d, rig);
 }
 
 /** Thick blocky cups turned to face forwards, with a red sunken bowl. */
@@ -618,33 +619,6 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * 0.012)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
     put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2, rig[`${side}Brow`]);
   }
-}
-
-function mouth(def: CharacterDef, d: Dims, rig: Rig) {
-  const h = d.headH;
-  const { y: my } = mouthLayout(d);
-  const dark = mat(mix(def.skin, '#140504', 0.82));
-  const k = d.measured!.mouth;
-  const lip = (joint: THREE.Object3D, x0: number, y0: number, x1: number, y1: number, thick: number) => {
-    const s = (x: number, y: number) => new THREE.Vector3(x * h, y, mouthZ(d, x * h, y));
-    const [a, b] = [s(x0, y0), s(x1, y1)];
-    const c = a.clone().add(b).multiplyScalar(0.5);
-    if (joint !== rig.Head) c.sub(joint.userData.rest as THREE.Vector3);
-    add(joint, box(a.distanceTo(b) * 1.05, h * thick, h * 0.024), dark, [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
-  };
-  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.036) * h * d.measured!.mouth;
-  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.13 * k * h);
-  lip(rig.Head, -0.06 * k, my, 0.06 * k, my, 0.021);
-  lip(rig.MouthLeft, 0.06 * k, my, 0.19 * k, corner, 0.015);
-  lip(rig.MouthRight, -0.19 * k, corner, -0.06 * k, my, 0.015);
-  const inside = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => {
-    geo.translate(0, y, z);
-    geo.rotateX(0.3);
-    add(rig.Jaw, geo, mat(color));
-  };
-  inside(plate(disc(h * 0.125, h * 0.125, 12, 0.02), h * 0.012, 0.98, h * 0.05), '#3a100e', 0, 0);
-  inside(plate(rect(h * 0.2, h * 0.03, 0.2), h * 0.004), '#f6f3ec', -h * 0.016, h * 0.012);
-  inside(plate(disc(h * 0.066, h * 0.05, 8), h * 0.004), '#c9524a', -h * 0.085, h * 0.012);
 }
 
 // ---------------------------------------------------------------- cap, hair, chain

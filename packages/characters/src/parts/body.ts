@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '@bb/schema';
 import type { Dims, Rig } from '../rig';
+import { buildLips } from './lips';
 import { sculptedEye, sculptedHead } from './sculpted';
 import { add, box, cyl, decal, disc, loft, lump, mat, mix, noise, plate, rect, ringAt, rng, shade, simplify, type LoftOpts, type Ring } from '../geometry';
 
@@ -268,35 +269,8 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     skin,
   );
 
-  // Mouth: one wide line. The corners turn on their own joints, and a talking or laughing mouth opens under it.
-  const { y: my } = mouthLayout(d);
-  const lipDark = mix(def.skin, '#1a0806', 0.78);
-  const lip = (joint: THREE.Object3D, x0: number, y0: number, x1: number, y1: number) => {
-    const s = (x: number, y: number) => new THREE.Vector3(x * h, y, mouthZ(d, x * h, y));
-    const [a, b] = [s(x0, y0), s(x1, y1)];
-    const c = a.clone().add(b).multiplyScalar(0.5);
-    const long = a.distanceTo(b) * 1.06;
-    if (joint !== head) c.sub(joint.userData.rest as THREE.Vector3);
-    add(joint, hero ? box(long, h * 0.017, h * 0.026) : decal(rect(long, h * 0.026, 0), h * 0.016), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
-  };
-  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.034) * h;
-  // How far each corner already turns up, so a smile gets past a deadpan rest (setFace).
-  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.125 * h);
-  lip(head, -0.06, my, 0.06, my);
-  lip(rig.MouthLeft, 0.06, my, 0.185, corner);
-  lip(rig.MouthRight, -0.185, corner, -0.06, my);
-  // Hangs from the lip line and leans back with the chin.
-  const inside = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => {
-    geo.translate(0, y, z);
-    geo.rotateX(0.3);
-    add(rig.Jaw, geo, mat(color), [0, 0, 0]);
-  };
-  const open = disc(h * 0.125, h * 0.125, hero ? 12 : 6, 0.02);
-  inside(hero ? plate(open, h * 0.012, 0.98, h * 0.05) : decal(open, h * 0.014), '#3a100e', 0, 0);
-  if (hero) {
-    inside(plate(rect(h * 0.2, h * 0.03, 0.2), h * 0.004), '#f6f3ec', -h * 0.016, h * 0.012);
-    inside(plate(disc(h * 0.066, h * 0.05, 8), h * 0.004), '#c9524a', -h * 0.085, h * 0.012);
-  }
+  if (hero) buildLips(def, d, rig);
+  else streetMouth(def, d, rig);
   if (def.face.goatee) {
     // Tuft on the point of the chin, jutting forward.
     add(head, loft([{ y: -h * 0.11, rx: h * 0.045, rz: h * 0.04, z: dd * 0.42 }, { y: -h * 0.06, rx: h * 0.08, rz: h * 0.06, z: dd * 0.39 }, { y: h * 0.0, rx: h * 0.1, rz: h * 0.075, z: dd * 0.35 }, { y: h * 0.06, rx: h * 0.06, rz: h * 0.04, z: dd * 0.36 }], { segments: hero ? 7 : 4, jitter: hero ? 0.2 : 0 }), mat(hair, 'cloth'));
@@ -305,6 +279,35 @@ export function buildHead(def: CharacterDef, d: Dims, rig: Rig) {
     const cz = dd * 0.2;
     add(head, loft([{ y: -h * 0.1, rx: w * 0.06, rz: dd * 0.05, z: cz + dd * 0.05 }, { y: -h * 0.03, rx: w * 0.16, rz: dd * 0.13, z: cz + dd * 0.02 }, { y: h * 0.06, rx: w * 0.24, rz: dd * 0.2, z: cz }, { y: h * 0.12, rx: w * 0.2, rz: dd * 0.24, z: cz - dd * 0.03 }], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
   }
+}
+
+/** The street version's mouth: one wide line. The corners turn on their own joints, and a talking or laughing mouth opens under it. */
+function streetMouth(def: CharacterDef, d: Dims, rig: Rig) {
+  const h = d.headH;
+  const { y: my } = mouthLayout(d);
+  const lipDark = mix(def.skin, '#1a0806', 0.78);
+  const lip = (joint: THREE.Object3D, x0: number, y0: number, x1: number, y1: number) => {
+    const s = (x: number, y: number) => new THREE.Vector3(x * h, y, mouthZ(d, x * h, y));
+    const [a, b] = [s(x0, y0), s(x1, y1)];
+    const c = a.clone().add(b).multiplyScalar(0.5);
+    const long = a.distanceTo(b) * 1.06;
+    if (joint !== rig.Head) c.sub(joint.userData.rest as THREE.Vector3);
+    add(joint, decal(rect(long, h * 0.026, 0), h * 0.016), mat(lipDark), [c.x, c.y, c.z], [0, -Math.atan2(b.z - a.z, b.x - a.x), Math.atan2(b.y - a.y, b.x - a.x)]);
+  };
+  const corner = my + def.face.mouth * (def.face.mouth > 0 ? 0.075 : 0.034) * h;
+  // How far each corner already turns up, so a smile gets past a deadpan rest (setFace).
+  rig.MouthLeft.userData.curve = rig.MouthRight.userData.curve = Math.atan2(corner - my, 0.125 * h);
+  lip(rig.Head, -0.06, my, 0.06, my);
+  lip(rig.MouthLeft, 0.06, my, 0.185, corner);
+  lip(rig.MouthRight, -0.185, corner, -0.06, my);
+  // Hangs from the lip line and leans back with the chin.
+  const inside = (geo: THREE.BufferGeometry, color: string, y: number, z: number) => {
+    geo.translate(0, y, z);
+    geo.rotateX(0.3);
+    add(rig.Jaw, geo, mat(color), [0, 0, 0]);
+  };
+  const open = disc(h * 0.125, h * 0.125, 6, 0.02);
+  inside(decal(open, h * 0.014), '#3a100e', 0, 0);
 }
 
 /** Hair styles. Hats sit on top; the scalp itself is painted on the skull. */
