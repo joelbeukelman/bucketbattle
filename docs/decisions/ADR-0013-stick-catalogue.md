@@ -15,11 +15,13 @@ no triangles to spare.
 - **Three versions of each shape** (`packages/characters/src/sticks`): up close (at most 1,100 triangles a stick), in a character's hands in a battle
   (at most 130) and on the street (at most 48, drawn longer and thicker, or it would be a pixel wide). The two light ones come from one short table
   of outline and colours.
+- **Slim, like real ones** (user's review). A plain stick is 26 times as long as it is wide (a real 5A is 28), with a small acorn tip, a long shoulder and a
+  maker's print. The novelties keep their idea on a stick you could really play with. The wild part belongs in what they do when played.
 - **Never an extra draw call.** Up close, how rough, metallic or lit a facet is sits in the geometry, so wood, steel and neon share one material. In a
   character's hands the sticks are merged into the body.
 - **On the street the player carries both sticks in the right hand.** The left keeps the stance the player chose.
 - **Colours are free, for plain wood too.** The choice is saved in `purse.sticks`.
-- **Sticks may not hide the drums.** `pnpm stick-check` puts every pair in hand and fails if less than 78% of a drumhead keeps its own colour.
+- **Sticks may not hide the drums.** `pnpm stick-check` puts every pair in hand and fails if less than 85% of a drumhead keeps its own colour.
 
 ## Alternatives
 - One model per pair, scaled down: 2 to 6 thousand triangles for something 20 pixels long. Rejected.

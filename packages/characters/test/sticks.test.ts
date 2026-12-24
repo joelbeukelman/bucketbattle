@@ -32,6 +32,22 @@ describe('sticks', () => {
     }
   });
 
+  it('is as slim as a real one', () => {
+    // A 5A is 28 times as long as it is wide. Novelties may be fatter, but never clubs.
+    const width = (y0: number, y1: number, g: THREE.BufferGeometry) => {
+      const p = g.attributes.position!;
+      let r = 0;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) >= y0 && p.getY(i) <= y1) r = Math.max(r, Math.hypot(p.getX(i), p.getZ(i)));
+      return r * 2;
+    };
+    for (const [name, look] of looks) {
+      const g = buildStick(look, 'hand');
+      const slim = 10 / width(3, 9.9, g);
+      if (look.shape === 'plain') expect(slim, name).toBeGreaterThan(24);
+      else if (!['timber', 'pixel'].includes(look.shape)) expect(slim, name).toBeGreaterThan(11);
+    }
+  });
+
   it('faces outwards, so nothing is see-through from the front', () => {
     for (const [name, look] of looks) for (const detail of Object.keys(MOST) as StickDetail[]) {
       const p = buildStick(look, detail).attributes.position!;
@@ -39,7 +55,7 @@ describe('sticks', () => {
       let volume = 0;
       const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
       for (let i = 0; i < p.count; i += 3) volume += a.fromBufferAttribute(p, i).dot(b.fromBufferAttribute(p, i + 1).cross(c.fromBufferAttribute(p, i + 2))) / 6;
-      expect(volume, `${name} ${detail}`).toBeGreaterThan(0.5);
+      expect(volume, `${name} ${detail}`).toBeGreaterThan(0.2);
     }
   });
 });

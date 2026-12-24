@@ -25,7 +25,8 @@ See `docs/ARCHITECTURE.md` §9.
 ## 2026-12-24 — Session 49: Drumsticks
 - User: step 2 of the drum shop. The stick catalogue as data, the sticks in battles, on the street and in the creator, light versions for the street, and the heavy pairs trimmed.
 - 18 pairs to buy, the plain one, the three won with fans and the locked Tuesday Sticks are now `assets/data/sticks.json` (ADR-0013). Nothing sells them yet, so in play you only see plain wood and the fan sticks, now rebuilt as real models.
-- Wet Paint went from 5,720 triangles a stick to 1,057, Hot Coals from 4,520 to under 1,100 and Little Dragon from 3,188 to 898. No pair adds a draw call anywhere.
+- Wet Paint went from 5,720 triangles a stick to 1,024, Hot Coals from 4,520 to 972 and Little Dragon from 3,188 to 903. No pair adds a draw call anywhere.
+- User review: the sticks were too thick. They are now half as wide, with a real tip, shoulder and maker's print, in the colours of real wood. The user also wants the playing effects (Show) to get creative; the sticks themselves stay true to life.
 - New to see now: the player carries their sticks on the street, plain wood comes in three colours, and the creator shows the real sticks.
 - Tune's sounds and Show's trails are in the data but not played: they come with the shop, where they are sold.
 - New `pnpm stick-check` (every pair in a battle, Low and High still easy to tell apart) and `pnpm stick-sheet` (all pairs in one picture).

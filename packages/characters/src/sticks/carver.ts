@@ -19,6 +19,12 @@ export interface TurnOpts {
 export const TAU = Math.PI * 2;
 
 /**
+ * Shapes are drawn about twice as wide as they come out, so small parts are easier to place. This brings them to size: a
+ * shaft of 0.36 becomes 0.19, which makes a stick 26 times as long as it is wide. A real 5A is 28 times.
+ */
+export const WIDTH = 0.53;
+
+/**
  * Cuts a stick out of flat facets (C7). It runs along +Y: tip at 0, butt at 10. Everything lands in one geometry, with
  * the surface stored per corner, so a pair of wood, steel and neon is still one draw call.
  */
@@ -42,7 +48,7 @@ export class Carver {
     const point = ([y, r]: [number, number], i: number): Point => {
       const a = (i / sides) * TAU + y * twist;
       const [x, z] = at(y);
-      return [x + Math.cos(a) * r, y, z + Math.sin(a) * r * flat];
+      return [(x + Math.cos(a) * r) * WIDTH, y, (z + Math.sin(a) * r * flat) * WIDTH];
     };
     for (let k = 0; k + 1 < rows.length; k++)
       for (let i = 0; i < sides; i++) {
@@ -59,23 +65,23 @@ export class Carver {
     this.turn(s, Array.from({ length: rings + 1 }, (_, k) => [y0 + ((y1 - y0) * k) / rings, r0 + ((r1 - r0) * k) / rings]), paint, o);
   }
 
-  /** Any three.js shape, put in place. */
-  add(s: Surface, color: string, geo: THREE.BufferGeometry, at: Point, turn: Point = [0, 0, 0]) {
+  /** Any three.js shape, put in place. It keeps its proportions, so it gets shorter as well as narrower. */
+  add(s: Surface, color: string, geo: THREE.BufferGeometry, at: Point, turn: Point = [0, 0, 0], width = WIDTH) {
     const g = geo.index ? geo.toNonIndexed() : geo;
-    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).setPosition(...at));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).scale(new THREE.Vector3(width, width, width)).setPosition(at[0] * width, at[1], at[2] * width));
     const p = g.attributes.position!;
     const corner = (i: number): Point => [p.getX(i), p.getY(i), p.getZ(i)];
     for (let i = 0; i < p.count; i += 3) this.tri(s, color, corner(i), corner(i + 1), corner(i + 2));
     g.dispose();
     geo.dispose();
   }
-  box(s: Surface, color: string, [w, h, d]: Point, at: Point, turn?: Point) {
-    this.add(s, color, new THREE.BoxGeometry(w, h, d), at, turn);
+  box(s: Surface, color: string, [w, h, d]: Point, at: Point, turn?: Point, width?: number) {
+    this.add(s, color, new THREE.BoxGeometry(w, h, d), at, turn, width);
   }
 
   /** A tube along points, with its own thickness at each. */
   sweep(s: Surface, path: Point[], radius: (step: number) => number, paint: Paint, sides: number) {
-    const points = path.map((p) => new THREE.Vector3(...p));
+    const points = path.map(([x, y, z]) => new THREE.Vector3(x * WIDTH, y, z * WIDTH));
     const ring = (k: number) => {
       const p = points[k]!;
       const along = points[Math.min(k + 1, points.length - 1)]!.clone().sub(points[Math.max(k - 1, 0)]!).normalize();
@@ -84,7 +90,7 @@ export class Carver {
       const side = along.clone().cross(out);
       return Array.from({ length: sides }, (_, i) => {
         const a = (i / sides) * TAU;
-        return p.clone().addScaledVector(out, Math.cos(a) * radius(k)).addScaledVector(side, Math.sin(a) * radius(k)).toArray();
+        return p.clone().addScaledVector(out, Math.cos(a) * radius(k) * WIDTH).addScaledVector(side, Math.sin(a) * radius(k) * WIDTH).toArray();
       });
     };
     let low = ring(0);

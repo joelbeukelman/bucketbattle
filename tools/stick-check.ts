@@ -14,7 +14,7 @@ const [out = 'docs/progress/sticks', url = 'http://localhost:5173/?q=clean&map=l
 mkdirSync(out, { recursive: true });
 const pairs = StickDef.array().parse(JSON.parse(readFileSync('assets/data/sticks.json', 'utf8')));
 /** Share of a drumhead that must still read as its own drum. */
-const CLEAR = 0.78;
+const CLEAR = 0.85;
 
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

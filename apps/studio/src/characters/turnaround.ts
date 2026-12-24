@@ -291,18 +291,18 @@ function sticks({ looks, width, height }: { looks: StickLook[]; width: number; h
   sun.position.set(3, 5, 8);
   scene.add(new THREE.HemisphereLight('#ffffff', '#b39a86', 2), sun);
   const plain = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
-  const step = 8;
+  const step = 5;
   looks.forEach((look, i) => {
     (['hand', 'hand', 'battle', 'street'] as const).forEach((detail, j) => {
       const m = new THREE.Mesh(buildStick(look, detail), detail === 'hand' ? stickMaterial() : plain);
-      m.position.set(i * step + [0, 2.1, 4, 5.4][j]!, 0, 0);
+      m.position.set(i * step + [0, 1.25, 2.4, 3.4][j]!, 0, 0);
       m.rotation.set(0.15, j === 1 ? 2.2 : 0.4, 0);
       scene.add(m);
     });
   });
   const w = looks.length * step;
   const h = (w * height) / width;
-  const cam = new THREE.OrthographicCamera(-1.6, w - 1.6, 5 + h / 2, 5 - h / 2, 0.1, 100);
+  const cam = new THREE.OrthographicCamera(-0.8, w - 0.8, 5 + h / 2, 5 - h / 2, 0.1, 100);
   cam.position.z = 40;
   renderer.render(scene, cam);
   return renderer.domElement.toDataURL('image/png');

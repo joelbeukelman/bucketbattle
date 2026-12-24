@@ -274,7 +274,7 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
 }
 
 /** Bigger than life on the street, where a real one would be a pixel wide. */
-const BIG = { hero: { long: 1, thick: 1 }, map: { long: 1.35, thick: 2 } };
+const BIG = { hero: { long: 1, thick: 1.15 }, map: { long: 1.35, thick: 1.9 } };
 
 /** One stick in a fist, running along the hand. `lean` tips it sideways, for two in one hand. */
 function holdStick(def: CharacterDef, d: Dims, hand: THREE.Object3D, lean = 0) {

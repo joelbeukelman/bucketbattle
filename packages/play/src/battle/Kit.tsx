@@ -84,7 +84,7 @@ function snare(color: string) {
 }
 
 /** Drum radii to one unit of a stick, which is 10 long: the hands stay out of the picture. */
-const STICK_SCALE = 0.36;
+const STICK_SCALE = 0.33;
 
 /** Height of a stick tip over the head: on it the moment you tap, a quick rebound, then a low hover. */
 const bounce = (s: number) => 0.13 * (1 - Math.exp(-s / 0.06)) + 0.5 * (s / 0.08) * Math.exp(1 - s / 0.08);

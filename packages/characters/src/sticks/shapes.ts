@@ -1,29 +1,32 @@
 import * as THREE from 'three';
 import type { StickShape } from '@bb/schema';
 import { box, noise, shade } from '../geometry';
-import { TAU, type Carver, type Paint, type Point, type Surface } from './carver';
+import { TAU, WIDTH, type Carver, type Paint, type Point, type Surface } from './carver';
 
 /** Up close: in your hands in a battle, and on the shop's wall. A stick stays under 1,100 triangles (sticks.test.ts). */
 type Shape = (k: Carver, colors: readonly [string, string, string, string]) => void;
 
 /** Always the same "random", so a pair never changes between visits. */
 const vary = (color: string, by: number, x: number, y = 0) => shade(color, (noise(x, y, 5) - 0.5) * by);
-const grain = (color: string): Paint => (i, row) => vary(color, 0.05, i, row);
+/** Long streaks, the way hickory is cut. */
+const grain = (color: string): Paint => (i, row) => vary(color, 0.045, i, row >> 2);
 const round = (a: number, r: number, y: number): Point => [Math.cos(a) * r, y, Math.sin(a) * r];
 
-const tip = (k: Carver, color: string, s: Surface = 'wood') => k.turn(s, [[-0.04, 0], [0, 0.13], [0.16, 0.25], [0.42, 0.28], [0.68, 0.17]], color);
-const butt = (k: Carver, color: string, s: Surface = 'wood', r = 0.36, y = 10) => k.turn(s, [[y - 0.12, r], [y, r * 0.86], [y + 0.12, 0]], color);
-/** From behind the tip to the full thickness. */
-const neck = (k: Carver, color: string, s: Surface = 'wood') => k.run(s, [0.68, 3], [0.17, 0.36], 3, s === 'wood' ? grain(color) : color);
+/** An acorn tip on a slim neck. */
+const tip = (k: Carver, color: string, s: Surface = 'wood') => k.turn(s, [[0, 0], [0.03, 0.12], [0.12, 0.21], [0.24, 0.24], [0.34, 0.2], [0.42, 0.14]], color);
+const butt = (k: Carver, color: string, s: Surface = 'wood', r = 0.36, y = 10) => k.turn(s, [[y - 0.12, r], [y - 0.03, r * 0.88], [y + 0.03, r * 0.6], [y + 0.04, 0]], color);
+/** The shoulder: from the neck out to the full thickness. */
+const neck = (k: Carver, color: string, s: Surface = 'wood') => k.turn(s, [[0.42, 0.14], [0.7, 0.16], [1.3, 0.24], [2, 0.32], [2.7, 0.36]], s === 'wood' ? grain(color) : color);
 const band = (k: Carver, y: number, h: number, color: string, s: Surface = 'gloss', r = 0.39) => k.turn(s, [[y, r - 0.03], [y + 0.03, r], [y + h - 0.03, r], [y + h, r - 0.03]], color);
 
 /** The everyday stick, in wood, metal or light. */
 const turned = (s: Surface): Shape => (k, [wood, end, dark]) => {
   tip(k, end, s);
   neck(k, wood, s);
-  k.run(s, [3, 9.88], [0.36, 0.36], 7, s === 'glow' ? wood : grain(wood));
-  butt(k, dark, s);
-  for (const y of [7.1, 7.4]) band(k, y, 0.12, dark, s, 0.375);
+  k.run(s, [2.7, 9.88], [0.36, 0.36], 4, s === 'glow' ? wood : grain(wood));
+  butt(k, wood, s);
+  // The maker's print, flat on the wood.
+  for (const [y, h] of [[6.2, 0.05], [6.35, 0.4], [6.85, 0.05]] as const) k.run(s, [y, y + h], [0.366, 0.366], 1, dark);
 };
 
 export const SHAPES: Record<StickShape, Shape> = {
@@ -102,14 +105,14 @@ export const SHAPES: Record<StickShape, Shape> = {
     for (let i = 0; i < 40; i++) {
       const a = i * 2.4;
       const s = Math.sqrt((i + 0.5) / 40);
-      const end: [number, number] = [Math.cos(a) * s * 1.15, Math.sin(a) * s * 0.5];
+      const end: [number, number] = [Math.cos(a) * s * 1.7, Math.sin(a) * s * 0.7];
       const from = 0.05 + s * s * 0.35;
-      k.run('gloss', [from, 4], [0.034, 0.024], 1, i % 3 ? wire : shade(wire, -0.12), { sides: 3, at: (y) => { const t = 1 - ((y - from) / (4 - from)) * 0.86; return [end[0] * t, end[1] * t]; } });
+      k.run('gloss', [from, 4], [0.04, 0.03], 1, i % 3 ? wire : shade(wire, -0.12), { sides: 3, at: (y) => { const t = 1 - ((y - from) / (4 - from)) * 0.86; return [end[0] * t, end[1] * t]; } });
     }
     k.turn('metal', [[3.8, 0.2], [3.95, 0.3], [4.5, 0.34], [4.6, 0.3]], copper);
     k.turn('felt', Array.from({ length: 14 }, (_, i) => [4.6 + i * 0.38, i % 2 ? 0.37 : 0.42]), grip);
     k.turn('metal', [[9.54, 0.42], [9.7, 0.46], [9.85, 0.4], [9.85, 0]], copper);
-    k.add('metal', copper, new THREE.TorusGeometry(0.26, 0.055, 4, 10), [0, 10.1, 0]);
+    k.add('metal', copper, new THREE.TorusGeometry(0.26, 0.055, 4, 10), [0, 9.96, 0]);
   },
 
   puff: (k, [felt, cord, wood]) => {
@@ -119,10 +122,10 @@ export const SHAPES: Record<StickShape, Shape> = {
       const f = 1 + (noise(Math.round(p.getX(i) * 50), Math.round(p.getY(i) * 50) + Math.round(p.getZ(i) * 50) * 7) - 0.5) * 0.1;
       p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.86, p.getZ(i) * f);
     }
-    k.add('felt', felt, ball, [0, 0.64, 0]);
-    for (let i = 0; i < 10; i++) k.box('felt', cord, [0.08, 0.76, 0.08], round((i / 10) * TAU, 0.73, 0.64), [0, -(i / 10) * TAU, 0]);
-    k.turn('gloss', [[1.25, 0.3], [1.4, 0.4], [1.65, 0.4], [1.8, 0.24]], cord);
-    k.run('wood', [1.7, 9.88], [0.22, 0.34], 7, grain(wood));
+    k.add('felt', felt, ball, [0, 0.4, 0]);
+    for (let i = 0; i < 10; i++) k.box('felt', cord, [0.08, 0.76, 0.08], round((i / 10) * TAU, 0.73, 0.4), [0, -(i / 10) * TAU, 0]);
+    k.turn('gloss', [[0.7, 0.3], [0.78, 0.4], [0.95, 0.4], [1.03, 0.24]], cord);
+    k.run('wood', [1, 9.88], [0.22, 0.34], 7, grain(wood));
     for (const y of [7, 7.35, 7.7, 8.05]) band(k, y, 0.2, felt, 'gloss', 0.36);
     butt(k, cord, 'gloss', 0.36);
   },
@@ -131,8 +134,8 @@ export const SHAPES: Record<StickShape, Shape> = {
     // Two stripes round, one facet further with every ring.
     const stripe = (from: number): Paint => (i, r) => ((((i - r - from) % 6) + 6) % 6 < 3 ? one : two);
     const o = { sides: 12 };
-    k.add('gloss', ball, new THREE.IcosahedronGeometry(0.36, 1), [0, 0.3, 0]);
-    k.run('gloss', [0.6, 3], [0.2, 0.39], 7, stripe(0), o);
+    k.add('gloss', ball, new THREE.IcosahedronGeometry(0.36, 1), [0, 0.18, 0]);
+    k.run('gloss', [0.32, 3], [0.2, 0.39], 7, stripe(0), o);
     k.run('gloss', [3, 9.7], [0.39, 0.39], 20, stripe(7), o);
     k.add('gloss', ball, new THREE.IcosahedronGeometry(0.52, 1), [0, 9.95, 0]);
     band(k, 9.35, 0.2, two, 'gloss', 0.45);
@@ -141,24 +144,24 @@ export const SHAPES: Record<StickShape, Shape> = {
   checker: (k, [dark, light, accent]) => {
     const o = { sides: 12 };
     tip(k, accent, 'gloss');
-    k.run('gloss', [0.68, 2.2], [0.17, 0.33], 2, accent);
+    k.run('gloss', [0.42, 2.2], [0.14, 0.33], 2, accent);
     k.run('gloss', [2.2, 7], [0.36, 0.38], 18, (i, r) => ((i + r) % 2 ? dark : light), o);
     band(k, 2.1, 0.16, accent, 'gloss', 0.41);
     band(k, 6.95, 0.16, accent, 'gloss', 0.42);
-    k.run('felt', [7.1, 9.5], [0.4, 0.4], 7, (i, r) => vary('#33343b', 0.12, i, r), o);
+    k.run('felt', [7.1, 9.75], [0.4, 0.4], 7, (i, r) => vary('#33343b', 0.12, i, r), o);
     // A skateboard wheel on the end.
-    k.add('gloss', accent, new THREE.CylinderGeometry(0.62, 0.62, 0.34, 12), [0, 9.75, 0]);
-    k.add('metal', '#d5d8de', new THREE.CylinderGeometry(0.26, 0.26, 0.42, 8), [0, 9.75, 0]);
+    k.add('gloss', accent, new THREE.CylinderGeometry(0.62, 0.62, 0.34, 12), [0, 9.84, 0]);
+    k.add('metal', '#d5d8de', new THREE.CylinderGeometry(0.26, 0.26, 0.42, 8), [0, 9.84, 0]);
   },
 
   paint: (k, [low, mid, high, wood]) => {
     tip(k, low, 'gloss');
     neck(k, wood);
-    k.run('wood', [3, 9.88], [0.36, 0.36], 3, wood);
+    k.run('wood', [2.7, 9.88], [0.36, 0.36], 3, wood);
     butt(k, high, 'gloss', 0.42);
     // A coat with drips running down out of it: every other one long, with a bead at the end.
     const coat = (color: string, from: number, salt: number) => {
-      const n = 9;
+      const n = 8;
       k.turn('gloss', [[from - 0.12, 0.4], [from, 0.47], [from + 0.85, 0.47], [from + 0.95, 0.4]], color, { sides: n });
       for (let i = 0; i < n; i++) {
         const end = from - 0.35 - noise(i, salt) * (i % 2 ? 1.7 : 0.6);
@@ -183,7 +186,7 @@ export const SHAPES: Record<StickShape, Shape> = {
     // The map over the door: a line and its stops, on both sides.
     k.run('gloss', [3.1, 6.1], [0.4, 0.4], 1, '#f7f3e9', o);
     for (const a of [0.22, Math.PI + 0.22]) {
-      k.box('gloss', line, [0.06, 2.7, 0.13], round(a, 0.39, 4.6), [0, -a, 0]);
+      k.box('gloss', line, [0.06, 2.7 / WIDTH, 0.13], round(a, 0.39, 4.6), [0, -a, 0]);
       for (let j = 0; j < 5; j++) k.add('gloss', j === 2 ? lamp : '#1d1d22', new THREE.CylinderGeometry(0.13, 0.13, 0.07, 6).rotateZ(Math.PI / 2), round(a, 0.42, 3.45 + j * 0.58), [0, -a, 0]);
     }
     k.run('gloss', [6.6, 9.3], [0.38, 0.38], 9, (_, r) => (r % 3 === 1 ? lamp : line), o);
@@ -202,32 +205,30 @@ export const SHAPES: Record<StickShape, Shape> = {
   },
 
   pixel: (k, [one, two, accent]) => {
-    const s = 0.42;
-    const put = (x: number, y: number, z: number, color: string, surface: Surface = 'wood') => k.box(surface, color, [s * 0.97, s * 0.97, s * 0.97], [x * s, 0.2 + y * s, z * s]);
-    put(0, 0, 0, accent, 'gloss');
-    for (let y = 1; y < 24; y++) {
-      const color = y % 6 === 0 ? accent : y > 13 ? two : y % 2 ? shade(one, 0.07) : one;
-      if (y <= 13) put(0, y, 0, color);
-      else for (const [x, z] of [[0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]] as const) put(x, y, z, (y + Number(x > 0) + Number(z > 0)) % 2 ? color : shade(color, 0.07));
-    }
-    for (const [x, y] of [[-1, 12], [1, 12], [-2, 13], [2, 13], [-1, 13], [1, 13]] as const) put(x, y, 0, accent, 'gloss');
+    // Whole cubes at their real size: a slim blade, a cross and a thicker grip.
+    const put = (size: number, x: number, y: number, color: string, surface: Surface = 'wood') => k.box(surface, color, [size * 0.97, size * 0.97, size * 0.97], [x, y, 0], undefined, 1);
+    const [blade, grip] = [0.27, 0.38];
+    for (let i = 0; i < 21; i++) put(blade, 0, blade * (i + 0.5), i % 6 === 0 ? accent : i % 2 ? shade(one, 0.07) : one, i ? 'wood' : 'gloss');
+    const guard = blade * 21;
+    for (const x of [-1.5, -0.5, 0.5, 1.5]) put(grip * 0.9, x * grip * 0.9, guard + grip / 2 - (Math.abs(x) > 1 ? 0.12 : 0), accent, 'gloss');
+    for (let i = 1; i < 11; i++) put(grip, 0, guard + grip * (i + 0.5), i === 10 ? accent : i % 2 ? shade(two, 0.07) : two);
   },
 
   geode: (k, [crystal, light, rock]) => {
     const gem = (at: Point, r: number, h: number, turn: Point, color: string) => {
       k.add('gloss', color, new THREE.CylinderGeometry(r, r * 0.8, h, 6, 1, true), at, turn);
       const up = new THREE.Vector3(0, h / 2 + r * 0.85, 0).applyEuler(new THREE.Euler(...turn));
-      k.add('gloss', shade(color, 0.08), new THREE.ConeGeometry(r, r * 1.7, 6, 1, true), [at[0] + up.x, at[1] + up.y, at[2] + up.z], turn);
+      k.add('gloss', shade(color, 0.08), new THREE.ConeGeometry(r, r * 1.7, 6, 1, true), [at[0] + up.x, at[1] + up.y * WIDTH, at[2] + up.z], turn);
     };
-    gem([0, 0.95, 0], 0.3, 1, [Math.PI, 0, 0], light);
+    gem([0, 0.58, 0], 0.3, 1.1, [Math.PI, 0, 0], light);
     for (let i = 0; i < 11; i++) {
       const a = i * 2.4;
-      gem(round(a, 0.3, 1.45 + (i / 11) * 1.2), 0.12 + noise(i, 1) * 0.09, 0.45 + noise(i, 2) * 0.4, [Math.PI + Math.sin(a) * -0.75, 0, Math.cos(a) * -0.75], i % 3 ? crystal : light);
+      gem(round(a, 0.3, 0.85 + (i / 11) * 1.05), 0.12 + noise(i, 1) * 0.09, 0.45 + noise(i, 2) * 0.4, [Math.PI + Math.sin(a) * -0.75, 0, Math.cos(a) * -0.75], i % 3 ? crystal : light);
     }
-    k.run('glow', [1.2, 2.6], [0.2, 0.24], 1, crystal, { sides: 8 });
-    k.turn('wood', Array.from({ length: 19 }, (_, i) => [2.5 + i * 0.4, 0.36 + noise(i, 3) * 0.1]), (i, r) => (noise(i, r, 4) > 0.88 ? crystal : vary(rock, 0.12, i, r)), { sides: 8 });
+    k.run('glow', [0.6, 2.1], [0.2, 0.24], 1, crystal, { sides: 8 });
+    k.turn('wood', Array.from({ length: 19 }, (_, i) => [1.9 + i * 0.43, 0.36 + noise(i, 3) * 0.1]), (i, r) => (noise(i, r, 4) > 0.88 ? crystal : vary(rock, 0.12, i, r)), { sides: 8 });
     for (let i = 0; i < 7; i++) k.add('gloss', i % 2 ? crystal : light, new THREE.OctahedronGeometry(0.16 + noise(i, 5) * 0.08), round(i * 1.9, 0.42, 3.6 + i * 0.9), [i * 1.9, i * 1.9, 0]);
-    gem([0, 9.95, 0], 0.32, 0.5, [0, 0, 0], crystal);
+    gem([0, 9.75, 0], 0.32, 0.5, [0, 0, 0], crystal);
   },
 
   ember: (k, [fire, flame, coal]) => {
@@ -239,34 +240,36 @@ export const SHAPES: Record<StickShape, Shape> = {
         if (noise(i, r, 6) < 0.32 - r * 0.03) continue;
         const a = ((i + (r % 2) * 0.5) / 4) * TAU;
         const size = 0.42 + (r / 15) * 0.1 + noise(i, r, 7) * 0.08;
-        const lump = box(size * 0.62, size * 1.05, size * 1.05, { taperX: 0.7, taperZ: 0.62 });
-        k.add('wood', vary(coal, 0.1, i, r), lump, round(a, 0.23 + (r / 15) * 0.1, 1.3 + r * 0.56), [noise(i, r, 8) * 2.4, -a, 0]);
+        const lump = box(size * 0.62, size * 1.5, size * 1.05, { taperX: 0.7, taperZ: 0.62 });
+        k.add('wood', vary(coal, 0.1, i, r), lump, round(a, 0.23 + (r / 15) * 0.1, 1.3 + r * 0.56), [(noise(i, r, 8) - 0.5) * 0.9, -a, 0]);
       }
     k.turn('metal', [[9.3, 0.4], [9.4, 0.52], [9.8, 0.52], [10, 0.4], [10.05, 0]], '#4a464f');
   },
 
   dragon: (k, [scale, gold, pole, pearl]) => {
-    k.add('gloss', pearl, new THREE.IcosahedronGeometry(0.42, 1), [0, 0.36, 0]);
-    k.turn('metal', [[0.68, 0.16], [0.75, 0.3], [0.95, 0.3], [1.05, 0.2]], gold, { sides: 8 });
-    k.run('gloss', [1, 9.7], [0.2, 0.28], 2, pole, { sides: 6 });
+    k.add('gloss', pearl, new THREE.IcosahedronGeometry(0.42, 1), [0, 0.2, 0]);
+    k.turn('metal', [[0.4, 0.16], [0.45, 0.3], [0.6, 0.3], [0.66, 0.2]], gold, { sides: 8 });
+    k.run('gloss', [0.6, 9.7], [0.2, 0.28], 2, pole, { sides: 6 });
     k.turn('metal', [[9.4, 0.3], [9.5, 0.52], [9.85, 0.52], [10, 0.34], [10.05, 0]], gold, { sides: 8 });
     // The body winds down from its head by the pearl to a thin tail, belly to the pole.
-    const steps = 46;
-    const angle = (t: number) => t * TAU * 3.6 + 0.4;
+    const steps = 56;
+    const [low, long] = [1.55, 7.7];
+    const angle = (t: number) => t * TAU * 5 + 0.4;
     const thick = (i: number) => 0.25 * Math.min(1, 0.72 + (i / steps) * 3) * (1 - (i / steps) * 0.82);
-    k.sweep('gloss', Array.from({ length: steps + 1 }, (_, i) => round(angle(i / steps), 0.44, 2.35 + (i / steps) * 6.9)), thick, (i, row) => (i === 2 || i === 3 ? gold : (row + i) % 2 ? scale : shade(scale, -0.07)), 6);
-    for (let i = 2; i < steps - 3; i += 3) {
+    k.sweep('gloss', Array.from({ length: steps + 1 }, (_, i) => round(angle(i / steps), 0.44, low + (i / steps) * long)), thick, (i, row) => (i === 2 || i === 3 ? gold : (row + i) % 2 ? scale : shade(scale, -0.07)), 5);
+    for (let i = 2; i < steps - 3; i += 4) {
       const t = i / steps;
       const a = angle(t);
       const s = 1 - t * 0.5;
-      k.add('gloss', gold, new THREE.ConeGeometry(0.1 * s, 0.3 * s, 3, 1, true).rotateZ(-Math.PI / 2), round(a, 0.49 + thick(i) * 0.95, 2.35 + t * 6.9), [0, -a, 0]);
+      k.add('gloss', gold, new THREE.ConeGeometry(0.1 * s, 0.3 * s, 3, 1, true).rotateZ(-Math.PI / 2), round(a, 0.49 + thick(i) * 0.95, low + t * long), [0, -a, 0]);
     }
     // The head looks at the pearl.
     const a = angle(0);
-    const at = new THREE.Matrix4().makeRotationY(-a + Math.PI / 2).setPosition(...round(a, 0.56, 2.28));
+    const size = WIDTH * 1.25;
+    const at = new THREE.Matrix4().makeRotationY(-a + Math.PI / 2).scale(new THREE.Vector3(size, size, size)).setPosition(...round(a, 0.56 * WIDTH, low - 0.05));
     const head = (s: Surface, color: string, g: THREE.BufferGeometry, place: Point, turn: Point = [0, 0, 0]) => {
       g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).setPosition(...place)).applyMatrix4(at);
-      k.add(s, color, g, [0, 0, 0]);
+      k.add(s, color, g, [0, 0, 0], [0, 0, 0], 1);
     };
     head('gloss', scale, new THREE.BoxGeometry(0.56, 0.5, 0.5), [0, 0, 0]);
     head('gloss', shade(scale, 0.05), new THREE.BoxGeometry(0.44, 0.46, 0.3), [0, -0.42, 0.06]);
@@ -292,7 +295,7 @@ export const SHAPES: Record<StickShape, Shape> = {
   /** Six broken sticks tied into one. Locked: its story isn't approved. */
   tuesday: (k, [wood, red, blue, yellow]) => {
     tip(k, yellow, 'gloss');
-    k.run('wood', [0.68, 2.3], [0.17, 0.32], 2, grain(wood));
+    k.run('wood', [0.42, 2.3], [0.14, 0.32], 2, grain(wood));
     k.run('gloss', [2.3, 4], [0.36, 0.37], 4, (i, r) => ((i + r) % 2 ? red : '#fff3dc'));
     k.run('wood', [4, 5.6], [0.34, 0.34], 2, grain('#7d4b30'));
     k.run('gloss', [5.6, 7.2], [0.4, 0.4], 1, (i) => (i % 2 ? blue : shade(blue, -0.08)), { sides: 6 });

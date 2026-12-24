@@ -10,7 +10,7 @@ const [out = 'sticks.png', ids] = process.argv.slice(2);
 const pairs = StickDef.array().parse(JSON.parse(readFileSync('assets/data/sticks.json', 'utf8')));
 const looks = pairs.flatMap((p) => (ids ? (ids.split(',').includes(p.id) ? p.colors : []) : p.colors.slice(0, 1)).map((c) => ({ shape: p.shape, colors: c.of })));
 const { browser, page } = await studioPage();
-const [across, width, height] = [6, 1800, 460];
+const [across, width, height] = [6, 1500, 560];
 const rows: string[] = [];
 for (let i = 0; i < looks.length; i += across) {
   const row = looks.slice(i, i + across);

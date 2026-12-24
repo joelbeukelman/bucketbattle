@@ -7,9 +7,9 @@
     "from": "start",
     "line": "Everybody starts here. Nothing wrong with here.",
     "colors": [
-      { "id": "hickory", "name": "Hickory", "of": ["#e39a52", "#f0b47a", "#c97f3c"] },
-      { "id": "maple", "name": "Maple", "of": ["#f0cf9a", "#fbe6c2", "#d9b074"] },
-      { "id": "walnut", "name": "Walnut", "of": ["#7d4b30", "#a2694a", "#5e3521"] }
+      { "id": "hickory", "name": "Hickory", "of": ["#dba86c", "#e6bd88", "#8a5a34"] },
+      { "id": "maple", "name": "Maple", "of": ["#efd5a8", "#f8e6c6", "#a27a4a"] },
+      { "id": "walnut", "name": "Walnut", "of": ["#7d4b30", "#935a3c", "#e0bd8c"] }
     ]
   },
   {
@@ -20,7 +20,7 @@
     "from": "fans",
     "line": "Dipped by hand, for a familiar face.",
     "colors": [
-      { "id": "red", "name": "Red tips", "of": ["#f2dcb4", "#e0342b", "#d8bd8c"] }
+      { "id": "red", "name": "Red tips", "of": ["#efd5a8", "#e0342b", "#c0503f"] }
     ]
   },
   {
