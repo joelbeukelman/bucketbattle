@@ -7,12 +7,18 @@ const STORY = 3.2;
 
 /**
  * Facade detail as plain boxes (W6: shape, not texture). Only the +x and +z walls get
- * windows and shopfronts: the camera never turns (W5), so the other two are never seen.
+ * windows and shopfronts: the city view never turns (W5), so it never sees the other two (`backsFor`).
  * Rim and trim go all the way round because the camera looks down on them (W10).
  */
 export function facadesFor(block: BlockLayout): FacadePiece[] {
   const buildings = block.lots.filter((l): l is BuildingLot => l.kind === 'building');
   return buildings.flatMap((b) => facade(b, buildings.filter((o) => o !== b)));
+}
+
+/** The -x and -z walls, which only show from the street. Same kit, their own random numbers, no modelled shop displays. */
+export function backsFor(block: BlockLayout): FacadePiece[] {
+  const buildings = block.lots.filter((l): l is BuildingLot => l.kind === 'building');
+  return buildings.flatMap((b) => facade(b, buildings.filter((o) => o !== b), true));
 }
 
 /** What stands in or on the shop windows that ask for more than boxes: one prop per bay, flush with the glass. */
@@ -26,8 +32,8 @@ export function shopDisplays(facades: readonly FacadePiece[]): PlacedProp[] {
 
 type Face = 'x' | 'z';
 
-function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
-  const rng = createRng(hashSeed('facade', b.seed));
+function facade(b: BuildingLot, others: BuildingLot[], back = false): FacadePiece[] {
+  const rng = createRng(hashSeed(back ? 'facade-back' : 'facade', b.seed));
   const out: FacadePiece[] = [];
   const x0 = b.rect.x + 0.3;
   const z0 = b.rect.z + 0.3;
@@ -47,19 +53,24 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
     out.push({ tone, v, x: cx, y, z: z0 - pad + t / 2, w, h, d: t }, { tone, v, x: cx, y, z: z1 + pad - t / 2, w, h, d: t });
     out.push({ tone, v, x: x0 - pad + t / 2, y, z: cz, w: t, h, d: d - t * 2 }, { tone, v, x: x1 + pad - t / 2, y, z: cz, w: t, h, d: d - t * 2 });
   };
-  rim(top, ph, 0, 'wall');
-  rim(top + ph - 0.12, 0.2, 0.16, 'trim');
+  if (!back) {
+    rim(top, ph, 0, 'wall');
+    rim(top + ph - 0.12, 0.2, 0.16, 'trim');
+  }
+  /** Metres out from the wall being dressed. */
+  const outX = (p: number) => (back ? x0 - p : x1 + p);
+  const outZ = (p: number) => (back ? z0 - p : z1 + p);
 
   /** A box on a wall: u = distance along it, p = how far it sticks out. */
   const on = (face: Face, tone: FacadeTone, u: number, y: number, uw: number, h: number, p: number, vv = v) => {
     const depth = p + 0.1;
     const off = p / 2 - 0.05;
-    out.push(face === 'z' ? { tone, v: vv, x: x0 + u, y, z: z1 + off, w: uw, h, d: depth } : { tone, v: vv, x: x1 + off, y, z: z0 + u, w: depth, h, d: uw });
+    out.push(face === 'z' ? { tone, v: vv, x: x0 + u, y, z: outZ(off), w: uw, h, d: depth } : { tone, v: vv, x: outX(off), y, z: z0 + u, w: depth, h, d: uw });
   };
   /** Is this spot on the wall pressed against a neighbour? */
   const hidden = (face: Face, u: number, y: number) => {
-    const px = face === 'z' ? x0 + u : x1 + 1;
-    const pz = face === 'z' ? z1 + 1 : z0 + u;
+    const px = face === 'z' ? x0 + u : outX(1);
+    const pz = face === 'z' ? outZ(1) : z0 + u;
     return others.some((o) => px > o.rect.x && px < o.rect.x + o.rect.w && pz > o.rect.z && pz < o.rect.z + o.rect.d && y < CURB + o.height + 0.4);
   };
 
@@ -115,19 +126,19 @@ function facade(b: BuildingLot, others: BuildingLot[]): FacadePiece[] {
   return out;
 
   function rail(face: Face, u: number, y: number, uw: number) {
-    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: z1 + 0.97, w: uw, h: 0.06, d: 0.06 } : { tone: 'iron', v, x: x1 + 0.97, y, z: z0 + u, w: 0.06, h: 0.06, d: uw });
+    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: outZ(0.97), w: uw, h: 0.06, d: 0.06 } : { tone: 'iron', v, x: outX(0.97), y, z: z0 + u, w: 0.06, h: 0.06, d: uw });
   }
   function railPost(face: Face, u: number, y: number) {
-    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: z1 + 0.97, w: 0.05, h: 0.88, d: 0.05 } : { tone: 'iron', v, x: x1 + 0.97, y, z: z0 + u, w: 0.05, h: 0.88, d: 0.05 });
+    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: outZ(0.97), w: 0.05, h: 0.88, d: 0.05 } : { tone: 'iron', v, x: outX(0.97), y, z: z0 + u, w: 0.05, h: 0.88, d: 0.05 });
   }
   function stair(face: Face, u: number, y: number) {
-    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: z1 + 0.5, w: 0.34, h: 0.07, d: 0.5 } : { tone: 'iron', v, x: x1 + 0.5, y, z: z0 + u, w: 0.5, h: 0.07, d: 0.34 });
+    out.push(face === 'z' ? { tone: 'iron', v, x: x0 + u, y, z: outZ(0.5), w: 0.34, h: 0.07, d: 0.5 } : { tone: 'iron', v, x: outX(0.5), y, z: z0 + u, w: 0.5, h: 0.07, d: 0.34 });
   }
   function shopfront(face: Face, len: number) {
     const color = rng.next();
     const n = Math.max(1, Math.floor((len - 0.6) / 2.9));
     const gap = len / n;
-    const modelled = b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'vinyl' : null;
+    const modelled = back ? null : b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'vinyl' : null;
     const any = rng.int(0, n - 1);
     // The record shop's door is at the far end: the corner is where people play, so a window goes there.
     const door = modelled === 'vinyl' ? n - 1 : any;

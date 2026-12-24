@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handLift, hitsBetween, stepSeconds, streetGroove } from '../src/groove';
+import { strokeAt, hitsBetween, stepSeconds, streetGroove } from '../src/groove';
 
 const g = streetGroove({ pattern: '>R L R R >L R L L', stepsPerBeat: 4, bpm: 84 });
 
@@ -16,14 +16,16 @@ describe('groove', () => {
     expect(grace!.loudness).toBeLessThan(main!.loudness);
   });
 
-  it('puts the stick on the bucket exactly at each hit', () => {
-    for (const h of g.hits) expect(handLift(g, h.hand, h.step * stepSeconds(g))).toBeCloseTo(0);
-  });
-  it('raises each stick between hits', () => {
-    for (const hand of ['L', 'R'] as const) {
-      const peak = Math.max(...Array.from({ length: 160 }, (_, i) => handLift(g, hand, (i / 10) * stepSeconds(g))));
-      expect(peak).toBeGreaterThan(0.9);
+  it('knows when each hand hits, and how hard', () => {
+    for (const h of g.hits) {
+      const at = h.step * stepSeconds(g);
+      expect(strokeAt(g, h.hand, at).since).toBeCloseTo(0);
+      expect(strokeAt(g, h.hand, at - 0.05)).toMatchObject({ until: expect.closeTo(0.05), next: h.loudness });
     }
+  });
+  it('without accents, no hit is swung like one', () => {
+    const even = streetGroove({ pattern: 'R L', stepsPerBeat: 2, bpm: 80 });
+    expect(strokeAt(even, 'R', 0.1).next).toBeLessThan(1);
   });
   it('schedules every hit once across adjoining windows and bar lines', () => {
     const bar = stepSeconds(g) * g.steps;

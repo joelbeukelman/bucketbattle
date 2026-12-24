@@ -123,6 +123,10 @@ EncounterDef { id, musicianId, position:[x,z], facing, radius, boss?: {wins} }
 - Interact prompt when inside an `EncounterDef.radius`; off-screen musicians/
   objectives get an edge arrow (U4).
 - Post-processing stack per W7, behind quality presets (`clean`, `mood`, `full`).
+- **Three views** (`scene/views.ts`, round button or V; kept in saves): city (above), bird's-eye (above and behind you) and first person.
+  In the last two, drag to look around, tap the ground to walk there, or W/S to walk and A/D to turn; the view comes round behind you as you walk.
+  A wall behind you pushes the camera in. `store.low` is on while the camera is among the buildings: it mounts the back walls
+  (`WorldLayout.backs`) and skyline, and each block then draws only the sides that can be seen (`setFaces`). `VIEW=bird|eyes pnpm sweep` checks the budget.
 
 ### 4.4 Map view
 - **Minimap**: 2D canvas/SVG drawn from `WorldDef` (not a second 3D render) —

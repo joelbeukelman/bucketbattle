@@ -77,6 +77,16 @@ describe('street dressing', () => {
     expect(layout.facades.length).toBeLessThan(12000);
   });
 
+  it('dresses the other two sides too, on the outside of the walls and without touching the front', () => {
+    expect(layout.backs.length).toBeGreaterThan(500);
+    expect(layout.facades.length + layout.backs.length).toBeLessThan(20000);
+    const lots = layout.blocks.flatMap((b) => b.lots).filter((l) => l.kind === 'building');
+    for (const p of layout.backs) {
+      const deep = (r: (typeof lots)[number]['rect']) => Math.min(p.x - r.x, r.x + r.w - p.x, p.z - r.z, r.z + r.d - p.z);
+      expect(Math.max(...lots.map((l) => deep(l.rect)))).toBeLessThan(0.5);
+    }
+  });
+
   it('leaves room around the spawn and every musician', () => {
     const points = [world.spawn.position, ...world.encounters.map((e) => e.position)].map((p) => resolvePoint(layout, p));
     for (const [x, z] of points) expect(layout.colliders.some((r) => x > r.x - 0.6 && x < r.x + r.w + 0.6 && z > r.z - 0.6 && z < r.z + r.d + 0.6)).toBe(false);

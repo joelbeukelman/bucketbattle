@@ -64,6 +64,25 @@ describe('wardrobe', () => {
     }
   });
 
+  it('can build every choice in the sculpted form, with nothing missing', () => {
+    const base = CharacterDef.parse({ ...pocket, form: 'sculpted', accessories: [], hat: { ...pocket.hat, kind: 'none' }, hair: { ...pocket.hair, kind: 'none' } });
+    const size = (def: CharacterDef) => {
+      const built = cost(def, 'hero');
+      built.root.traverse((o) => {
+        const p = (o as { geometry?: { attributes: { position?: { array: ArrayLike<number> } } } }).geometry?.attributes.position;
+        if (p) expect(Array.from(p.array).every(Number.isFinite), `${def.top.kind} ${def.hat.kind}`).toBe(true);
+      });
+      expect(built.triangles).toBeLessThanOrEqual(15_000);
+      expect(built.drawCalls).toBeLessThanOrEqual(8);
+      return built.triangles;
+    };
+    const bare = size(base);
+    for (const slot of slots) for (const c of WARDROBE[slot]) size(wear(base, slot, c.id));
+    for (const c of WARDROBE.hat) if (c.kind !== 'none') expect(size(wear(base, 'hat', c.id)), c.id).toBeGreaterThan(bare);
+    for (const c of WARDROBE.hair) if (!['none', 'buzz'].includes(c.kind)) expect(size(wear(base, 'hair', c.id)), c.id).toBeGreaterThan(bare);
+    for (const e of EXTRAS) expect(size({ ...base, accessories: [{ kind: e.id, color: '#d8a030', size: 1 }] } as CharacterDef), e.id).toBeGreaterThan(bare);
+  });
+
   it('keeps prizes out of random looks', () => {
     const prizes = [...Object.values(WARDROBE).flat(), ...EXTRAS].filter((c) => c.prize).map((c) => c.kind);
     expect(prizes.length).toBeGreaterThan(0);

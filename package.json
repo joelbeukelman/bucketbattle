@@ -20,6 +20,8 @@
     "prompts": "tsx tools/build-prompts.ts",
     "studio": "pnpm --filter @bb/studio dev",
     "studio:shots": "tsx tools/studio-shots.ts",
+    "drum-film": "tsx tools/drum-film.ts",
+    "turnaround": "tsx tools/turnaround.ts",
     "glb": "tsx tools/export-glb.ts",
     "studio:publish": "tsx tools/publish-studio.ts"
   },

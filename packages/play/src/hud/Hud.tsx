@@ -5,8 +5,9 @@ import { live, useGame } from '../store';
 import { setMuted } from '../sound';
 import { PauseButton } from './Pause';
 import { MapView } from './MapView';
+import { VIEW_NAMES } from '../scene/views';
 import { RadioPlayer } from '../radio/RadioPlayer';
-import { FansIcon, SoundIcon } from './icons';
+import { FansIcon, SoundIcon, ViewIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
 
@@ -28,6 +29,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const mapOpen = useGame((s) => s.mapOpen);
   const muted = useGame((s) => s.muted);
   const paused = useGame((s) => s.paused);
+  const view = useGame((s) => s.view);
   const toast = useGame((s) => s.toast);
   const encounter = encounters.find((e) => e.id === nearby);
 
@@ -51,6 +53,13 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     if (boss) useGame.getState().showToast(`${boss.label} is ready to battle you`);
   }, [won, encounters]);
 
+  const changeView = () => {
+    const g = useGame.getState();
+    if (g.battle) return;
+    g.changeView();
+    g.showToast(VIEW_NAMES[useGame.getState().view]);
+  };
+
   const interact = () => {
     if (open && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
@@ -60,6 +69,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
+      if (k === 'v' && !e.repeat) changeView();
       if (k === 'm' || k === 'b') useGame.getState().toggleMap();
     };
     window.addEventListener('keydown', onKey);
@@ -122,9 +132,14 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       {toast && <div className="hud-toast">{toast}</div>}
 
       <div className="hud-buttons">
-        <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
-          B
-        </button>
+        <div className="hud-side">
+          <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
+            <ViewIcon view={view} />
+          </button>
+          <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
+            B
+          </button>
+        </div>
         <button
           className="hud-btn hud-btn-a"
           style={{ '--glow': open ? 1 : 0 } as CSSProperties}

@@ -12,6 +12,8 @@ pnpm studio       # Character Workshop: http://localhost:5174
 
 **Controls:** WASD / arrows to walk (Shift to run), click or tap to walk to a spot,
 scroll or pinch to zoom, **A** / E / Space to interact, **B** / M to open the map.
+The round button above **B** (or V) changes the view: city, bird's-eye behind you, first person.
+In the last two, drag to look around; A/D or left/right turn you.
 
 ## Other commands
 ```bash

@@ -28,6 +28,11 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
 - Builder: `packages/characters/src/` — `rig.ts` (proportions per rendition, Mixamo-named pivots, poses),
   `parts/body.ts` (skin, head, face, hair), `parts/wear.ts` (hats, tops, bottoms, socks, shoes),
   `parts/props.ts` (accessories, instruments), `geometry.ts` (faceted primitives, flat-shaded materials).
+- **Sculpted form:** `form: "sculpted"` builds the battle version from measurements of the turnaround (`measured` in the JSON). All musicians
+  use it; read `docs/characters/SCULPTED.md` before changing one, and check with `pnpm turnaround <id>`. Never invent `measured` values for a
+  character without a turnaround (Pocket, players' own): those stay `classic`. `street` holds body sliders for the street version alone.
+- **Arms:** `stance` in the JSON sets how a character stands; `arms.ts` solves it from the body and clothes. Check changes with `POSES=1 pnpm turnaround <id>`.
+- **Drumming:** `drumming` in the JSON picks a style; rules in `docs/characters/DRUMMING.md`, check with `pnpm drum-film`.
 - **Shaping:** draw new forms with `loft(rings)` (cross-sections bottom to top) and `plate()` for flat pieces; `limb` profiles in
   `body.ts` for sleeves and trousers. Patterns are colours per facet (`paint`), not textures. Put anything worn on the chest on
   the cloth with `onTorso` / `stick` / `strap` in `wear.ts`. Gate small detail with `d.hero` so the street version stays light.

@@ -1,7 +1,7 @@
 import type { StreetClass, WorldDef, WorldPoint } from '@bb/schema';
 import { generateLots } from './generate';
 import { dressOpenLot } from './open-lots';
-import { facadesFor, shopDisplays, solidFor, streetPropsFor } from './dressing';
+import { backsFor, facadesFor, shopDisplays, solidFor, streetPropsFor } from './dressing';
 import { createRng, hashSeed } from './rng';
 import type { BlockLayout, Marking, PlacedProp, Rect, ResolvedLot, RoofProp, StreetLayout, Tree, WorldLayout } from './types';
 
@@ -114,7 +114,9 @@ export function layoutWorld(world: WorldDef): WorldLayout {
       .map((f) => ({ ...f, theme: b.def.theme })),
   );
 
-  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, props: [...props, ...shopDisplays(facades)] };
+  const backs = blocks.flatMap((b) => backsFor(b).map((f) => ({ ...f, theme: b.def.theme })));
+
+  return { bounds, blocks, streets, intersections, markings: markingsFor(streets, intersections), roofProps, trees: clearTrees, colliders, facades, backs, props: [...props, ...shopDisplays(facades)] };
 }
 
 /** Boxes with their own tree, and paint, which lies under everything. */

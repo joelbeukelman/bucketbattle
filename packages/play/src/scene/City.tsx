@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CURB_HEIGHT, type BlockLayout, type BuildingLot, type OpenLot } from '@bb/world';
+import { createRng, CURB_HEIGHT, hashSeed, type BlockLayout, type BuildingLot, type OpenLot, type WorldLayout } from '@bb/world';
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
 import { acGeometry, buildProp, PropKit, tankGeometry, treeGeometry, trunkGeometry } from './props';
-import { cameraBox, fillInstances, unitBox, type BoxInstance } from './instancing';
-import { useGame } from '../store';
+import { ALL_FACES, CITY_FACES, facesFrom, fillInstances, setFaces, unitBox, type BoxInstance } from './instancing';
+import { live, useGame } from '../store';
+
+/** Metres one tap can send you, down on the street. */
+const FARTHEST = 32;
 
 /**
  * The whole city, built from WorldLayout. Everything repeated is instanced, so draw
@@ -35,12 +39,21 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
         position={[bounds.w / 2, 0, bounds.d / 2]}
         receiveShadow
         onPointerDown={(e) => {
-          if (!tap || onGround || e.button !== 0) return;
+          // Down on the street a finger may be about to turn the view: wait for the end of the tap.
+          if (!tap || onGround || e.button !== 0 || useGame.getState().view !== 'city') return;
           e.stopPropagation();
           setTarget([e.point.x, e.point.z]);
         }}
         // `delta` is how far the pointer travelled: ignore the end of an orbit drag.
-        onClick={(e) => onGround && e.delta < 5 && onGround(e.point.x, e.point.z, e.ray)}
+        onClick={(e) => {
+          if (onGround) return void (e.delta < 5 && onGround(e.point.x, e.point.z, e.ray));
+          if (!tap || e.delta > 10 || useGame.getState().view === 'city') return;
+          // Near the horizon a tap lands streets away: walk that way, but not all day.
+          const { x, z } = live.player;
+          const far = Math.hypot(e.point.x - x, e.point.z - z);
+          const k = Math.min(1, FARTHEST / Math.max(far, 1e-3));
+          setTarget([x + (e.point.x - x) * k, z + (e.point.z - z) * k]);
+        }}
       >
         <planeGeometry args={[bounds.w + 400, bounds.d + 400]} />
         <primitive object={asphalt} attach="material" />
@@ -48,8 +61,10 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
       <Islands />
       <Boxes receiveShadow ground="asphalt" items={pads} />
       <Buildings buildings={buildings} />
-      {/* Editors look from every side; the game's camera never sees the back of anything. */}
+      {/* Editors look from every side. The city view never sees the back of anything; the views on the street do. */}
       <Facades facing={!onGround} />
+      {tap && !onGround && <Backs />}
+      {tap && !onGround && <Skyline />}
       <RoofProps />
       <StreetProps />
       <Markings />
@@ -59,15 +74,24 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
   );
 }
 
+/** Paint and paving lie millimetres above what they cover: from eye height, far away, that would flicker. */
+const ON_TOP = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
+
 function center(r: { x: number; z: number; w: number; d: number }) {
   return { x: r.x + r.w / 2, z: r.z + r.d / 2, w: r.w, d: r.d };
 }
 
-function Boxes({ items, castShadow, receiveShadow, facing, flat, ...opts }: { items: BoxInstance[]; castShadow?: boolean; receiveShadow?: boolean; /** Drop the three sides the fixed camera never sees. */ facing?: boolean; /** Paint: only the top. */ flat?: boolean } & CityMaterialOptions) {
+function Boxes({ items, castShadow, receiveShadow, facing, flat, hides, ...opts }: { /** These are backs (`WorldLayout.backs`). */ hides?: boolean; items: BoxInstance[]; castShadow?: boolean; receiveShadow?: boolean; /** Leave out the sides that can't be seen from the camera. */ facing?: boolean; /** Paint: only the top. */ flat?: boolean } & CityMaterialOptions) {
   const ref = useRef<THREE.InstancedMesh>(null!);
-  const geometry = useMemo(() => (flat ? new THREE.PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 1, 0) : facing ? cameraBox() : unitBox()), [facing, flat]);
+  const geometry = useMemo(() => (flat ? new THREE.PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 1, 0) : unitBox()), [flat]);
+  const box = useMemo(() => new THREE.Box3().setFromPoints(items.flatMap((i) => [new THREE.Vector3(i.x - i.w / 2, i.y, i.z - i.d / 2), new THREE.Vector3(i.x + i.w / 2, i.y + i.h, i.z + i.d / 2)])), [items]);
+  useFrame(({ camera }) => {
+    if (facing) setFaces(geometry, useGame.getState().low ? facesFrom(camera.position, box) : CITY_FACES);
+    // Walls that look west and north, seen from the south-east: nothing to see.
+    if (hides) ref.current.visible = camera.position.x < box.max.x || camera.position.z < box.max.z;
+  });
   const { cutaway, ground } = opts;
-  const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ roughness: 0.9, ...(facing && { shadowSide: THREE.DoubleSide }) }), { cutaway, ground }), [cutaway, ground, facing]);
+  const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ roughness: 0.9, ...(facing && { shadowSide: THREE.DoubleSide }), ...(flat && ON_TOP) }), { cutaway, ground }), [cutaway, ground, facing, flat]);
   useLayoutEffect(() => fillInstances(ref.current, items), [items]);
   return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, items.length)]} castShadow={castShadow} receiveShadow={receiveShadow} />;
 }
@@ -82,7 +106,7 @@ function Islands() {
   const [kerbMat, paveMat] = useMemo(
     () => [
       applyCity(new THREE.MeshStandardMaterial({ color: palette.curb, roughness: 0.9 })),
-      applyCity(new THREE.MeshStandardMaterial({ color: surfaces.sidewalk, roughness: 0.95 }), { ground: 'pavers' }),
+      applyCity(new THREE.MeshStandardMaterial({ color: surfaces.sidewalk, roughness: 0.95, ...ON_TOP }), { ground: 'pavers' }),
     ],
     [surfaces.sidewalk],
   );
@@ -137,18 +161,68 @@ function wallBox() {
 /** Windows, shopfronts, cornices, fire escapes: one instanced draw per block for matte, one for all glowing glass. */
 function Facades({ facing }: { facing: boolean }) {
   const { layout } = usePlay();
-  const [matte, glow] = useMemo(() => {
-    const boxes = (list: typeof layout.facades) => list.map((p) => ({ ...p, color: facadeColor(p) }));
-    return [byBlock(layout.blocks, layout.facades.filter((p) => !glowing(p))).map(boxes), boxes(layout.facades.filter(glowing))];
-  }, [layout]);
+  return <Dressing pieces={layout.facades} blocks={layout.blocks} facing={facing} />;
+}
+
+/** The sides that look away from the city view: built the first time anyone goes down there, drawn only while they are. */
+function Backs() {
+  const { layout } = usePlay();
+  const low = useGame((s) => s.low);
+  const built = useRef(false);
+  built.current ||= low;
+  return built.current ? (
+    <group visible={low}>
+      <Dressing pieces={layout.backs} blocks={layout.blocks} facing backs />
+    </group>
+  ) : null;
+}
+
+/** The rest of the city, past the edge of the map: only outlines in the haze, seen from the street. */
+function Skyline() {
+  const { layout: { bounds }, environment: { atmosphere } } = usePlay();
+  const low = useGame((s) => s.low);
   const ref = useRef<THREE.InstancedMesh>(null!);
-  const geometry = useMemo(() => (facing ? cameraBox() : unitBox()), [facing]);
+  const geometry = useMemo(unitBox, []);
+  const material = useMemo(() => new THREE.MeshBasicMaterial(), []);
+  const items = useMemo(() => {
+    const out: BoxInstance[] = [];
+    const rng = createRng(hashSeed('skyline', Math.round(bounds.w)));
+    const haze = new THREE.Color(atmosphere.color);
+    const dark = new THREE.Color('#4a4668');
+    for (const [row, away] of [42, 80].entries()) {
+      // Round the four sides, a street back from where you can walk.
+      const [w, d] = [bounds.w + away * 2, bounds.d + away * 2];
+      for (const [x, z, long, alongX] of [[bounds.x - away, bounds.z - away, w, true], [bounds.x - away, bounds.z + bounds.d + away, w, true], [bounds.x - away, bounds.z - away, d, false], [bounds.x + bounds.w + away, bounds.z - away, d, false]] as const)
+        for (let u = 0; u < long; ) {
+          const wide = rng.range(11, 24);
+          const h = rng.range(9, 20) + row * rng.range(6, 24);
+          const at = u + wide / 2;
+          out.push({ x: alongX ? x + at : x, y: 0, z: alongX ? z : z + at, w: alongX ? wide : 14, d: alongX ? 14 : wide, h, color: dark.clone().lerp(haze, 0.35 + row * 0.25 + rng.range(-0.06, 0.06)) });
+          u += wide + (rng.chance(0.25) ? rng.range(4, 9) : 0.6);
+        }
+    }
+    return out;
+  }, [bounds, atmosphere.color]);
+  useLayoutEffect(() => fillInstances(ref.current, items), [items]);
+  useEffect(() => () => [geometry, material].forEach((r) => r.dispose()), [geometry, material]);
+  return <instancedMesh ref={ref} visible={low} args={[geometry, material, items.length]} />;
+}
+
+function Dressing({ pieces, blocks, facing, backs = false }: { pieces: WorldLayout['facades']; blocks: BlockLayout[]; facing: boolean; backs?: boolean }) {
+  const [matte, glow] = useMemo(() => {
+    const boxes = (list: typeof pieces) => list.map((p) => ({ ...p, color: facadeColor(p) }));
+    return [byBlock(blocks, pieces.filter((p) => !glowing(p))).map(boxes), boxes(pieces.filter(glowing))];
+  }, [blocks, pieces]);
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const geometry = useMemo(unitBox, []);
+  const low = useGame((s) => s.low);
+  useLayoutEffect(() => void (facing && setFaces(geometry, low ? ALL_FACES : CITY_FACES)), [geometry, facing, low]);
   // Above 1 only slightly, so lit windows glow without washing out.
   const material = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 1, 0.92) }), { cutaway: true }), []);
   useLayoutEffect(() => fillInstances(ref.current, glow), [glow]);
   return (
     <>
-      {matte.map((items, i) => <Boxes key={i} items={items} facing={facing} cutaway castShadow receiveShadow />)}
+      {matte.map((items, i) => <Boxes key={i} items={items} facing={facing} cutaway hides={backs} castShadow={!backs} receiveShadow />)}
       <instancedMesh ref={ref} args={[geometry, material, Math.max(1, glow.length)]} />
     </>
   );

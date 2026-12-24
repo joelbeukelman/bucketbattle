@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, setSticks, type Life, type Rig } from '@bb/characters';
+import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, restArms, playSticks, type Life, type Stroke } from '@bb/characters';
 import { CURB_HEIGHT } from '@bb/world';
 import { LIGHTING } from '@bb/engine';
 import type { CharacterDef } from '@bb/schema';
@@ -23,8 +23,8 @@ import { battleStage, SPREAD, STAGE_SCALE, type Stage } from './stage-layout';
 import { BESIDE, gait, onKerb, OPPOSITE } from './walk';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo, type CameraPose } from './transition';
 
-/** Seconds since each stick last struck and until it strikes next, read every frame. */
-export type Strokes = Record<Pad, { since: number; until: number }>;
+/** Where each stick is between two hits, read every frame. */
+export type Strokes = Record<Pad, Stroke>;
 export interface Performance {
   them: Strokes;
   you: Strokes;
@@ -37,11 +37,8 @@ export interface Performance {
   /** Who took the battle, once it is over. */
   winner: 'them' | 'you' | null;
 }
-export const restStrokes = (): Strokes => ({ low: { since: 9, until: 9 }, high: { since: 9, until: 9 } });
+export const restStrokes = (): Strokes => ({ low: { since: 9, until: 9, next: 0.6 }, high: { since: 9, until: 9, next: 0.6 } });
 export const atRest = (): Performance => ({ them: restStrokes(), you: restStrokes(), turn: null, beats: null, heard: { mark: null, count: 0 }, winner: null });
-
-/** Stick height through a stroke: snaps down onto the beat, rebounds, hovers. */
-const lift = ({ since, until }: Strokes[Pad]) => Math.min(Math.min(1, since / 0.13) * 0.55, Math.max(0, until / 0.06));
 
 /** The musician's place in stage units, and which way they turn when you stand beside them. */
 const THEM = { x: -SPREAD, turn: 0.42 };
@@ -102,14 +99,6 @@ function useDrummer(def: CharacterDef, fades = false) {
   return made;
 }
 
-/** Head dips with every stroke, and both feel the beat, the one who plays a little more. */
-function groove(rig: Rig, s: Strokes, beats: number | null, amount: number) {
-  rig.Head.rotation.x += Math.max(0, 1 - Math.min(s.low.since, s.high.since) / 0.2) * 0.12;
-  // Both sticks high: rear back for the next one.
-  rig.Neck.rotation.x -= Math.min(lift(s.low), lift(s.high)) * 0.08;
-  if (beats !== null && !reducedMotion()) addGroove(rig, beats, amount);
-}
-
 /** Plays a move the moment the battle is decided. */
 function verdict(life: Life, seen: { winner: Performance['winner'] }, winner: Performance['winner'], me: 'them' | 'you') {
   if (winner === seen.winner) return;
@@ -119,6 +108,8 @@ function verdict(life: Life, seen: { winner: Performance['winner'] }, winner: Pe
   setTimeout(() => life.play(winner === me ? (me === 'you' ? 'cheer' : 'pump') : me === 'you' ? 'shrug' : 'nod'), 1100);
 }
 
+const feel = (beats: number | null, amount: number) => (beats === null || reducedMotion() ? null : { beats, amount });
+
 /** Where the player stands, in stage units: what the musician looks at. */
 const you = new THREE.Vector3();
 
@@ -126,15 +117,19 @@ const you = new THREE.Vector3();
 function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; stage: Stage; performance: MutableRefObject<Performance> }) {
   const { root, rig } = useDrummer(encounter.character);
   const life = useMemo(() => createLife(rig, encounter.character.id), [rig]);
-  const seen = useRef({ winner: null as Performance['winner'], count: 0 });
+  const seen = useRef({ winner: null as Performance['winner'], count: 0, rest: 1 });
   const met = THREE.MathUtils.degToRad(encounter.facing) - stage.yaw;
   useFrame((_, dt) => {
     const { them, turn, beats, heard, winner } = performance.current;
     root.position.x = THEM.x;
     root.rotation.y = turnTo(turnTo(met, THEM.turn, ramp(cut.zoom, 0.5, 1)), 0, ramp(cut.pov, 0.1, 0.6));
     applyPose(rig, 'drum', 0);
-    setSticks(rig, lift(them.low), lift(them.high));
-    groove(rig, them, beats, turn === 'them' ? 1 : 0.6);
+    playSticks(rig, them.low, them.high);
+    // Not their turn: the sticks come off the drum, and are back on it before the next stroke.
+    const busy = turn === 'them' || Math.min(them.low.until, them.high.until) < 0.7;
+    seen.current.rest += (Number(!busy) - seen.current.rest) * (1 - Math.exp(-dt * (busy ? 14 : 5)));
+    restArms(rig, seen.current.rest);
+    if (beats !== null && !reducedMotion()) addGroove(rig, beats, turn === 'them' ? 1 : 0.6);
     verdict(life, seen.current, winner, 'them');
     if (heard.count !== seen.current.count) {
       seen.current.count = heard.count;
@@ -143,7 +138,7 @@ function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; s
     life.mood = winner ? (winner === 'them' ? 'smug' : 'happy') : turn === 'them' ? 'focus' : turn === 'you' ? 'curious' : 'smug';
     // Eyes on the drum while they play, on you the rest of the time.
     const away = Math.atan2(you.x - THEM.x, you.z) - root.rotation.y;
-    life.step(dt, { look: turn === 'them' ? { yaw: 0, pitch: -0.22 } : { yaw: turnTo(0, away, 1), pitch: 0 } });
+    life.step(dt, { look: turn === 'them' ? { yaw: 0, pitch: -0.22 } : { yaw: turnTo(0, away, 1), pitch: 0 }, music: feel(beats, turn === 'them' ? 1 : 0.6) });
   });
   return <primitive object={root} dispose={null} />;
 }
@@ -180,14 +175,14 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
     const hips = rig.Hips.position.y;
     for (const b of BONES) walking[b].copy(rig[b].quaternion);
     applyPose(rig, 'drum', 0);
-    setSticks(rig, lift(strokes.low), lift(strokes.high));
+    playSticks(rig, strokes.low, strokes.high);
     for (const b of BONES) rig[b].quaternion.slerp(walking[b], 1 - playing);
     rig.Hips.position.y = THREE.MathUtils.lerp(hips, rig.Hips.position.y, playing);
-    groove(rig, strokes, beats, playing);
+    if (beats !== null && !reducedMotion()) addGroove(rig, beats, playing);
     verdict(life, seen.current, winner, 'you');
     life.mood = winner ? (winner === 'you' ? 'thrilled' : 'wince') : 'happy';
     const across = turnTo(0, Math.atan2(THEM.x - root.position.x, -root.position.z) - root.rotation.y, 1);
-    life.step(dt, { look: turn === 'you' ? null : { yaw: across, pitch: 0 } });
+    life.step(dt, { look: turn === 'you' ? null : { yaw: across, pitch: 0 }, music: feel(beats, playing) });
     // Buckets are put down in front of you, and picked up again before you walk off.
     for (const o of standing) {
       o.visible = out > 0;

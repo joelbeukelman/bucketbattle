@@ -54,6 +54,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@bb/audio':
+        specifier: workspace:*
+        version: link:../../packages/audio
       '@bb/battle':
         specifier: workspace:*
         version: link:../../packages/battle

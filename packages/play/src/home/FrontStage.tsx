@@ -1,8 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { addGroove, applyPose, buildCharacter, createLife, setSticks, type Gesture, type Mood } from '@bb/characters';
-import { handLift, streetGroove } from '@bb/audio';
+import { addGroove, applyPose, buildCharacter, createLife, playSticks, type Gesture, type Mood } from '@bb/characters';
+import { strokeAt, streetGroove } from '@bb/audio';
 import type { CharacterDef } from '@bb/schema';
 import { PlayProvider, usePlay } from '../play-world';
 import { Drawn } from '../Game';
@@ -103,12 +103,12 @@ function Drummer() {
   useFrame((_, dt) => {
     const now = audio.now();
     applyPose(rig, 'drum', 0);
-    setSticks(rig, handLift(groove, 'L', now), handLift(groove, 'R', now));
+    playSticks(rig, strokeAt(groove, 'L', now), strokeAt(groove, 'R', now));
     addGroove(rig, (now * groove.bpm) / 60, 1);
     const g = glance.current;
     if ((g.in -= dt) < 0) Object.assign(g, g.at ? { in: 3 + Math.random() * 3, at: 0 } : { in: 2, at: 1 });
     life.mood = g.at ? 'happy' : 'groove';
-    life.step(dt, { look: g.at ? { yaw: 1, pitch: 0 } : { yaw: 0, pitch: -0.15 } });
+    life.step(dt, { look: g.at ? { yaw: 1, pitch: 0 } : { yaw: 0, pitch: -0.15 }, music: { beats: (now * groove.bpm) / 60, amount: g.at ? 0.6 : 1 } });
   });
   return <primitive object={root} dispose={null} position-x={HIM.x} rotation-y={HIM.turn} />;
 }

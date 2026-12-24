@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { QUALITY } from '@bb/engine';
 import { usePlay } from '../play-world';
+import { useGame } from '../store';
 import { useQuality } from '../quality';
 
 const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -23,11 +24,11 @@ const Sanitize = {
 
 /** Tilt-shift: only the top and bottom of the frame soften, which makes the street a miniature (W7). */
 const TiltShift = {
-  uniforms: { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2() } },
+  uniforms: { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2() }, uMini: { value: 1 } },
   vertexShader,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uTexel; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uMini; varying vec2 vUv;
     void main() {
-      float k = smoothstep(0.26, 0.5, abs(vUv.y - 0.5));
+      float k = smoothstep(0.26, 0.5, abs(vUv.y - 0.5)) * uMini;
       if (k <= 0.0) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
       vec3 sum = vec3(0.0);
       for (int i = 0; i < 12; i++) {
@@ -76,6 +77,11 @@ function Composer() {
   useEffect(() => void (bloom.strength = glow), [bloom, glow]);
 
   // Priority 1 takes over rendering from R3F.
-  useFrame(() => composer.render(), 1);
+  useFrame((_, dt) => {
+    // Only a miniature from above: among the buildings the street is life-size.
+    const mini = tilt.uniforms.uMini!;
+    mini.value += ((useGame.getState().view === 'city' ? 1 : 0) - mini.value) * (1 - Math.exp(-dt * 5));
+    composer.render();
+  }, 1);
   return null;
 }

@@ -10,14 +10,20 @@ import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
 import { live, teleport, useGame } from '../store';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { audio } from '../sound';
+import type { View } from './views';
 import { useStreetCharacter } from './street-character';
 
 const SPEED = 5.5; // m/s
+/** Radians a second, turning with the keys. */
+const TURN = 2.3;
 const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
 /** What the kid gets up to when you leave them standing. */
 const FIDGETS: Gesture[] = ['peek', 'airdrum', 'stretch', 'shoes', 'preen'];
 /** How close a musician has to be to turn the player's head, in metres. */
 const NOTICE = 14;
+/** Metres from your eyes at which the camera no longer sees you, and from the base of the head up to them (as modelled). */
+const CLOSE = 1.7;
+const EYES_UP = 0.13;
 const keys = new Set<string>();
 // Scratch vectors reused every frame (art-threejs: never allocate in the render loop).
 const fwd = new THREE.Vector2();
@@ -35,6 +41,15 @@ export function Player() {
   /** Leaning into turns and into setting off. */
   const lean = useRef({ bank: 0, push: 0 });
 
+  const body = useMemo(() => {
+    const materials = new Set<THREE.Material>();
+    built.root.traverse((o) => o instanceof THREE.Mesh && materials.add(o.material as THREE.Material));
+    built.root.updateMatrixWorld(true);
+    // The head turns about its base; the eyes are higher up.
+    live.eye = (built.rig.Head.getWorldPosition(new THREE.Vector3()).y + EYES_UP) * PEOPLE_SCALE;
+    return { materials, seen: true };
+  }, [built]);
+
   useEffect(() => {
     // Dev hook for tools/screenshot.ts (visual-review skill).
     if (import.meta.env.DEV) {
@@ -46,6 +61,9 @@ export function Player() {
         // Put a battle's camera move at any point: `cut.skip = true` arrives at once.
         cut,
         step: stepBattle,
+        /** Look at the street another way: `view('bird')`. */
+        view: (view: View) => useGame.setState({ view }),
+        live,
       };
     }
   }, [encounters, spawn]);
@@ -68,10 +86,10 @@ export function Player() {
     };
   }, []);
 
-  useFrame(({ clock }, rawDt) => {
+  useFrame(({ clock, camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
-    const { target, setTarget, battle } = useGame.getState();
+    const { target, setTarget, battle, view } = useGame.getState();
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
@@ -84,6 +102,16 @@ export function Player() {
       if (keys.has('s') || keys.has('arrowdown')) dir.sub(fwd);
       if (keys.has('d') || keys.has('arrowright')) dir.add(right);
       if (keys.has('a') || keys.has('arrowleft')) dir.sub(right);
+    }
+    // Down on the street, left and right turn you round.
+    if (view !== 'city' && !battle) {
+      dir.set(0, 0);
+      const on = (...k: string[]) => Number(k.some((key) => keys.has(key)));
+      const ahead = on('w', 'arrowup') - on('s', 'arrowdown');
+      const turn = on('a', 'arrowleft') - on('d', 'arrowright');
+      dir.addScaledVector(fwd, ahead);
+      live.cameraYaw += turn * TURN * dt * (ahead < 0 ? -1 : 1);
+      if (turn && !ahead) p.heading = turnTo(p.heading, live.cameraYaw + Math.PI, 1 - Math.exp(-dt * 10));
     }
     const run = keys.has('shift') ? 1.6 : 1;
 
@@ -133,9 +161,18 @@ export function Player() {
     built.rig.Spine.rotation.z += l.bank;
     built.rig.Spine.rotation.x += l.push;
 
+    // Too close to see yourself: in first person, or with your back to a wall. Your shadow stays.
+    const from = camera.position;
+    const seen = Math.hypot(from.x - p.x, from.y - g.position.y - live.eye, from.z - p.z) > CLOSE;
+    if (seen !== body.seen) {
+      body.seen = seen;
+      for (const m of body.materials) m.colorWrite = m.depthWrite = seen;
+    }
+
     // Ease up and down kerbs.
     g.position.set(p.x, THREE.MathUtils.lerp(g.position.y, onBlock ? CURB_HEIGHT : 0, 1 - Math.exp(-dt * 18)), p.z);
     g.rotation.y = p.heading;
+    live.ground = g.position.y;
 
     // Nearest encounter in range drives the interact prompt.
     const near = encounters.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.z) <= e.radius);
