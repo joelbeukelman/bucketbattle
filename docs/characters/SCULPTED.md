@@ -2,7 +2,7 @@
 
 How the battle version of each musician is built: measured off the concept art instead of drawn by eye.
 **Decided 2026-12-23: match the art** (option A; the pushed-further option B was dropped). All seven musicians and Pocket use it.
-New characters made in the creator take Pocket's measurements; ones saved before 2026-12-24 stay `classic`.
+Characters made in the creator take Pocket's measurements. Saved ones are brought up to date when the game opens (`refit` in `packages/play/src/saves.ts`), so changing Pocket's `measured` changes them too.
 
 - Turn it on with `"form": "sculpted"` in the character JSON.
 - `measured` holds the proportions, as shares of standing height (feet to the top of the skull, no hat). Each field is explained in

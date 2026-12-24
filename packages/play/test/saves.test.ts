@@ -67,4 +67,20 @@ describe('saving', () => {
     useSaves.getState().start(POCKET, 'one');
     expect(useSaves.getState()).toMatchObject({ kept: false, games: [{ who: POCKET }] });
   });
+
+  it("brings saved characters up to Pocket's proportions, once, and keeps what was chosen", () => {
+    const { measured: _, street: __, ...rest } = kid;
+    const old = CharacterDef.parse({ ...rest, form: 'classic', name: 'Maple', skin: '#8a573a', body: { ...kid.body, height: 1.6, build: 1.2 } });
+    const who = useSaves.getState().keep(old);
+    const id = useSaves.getState().start(who, 'one');
+    useSaves.getState().update(id, { won: ['a'] });
+    useSaves.getState().setDraft(old);
+    useSaves.getState().refit(kid);
+    expect(reread().characters).toEqual([{ id: who, look: { ...old, history: [], form: 'sculpted', measured: kid.measured } }]);
+    expect(reread().draft).toMatchObject({ form: 'sculpted', name: 'Maple' });
+    expect(reread().games[0]).toMatchObject({ id, who, won: ['a'] });
+    const { characters } = useSaves.getState();
+    useSaves.getState().refit(kid);
+    expect(useSaves.getState().characters).toBe(characters);
+  });
 });
