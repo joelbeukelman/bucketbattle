@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
@@ -81,6 +82,23 @@ describe('wardrobe', () => {
     for (const c of WARDROBE.hat) if (c.kind !== 'none') expect(size(wear(base, 'hat', c.id)), c.id).toBeGreaterThan(bare);
     for (const c of WARDROBE.hair) if (!['none', 'buzz'].includes(c.kind)) expect(size(wear(base, 'hair', c.id)), c.id).toBeGreaterThan(bare);
     for (const e of EXTRAS) expect(size({ ...base, accessories: [{ kind: e.id, color: '#d8a030', size: 1 }] } as CharacterDef), e.id).toBeGreaterThan(bare);
+  });
+
+  it('leaves no gap at the waist, whatever is worn together', () => {
+    const ray = new THREE.Raycaster();
+    const gaps = new Set<string>();
+    for (const top of WARDROBE.top)
+      for (const bottom of WARDROBE.bottom) {
+        const built = buildCharacter(wear(wear({ ...pocket, accessories: [] }, 'top', top.id), 'bottom', bottom.id), 'hero');
+        built.root.updateMatrixWorld(true);
+        const hips = built.rig.Hips.getWorldPosition(new THREE.Vector3());
+        for (let k = -0.005; k < 0.13; k += 0.006) {
+          ray.set(new THREE.Vector3(0.003, hips.y + pocket.body.height * k, 3), new THREE.Vector3(0, 0, -1));
+          if (!ray.intersectObject(built.root, true).length) gaps.add(`${top.id} + ${bottom.id}`);
+        }
+        built.dispose();
+      }
+    expect([...gaps]).toEqual([]);
   });
 
   it('keeps prizes out of random looks', () => {

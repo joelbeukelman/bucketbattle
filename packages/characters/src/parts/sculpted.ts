@@ -7,7 +7,7 @@ import { eyeLayout, faceZ, headRings, cheekOutline, hangLid, lidOutline } from '
 import { buildLips } from './lips';
 import { chestLocal, onTorso, stick, strap } from './wear';
 import { dress, hair, hat, trinkets } from './sculpted-wear';
-import { laced, trousers } from './sculpted-legs';
+import { laced, trousers, tuck } from './sculpted-legs';
 
 /**
  * The sculpted form (docs/characters/SCULPTED.md): proportions and shapes measured off the turnaround sheet, for one
@@ -331,7 +331,7 @@ function legs(def: CharacterDef, d: Dims, put: Put) {
   /** Leg axis: straight down, drifting back to the ankle. */
   const z = (y: number) => d.ankleZ * THREE.MathUtils.clamp((hipY - y) / (hipY - ankleY), 0, 1) ** 0.9;
   const hemY = hipY - H * 0.088 * (b.length / 0.72);
-  put('Hips', loft([{ y: hipY - H * 0.012, rx: H * 0.08, rz: H * 0.04, n: 3 }, { y: hipY + H * 0.05, rx: H * 0.078, rz: H * 0.046, n: 2.8 }], { segments: 10 }), dark);
+  put('Hips', loft([{ y: hipY - H * 0.012, rx: H * 0.08, rz: H * 0.04, n: 3 }, { y: hipY + H * 0.05, rx: H * 0.078, rz: H * 0.046, n: 2.8 }, ...tuck(d)], { segments: 10 }), dark);
   for (const [side, sx] of SIDES) {
     const x = sx * hipX;
     const bend: Weigh = (p) => {
