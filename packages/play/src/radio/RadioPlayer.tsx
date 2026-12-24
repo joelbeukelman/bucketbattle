@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { FM } from '@bb/schema';
 import { audio } from '../sound';
 import { useGame } from '../store';
 import { songsOf, stations } from './stations';
 
 const along = (frequency: number) => `${((frequency - FM[0]) / (FM[1] - FM[0])) * 100}%`;
+
+/** On a phone, either way up, the open radio takes the whole screen. The same size is in play.css. */
+const SMALL = '(max-width: 520px), (max-height: 480px)';
+
+function useSmallScreen() {
+  const [small, setSmall] = useState(() => matchMedia(SMALL).matches);
+  useEffect(() => {
+    const query = matchMedia(SMALL);
+    const onChange = () => setSmall(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return small;
+}
 
 /** Keeps the station you chose playing, except while it is held. For whatever fills the screen. */
 export function useRadio(held = false) {
@@ -20,7 +34,9 @@ export function useRadio(held = false) {
 export function RadioPlayer({ compact = false }: { compact?: boolean }) {
   const tuned = useGame((s) => s.station);
   const root = useRef<HTMLDivElement>(null);
+  const set = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const full = useSmallScreen();
   const on = tuned !== null;
   // Switched off, the set still shows where the needle was left.
   const [at, setAt] = useState(() => Math.max(0, stations.findIndex((s) => s.id === tuned)));
@@ -56,6 +72,15 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    const el = set.current;
+    if (!open || !full || !el) return;
+    el.showModal();
+    // Nobody wanders into a battle behind the radio.
+    useGame.getState().setTarget(null);
+    return () => el.close();
+  }, [open, full]);
+
   if (!station) return null;
   return (
     <div
@@ -66,7 +91,12 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
       onKeyDown={(e) => !['Escape', 'r', 'R'].includes(e.key) && e.stopPropagation()}
     >
       {open && (
-        <div className="radio-set" role="group" aria-label="Radio">
+        <dialog key={full ? 'full' : 'small'} ref={set} className="radio-set" open={!full} aria-label="Radio" onCancel={() => setOpen(false)}>
+          {full && (
+            <button className="radio-close" onClick={() => setOpen(false)} aria-label="Close the radio">
+              <Chevron d="M6 6l12 12M18 6L6 18" />
+            </button>
+          )}
           <div className="radio-face">
             <strong>{on ? station.name : 'Radio off'}</strong>
             <span>
@@ -91,7 +121,7 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
               <Chevron d="M9 5l7 7-7 7" />
             </button>
           </div>
-        </div>
+        </dialog>
       )}
       <button className="radio-pill" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Radio, ${on ? station.name : 'off'}`}>
         <span className="radio-bars" aria-hidden>

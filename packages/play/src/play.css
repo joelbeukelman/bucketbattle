@@ -130,7 +130,7 @@
 .radio.on .radio-bars i:nth-child(2) { animation-duration: .43s; }
 .radio.on .radio-bars i:nth-child(3) { animation-duration: .75s; }
 @keyframes radio-bar { to { transform: scaleY(1); } }
-.radio-set { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 2; box-sizing: border-box; width: 268px; padding: 12px; border-radius: 22px; background: var(--bb-paper); color: var(--bb-ink); box-shadow: 0 12px 34px rgba(0,0,0,.3); transform-origin: 40px 100%; animation: radio-open .22s cubic-bezier(.2,1.2,.4,1); }
+.radio-set { position: absolute; inset: auto auto calc(100% + 10px) 0; margin: 0; border: 0; z-index: 2; box-sizing: border-box; width: 268px; padding: 12px; border-radius: 22px; background: var(--bb-paper); color: var(--bb-ink); box-shadow: 0 12px 34px rgba(0,0,0,.3); transform-origin: 40px 100%; animation: radio-open .22s cubic-bezier(.2,1.2,.4,1); }
 @keyframes radio-open { from { opacity: 0; transform: scale(.85); } }
 .radio-face { padding: 12px 14px 6px; border-radius: 14px; background: var(--bb-ink); color: #fff; }
 .radio-face strong { display: block; font-size: 19px; line-height: 1.2; color: var(--station); }
@@ -147,8 +147,23 @@
 /* On the home screen: a round button that opens downwards from the top right. */
 .radio.compact .radio-pill { width: 48px; padding: 0; justify-content: center; }
 .radio.compact .radio-set { left: auto; right: 0; top: calc(100% + 10px); bottom: auto; transform-origin: calc(100% - 24px) 0; }
-/* Clear of the A and B buttons, which reach under it on a phone. */
-@media (max-width: 520px) { .radio:not(.compact) .radio-set { bottom: calc(100% + 58px); } }
+/* On a phone it takes the whole screen. The same size is in RadioPlayer.tsx. */
+@media (max-width: 520px), (max-height: 480px) {
+  .radio .radio-set:modal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; transform-origin: 50% 100%; overflow: auto;
+    display: flex; flex-direction: column; justify-content: center; gap: 28px;
+    padding: max(76px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .radio-set:modal > .radio-face, .radio-set:modal > .radio-keys { box-sizing: border-box; width: min(440px, 100%); margin: 0 auto; flex: none; }
+  .radio-set:modal .radio-face { padding: 26px 24px 18px; border-radius: 22px; }
+  .radio-set:modal .radio-face strong { font-size: 32px; }
+  .radio-set:modal .radio-face span { font-size: 16px; }
+  .radio-set:modal .radio-dial { height: 72px; margin-top: 18px; background-position: 0 28px; }
+  .radio-set:modal .radio-dial i { top: 22px; height: 22px; }
+  .radio-set:modal .radio-dial b { height: 60px; }
+  .radio-set:modal .radio-keys button { width: clamp(60px, 18vw, 72px); height: 64px; }
+  .radio-set:modal .radio-keys .power { width: auto; padding: 0 clamp(18px, 7vw, 32px); font-size: 18px; }
+  .radio-close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(29,29,34,.1); color: inherit; cursor: pointer; touch-action: manipulation; }
+}
+@media (max-height: 480px) { .radio .radio-set:modal { gap: 16px; padding-block: 20px; } .radio-set:modal .radio-face { padding: 16px 22px 10px; } .radio-set:modal .radio-dial { margin-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { .radio.on .radio-bars i, .radio-set { animation: none; } .radio.on .radio-bars i { transform: scaleY(.7); } .radio-dial b { transition: none; } }
 
 /* The big menu button, on the pause menu and the home screen: a bucket seen from the side, pressed down when tapped (U2). */

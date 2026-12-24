@@ -37,6 +37,9 @@ const shot = async (name: string) => shots && (await page.screenshot({ path: `${
 await expectPlaying(null, 'before any touch');
 await page.locator('.radio-pill').tap();
 await expectPlaying('bucket-line-a', 'after the first touch');
+await page.waitForTimeout(300);
+const set = (await page.locator('.radio-set').boundingBox())!;
+if (set.x > 0 || set.y > 0 || set.width < 390 || set.height < 844) errors.push(`the radio does not fill a phone screen: ${JSON.stringify(set)}`);
 await shot('radio-open');
 await page.getByRole('button', { name: 'Next station' }).tap();
 await expectPlaying('block-party-a', 'next station');
@@ -61,7 +64,8 @@ await page.locator('.radio-pill').tap();
 await page.waitForTimeout(400);
 await expectPlaying(null, 'still off after a reload');
 await page.getByRole('button', { name: 'Turn on' }).tap();
-await page.locator('.radio-pill').tap();
+await page.getByRole('button', { name: 'Close the radio' }).tap();
+if (await page.locator('.radio-set').count()) errors.push('Close did not put the radio away');
 await expectPlaying('bucket-line-a', 'turned on again');
 
 await page.evaluate(() => {
@@ -97,7 +101,7 @@ await page.waitForSelector('.curtain.open', { state: 'attached' });
 await expectPlaying('block-party-a', 'back in the game');
 // Nothing in the corners of the street sits on anything else.
 const clash = await page.evaluate(() => {
-  const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-sound, .hud-minimap, .radio-pill, .hud-btn')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() }));
+  const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-sound, .hud-minimap, .radio-pill, .hud-view, .hud-btn')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() }));
   return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.name} is on top of ${b.name}`));
 });
 errors.push(...clash);
