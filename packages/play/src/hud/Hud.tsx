@@ -97,9 +97,14 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           </div>
         </div>
         <div className="hud-corner">
-          <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
-            <SoundIcon muted={muted} />
-          </button>
+          <div className="hud-tools">
+            <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+              <SoundIcon muted={muted} />
+            </button>
+            <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
+              <ViewIcon view={view} />
+            </button>
+          </div>
           <div className="hud-minimap">
             <MapView size={box.w < 500 ? 104 : 150} />
           </div>
@@ -132,14 +137,9 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       {toast && <div className="hud-toast">{toast}</div>}
 
       <div className="hud-buttons">
-        <div className="hud-side">
-          <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
-            <ViewIcon view={view} />
-          </button>
-          <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
-            B
-          </button>
-        </div>
+        <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
+          B
+        </button>
         <button
           className="hud-btn hud-btn-a"
           style={{ '--glow': open ? 1 : 0 } as CSSProperties}
