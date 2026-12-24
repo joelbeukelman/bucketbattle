@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { QUALITY } from '@bb/engine';
 import type { EnvironmentDef } from '@bb/schema';
-import { live } from '../store';
+import { live, useGame } from '../store';
+import { STREET_HAZE } from './views';
 import { usePlay } from '../play-world';
 import { useQuality } from '../quality';
 import { cityUniforms } from './city-material';
@@ -36,6 +37,8 @@ export function useToneMapping() {
 export function Lighting({ follow, haze = true }: { follow?: () => { x: number; z: number }; haze?: boolean }) {
   const { light, atmosphere, camera: framing, finish } = usePlay().environment;
   const sun = useRef<THREE.DirectionalLight>(null!);
+  /** 0 in the city view, 1 down on the street. */
+  const closeness = useRef(0);
   const { shadow, clouds } = useQuality((s) => QUALITY[s.tier]);
   const axes = useMemo(() => {
     const dir = sunOffset(light);
@@ -55,13 +58,16 @@ export function Lighting({ follow, haze = true }: { follow?: () => { x: number; 
     s.map = null;
   }, [shadow]);
 
-  useFrame(({ clock, scene }) => {
+  useFrame(({ clock, scene }, dt) => {
     cityUniforms.uBBTime.value = clock.elapsedTime;
     // Haze starts behind the action at any zoom, so the overview stays clear.
     if (!follow && scene.fog instanceof THREE.Fog) {
       const zoomed = Math.max(0, live.cameraDist - framing.distance);
-      scene.fog.near = atmosphere.fogNear + zoomed;
-      scene.fog.far = atmosphere.fogFar + zoomed;
+      const { view, low } = useGame.getState();
+      closeness.current += ((view === 'city' ? 0 : 1) - closeness.current) * (1 - Math.exp(-dt * 6));
+      if (!low) closeness.current = 0;
+      scene.fog.near = THREE.MathUtils.lerp(atmosphere.fogNear + zoomed, STREET_HAZE.near, closeness.current);
+      scene.fog.far = THREE.MathUtils.lerp(atmosphere.fogFar + zoomed, STREET_HAZE.far, closeness.current);
     }
     const s = sun.current;
     const cam = s.shadow.camera;

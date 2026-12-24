@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { View } from '../scene/views';
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -9,6 +10,24 @@ export const SoundIcon = ({ muted }: { muted: boolean }) => (
   <Icon>
     <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
     {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" />}
+  </Icon>
+);
+/** What you are looking through: over the roofs, over a shoulder, or an eye. */
+export const ViewIcon = ({ view }: { view: View }) => (
+  <Icon>
+    {view === 'city' && <path d="M12 3.500l8 4.500v8l-8 4.500-8-4.500v-8zM4 8l8 4.500L20 8M12 12.500v8" />}
+    {view === 'bird' && (
+      <>
+        <path d="M12 11.500a3.200 3.200 0 100-6.400 3.200 3.200 0 000 6.400z" fill="currentColor" />
+        <path d="M5.500 20c.3-3.600 2.900-5.600 6.500-5.600s6.200 2 6.500 5.600" />
+      </>
+    )}
+    {view === 'eyes' && (
+      <>
+        <path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" />
+        <circle cx="12" cy="12" r="2.800" fill="currentColor" />
+      </>
+    )}
   </Icon>
 );
 export const PauseIcon = () => (

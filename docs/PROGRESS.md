@@ -4,6 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+- **New proportions: user review of all seven musicians in battle, on a phone too.** Pocket needs a turnaround drawing before the player can follow (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
@@ -20,20 +21,70 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-24 — Session 31: glass UI and the game's own lettering
+## 2026-12-24 — Session 36: glass UI and the game's own lettering
 - User: polish all on-screen UI like a glass game-UI kit they sent, in the game's colours, with headers in the style of the game. Rules are in U6 (VISUAL_PRINCIPLES).
 - Every screen changed: home, creator, street, map, radio, battle, results, pause. Sizes, places and wording of controls stayed, apart from a few small fixes.
 - New font Bucket Cut: the wordmark's capitals drawn on to a full alphabet, digits and accents (`tools/build-font.ts`, 15 KB, inside the CSS).
 - Fixed on the way: "Tap the drumheads" covered the round counter on a phone on its side; the full map ran to the screen edges.
 - Not tried on a real phone. The blur behind cards is the part to watch on an old one.
 
-## 2026-12-24 — Session 30: a radio for the map
+## 2026-12-24 — Session 35: a radio for the map
 - User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
 - `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
 - It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
 - All 20 songs are in `assets/radio` (about 18 MB, all at the same loudness); the user agreed to the downloads and to the public repo.
 - `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
 - It plays on the home screen too, from a round button under the sound switch, and the song carries on into the game. While it is on, Gallon there only mimes: his groove and a song would clash. The pause menu holds it.
+- User: full screen on small screens. On a phone, either way up, the open radio is now a modal with bigger controls and a close button, see-through so the street stays in sight.
+
+## 2026-12-24 — Session 34: bird's-eye and first person
+- User: change perspective on the street from the UI (ADR-0010). New round button above B (or V) goes city → bird's-eye → first person. The choice is saved.
+- Down there you drag to look, tap to walk, and the arrow keys turn you. The yellow arrow points left or right, or marks a musician hidden by a building.
+- Buildings had only two dressed sides. The other two are now generated (`backsFor`), and a skyline hides the edge of the map.
+- Budget on level 2 with every corner awake: at most 300k triangles in all three views, close to the limit. Frame rate on a real phone is unmeasured.
+- Not done: shop displays and signs on back walls are the plain kit.
+
+## 2026-12-23 — Session 33: a drumming style
+- User: study the drumming movements and develop a style for the arms. Style guide: `docs/characters/DRUMMING.md`.
+- Before, every hit had the same small lift. Now height shows loudness, the arm leads and the stick whips, quick notes stay small. Used on the street, home screen and in battles (`playSticks`; replaces `setSticks` and `handLift`).
+- `drumming` in the character JSON picks one of seven styles.
+- User then asked for bigger on the whole cast: accents reach shoulder to head height, plain hits and the body move more.
+- User: heads tied to the hands looked mechanical. Heads now move to the music on their own (`feel.ts`, `music` in `life.step`), with habits per style.
+- User: vary the strokes too. Every hit now draws its own height, path, angle and wind-up (`createQuirks`, `loose` per style).
+- User: loosen the chest the same way. It now moves to the music too, and the arms make up for it so sticks land (`keepHand`).
+- User: more wrist, less arm. Plain hits are now a wrist flick; accents raise the hand about a third less.
+- New tool `pnpm drum-film` films the cast with sound.
+- Checked: tests (new `strokes.test.ts`), typecheck, three full battles, soak. Not tried on a real phone.
+
+## 2026-12-23 — Session 32: arms that look alive
+- User: the arms looked like "static snowmen". Causes: no shoulder joint, sleeves without an elbow, one mirrored pose for everyone, arms frozen over the drum between turns.
+- New `Shoulder` bones (Mixamo names) lift with the arm, the stick and each breath. Sleeves and bare arms have an elbow shape (`elbowed` in `parts/sculpted.ts`).
+- `stance` in the character JSON picks how they stand: loose, pockets, belt, hip, behind, straps. `arms.ts` solves it per body, so hands meet the cloth. Straps need a backpack.
+- Drumming: elbows behind the hands, wrists snap. In battle the musician rests on your turn (`restArms`) and is back on the drum before the next stroke.
+- Walk, wave, cheer, stretch and shrug have bent elbows. All of it reaches the street versions and Pocket, whose sleeves are still the classic ones.
+- Also: Pocket's image prompts are in `PROMPT-MATRIX.md`.
+- Checked: tests (new `arms.test.ts`), typecheck, two full battles, soak. Not tried on a real phone.
+- Images: `docs/progress/turnaround/arms-*.jpg`.
+
+## 2026-12-23 — Session 31: the whole band rebuilt from the art
+- User picked A: match the art. Gallon, Deuce, Casey, Dot, Rudy and Click now have battle versions measured off their turnarounds, like Bap.
+- Each character's proportions are data (`measured` in the JSON). Clothes, hats, hair and shoes are in `parts/sculpted-wear.ts` and `parts/sculpted-legs.ts`.
+- Colours moved closer to the art. Street versions keep their build (`street` in the JSON) and take the new colours; Click's shoes are now hi-tops there too.
+- Pocket and characters players make are unchanged: there is no drawing to measure.
+- Gotcha: `consolidate()` only picks up meshes attached straight to a bone. Parts in a group of their own disappear.
+- New test: every wardrobe choice builds in the sculpted form, in budget, with nothing missing.
+- Checked: tests, typecheck, all eight in the studio, `pnpm battle-check` for the six, `pnpm soak`. Not tried on a real phone; the live studio link isn't updated.
+- Images: `docs/progress/turnaround/cast-*.jpg`.
+
+## 2026-12-23 — Session 30: Bap rebuilt from the art (trial)
+- User: better proportions with the exaggerated features, closer to the inspiration art; start with one main character, then apply the direction to the rest.
+- Bap's battle version is rebuilt from measurements of the turnaround: head, face, shoulders, hoodie, hands, legs, shoes and colours. Findings and gaps: `docs/characters/SCULPTED.md`.
+- New `pnpm turnaround`: the model next to the art, with the outlines laid over each other. Overlap went from 77–85% to 87–90%.
+- Skin and cloth can now bend smoothly across a joint (`userData.weights` in `consolidate.ts`).
+- Fixed for everyone: thin lines across faces where folded-away lids and cheeks still showed (`face.ts`).
+- Bap's street version is the old build in the new colours.
+- Checked: tests, typecheck, all eight in the studio, `pnpm battle-check Bap`. Not tried on a real phone; the live studio link isn't updated.
+- Images: `docs/progress/turnaround/`.
 
 ## 2026-12-23 — Session 29: stars, fans and a city that wakes up
 - User asked for the mechanics and levelling, and approved the plan: stars for how well you play, a crowd instead of XP, a city that comes to life, rewards that never make battles easier, gentle losing (ADR-0009).

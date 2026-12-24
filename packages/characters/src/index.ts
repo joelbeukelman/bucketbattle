@@ -4,11 +4,17 @@ import { applyPose, buildRig, computeDims, type Pose, type Rig } from './rig';
 import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
 import { buildAccessories, buildInstrument } from './parts/props';
+import { buildSculpted } from './parts/sculpted';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
+import { solveStances } from './arms';
+import { STYLES } from './strokes';
 
-export { addGroove, addStride, applyPose, computeDims, setSticks, BONES, type Pose, type Rig, type Dims } from './rig';
+export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
+export { playSticks, createQuirks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
+export type { Music } from './feel';
+export { restArms } from './arms';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
 
@@ -27,23 +33,29 @@ export interface BuiltCharacter {
  * rebuilds on every edit, the game builds once per character.
  */
 export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero', pose: Pose = 'apose'): BuiltCharacter {
-  const def = CharacterDef.parse(input);
+  const parsed = CharacterDef.parse(input);
+  const def = rendition === 'map' && parsed.street ? { ...parsed, body: { ...parsed.body, ...parsed.street } } : parsed;
   const d = computeDims(def, rendition);
   const { root, rig: pivots } = buildRig(d);
   const rig = pivots as Rig;
   root.name = `${def.id}@${rendition}`;
-  buildBody(def, d, rig, pose === 'drum' && def.instrument.kind !== 'none');
-  buildHead(def, d, rig);
-  buildHair(def, d, rig);
-  buildHat(def, d, rig);
-  buildTop(def, d, rig);
-  buildBottom(def, d, rig);
-  buildSocks(def, d, rig);
-  buildShoes(def, d, rig);
-  buildAccessories(def, d, rig);
+  const grip = pose === 'drum' && def.instrument.kind !== 'none';
+  if (d.sculpted) buildSculpted(def, d, rig, grip);
+  else {
+    buildBody(def, d, rig, grip);
+    buildHead(def, d, rig);
+    buildHair(def, d, rig);
+    buildHat(def, d, rig);
+    buildTop(def, d, rig);
+    buildBottom(def, d, rig);
+    buildSocks(def, d, rig);
+    buildShoes(def, d, rig);
+    buildAccessories(def, d, rig);
+  }
   const strikes = buildInstrument(def, d, rig, root, pose);
   const { rig: bones } = consolidate(root, rig);
-  if (strikes) solveDrumming(bones, d, strikes);
+  solveStances(bones, d, def);
+  if (strikes) solveDrumming(bones, d, strikes, STYLES[def.drumming], def.id);
   applyPose(bones, pose, 0);
 
   let triangles = 0;

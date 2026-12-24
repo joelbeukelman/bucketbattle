@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { winsNeeded, battleResult, battleTrack, createDrums, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
+import { winsNeeded, battleResult, battleTrack, createDrums, LOUD, loudnessOf, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, SPIRITED, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
@@ -244,20 +244,22 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
         }
       }
       const p = show.current;
+      const flat = !now.notes.some((n) => n.accent);
       p.beats = (t - now.start) / now.beat;
       p.turn = part === 'call' ? 'them' : part === 'reply' ? 'you' : null;
       for (const pad of ['low', 'high'] as const) {
         let since = 9;
         let until = 9;
+        let next = LOUD.plain;
         for (const n of now.notes) {
           if (n.pad !== pad) continue;
           const d = t - now.call - n.time;
           if (d >= 0) since = Math.min(since, d);
-          else until = Math.min(until, -d);
+          else if (-d < until) [until, next] = [-d, flat && !n.grace ? SPIRITED : loudnessOf(n)];
         }
-        p.them[pad] = { since, until };
+        p.them[pad] = { since, until, next };
         const last = r.hits.filter((h) => h.pad === pad).at(-1);
-        p.you[pad] = { since: last ? Math.max(0, t - last.time) : 9, until: 9 };
+        p.you[pad] = { since: last ? Math.max(0, t - last.time) : 9, until: 9, next: LOUD.plain };
       }
       if (head.current) {
         head.current.style.left = `${(along - page) * 100}%`;

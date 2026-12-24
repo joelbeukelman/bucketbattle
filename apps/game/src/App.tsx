@@ -51,7 +51,11 @@ export function App() {
   // The sound switch is remembered too.
   useEffect(() => {
     setMuted(useSaves.getState().muted);
-    return useGame.subscribe((s, before) => s.muted !== before.muted && useSaves.getState().setMuted(s.muted));
+    useGame.setState({ view: useSaves.getState().view });
+    return useGame.subscribe((s, before) => {
+      if (s.muted !== before.muted) useSaves.getState().setMuted(s.muted);
+      if (s.view !== before.view) useSaves.getState().setView(s.view);
+    });
   }, []);
 
   const playing = screen.at === 'play' ? games.find((g) => g.id === screen.game) : undefined;

@@ -105,6 +105,8 @@ export interface PlacedProp {
 
 export interface WorldLayout {
   facades: (FacadePiece & { theme: BlockTheme })[];
+  /** The other two sides of each building, for views from the street. */
+  backs: (FacadePiece & { theme: BlockTheme })[];
   props: PlacedProp[];
   bounds: Rect;
   blocks: BlockLayout[];

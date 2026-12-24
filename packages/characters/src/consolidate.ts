@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { JOINTS, type Rig } from './rig';
+import { JOINTS, type BoneName, type Rig } from './rig';
 import { finishMaterial, noise, type Finish } from './geometry';
+
+/** Optional `mesh.userData.weights`: how a point (character space, rest pose) is shared between up to four joints, adding up to 1. */
+export type Weigh = (p: THREE.Vector3) => [BoneName, number][];
 
 /**
  * Collapse the ~100 part meshes the builders make into a handful of draw calls
  * (art-threejs: draw-call-optimization). Each part's colour moves into a vertex colour,
  * parts are merged per surface finish, and everything on the rig becomes one SkinnedMesh
- * per finish, rigidly bound (weight 1) to Mixamo-named bones so poses and future
+ * per finish, rigidly bound (weight 1, unless a part brings `weights`) to Mixamo-named bones so poses and future
  * animation clips still work. The ground-standing instrument stays a static mesh.
  *
  * Builders stay simple (one mesh per part); this runs once at the end of a build.
@@ -51,9 +54,12 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
     if (boneIndex !== null) {
       const idx = new Uint16Array(n * 4);
       const w = new Float32Array(n * 4);
+      const weigh = mesh.userData.weights as Weigh | undefined;
+      const p = new THREE.Vector3();
       for (let i = 0; i < n; i++) {
-        idx[i * 4] = boneIndex;
-        w[i * 4] = 1;
+        const shares = weigh?.(p.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, i)) ?? [];
+        if (shares.length) shares.forEach(([b, k], j) => ((idx[i * 4 + j] = JOINTS.indexOf(b)), (w[i * 4 + j] = k)));
+        else ((idx[i * 4] = boneIndex), (w[i * 4] = 1));
       }
       g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));

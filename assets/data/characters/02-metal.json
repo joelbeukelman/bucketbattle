@@ -2,29 +2,48 @@
   "id": "02-metal",
   "name": "Deuce",
   "genre": "Metal",
-  "body": {
-    "height": 1.8,
-    "headScale": 0.95,
-    "build": 0.75,
-    "shoulders": 0.9,
-    "legs": 1.12,
-    "earScale": 1,
-    "neck": 1
+  "form": "sculpted",
+  "drumming": "windmill",
+  "body": { "height": 1.8, "headScale": 1, "build": 1, "shoulders": 1, "legs": 1, "earScale": 0.82, "neck": 1 },
+  "street": { "headScale": 0.95, "build": 0.75, "shoulders": 0.9, "legs": 1.12, "earScale": 1 },
+  "measured": {
+    "hip": 0.42,
+    "shoulder": 0.715,
+    "chin": 0.788,
+    "head": 0.212,
+    "headWidth": 0.198,
+    "knee": 0.255,
+    "ankle": 0.11,
+    "shoulderX": 0.079,
+    "hipX": 0.05,
+    "stance": 0.02,
+    "wrist": 0.345,
+    "hand": 0.085,
+    "arm": 0.0135,
+    "neck": 0.0145,
+    "footLength": 0.185,
+    "footWidth": 0.108,
+    "toeOut": 0.45,
+    "eye": 0.13,
+    "eyeY": 0.45,
+    "eyeX": 0.25,
+    "noseY": 0.3,
+    "mouthY": 0.165,
+    "earY": 0.36,
+    "nose": 1.05,
+    "brow": 0.4,
+    "jaw": 1.3,
+    "mouth": 0.55,
+    "ankleBack": 0.015
   },
   "skin": "#d9a07a",
-  "face": { "brows": "#1d1a19", "lids": 0.6, "beard": false },
+  "face": { "brows": "#1d1a19", "lids": 0.5, "beard": false },
   "hair": { "kind": "long-straight", "color": "#12131a" },
   "hat": { "kind": "beanie", "color": "#1f2128" },
   "top": { "kind": "tee", "color": "#121214", "color2": "#e0662a", "color3": "#9b3fc4" },
   "bottom": { "kind": "skinny-jeans", "color": "#3f8f8a", "color2": "#d9b8a0", "length": 1 },
   "socks": { "kind": "none", "color": "#333333" },
-  "shoes": {
-    "kind": "hi-tops",
-    "color": "#1a1a1a",
-    "color2": "#d6262e",
-    "sole": "#f4f1ea",
-    "laces": "#1a1a1e"
-  },
+  "shoes": { "kind": "hi-tops", "color": "#1a1a1a", "color2": "#d6262e", "sole": "#f4f1ea", "laces": "#1a1a1e", "toe": "#d6262e" },
   "accessories": [
     { "kind": "sunglasses", "color": "#0d0d0d", "size": 1 },
     { "kind": "chain", "color": "#c9a227", "size": 0.5 },
@@ -33,17 +52,15 @@
   "instrument": { "kind": "double-bucket", "color": "#1b1b1b", "color2": "#2a2a2a" },
   "reference": "docs/references/images/char-02-metal-front.jpg",
   "history": [
+    { "date": "2026-12-23", "note": "Drumming: bigger strokes for the whole cast (user)." },
+    { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"windmill\" style (docs/characters/DRUMMING.md)." },
+    { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." },
     {
-      "date": "2026-12-21",
-      "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art."
+      "date": "2026-12-23",
+      "note": "Battle version rebuilt from the turnaround in the sculpted form: hair to the hem, shades, long tee, ripped jeans and big red-toed hi-tops. The street version keeps its build and takes the new colours."
     },
-    {
-      "date": "2026-12-21",
-      "note": "Fix Metal's buckets: raised on low metal stands so the sticks reach them."
-    },
-    {
-      "date": "2026-10-29",
-      "note": "First studio model, matched to the front crop of the accepted turnaround."
-    }
+    { "date": "2026-12-21", "note": "Higher-fidelity rebuild: sculpted head, garments, hands and shoes matched to the reference art." },
+    { "date": "2026-12-21", "note": "Fix Metal's buckets: raised on low metal stands so the sticks reach them." },
+    { "date": "2026-10-29", "note": "First studio model, matched to the front crop of the accepted turnaround." }
   ]
 }

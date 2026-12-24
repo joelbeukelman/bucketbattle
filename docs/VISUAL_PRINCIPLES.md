@@ -30,6 +30,8 @@ Format for each principle: **rule** — why — how to check it.
   looking along a diagonal, narrow-FOV perspective (≈ 20–25°) so the scene
   feels miniature, with pinch to zoom between a close view (REF-001) and an
   overview (REF-002). The player can't rotate it freely in v1. (REF-001, REF-002)
+  Two more views, picked with a button (user, 2026-12-24): **bird's-eye**, just above and behind the player, and **first person**. The city view stays the default.
+  Down there the haze comes closer, a skyline stands past the edge of the map, the miniature blur is off, and buildings show all four sides.
   Battles are the exception: side by side, then first person, always reached by one unbroken camera move (ADR-0007, user decision 2026-12-22).
 - **W6 Flat-shaded low-poly, no busy textures.** World surfaces are colored
   through palettes and vertex colors; painted detail only for graphic
@@ -128,6 +130,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 
 ## Change log
 - 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).
+- 2026-12-24: W5: bird's-eye and first-person views next to the city view (user).
 - 2026-12-22: W5 exception for battles: side by side, then first person (user).
 - 2026-12-21: REF-009 added as the quality bar. New Finish section F1–F6 (provisional); C7, W5 and W6 unchanged.
 - 2026-12-21: W2: musicians drawn at 2× and the player at 1.6× in the city; default camera 30% closer (user choice).

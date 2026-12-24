@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MOODS, REST, setFace, type Face, type Mood } from './face';
 import { rng } from './geometry';
+import { createBody, type Music } from './feel';
 import type { BoneName, Rig } from './rig';
 
 type Turn = [x: number, y: number, z: number];
@@ -24,18 +25,18 @@ const { sin, abs, max, PI } = Math;
 const MOVES = {
   wave: {
     seconds: 1.7, mood: 'happy', arms: true,
-    hold: (t) => ({ RightArm: [0.1, 0, -2.25], RightForeArm: [0, 0, -0.35 + sin(t * 13) * 0.42], RightHand: [0, 0, sin(t * 13 - 0.7) * 0.3] }),
+    hold: (t) => ({ RightShoulder: [0, 0, -0.26], RightArm: [-0.25, 0, -1.55], RightForeArm: [0, 0, -1.1 + sin(t * 13) * 0.36], RightHand: [0, 0, sin(t * 13 - 0.7) * 0.3] }),
     lean: () => ({ Head: [0, 0, 0.12], Spine: [0, 0, 0.07] }),
   },
   cheer: {
     seconds: 1.5, mood: 'thrilled', arms: true,
-    hold: (t) => ({ LeftArm: [-0.15, 0, 2.55 + sin(t * 12) * 0.12], RightArm: [-0.15, 0, -2.55 - sin(t * 12) * 0.12], LeftForeArm: [-0.35, 0, 0.2], RightForeArm: [-0.35, 0, -0.2] }),
+    hold: (t) => ({ LeftShoulder: [0, 0, 0.34], RightShoulder: [0, 0, -0.3], LeftArm: [-0.4, 0, 1.95 + sin(t * 12) * 0.14], RightArm: [-0.4, 0, -1.7 - sin(t * 12 + 0.6) * 0.14], LeftForeArm: [-0.2, 0, 0.5 - sin(t * 12) * 0.2], RightForeArm: [-0.2, 0, -0.95 + sin(t * 12 + 0.6) * 0.2] }),
     lean: () => ({ Spine: [-0.1, 0, 0], Head: [-0.18, 0, 0] }),
     hop: (t) => (t > 0.12 && t < 1.12 ? abs(sin((t - 0.12) * PI * 2)) * 0.2 : 0),
   },
   pump: {
     seconds: 0.95, mood: 'thrilled', arms: true,
-    hold: (t) => ({ RightArm: [-0.9 + max(0, sin(t * 7)) * 1.0, 0, -0.25], RightForeArm: [-2.1, 0, 0] }),
+    hold: (t) => ({ RightShoulder: [0, 0, -0.15], RightArm: [-0.9 + max(0, sin(t * 7)) * 1.0, 0, -0.25], RightForeArm: [-2.1, 0, 0] }),
     lean: (t) => ({ Spine: [max(0, sin(t * 7)) * 0.12, -0.15, 0], Head: [max(0, sin(t * 7)) * 0.15, 0, 0] }),
   },
   airdrum: {
@@ -50,7 +51,7 @@ const MOVES = {
   stretch: {
     seconds: 2.4, arms: true,
     face: (t) => ({ shut: 1, open: max(0, sin((t / 2.4) * PI)) * 0.75, brows: 0.6 }),
-    hold: () => ({ LeftArm: [0.25, 0, 2.5], RightArm: [0.25, 0, -2.5], LeftForeArm: [0, 0, 0.75], RightForeArm: [0, 0, -0.75] }),
+    hold: () => ({ LeftShoulder: [0, 0, 0.35], RightShoulder: [0, 0, -0.35], LeftArm: [0.25, 0, 2.5], RightArm: [0.25, 0, -2.5], LeftForeArm: [0, 0, 0.75], RightForeArm: [0, 0, -0.75] }),
     lean: (t) => ({ Spine: [-0.14, 0, sin(t * 1.9) * 0.1], Head: [-0.2, 0, 0] }),
   },
   shoes: {
@@ -59,7 +60,7 @@ const MOVES = {
   },
   shrug: {
     seconds: 1.3, mood: 'curious', arms: true,
-    hold: () => ({ LeftArm: [-0.1, 0, 0.4], RightArm: [-0.1, 0, -0.4], LeftForeArm: [-1.25, 0, 0.75], RightForeArm: [-1.25, 0, -0.75] }),
+    hold: () => ({ LeftShoulder: [0, 0, 0.32], RightShoulder: [0, 0, -0.28], LeftArm: [0.05, 0, 0.3], RightArm: [0.05, 0, -0.26], LeftForeArm: [-1.35, 0, 0.8], RightForeArm: [-1.2, 0, -0.7], LeftHand: [0, 0, 0.35], RightHand: [0, 0, -0.35] }),
     lean: () => ({ Head: [0, 0, 0.18] }),
   },
   preen: {
@@ -88,9 +89,9 @@ export interface Life {
   flash: (mood: Mood, seconds?: number) => void;
   /**
    * Call every frame after posing the body. `look` is where to look, in radians off straight ahead (left and up are positive);
-   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back.
+   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back. `music` moves the head and chest in their own time.
    */
-  step: (dt: number, o?: { look?: { yaw: number; pitch: number } | null; still?: boolean }) => void;
+  step: (dt: number, o?: { look?: { yaw: number; pitch: number } | null; still?: boolean; music?: Music | null }) => void;
 }
 
 const q = new THREE.Quaternion();
@@ -111,6 +112,7 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
   let move: { is: Move; t: number } | null = null;
   let quiet = 2.5 + rand() * 4;
   let last: Gesture | null = null;
+  const feel = createBody(rng(`${seed} feel`));
 
   const life: Life = {
     mood: 'rest',
@@ -125,7 +127,7 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
     flash(mood, seconds = 0.9) {
       flash = { mood, left: seconds };
     },
-    step(rawDt, { look = null, still = true } = {}) {
+    step(rawDt, { look = null, still = true, music = null } = {}) {
       const dt = Math.min(rawDt, 0.1);
 
       if (!still) quiet = max(quiet, 3);
@@ -157,6 +159,8 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
         rig.LeftFoot.rotation.x += hop * 3;
         rig.RightFoot.rotation.x += hop * 3;
       }
+
+      feel(rig, dt, music);
 
       // Eyes land on something first, then the head turns after them.
       const yaw = THREE.MathUtils.clamp(look?.yaw ?? 0, -1.25, 1.25);

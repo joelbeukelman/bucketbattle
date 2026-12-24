@@ -19,12 +19,78 @@ export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket
 export type InstrumentKind = z.infer<typeof InstrumentKind>;
 export const Instrument = z.object({ kind: InstrumentKind, color: Hex, color2: Hex.optional(), /** Colour of the sticks; wood if left out. */ sticks: Hex.optional() });
 
+export const DrummingStyle = z.enum(['street', 'lazy', 'windmill', 'shuffle', 'swing', 'parade', 'pop']);
+export type DrummingStyle = z.infer<typeof DrummingStyle>;
+
+/**
+ * Proportions read off a character's turnaround, as shares of standing height (feet to the top of the skull, without
+ * the hat). The defaults are Bap's. Widths are half-widths unless they say otherwise. See docs/characters/SCULPTED.md.
+ */
+const share = (d: number) => z.number().min(-0.2).max(1).default(d);
+const times = (d = 1) => z.number().min(0.3).max(2.5).default(d);
+export const Measured = z.object({
+  hip: share(0.4),
+  shoulder: share(0.711),
+  chin: share(0.7745),
+  /** Chin to crown. */
+  head: share(0.2045),
+  /** Full width of the skull. */
+  headWidth: share(0.19),
+  /** How far the head is carried in front of the body. */
+  headForward: share(0.012),
+  /** Depth of the back of the skull. */
+  headBack: times(),
+  knee: share(0.262),
+  ankle: share(0.075),
+  /** How far the ankles are set behind the body. */
+  ankleBack: share(0.033),
+  shoulderX: share(0.077),
+  hipX: share(0.0515),
+  /** How much further apart the ankles are than the hips. */
+  stance: share(0.008),
+  wrist: share(0.3725),
+  hand: share(0.097),
+  arm: share(0.0135),
+  leg: share(0.0165),
+  neck: share(0.0146),
+  /** Full length and width of a shoe, and how far the toes turn out (radians). */
+  footLength: share(0.226),
+  footWidth: share(0.116),
+  toeOut: share(0.37),
+  /** Face, as shares of head height: 0 is the chin, 1 the crown. */
+  eye: share(0.158),
+  eyeY: share(0.485),
+  /** Distance of each eye from the middle, as a share of head width. */
+  eyeX: share(0.278),
+  noseY: share(0.32),
+  mouthY: share(0.158),
+  earY: share(0.345),
+  nose: times(),
+  brow: times(),
+  /** Slope of the brows: positive drops the inner ends into a scowl. */
+  scowl: share(0),
+  /** Width of the mouth. */
+  mouth: times(),
+  /** Width of the chin: under 1 comes to a point, over 1 is square or round. */
+  jaw: times(),
+});
+export type Measured = z.infer<typeof Measured>;
+
 export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),
   name: z.string(),
   genre: z.string(),
   /** Exactly one character is the one you play; everyone else is a musician to battle. */
   role: z.enum(['musician', 'player']).default('musician'),
+  /**
+   * How the battle rendition is built. `sculpted` follows the character's turnaround (docs/characters/SCULPTED.md);
+   * `classic` is for characters with no turnaround to measure: Pocket and the ones players make.
+   */
+  form: z.enum(['classic', 'sculpted']).default('classic'),
+  /** How they stand when nothing is happening: hands in jacket pockets, a thumb in the belt, a hand on the hip, behind the back, or on the backpack straps. */
+  stance: z.enum(['loose', 'pockets', 'belt', 'hip', 'behind', 'straps']).default('loose'),
+  /** How they swing the sticks (docs/characters/DRUMMING.md). */
+  drumming: DrummingStyle.default('street'),
   body: z.object({
     /** Standing height of the hero rendition in metres (teens ~1.4–1.9). */
     height: z.number().min(1.2).max(2.1),
@@ -40,10 +106,19 @@ export const CharacterDef = z.object({
     earScale: z.number().min(0.5).max(1.8).default(1),
     neck: z.number().min(0.5).max(2).default(1),
   }),
+  /** Body sliders for the street version alone, where it is built differently from the battle version. */
+  street: z
+    .object({ headScale: z.number().min(0.7).max(1.5), headWidth: z.number().min(0.7).max(1.3), build: z.number().min(0.6).max(1.6), shoulders: z.number().min(0.7).max(1.4), legs: z.number().min(0.8).max(1.25), earScale: z.number().min(0.5).max(1.8) })
+    .partial()
+    .optional(),
+  /** Only used by the sculpted form; the `body` sliders multiply it. */
+  measured: Measured.default({}),
   skin: Hex,
   face: z
     .object({
       brows: Hex.default('#1d1a19'),
+      /** Colour round the pupil; left out, the eyes are all pupil. Sculpted form only. */
+      iris: Hex.optional(),
       /** 0 = wide open, 1 = eyes half covered (the deadpan heavy-lid look). */
       lids: z.number().min(0).max(1).default(0.45),
       /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
@@ -54,11 +129,11 @@ export const CharacterDef = z.object({
     })
     .default({}),
   hair: z.object({ kind: HairKind, color: Hex }),
-  hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
+  hat: z.object({ kind: HatKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), /** A beanie with its edge turned up. */ cuff: z.boolean().default(true) }),
   top: z.object({ kind: TopKind, color: Hex, color2: Hex.optional(), color3: Hex.optional(), under: Hex.optional() }),
   bottom: z.object({ kind: BottomKind, color: Hex, color2: Hex.optional(), /** Shorts length multiplier. */ length: z.number().min(0.5).max(1.4).default(1) }),
   socks: z.object({ kind: SockKind, color: Hex, color2: Hex.optional(), color3: Hex.optional() }),
-  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional() }),
+  shoes: z.object({ kind: ShoeKind, color: Hex, color2: Hex.optional(), sole: Hex.optional(), laces: Hex.optional(), /** Toe box and ankle strap in their own colours (sculpted form only). */ toe: Hex.optional(), strap: Hex.optional() }),
   accessories: z.array(z.object({ kind: AccessoryKind, color: Hex, color2: Hex.optional(), /** Chain thickness multiplier. */ size: z.number().min(0.3).max(2).default(1) })).default([]),
   instrument: Instrument,
   /** Concept image this model is matched against in the studio (repo-relative). */

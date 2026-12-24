@@ -338,8 +338,8 @@ export function buildGround(k: PropKit, p: PlacedProp): boolean {
       k.box(1.8, 0.2, 1.8, ART.cream, [0, y0 + tall, 0]);
       k.cyl(0.02, 0.86 * r, 1.5, '#b04a38', [0, y0 + tall + 0.2, 0], [0, Math.PI / 4, 0], 4);
       k.cyl(0.1, 0.1, 0.5, ART.sun, [0, y0 + tall + 1.6, 0], undefined, 6);
-      // Two faces are enough: the camera never sees the others. Five past three: school's out.
-      for (const turn of [0, HALF_PI]) {
+      // Five past three: school's out.
+      for (const turn of [0, HALF_PI, Math.PI, -HALF_PI]) {
         const on = (geo: THREE.BufferGeometry, c: string, x: number, y: number, z: number, roll = 0, glow = 0) => {
           geo.rotateZ(roll).translate(x, y, z).rotateY(turn);
           k.add(geo, c, [0, y0 + 4.5, 0], undefined, glow);

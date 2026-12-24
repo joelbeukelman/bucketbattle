@@ -38,12 +38,29 @@ export function unitBox(): THREE.BoxGeometry {
   return new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) as THREE.BoxGeometry;
 }
 
-/** The three faces a camera at +x +y +z can see (W5 fixes the angle): half the triangles of a box. */
-export function cameraBox(): THREE.BoxGeometry {
-  const g = unitBox();
-  // BoxGeometry index order: +x, -x, +y, -y, +z, -z, six indices each.
-  const idx = Array.from(g.index!.array);
-  g.setIndex([...idx.slice(0, 6), ...idx.slice(12, 18), ...idx.slice(24, 30)]);
-  g.clearGroups();
-  return g;
+/** Sides of a box as bits, in the order BoxGeometry has them. */
+export const FACES = { east: 1, west: 2, top: 4, under: 8, south: 16, north: 32 } as const;
+export const ALL_FACES = 63;
+/** What the city view can see, from +x +y +z (W5 fixes the angle): half the triangles of a box. */
+export const CITY_FACES = FACES.east | FACES.top | FACES.south;
+const BOX_INDEX = Array.from(new THREE.BoxGeometry().index!.array);
+
+/** Draw only these sides of a unit box. Rewrites its index in place, so nothing is created or thrown away. */
+export function setFaces(g: THREE.BufferGeometry, faces: number) {
+  if (g.userData.faces === faces) return;
+  g.userData.faces = faces;
+  const index = g.index!;
+  let n = 0;
+  for (let side = 0; side < 6; side++) if (faces & (1 << side)) for (let i = 0; i < 6; i++) index.setX(n++, BOX_INDEX[side * 6 + i]!);
+  index.needsUpdate = true;
+  g.setDrawRange(0, n);
+}
+
+/** Undersides further away than this, in metres, are only a sliver. */
+const UNDER = 28;
+/** The sides of boxes inside `box` that anyone at `eye` could possibly see. */
+export function facesFrom(eye: THREE.Vector3, box: THREE.Box3): number {
+  const { min, max } = box;
+  const away = Math.max(min.x - eye.x, eye.x - max.x, min.z - eye.z, eye.z - max.z);
+  return (eye.x > min.x ? FACES.east : 0) | (eye.x < max.x ? FACES.west : 0) | (eye.z > min.z ? FACES.south : 0) | (eye.z < max.z ? FACES.north : 0) | (eye.y > min.y ? FACES.top : 0) | (eye.y < max.y && away < UNDER ? FACES.under : 0);
 }

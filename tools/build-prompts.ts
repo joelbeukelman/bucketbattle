@@ -15,7 +15,7 @@ interface Variant { id: string; label: string; text: string }
 interface Sheet { id: string; label: string; why: string; template: string; params: string; charRef: 'strong' | 'light' | null; variants?: Variant[] }
 /** One prompt = one image. Sheets with variants (A-pose front/side, six expressions) expand to several shots. */
 interface Shot { id: string; label: string; sheet: Sheet; variant?: Variant }
-interface Character { id: string; name: string; genre: string; have: string[]; note?: string; look: string; identity: string; instrument: string }
+interface Character { id: string; name: string; genre: string; have: string[]; note?: string; look: string; identity: string; instrument: string; /** Shared wording this character doesn't fit → their own. */ swap?: Record<string, string> }
 interface Kit { imageBase: string; styleRefs: { hero: string; map: string; faceted: string }; styles: Record<StyleId, string>; sheets: Sheet[]; characters: Character[] }
 
 const dir = 'docs/characters';
@@ -38,13 +38,14 @@ for (const c of kit.characters)
 
 function assemble(c: Character, shot: Shot): string {
   const s = shot.sheet;
-  const text = s.template
+  const text = `${s.template} ${s.params}`
     .replace('{VARIANT}', shot.variant?.text ?? '')
     .replace('{LOOK}', c.look)
     .replace('{IDENTITY}', c.identity)
     .replace('{INSTRUMENT}', c.instrument)
     .replace(/\{STYLE:(hero|map|prop)\}/, (_, id: StyleId) => kit.styles[id]);
-  return `${text} ${s.params} {VERSION}`;
+  const swapped = Object.entries(c.swap ?? {}).reduce((t, [from, to]) => t.replace(from, to), text);
+  return `${swapped} {VERSION}`;
 }
 
 const prompts = Object.fromEntries(kit.characters.map((c) => [c.id, Object.fromEntries(shots.map((sh) => [sh.id, assemble(c, sh)]))]));

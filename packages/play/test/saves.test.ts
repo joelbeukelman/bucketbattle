@@ -8,7 +8,7 @@ const NOW = 1_800_000_000_000;
 
 describe('reading saves', () => {
   it('starts empty', () => {
-    expect(readSaves(null, null)).toEqual({ games: [], characters: [], draft: null, muted: false });
+    expect(readSaves(null, null)).toEqual({ games: [], characters: [], draft: null, muted: false, view: 'city' });
   });
 
   it('turns the one game of earlier versions into a saved game, once', () => {

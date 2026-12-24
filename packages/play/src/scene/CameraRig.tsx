@@ -1,17 +1,29 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
 import { usePlay, type PlacedEncounter } from '../play-world';
 import { winsNeeded } from '@bb/battle';
 import { live, useGame } from '../store';
-import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion } from '../battle/transition';
+import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
+import { gait } from '../battle/walk';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
+import { BIRD, birdPose, CITY_YAW, EYES, eyesPose, freeWay, STREET_HAZE, type Stand, type View, type Wall } from './views';
 
-/** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. */
-const CAMERA = { yaw: Math.PI / 4, minDist: 26, maxDist: 260, lean: 0.8 };
+/** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. The two views on the street are in views.ts. */
+const CAMERA = { yaw: CITY_YAW, minDist: 26, maxDist: 260, lean: 0.8 };
 /** Portrait phones see less width at the same FOV; pull back so the street stays in view. */
 const PORTRAIT_PULLBACK = 1.45;
+
+/** Seconds from one view to the next. */
+const CHANGE = 0.9;
+/** Nothing is ever near the city view, so its depth can be all the finer. */
+const NEAR = { city: 5, low: 0.3 };
+const FAR = { city: 900, low: STREET_HAZE.far + 10 };
+/** Radians per pixel dragged. */
+const DRAG = 0.0055;
+/** Down on the street, haze and shadows cover what is ahead of you, as if seen from here in the city view. */
+const AHEAD = { metres: 20, distance: 74 };
 
 /** Camera position relative to its focus for an environment's framing at a given distance. */
 export function isoOffset(cam: EnvironmentDef['camera'], distance = cam.distance, portrait = false, out = new THREE.Vector3()) {
@@ -22,7 +34,12 @@ export function isoOffset(cam: EnvironmentDef['camera'], distance = cam.distance
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
-  const { encounters, environment: { camera: framing } } = usePlay();
+  const { encounters, layout, environment: { camera: framing } } = usePlay();
+  const walls = useMemo(() => layout.blocks.flatMap((b) => b.lots.flatMap((l): Wall[] => (l.kind === 'building' ? [{ ...l.rect, height: l.height }] : []))), [layout]);
+  /** The views on the street: how far up or down you look in each, and how far back the camera hangs, as asked and as there is room for. */
+  const street = useRef({ bird: BIRD.pitch as number, eyes: EYES.pitch as number, back: BIRD.distance as number, room: BIRD.distance as number });
+  /** On the way from one view to the next. */
+  const change = useRef({ view: 'city' as View, k: 1, from: cameraPose(), to: cameraPose() });
   const dist = useRef(framing.distance);
   const zoom = useRef(framing.distance);
   const stage = useRef(0);
@@ -36,9 +53,33 @@ export function CameraRig() {
   useEffect(() => {
     const el = gl.domElement;
     const clamp = (d: number) => THREE.MathUtils.clamp(d, CAMERA.minDist, CAMERA.maxDist);
+    const zoomBy = (k: number) => {
+      if (useGame.getState().view === 'city') dist.current = clamp(dist.current * k);
+      else street.current.back = THREE.MathUtils.clamp(street.current.back * k, BIRD.near, BIRD.far);
+    };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      dist.current = clamp(dist.current * Math.exp(e.deltaY * 0.001));
+      zoomBy(Math.exp(e.deltaY * 0.001));
+    };
+    // Drag to look around, down on the street. Two fingers zoom.
+    let finger: { id: number; x: number; y: number } | null = null;
+    const down = new Set<number>();
+    const onDown = (e: PointerEvent) => {
+      down.add(e.pointerId);
+      finger = down.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    };
+    const onMove = (e: PointerEvent) => {
+      const { view, battle } = useGame.getState();
+      if (!finger || e.pointerId !== finger.id || view === 'city' || battle) return;
+      const { least, most } = view === 'bird' ? BIRD : EYES;
+      live.cameraYaw += (e.clientX - finger.x) * DRAG;
+      street.current[view] = THREE.MathUtils.clamp(street.current[view] - (e.clientY - finger.y) * DRAG * (view === 'bird' ? -1 : 1), least, most);
+      if (Math.abs(e.clientX - finger.x) + Math.abs(e.clientY - finger.y) > 0) live.turned = performance.now();
+      Object.assign(finger, { x: e.clientX, y: e.clientY });
+    };
+    const onUp = (e: PointerEvent) => {
+      down.delete(e.pointerId);
+      finger = null;
     };
     let pinch = 0;
     const span = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
@@ -46,14 +87,22 @@ export function CameraRig() {
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length !== 2 || !pinch) return;
       const s = span(e.touches);
-      dist.current = clamp(dist.current * (pinch / s));
+      zoomBy(pinch / s);
       pinch = s;
     };
     el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     el.addEventListener('touchstart', onTouchStart);
     el.addEventListener('touchmove', onTouchMove);
     return () => {
       el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
     };
@@ -72,33 +121,94 @@ export function CameraRig() {
     const d = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 30, 44));
     live.cameraDist = d * (size.width < size.height ? PORTRAIT_PULLBACK : 1);
     isoOffset(framing, d, size.width < size.height, offset.current);
-    const { street } = cut;
-    street.target.set(focus.current.x, 1, focus.current.z);
-    street.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
-    street.fov = framing.fov;
+    const tall = size.width < size.height;
+    const c = change.current;
+    const game = useGame.getState();
+    const { view: chosen } = game;
+    if (chosen !== c.view) {
+      // Go from wherever the camera is now, even halfway through the last change.
+      Object.assign(c.from, { fov: cut.street.fov });
+      c.from.position.copy(cut.street.position);
+      c.from.target.copy(cut.street.target);
+      if (c.view === 'city') live.cameraYaw = p.heading + Math.PI;
+      Object.assign(c, { view: chosen, k: 0 });
+    }
+    c.k = reducedMotion() ? 1 : Math.min(1, c.k + dt / CHANGE);
+    if (chosen === 'city') {
+      live.cameraYaw = CAMERA.yaw;
+      c.to.target.set(focus.current.x, 1, focus.current.z);
+      c.to.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
+      c.to.fov = framing.fov;
+    } else {
+      // Unseen behind a battle: be looking at the musician again by the time it is over.
+      const them = game.battle && cut.zoom === 1 && encounters.find((e) => e.id === game.battle);
+      if (them) live.cameraYaw = Math.atan2(p.x - them.at[0], p.z - them.at[1]);
+      // Walking to where you tapped: the view comes round with you, unless you are looking about yourself.
+      else if (game.target && !game.battle && performance.now() - live.turned > 1400) live.cameraYaw = turnTo(live.cameraYaw, p.heading + Math.PI, 1 - Math.exp(-dt * 2.6));
+      stand.x = p.x;
+      stand.z = p.z;
+      stand.eye = live.eye;
+      stand.ground = live.ground;
+      const s = street.current;
+      if (chosen === 'eyes') {
+        if (!reducedMotion()) stand.ground += Math.abs(Math.sin(gait.phase * Math.PI * 2)) * 0.07 * gait.amount;
+        eyesPose(stand, live.cameraYaw, s.eyes, tall, c.to);
+      } else {
+        birdPose(stand, live.cameraYaw, s.bird, s.back, tall, c.to);
+        // In at once when a wall is in the way, out again gently.
+        const room = s.back * freeWay(c.to.target, c.to.position, walls);
+        s.room = room < s.room ? THREE.MathUtils.lerp(s.room, room, 1 - Math.exp(-dt * 20)) : s.room + (room - s.room) * (1 - Math.exp(-dt * 3));
+        birdPose(stand, live.cameraYaw, s.bird, Math.max(0.4, s.room), tall, c.to);
+      }
+    }
+    const { street: home } = cut;
+    if (c.k < 1) crane(c.from, c.to, c.k, home);
+    else {
+      home.position.copy(c.to.position);
+      home.target.copy(c.to.target);
+      home.fov = c.to.fov;
+    }
+    const low = chosen !== 'city' || c.k < 1;
+    if (low !== game.low) useGame.setState({ low });
+    const cam = camera as THREE.PerspectiveCamera;
+    const nearest = low ? NEAR.low : NEAR.city;
+    if (cam.near !== nearest) {
+      cam.near = nearest;
+      cam.far = low ? FAR.low : FAR.city;
+      cam.updateProjectionMatrix();
+    }
     // On the way into a battle both canvases follow the same path, so the stage can take over mid-move.
     const flying = cut.zoom > 0 && !reducedMotion();
-    const view = flying ? crane(street, cut.stage, cut.zoom, shot.current) : street;
+    const view = flying ? crane(home, cut.stage, cut.zoom, shot.current) : home;
     aimCamera(camera, view);
     if (flying) live.cameraDist = view.position.distanceTo(view.target);
     live.focus.x = view.target.x;
     live.focus.z = view.target.z;
-    live.cameraYaw = CAMERA.yaw;
+    if (chosen !== 'city' && !flying) {
+      live.cameraDist = AHEAD.distance;
+      live.focus.x = p.x - Math.sin(live.cameraYaw) * AHEAD.metres;
+      live.focus.z = p.z - Math.cos(live.cameraYaw) * AHEAD.metres;
+    }
 
     // The cutaway opens the way for the camera as it comes down, then closes: the stage has its own clear view.
     cityUniforms.uBBCamera.value.copy(camera.position);
     cityUniforms.uBBPlayer.value.set(p.x, 1, p.z).lerp(cut.stage.target, flying ? ramp(cut.zoom) : 0);
-    cityUniforms.uBBRadius.value = CUTAWAY_RADIUS * (flying ? 1 - ramp(cut.zoom, 0.7, 1) : 1);
+    // Behind you, only a tree or a lamp can come between. Your own eyes see everything.
+    const cutaway = chosen === 'city' ? CUTAWAY_RADIUS : chosen === 'bird' ? 1.3 : 0;
+    cityUniforms.uBBRadius.value = cutaway * (flying ? 1 - ramp(cut.zoom, 0.7, 1) : 1);
 
-    updateEdgeArrow(camera, size, encounters);
+    updateEdgeArrow(camera, size, encounters, chosen === 'city' ? null : walls);
   });
   return null;
 }
 
+const stand: Stand = { x: 0, z: 0, ground: 0, eye: 2 };
 const stagePoint = new THREE.Vector3();
 const ndc = new THREE.Vector3();
+const look = new THREE.Vector3();
+const heading = new THREE.Vector3();
 /** U4: from the screen edge, point at the nearest musician who can be battled and hasn't been beaten, new faces first. */
-function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }, encounters: PlacedEncounter[]) {
+function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: number }, encounters: PlacedEncounter[], /** Down on the street. */ walls: readonly Wall[] | null) {
   const el = live.arrow;
   if (!el) return;
   const { met, won } = useGame.getState();
@@ -110,7 +220,23 @@ function updateEdgeArrow(camera: THREE.Camera, size: { width: number; height: nu
     if (d < best) [e, best] = [c, d];
   }
   if (!e) return void (el.style.display = 'none');
-  ndc.set(e.at[0], 1.5, e.at[1]).project(camera);
+  ndc.set(e.at[0], 1.5, e.at[1]);
+  if (walls) {
+    // To your left or right, or a marker over them while a building hides them.
+    const hidden = best > 45 || freeWay(camera.position, ndc, walls) < 1;
+    const ahead = camera.getWorldDirection(look).dot(heading.subVectors(ndc, camera.position)) > 0;
+    const side = Math.sign(heading.x * -look.z + heading.z * look.x) || 1;
+    ndc.y = 4;
+    ndc.project(camera);
+    const beyond = !ahead || Math.abs(ndc.x) > 0.88;
+    if (!beyond && !hidden) return void (el.style.display = 'none');
+    const x = beyond ? side * 0.88 : ndc.x;
+    const y = beyond ? 0.1 : THREE.MathUtils.clamp(ndc.y, -0.1, 0.5);
+    el.style.display = 'block';
+    el.style.transform = `translate(${((x + 1) / 2) * size.width}px, ${((1 - y) / 2) * size.height}px) translate(-50%, -50%) rotate(${beyond ? (side > 0 ? 0 : 180) : 90}deg)`;
+    return;
+  }
+  ndc.project(camera);
   const onScreen = Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.85 && ndc.z < 1;
   if (onScreen) return void (el.style.display = 'none');
   const behind = ndc.z > 1;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { CharacterDef, MusicianDef } from '@bb/schema';
 import * as THREE from 'three';
-import { applyPose, buildCharacter, computeDims } from '../src';
+import { applyPose, buildCharacter, computeDims, playSticks } from '../src';
 import { stickSize } from '../src/drumming';
 
 const dir = 'assets/data/characters';
@@ -63,6 +63,7 @@ describe('buildCharacter', () => {
   it.each(cases)('%s (%s) lands both sticks on the drum', (_, r, d) => {
     const { rig, root } = buildCharacter(d, r, 'drum');
     const { reach } = stickSize(computeDims(CharacterDef.parse(d), r));
+    playSticks(rig, { since: 0, until: 1, next: 1 }, { since: 0, until: 1, next: 1 });
     root.updateMatrixWorld(true);
     // The drum is the only non-skinned mesh; the stick tip must touch something just below it.
     const drum = root.children.filter((o) => o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh));
