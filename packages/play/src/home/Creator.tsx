@@ -1,6 +1,6 @@
-import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterDef } from '@bb/schema';
-import { addOn, BEARDS, canWear, COLOR_NAMES, dye, EXTRAS, FACES, faceOf, figureOf, FIGURES, HAIR_COLORS, MAX_EXTRAS, NAME_LENGTH, OUTFITS, outfitOf, ownColors, PALETTES, paletteOf, setFace, setFigure, setOutfit, setPalette, SKINS, WARDROBE, wear, wearing } from '@bb/characters';
+import { type Piece, addOn, BEARDS, canWear, COLOR_NAMES, dye, EXTRAS, FACES, faceOf, figureOf, FIGURES, HAIR_COLORS, MAX_EXTRAS, NAME_LENGTH, OUTFITS, outfitOf, ownColors, PALETTES, paletteOf, setFace, setFigure, setOutfit, setPalette, showsSocks, SKINS, swapPiece, WARDROBE, wear, wearing } from '@bb/characters';
 import { BackIcon, DiceIcon } from '../hud/icons';
 import { play } from '../sound';
 import { locked } from '../career';
@@ -190,9 +190,19 @@ function Choices({ title, of, on, to, area, onPick }: { title?: string; of: { id
   );
 }
 
+const PIECES: { slot: Piece; label: string; area: Area }[] = [
+  { slot: 'top', label: 'Top', area: 'top' },
+  { slot: 'bottom', label: 'Legs', area: 'legs' },
+  { slot: 'socks', label: 'Socks', area: 'feet' },
+  { slot: 'shoes', label: 'Shoes', area: 'feet' },
+];
 function OutfitTab({ look, onChange }: TabProps) {
   const outfit = outfitOf(look);
   const palette = paletteOf(look);
+  const own = palette ? ownColors(look) : look;
+  const pieces = PIECES.filter((p) => p.slot !== 'socks' || showsSocks(look));
+  const [open, setOpen] = useState<Piece>();
+  const piece = pieces.find((p) => p.slot === open);
   const paint = (next: CharacterDef) => {
     play('color');
     onChange(next, { mood: 'happy' });
@@ -202,17 +212,34 @@ function OutfitTab({ look, onChange }: TabProps) {
       <Choices of={OUTFITS} on={outfit} to={(id) => setOutfit(look, id)} area="all" onPick={(next) => onChange(next, { gesture: 'preen' })} />
       <h3>Colours</h3>
       <div className="parts palettes" role="group" aria-label="Outfit colours">
-        {outfit && (
-          <button aria-pressed={!palette} onClick={() => paint(ownColors(look))} style={{ '--c': bands(((o) => [o.top.color, o.bottom.color, o.shoes.color])(ownColors(look))) } as CSSProperties}>
-            Original
-          </button>
-        )}
+        <button aria-pressed={!palette} onClick={() => paint(own)} style={{ '--c': bands([own.top.color, own.bottom.color, own.shoes.color]) } as CSSProperties}>
+          Original
+        </button>
         {PALETTES.map((p) => (
           <button key={p.id} aria-pressed={p.id === palette} onClick={() => paint(setPalette(look, p.id))} style={{ '--c': bands([p.main, p.second, p.pop]) } as CSSProperties}>
             {p.label}
           </button>
         ))}
       </div>
+      <h3>Swap one piece</h3>
+      <div className="parts pieces">
+        {pieces.map(({ slot, label }) => (
+          <button
+            key={slot}
+            aria-expanded={slot === piece?.slot}
+            onClick={(e) => {
+              play('pick');
+              setOpen(slot === piece?.slot ? undefined : slot);
+              // The garments open below the buttons, which can be under the edge on a phone.
+              const row = e.currentTarget.parentElement!;
+              requestAnimationFrame(() => row.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {piece && <Choices of={WARDROBE[piece.slot]} on={wearing(look, piece.slot).id} to={(id) => swapPiece(look, piece.slot, id)} area={piece.area} onPick={(next) => onChange(next, { gesture: 'preen' })} />}
     </>
   );
 }

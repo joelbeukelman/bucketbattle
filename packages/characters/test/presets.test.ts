@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CharacterDef } from '@bb/schema';
-import { addOn, BODY, buildCharacter, EXTRAS, FACES, faceOf, figureOf, FIGURES, MAX_EXTRAS, OUTFITS, outfitOf, ownColors, PALETTES, paletteOf, randomLook, setFace, setFigure, setOutfit, setPalette, WARDROBE } from '../src';
+import { addOn, BODY, buildCharacter, EXTRAS, FACES, faceOf, figureOf, FIGURES, MAX_EXTRAS, OUTFITS, outfitOf, ownColors, PALETTES, paletteOf, randomLook, setFace, setFigure, setOutfit, setPalette, swapPiece, wearing, WARDROBE } from '../src';
 import { rng } from '../src/geometry';
 
 const pocket = CharacterDef.parse(JSON.parse(readFileSync('assets/data/characters/07-kid.json', 'utf8')));
@@ -52,6 +52,28 @@ describe('ready-made choices', () => {
         built.dispose();
       }
     }
+  });
+
+  it('swaps one garment and leaves the rest', () => {
+    const slots = ['top', 'bottom', 'socks', 'shoes'] as const;
+    for (const o of OUTFITS)
+      for (const slot of slots)
+        for (const { id } of WARDROBE[slot]) {
+          const def = setOutfit(pocket, o.id);
+          const next = swapPiece(def, slot, id);
+          const why = `${o.id} ${slot} ${id}`;
+          expect(wearing(next, slot).id, why).toBe(id);
+          for (const other of slots) if (other !== slot) expect(next[other], why).toEqual(def[other]);
+          expect(paletteOf(next), why).toBeUndefined();
+          CharacterDef.parse(next);
+          // Swapping back gives the outfit exactly as it was. ("No socks" keeps a colour nobody sees.)
+          if (wearing(def, slot).parts.length) expect(swapPiece(next, slot, o[slot][0]), why).toEqual(def);
+          // In a colour set the new garment joins it, and the first colours can still come back.
+          const dyed = swapPiece(setPalette(def, 'ocean'), slot, id);
+          expect(paletteOf(dyed), why).toBe('ocean');
+          if (wearing(next, slot).parts.length) expect(dyed, why).toEqual(setPalette(next, 'ocean'));
+          expect(paletteOf(ownColors(dyed)), why).toBeUndefined();
+        }
   });
 
   it('keeps prizes on through a change of clothes', () => {
