@@ -103,7 +103,8 @@ export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
       n.connect(f).connect(envelope(at, k.noise * loudness, k.noiseRing));
       n.start(at, Math.random() * 0.2, k.noiseRing);
     },
-    click: (at, accent) => tone('square', accent ? 1500 : 1000, accent ? 1500 : 1000, at, accent ? 0.12 : 0.05, 0.03),
+    // A wood block, not a beep: it has to sit among recorded drums, and still be heard on every beat.
+    click: (at, accent) => tone('triangle', accent ? 1700 : 1250, accent ? 1500 : 1100, at, accent ? 0.2 : 0.13, 0.045),
   };
 }
 

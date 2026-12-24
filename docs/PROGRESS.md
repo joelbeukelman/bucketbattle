@@ -21,6 +21,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 41: sound audit
+- User: audit the sound design (a prompt from a video): a spectrogram of every sound, find what is too loud, too harsh or doesn't match, retune volume, pitch and EQ.
+- 104 sounds and 20 songs measured at the volume the game plays them. 72 changed; the songs were already even.
+- Drums: on a phone speaker the left one was up to 13 dB under the right, now 8. Takes match, harsh hits are softer, pitches fit the band.
+- Band: notes of one player are equally loud; Dot's trumpet is less piercing, though its highest note is still bright.
+- The metronome is a wood block instead of a beep, with the beats 4 dB louder. Footsteps and pigeons can be heard. The stars of a win climb a major chord.
+- New `python3 tools/sound-audit.py [sheet.png]`. Judged by measurement, not by ear or on a real phone.
+
 ## 2026-12-24 — Session 40: the band answers the drums
 - User: the battle music is good but mirrors the drum patterns too literally; music and drums should complement each other, in every lesson.
 - All 38 loops in `backing.json` have new rhythms. Bands, keys, sounds and speeds stayed, and chords nearly everywhere. The band plays in the pattern's gaps, or holds long notes over patterns that never stop.

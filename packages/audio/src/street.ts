@@ -165,7 +165,8 @@ export class StreetAudio {
   }
   footstep() {
     const t = this.ready();
-    if (t !== null) this.burst(this.master, t, 380, 0.9, 0.12, 0.06);
+    // Under the radio, but there. No two steps alike.
+    if (t !== null) this.burst(this.master, t, 380 * (0.9 + Math.random() * 0.2), 0.9, 0.45 * (0.85 + Math.random() * 0.3), 0.06);
   }
   tap() {
     const t = this.ready();
@@ -174,15 +175,18 @@ export class StreetAudio {
   /** Static between two stations. */
   static() {
     const t = this.ready();
-    if (t !== null) for (let i = 0; i < 3; i++) this.burst(this.master, t + i * 0.05, 2400 + i * 900, 0.6, 0.09, 0.09);
+    if (t !== null) for (let i = 0; i < 3; i++) this.burst(this.master, t + i * 0.05, 1500 + i * 600, 0.6, 0.1, 0.09);
   }
   /** A basketball meeting the ground; `force` 0..1. */
   bounce(force: number) {
     const t = this.ready();
-    if (t !== null) this.tone(this.master, t, 190, 85, 0.14, 0.32 * force, 'sine');
+    if (t === null) return;
+    this.tone(this.master, t, 190, 85, 0.14, 0.32 * force, 'sine');
+    // The slap of the skin: a phone speaker can't play the thump.
+    this.burst(this.master, t, 750, 0.9, 0.2 * force, 0.05);
   }
   flutter() {
     const t = this.ready();
-    if (t !== null) for (let i = 0; i < 7; i++) this.burst(this.master, t + i * 0.055, 950, 1.1, 0.11 * (1 - i / 9), 0.045);
+    if (t !== null) for (let i = 0; i < 7; i++) this.burst(this.master, t + i * 0.055, 950, 1.1, 0.3 * (1 - i / 9), 0.045);
   }
 }
