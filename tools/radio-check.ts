@@ -117,6 +117,19 @@ if (shots)
     await page.waitForTimeout(500);
     await shot(`radio-${width}`);
   }
+// The studio's phone preview: a phone-sized frame in a big window. The open radio fills the frame, no more and no less.
+if (await page.locator('.radio-set').count()) await page.keyboard.press('Escape');
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.addStyleTag({ content: '.bb-game { position: absolute !important; left: 300px; top: 40px; width: 375px !important; height: 812px !important; border-radius: 40px; }' });
+await page.waitForTimeout(500);
+await page.locator('.radio-pill').click();
+await page.waitForTimeout(500);
+const [frame, inside] = [(await page.locator('.bb-game').boundingBox())!, (await page.locator('.radio-set').boundingBox())!];
+if ((['x', 'y', 'width', 'height'] as const).some((k) => Math.abs(frame[k] - inside[k]) > 1)) errors.push(`the radio does not fill a phone frame: ${JSON.stringify({ frame, inside })}`);
+await shot('radio-frame');
+await page.mouse.click(1000, 400);
+await page.waitForTimeout(200);
+if (await page.locator('.radio-set').count()) errors.push('a click outside the phone frame did not put the radio away');
 await browser.close();
 
 if (errors.length) {
