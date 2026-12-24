@@ -66,6 +66,11 @@ await expectPlaying(null, 'still off after a reload');
 await page.getByRole('button', { name: 'Turn on' }).tap();
 await page.getByRole('button', { name: 'Close the radio' }).tap();
 if (await page.locator('.radio-set').count()) errors.push('Close did not put the radio away');
+await page.locator('.radio-pill').tap();
+await page.waitForTimeout(400);
+await page.touchscreen.tap(195, 780);
+await page.waitForTimeout(200);
+if (await page.locator('.radio-set').count()) errors.push('a tap beside the radio did not put it away');
 await expectPlaying('bucket-line-a', 'turned on again');
 
 await page.evaluate(() => {

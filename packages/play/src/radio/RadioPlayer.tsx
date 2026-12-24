@@ -91,7 +91,7 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
       onKeyDown={(e) => !['Escape', 'r', 'R'].includes(e.key) && e.stopPropagation()}
     >
       {open && (
-        <dialog key={full ? 'full' : 'small'} ref={set} className="radio-set" open={!full} aria-label="Radio" onCancel={() => setOpen(false)}>
+        <dialog key={full ? 'full' : 'small'} ref={set} className="radio-set" open={!full} aria-label="Radio" onCancel={() => setOpen(false)} onClick={(e) => full && e.target === e.currentTarget && setOpen(false)}>
           {full && (
             <button className="radio-close" onClick={() => setOpen(false)} aria-label="Close the radio">
               <Chevron d="M6 6l12 12M18 6L6 18" />

@@ -149,7 +149,9 @@
 .radio.compact .radio-set { left: auto; right: 0; top: calc(100% + 10px); bottom: auto; transform-origin: calc(100% - 24px) 0; }
 /* On a phone it takes the whole screen. The same size is in RadioPlayer.tsx. */
 @media (max-width: 520px), (max-height: 480px) {
-  .radio .radio-set:modal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; transform-origin: 50% 100%; overflow: auto;
+  /* The street stays in sight behind it. */
+  .radio-set::backdrop { background: none; }
+  .radio .radio-set:modal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; box-shadow: none; background: rgba(20,17,30,.42); transform-origin: 50% 100%; overflow: auto;
     display: flex; flex-direction: column; justify-content: center; gap: 28px;
     padding: max(76px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
   .radio-set:modal > .radio-face, .radio-set:modal > .radio-keys { box-sizing: border-box; width: min(440px, 100%); margin: 0 auto; flex: none; }
@@ -159,9 +161,9 @@
   .radio-set:modal .radio-dial { height: 72px; margin-top: 18px; background-position: 0 28px; }
   .radio-set:modal .radio-dial i { top: 22px; height: 22px; }
   .radio-set:modal .radio-dial b { height: 60px; }
-  .radio-set:modal .radio-keys button { width: clamp(60px, 18vw, 72px); height: 64px; }
+  .radio-set:modal .radio-keys button { width: clamp(60px, 18vw, 72px); height: 64px; background: var(--bb-paper); color: var(--bb-ink); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
   .radio-set:modal .radio-keys .power { width: auto; padding: 0 clamp(18px, 7vw, 32px); font-size: 18px; }
-  .radio-close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(29,29,34,.1); color: inherit; cursor: pointer; touch-action: manipulation; }
+  .radio-close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--bb-paper); color: var(--bb-ink); box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; touch-action: manipulation; }
 }
 @media (max-height: 480px) { .radio .radio-set:modal { gap: 16px; padding-block: 20px; } .radio-set:modal .radio-face { padding: 16px 22px 10px; } .radio-set:modal .radio-dial { margin-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { .radio.on .radio-bars i, .radio-set { animation: none; } .radio.on .radio-bars i { transform: scaleY(.7); } .radio-dial b { transition: none; } }
