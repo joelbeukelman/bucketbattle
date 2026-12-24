@@ -11,7 +11,7 @@ import { cut, reducedMotion, stepCut, turnTo } from './transition';
  * musician for the side-by-side view, then round to face them for first person. This moves `live.player` itself, and
  * both canvases draw that, so it is one walk however many scenes it is seen in. The musician never moves.
  */
-export const gait = { phase: 0, amount: 0 };
+export const gait = { phase: 0, amount: 0, /** 0 walking, 1 running. */ run: 0 };
 
 /** Metres per two steps: matches the leg swing, so feet don't skate. */
 export const STRIDE = 2;
@@ -81,6 +81,7 @@ function stepWalk(dt: number) {
   const want = walking ? Math.atan2(dx, dz) : spot.yaw + (cut.pov > 0.5 ? OPPOSITE : BESIDE).turn;
   const gap = Math.abs(turnTo(0, want - p.heading, 1));
   p.heading = turnTo(p.heading, want, instant ? 1 : 1 - Math.exp(-dt * 8));
+  gait.run *= Math.exp(-dt * 6);
   if (instant) return void (gait.amount = 0);
   // Turning on the spot takes small steps too.
   const turning = !walking && gap > 0.35;

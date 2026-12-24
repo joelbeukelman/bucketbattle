@@ -7,7 +7,10 @@ import { buildAccessories, buildInstrument } from './parts/props';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
 
-export { addStride, applyPose, computeDims, setSticks, BONES, type Pose, type Rig, type Dims } from './rig';
+export { addGroove, addStride, applyPose, computeDims, setSticks, BONES, type Pose, type Rig, type Dims } from './rig';
+
+export { MOODS, type Mood } from './face';
+export { createLife, GESTURES, type Gesture, type Life } from './life';
 
 export interface BuiltCharacter {
   root: THREE.Group;
@@ -65,3 +68,5 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
     },
   };
 }
+
+export * from './wardrobe';

@@ -9,3 +9,8 @@ export { Stats } from './scene/Stats';
 export { drawMap } from './hud/draw-map';
 export { live, teleport, useGame, type Milestone } from './store';
 export { palette, PEOPLE_SCALE } from './palette';
+export { Home, type HomeProps } from './home/Home';
+export { Curtain, useCurtain } from './home/Curtain';
+export { lookOf, latest, POCKET, useSaves, type SavedGame } from './saves';
+export { setMuted } from './sound';
+export { fansOf, starCount } from './career';

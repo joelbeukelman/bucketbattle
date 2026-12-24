@@ -4,6 +4,8 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
+   Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -18,13 +20,32 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-24 — Session 28: a radio for the map
+## 2026-12-24 — Session 30: a radio for the map
 - User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
 - `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
 - It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
-- 17 of the 20 songs are in `assets/radio` (15 MB, all at the same loudness); the user agreed to the downloads and to the public repo. Three were still queued at Suno: see the README there.
+- All 20 songs are in `assets/radio` (about 18 MB, all at the same loudness); the user agreed to the downloads and to the public repo.
 - `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
-- There is no lobby screen yet. `RadioPlayer` can go on one when there is.
+- It plays on the home screen too, from a round button under the sound switch, and the song carries on into the game. While it is on, Gallon there only mimes: his groove and a song would clash. The pause menu holds it.
+
+## 2026-12-23 — Session 29: stars, fans and a city that wakes up
+- User asked for the mechanics and levelling, and approved the plan: stars for how well you play, a crowd instead of XP, a city that comes to life, rewards that never make battles easier, gentle losing (ADR-0009).
+- A win is worth 1 to 3 stars and your best is kept. After a loss you can practise the lesson of your weakest round slowly. Earlier tiers can be replayed from the musician's card, bosses included.
+- Stars bring fans, more in later tiers. Six ranks and eleven rewards: new sticks, paint and sounds for your drums (a Drums tab in the creator), a bucket hat, a medal and a crown. Old saves count one star a win.
+- Every corner wakes up battle by battle: painted slabs, or flowers on grass, then people, then lights and flags. The crowd moves to the beat, watches your battles and cheers a win. Better-known players are followed around by up to five fans.
+- The people are one instanced mesh, the lights two draws; the musicians' light pools now share one draw to make room. `pnpm sweep` plays with every battle won, the heaviest case.
+- New `pnpm career-check`: wins, loses, practises, replays and changes gear on three screens. The dev hook `__bbBattle.end(score)` decides a battle at once.
+- Level 3 asks for Dot's last battle and 62 of 93 stars; until it exists, the game says it is being built.
+- Not tried on a real phone. You can walk through the poles the lights hang from.
+
+## 2026-12-23 — Session 28: home screen, character creator, pause, livelier people
+- User: a home screen to start, resume or create a character; a creator for skin, features, clothes and colours; saved progress; pause and back to home. Also: movement, arms and faces felt static and rigid.
+- Home is the bucket corner itself, with Gallon playing next to your character. Creator: 8 tabs with pictures of your own character trying things on, body sliders, 10 skin tones, a name, "Surprise me". Several games and characters are kept in the browser; old progress carries over (ADR-0008).
+- Pause (button, Escape or P) holds picture and sound, in battles too. From there: resume, change your look, sound, leave the battle, home.
+- People now blink, look around, change expression, shift weight with planted feet, swing arms with a springier step, and gesture (wave, cheer, stretch, air drums). Musicians nod along, greet you and react to how the battle goes.
+- Built with the Art Department's `game-feel` and `sound-design` skills. New sounds are the game's own drums, hit lightly.
+- New `pnpm flow-check`: taps through the whole way in on phone, phone on its side and desktop. Budgets hold, with level 2's widest view right at the limit of 150 draw calls.
+- Not tried on a real phone. Open: how levelling works; whether saves should follow you between devices.
 
 ## 2026-12-23 — Session 27: five tiers on level 2
 - User: beating Dot opens the next tier on level 2. `WorldDef.tiers` lists them (1 to 5); the same people stay where they are, with new lessons, and bosses lock again. All 38 lessons are now in the game.

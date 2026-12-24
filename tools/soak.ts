@@ -2,7 +2,8 @@
  * Soak test (see .claude/skills/quality-bar). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm soak [rounds=5] [url]
- * Repeats the same tour (every encounter, starting and leaving its battle, sound toggle, walking, zoom, map open/close) and fails on
+ * Repeats the same tour (every encounter, starting and leaving its battle, sound toggle, walking, zoom, map open/close),
+ * then goes home and back a few times, and fails on
  * page/console errors, a non-finite player position, a blown render budget, or GPU/JS
  * memory that keeps growing after the first (warm-up) round.
  */
@@ -10,7 +11,7 @@ import { chromium } from 'playwright';
 
 const rounds = Number(process.argv[2] ?? 5);
 if (!Number.isInteger(rounds) || rounds < 3) throw new Error('rounds must be an integer ≥ 3 (one is warm-up)');
-const url = process.argv[3] ?? 'http://localhost:5173/?q=full'; // pinned: the heaviest tier, and no tier change mid-run
+const url = process.argv[3] ?? 'http://localhost:5173/?q=full&map=level-01'; // pinned: the heaviest tier, and no tier change mid-run
 
 // ARCHITECTURE §7
 const BUDGET = { calls: 150, triangles: 300_000, heapMB: 300 };
@@ -50,6 +51,7 @@ for (let r = 0; r < rounds; r++) {
         await page.waitForTimeout(1100); // stats for first person
         peak(await page.evaluate(() => (window as any).__bbStats));
         await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Leave the battle' }).click();
         await page.waitForSelector('.battle', { state: 'detached' });
       }
       for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
@@ -75,6 +77,24 @@ for (let r = 0; r < rounds; r++) {
   samples.push(sample);
   console.log(`round ${r}${r === 0 ? ' (warm-up)' : ''}`, JSON.stringify(sample));
 }
+
+// Home and back into the game: each builds a whole 3D scene and must give all of it back.
+// Locators, not waitForSelector: that keeps a handle on the old button, and with it the whole old page.
+const trips: number[] = [];
+for (let i = 0; i < 5; i++) {
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Home screen' }).click();
+  await page.getByRole('button', { name: /^Continue/ }).waitFor();
+  await page.locator('.curtain.open').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await page.locator('.hud-pause').waitFor({ state: 'attached' });
+  await page.locator('.curtain.open').waitFor({ state: 'attached' });
+  await page.waitForTimeout(700); // the old scene is let go half a second later
+  await cdp.send('HeapProfiler.collectGarbage');
+  trips.push(+((await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6).toFixed(1));
+}
+console.log('home and back, heap MB', JSON.stringify(trips));
+if (trips.at(-1)! - trips[1]! > HEAP_GROWTH_MB) errors.push(`JS heap grew ${trips[1]} → ${trips.at(-1)} MB going home and back`);
 await browser.close();
 
 const first = samples[1]!;

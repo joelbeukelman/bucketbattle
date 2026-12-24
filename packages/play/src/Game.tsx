@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { City } from './scene/City';
 import { Player } from './scene/Player';
@@ -7,19 +7,24 @@ import { Encounters, StreetBand } from './scene/Encounters';
 import { CameraRig } from './scene/CameraRig';
 import { Lighting } from './scene/Lighting';
 import { Stats } from './scene/Stats';
+import { Freeze } from './scene/Freeze';
 import { Hud } from './hud/Hud';
+import { PauseMenu } from './hud/Pause';
 import { PlayProvider, type PlayWorld } from './play-world';
 import { enableCutaway } from './scene/city-material';
+import { Corners } from './scene/Corners';
 import { Ambient } from './scene/Ambient';
 import { Effects } from './scene/Effects';
 import { useQuality } from './quality';
 import { audio } from './sound';
-import { songsOf } from './radio/stations';
+import { useRadio } from './radio/RadioPlayer';
 import { QUALITY } from '@bb/engine';
 import { Battle } from './battle/Battle';
 import { cut, flyHome, flyToFace, resetCut, useCut } from './battle/transition';
 import { planWalk, stepBattle } from './battle/walk';
 import { live, resetGame, useGame } from './store';
+import type { Spot } from './saves';
+import { starCount, type Gear } from './career';
 import './play.css';
 
 
@@ -27,31 +32,53 @@ export interface GameProps {
   play: PlayWorld;
   /** Battles already won when the game opens (saved progress). */
   won?: string[];
-  /** Every battle won so far, after each win. */
-  onWin?: (won: string[]) => void;
+  /** Best score in each of them. */
+  best?: Record<string, number>;
+  /** What the player drums with. */
+  gear?: Gear;
+  onGear?: (gear: Gear) => void;
+  /** Every battle won so far and the best score in each, after each win. */
+  onWin?: (won: string[], best: Record<string, number>) => void;
   /** Everybody here is beaten and the player is back on the street: play the next of `world.tiers`. */
   onTier?: (tier: number) => void;
-  /** Go on to `world.next`; offered once every battle of the last tier is won. */
+  /** Go on to `world.next`; offered once every battle of the last tier is won, with `world.nextStars` stars. */
   onNext?: () => void;
+  /** Where a saved game left off, on this map. */
+  start?: { at: Spot | null; discovered: string[] };
+  /** Every few seconds, on pause and on the way out: where to pick this game up again. Not during a battle. */
+  onPlace?: (at: Spot, discovered: string[]) => void;
+  /** Leave for the home screen. Without it, as in the studio, the pause menu doesn't offer it. */
+  onHome?: () => void;
+  /** Go and change how the player looks. */
+  onChangeLook?: () => void;
+  /** The street has been drawn. */
+  onReady?: () => void;
 }
+
+const SAVE_EVERY = 3000;
+/** Something Escape or P means while something else is in front. */
+const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement;
 
 /**
  * The whole playable game for one PlayWorld. `apps/game` ships it full-screen; the studio's
  * playtest mounts the same component. Mount one at a time: input and per-frame state are shared.
  */
-export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
+export function Game({ play, won, best, gear, onGear, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
   const battle = useGame((s) => s.battle);
   const fighting = play.encounters.find((e) => e.id === battle);
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
   const { world, spawn, tier } = play;
   const nextTier = world.tiers[world.tiers.indexOf(tier) + 1];
   const finished = allWon && nextTier === undefined;
+  const stars = useGame((s) => starCount(s));
+  const goOn = finished && stars >= world.nextStars ? onNext : undefined;
+  const end = finished && !goOn ? { stars, needed: world.nextStars } : undefined;
   const { street, leaving } = useCut();
   // Start a fresh run whenever the start point moves; other edits (light, colours) keep the run going.
   useLayoutEffect(() => {
-    resetGame(won);
+    resetGame({ won, best, gear, discovered: start?.discovered });
     resetCut();
-    Object.assign(live.player, { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
+    Object.assign(live.player, start?.at ?? { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);
   useEffect(() => enableCutaway(), []);
   useEffect(() => {
@@ -71,12 +98,47 @@ export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('pointerup', unlock);
       window.removeEventListener('keydown', unlock);
-      audio.dispose();
+      // Going home, the music plays on.
+      if (!onHome) audio.dispose();
     };
   }, []);
-  const station = useGame((s) => s.station);
-  useEffect(() => audio.setStation(songsOf(station)), [station]);
-  useEffect(() => audio.holdRadio(!!battle), [battle]);
+  const paused = useGame((s) => s.paused);
+  useEffect(() => {
+    if (!paused) return;
+    audio.setPaused(true);
+    return () => audio.setPaused(false);
+  }, [paused]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const g = useGame.getState();
+      const key = e.key.toLowerCase();
+      if (e.repeat || typing(e) || (key !== 'escape' && key !== 'p')) return;
+      if (g.mapOpen && !g.paused) return g.toggleMap(false);
+      g.setPaused(!g.paused);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // The latest callback, for the listeners below that live as long as the game does.
+  const place = useRef(onPlace);
+  place.current = onPlace;
+  useEffect(() => {
+    const keep = () => {
+      const g = useGame.getState();
+      // Next to a musician you would walk straight into a battle on coming back.
+      if (!g.battle && !g.nearbyEncounter) place.current?.({ ...live.player }, [...g.discovered]);
+    };
+    const timer = setInterval(() => !useGame.getState().paused && !document.hidden && keep(), SAVE_EVERY);
+    const stop = useGame.subscribe((s, before) => s.paused && !before.paused && keep());
+    window.addEventListener('pagehide', keep);
+    return () => {
+      clearInterval(timer);
+      stop();
+      window.removeEventListener('pagehide', keep);
+      keep();
+    };
+  }, []);
+  useRadio(!!battle);
   // Fly in when someone faces you, and give the street back once the camera is home again.
   const facing = !!fighting;
   useEffect(() => {
@@ -87,7 +149,7 @@ export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
     let last = performance.now();
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (!cut.held) stepBattle(Math.max(0, now - last) / 1000);
+      if (!cut.held && !useGame.getState().paused) stepBattle(Math.max(0, now - last) / 1000);
       last = now;
       if (cut.zoomTo === 0 && cut.zoom === 0) useGame.getState().setBattle(null);
     };
@@ -104,6 +166,8 @@ export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
 
   return (
     <div className="bb-game">
+     {/* Nothing behind the menu can be tapped or tabbed to. */}
+     <div className="bb-fill" {...(paused && { inert: '' })}>
       <Canvas
         // Nothing to draw while the stage covers it.
         frameloop={street ? 'always' : 'never'}
@@ -116,30 +180,54 @@ export function Game({ play, won, onWin, onTier, onNext }: GameProps) {
           <Lighting />
           <City />
           <Encounters />
+          <Corners />
           <StreetBand />
           <Player />
           <Ambient />
           <CameraRig />
           <Stats adapt />
           <Effects />
+          <Freeze />
+          {onReady && <Drawn onReady={onReady} />}
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>
-        {street && <Hud onNext={finished ? onNext : undefined} away={!!fighting && !leaving} />}
+        {street && <Hud onNext={goOn} away={!!fighting && !leaving} />}
         {fighting && (
           <Battle
             key={fighting.id}
             encounter={fighting}
-            onWin={() => {
-              useGame.getState().win(fighting.id);
-              onWin?.([...useGame.getState().won]);
+            onWin={(id, { score }) => {
+              useGame.getState().win(id, score);
+              const { won, best } = useGame.getState();
+              onWin?.([...won], best);
+            }}
+            onGear={(gear) => {
+              useGame.setState({ gear });
+              onGear?.(gear);
             }}
             onLeave={flyHome}
             newLessons={allWon && nextTier !== undefined}
-            onNext={finished ? onNext : undefined}
+            end={end}
+            onNext={goOn}
           />
         )}
       </PlayProvider>
+     </div>
+      {paused && (
+        <PlayProvider value={play}>
+          <PauseMenu end={end} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
+        </PlayProvider>
+      )}
     </div>
   );
+}
+
+/** Tells once the first frames are on screen: the first compiles every shader. */
+export function Drawn({ onReady }: { onReady: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (++frames.current === 3) onReady();
+  });
+  return null;
 }

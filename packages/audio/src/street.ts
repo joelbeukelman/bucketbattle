@@ -26,6 +26,7 @@ export class StreetAudio {
   private songs: readonly string[] = [];
   private radioHeld = false;
   muted = false;
+  private paused = false;
 
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
@@ -35,6 +36,8 @@ export class StreetAudio {
 
   /** The songs of the station you're tuned to, as URLs; none is off. */
   setStation(songs: readonly string[]) {
+    // Between the home screen and the street the song plays on.
+    if (songs.join() === this.songs.join()) return;
     this.songs = songs;
     this.radio?.tune(songs);
   }
@@ -42,7 +45,7 @@ export class StreetAudio {
   /** Battles are played by ear, so the radio waits for them to end. */
   holdRadio(on: boolean) {
     this.radioHeld = on;
-    this.radio?.hold(on);
+    this.radio?.hold(on || this.paused);
   }
 
   now(): number {
@@ -52,7 +55,7 @@ export class StreetAudio {
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+      if (this.ctx.state === 'suspended' && !document.hidden && !this.paused) void this.ctx.resume();
       this.radio?.resume();
       return;
     }
@@ -73,7 +76,7 @@ export class StreetAudio {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.radio = new Radio(ctx, this.master);
     this.radio.duck(this.level);
-    this.radio.hold(this.radioHeld);
+    this.radio.hold(this.radioHeld || this.paused);
     this.radio.tune(this.songs);
     this.scheduledTo = this.now();
     this.timer = window.setInterval(() => this.pump(), 30);
@@ -82,9 +85,17 @@ export class StreetAudio {
 
   private onVisibility = () => {
     if (document.hidden) void this.ctx?.suspend();
-    else void this.ctx?.resume();
+    else if (!this.paused) void this.ctx?.resume();
     this.radio?.resume();
   };
+
+  /** Hold everything, clock included, until it is let go. */
+  setPaused(p: boolean) {
+    this.paused = p;
+    this.radio?.hold(p || this.radioHeld);
+    this.onVisibility();
+    if (p) void this.ctx?.suspend();
+  }
 
   dispose() {
     clearInterval(this.timer);

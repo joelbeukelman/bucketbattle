@@ -14,7 +14,17 @@
 
 .hud-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .hud-top > * { pointer-events: auto; }
-.hud-chip { background: rgba(29,29,34,0.78); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 184px); }
+/* Everything the pause menu covers. */
+.bb-fill { position: absolute; inset: 0; }
+.hud-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
+.hud-pause { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(29,29,34,0.82); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
+.hud-pause:active { transform: scale(.9); }
+.hud-pause:focus-visible, .hud-sound:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
+.hud-chip { background: rgba(29,29,34,0.78); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* By the game's own width: the studio also runs it in a phone-sized frame. */
+.hud { container-type: size; }
+.hud-short { display: none; }
+@container (max-width: 560px) { .hud-long { display: none; } .hud-short { display: inline; } }
 .hud-chip small { display: block; font-size: 0.8em; font-weight: 600; opacity: 0.75; }
 .hud-corner { display: flex; align-items: flex-start; gap: 10px; flex: none; }
 .hud-sound { width: 44px; height: 44px; border: none; border-radius: 50%; background: rgba(29,29,34,0.78); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease-out; }
@@ -26,7 +36,7 @@
   filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
 
 .hud-prompt { position: absolute; left: 50%; bottom: calc(170px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: var(--bb-paper); padding: 10px 16px; border-radius: var(--bb-radius); box-shadow: 0 6px 18px rgba(0,0,0,0.2); font-size: 15px; white-space: nowrap; }
+  background: var(--bb-paper); padding: 10px 16px; border-radius: var(--bb-radius); box-shadow: 0 6px 18px rgba(0,0,0,0.2); font-size: 15px; box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); text-align: center; text-wrap: balance; }
 .key { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bb-a); color: #fff; font-weight: 800; font-size: 12px; }
 .hud-toast { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); background: rgba(29,29,34,0.85); color: #fff; padding: 12px 18px; border-radius: var(--bb-radius); font-weight: 600; }
 
@@ -57,7 +67,6 @@
 .battle-stage { position: absolute; inset: 0; }
 .battle-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; animation: battle-down .4s .25s ease-out backwards; }
 .battle-top > * { pointer-events: auto; }
-.battle-leave { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(29,29,34,0.82); color: #fff; font-weight: 700 !important; font-size: 14px !important; }
 .battle-rounds { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .battle-rounds li { min-width: 34px; height: 30px; padding: 0 7px; display: grid; place-items: center; border-radius: 999px; background: rgba(29,29,34,0.6); font-weight: 700; font-size: 13px; }
 .battle-rounds .now { background: #fff; color: var(--bb-ink); }
@@ -68,7 +77,7 @@
 .battle-call { padding: 9px 18px; background: rgba(29,29,34,0.86); font-weight: 800; font-size: 17px; line-height: 1.35; text-align: center; }
 .battle-hint { padding: 5px 12px; background: var(--bb-ink); font-weight: 600; font-size: 15px; line-height: 1.2; letter-spacing: 0.2px; }
 @media (max-width: 480px) { .battle-rounds { gap: 3px; } .battle-rounds li { min-width: 26px; height: 28px; padding: 0 5px; box-sizing: border-box; font-size: 12px; } }
-/* Upright phones have no room between Leave and the rounds. */
+/* Upright phones have no room between the pause button and the rounds. */
 @media (max-width: 760px) { .battle-say { top: calc(max(12px, env(safe-area-inset-top)) + 54px); flex-direction: column; } }
 .battle-call.reply { background: var(--bb-accent); color: var(--bb-ink); }
 .battle-call span { display: inline-block; min-width: 1ch; }
@@ -104,8 +113,8 @@
 @media (hover: hover) { .battle-drum kbd { display: block; } }
 @media (max-height: 520px) { .battle-deck { padding-top: 20px; } .battle-lane { height: 54px; } .battle-card p { font-size: 14px; } .battle-say { top: max(12px, env(safe-area-inset-top)); flex-direction: row; } }
 @media (prefers-reduced-motion: reduce) { .hud, .battle-top, .battle-say p, .battle-card { animation: none; } .battle-deck { transition: opacity .3s; } }
-.hud-left { position: absolute; left: 16px; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 10px; pointer-events: none; }
-.hud-left > * { pointer-events: auto; }
+.hud-dock { position: absolute; left: 16px; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 10px; pointer-events: none; }
+.hud-dock > * { pointer-events: auto; }
 .hud-next { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--bb-ink); color: #fff; font-family: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
 
 /* The radio: a pill that says what's on, opening into a set with a tuning dial. Lit in the station's colour. */
@@ -132,6 +141,61 @@
 .radio-keys button { width: 52px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(29,29,34,.1); color: inherit; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
 .radio-keys .power { width: auto; padding: 0 22px; background: var(--bb-ink); color: #fff; font: 800 15px/1 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
 .radio button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+/* On the home screen: a round button that opens downwards from the top right. */
+.radio.compact .radio-pill { width: 48px; padding: 0; justify-content: center; }
+.radio.compact .radio-set { left: auto; right: 0; top: calc(100% + 10px); bottom: auto; transform-origin: calc(100% - 24px) 0; }
 /* Clear of the A and B buttons, which reach under it on a phone. */
-@media (max-width: 520px) { .radio-set { bottom: calc(100% + 58px); } }
+@media (max-width: 520px) { .radio:not(.compact) .radio-set { bottom: calc(100% + 58px); } }
 @media (prefers-reduced-motion: reduce) { .radio.on .radio-bars i, .radio-set { animation: none; } .radio.on .radio-bars i { transform: scaleY(.7); } .radio-dial b { transition: none; } }
+
+/* The big menu button, on the pause menu and the home screen: a bucket seen from the side, pressed down when tapped (U2). */
+.bb-big { display: block; width: 100%; min-height: 54px; padding: 8px 20px; border: 0; border-radius: 16px; background: #fff; color: var(--bb-ink); font-family: inherit; font-weight: 800; font-size: 18px; line-height: 1.2; text-align: center; cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 0 -5px 0 rgba(29,29,34,.13); transition: transform .1s ease-out, box-shadow .1s ease-out; }
+.bb-big.primary { background: var(--bb-a); box-shadow: inset 0 -5px 0 rgba(120,52,0,.32); }
+.bb-big:active:not(:disabled) { transform: translateY(3px) scale(.99); box-shadow: inset 0 -2px 0 rgba(29,29,34,.13); }
+.bb-big:disabled { opacity: .5; cursor: default; }
+.bb-big:focus-visible { outline: 3px solid var(--bb-ink); outline-offset: 3px; }
+
+.pause { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; box-sizing: border-box; overflow: auto; background: rgba(29,29,34,.62); color: var(--bb-ink); animation: hud-in .16s ease-out; }
+.pause-card { box-sizing: border-box; width: min(340px, 100%); padding: 22px 20px 18px; border-radius: 24px; background: var(--bb-paper); text-align: center; animation: pause-in .26s cubic-bezier(.2,1.3,.4,1); }
+@keyframes pause-in { from { transform: scale(.9); } }
+.pause-card h2 { margin: 0; font-size: 30px; line-height: 1.1; }
+.pause-card p { margin: 6px 0 16px; font-size: 15px; }
+.pause-card .bb-big + .bb-big { margin-top: 10px; }
+.pause-card small { display: block; margin-top: 14px; font-size: 14px; line-height: 1.35; color: #55555e; }
+@media (max-height: 480px) { .pause-card { width: min(560px, 100%); } .pause-card h2 { font-size: 22px; } .pause-card p { margin-bottom: 10px; } .pause-card .bb-big { display: inline-block; width: calc(50% - 6px); min-height: 48px; margin: 0 3px 8px !important; } }
+@media (prefers-reduced-motion: reduce) { .pause, .pause-card { animation: none; } }
+
+/* Stars and fans (ADR-0009). */
+.stars { display: inline-flex; gap: 1px; vertical-align: -0.16em; }
+.stars svg { width: 1.15em; height: 1.15em; overflow: visible; }
+.stars polygon { fill: rgba(29,29,34,.16); stroke: rgba(29,29,34,.4); stroke-width: 1.6; stroke-linejoin: round; }
+.stars .on polygon { fill: var(--bb-accent); stroke: var(--bb-ink); }
+.battle-card > .stars { font-size: 26px; margin-top: 6px; }
+.battle-card > .stars.pop { font-size: 46px; margin-top: 4px; gap: 6px; }
+.stars.pop .on { animation: star .42s calc(.2s + var(--i) * .42s) cubic-bezier(.2,1.7,.4,1) backwards; transform-origin: 50% 55%; }
+.stars.pop svg:nth-child(2) { translate: 0 -6px; }
+@keyframes star { from { transform: scale(2.4) rotate(-50deg); opacity: 0; } 55% { opacity: 1; } }
+.fans { margin-top: 10px; }
+.fans > p { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin: 0; }
+.fans b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.fans .gain { padding: 1px 9px; border-radius: 999px; background: #1f7a5c; color: #fff; font-weight: 800; }
+.fans-bar { height: 10px; margin: 6px 0; border-radius: 999px; background: rgba(29,29,34,.14); overflow: hidden; }
+.fans-bar i { display: block; height: 100%; border-radius: 999px; background: var(--bb-a); transform-origin: 0 50%; }
+.prize { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--bb-accent); text-align: left; }
+.battle-card .prize p { margin: 0; line-height: 1.3; }
+.prize button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--bb-ink); color: #fff; font-weight: 800; font-size: 15px; }
+.prize button:disabled { background: none; color: inherit; cursor: default; }
+.battle-card { max-height: calc(100% - 90px); overflow-y: auto; }
+.battle-songs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-top: 10px; }
+.battle-songs button { min-height: 52px; padding: 4px 0; border: 2px solid rgba(29,29,34,.18); border-radius: 14px; background: none; color: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; }
+.battle-songs span { display: block; }
+.battle-songs .stars { display: flex; justify-content: center; }
+.battle-songs [aria-pressed=true] { border-color: var(--bb-ink); background: #fff; }
+.battle-songs button:disabled { opacity: .55; cursor: default; }
+.hud-chips { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.hud-chips .hud-chip { box-sizing: border-box; max-width: 100%; }
+.hud-fans { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px 5px 10px; font-variant-numeric: tabular-nums; }
+.hud-fans svg { width: 18px; height: 18px; }
+@media (max-height: 480px) { .battle-card { width: min(620px, calc(100% - 24px)); padding: 12px 18px 14px; } .battle-card h2:has(+ .stars.pop) { display: inline-block; } .battle-card > .stars.pop { font-size: 30px; margin: 0 0 0 14px; } .prize { margin-top: 6px; padding-block: 4px; } .fans { margin-top: 4px; } .battle-actions { margin-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { .stars.pop .on { animation: none; } }

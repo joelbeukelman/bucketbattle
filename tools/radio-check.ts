@@ -1,7 +1,7 @@
 /**
  * Radio check. Usage: pnpm dev (in another shell), then pnpm radio-check [folder for screenshots]
- * On a phone-sized screen: tunes the radio, turns it off and on, reloads, walks up to a musician, and leaves the battle again.
- * Fails on errors, a radio that doesn't do as told, or one that plays over a battle. Takes about half a minute.
+ * On a phone-sized screen: tunes the radio, turns it off and on, reloads, walks up to a musician, leaves the battle, pauses, and goes home and back.
+ * Fails on errors, a radio that doesn't do as told, or one that plays over a battle. Takes about a minute.
  */
 import { chromium } from 'playwright';
 
@@ -71,9 +71,36 @@ await page.evaluate(() => {
 });
 await page.waitForSelector('.battle');
 await expectPlaying(null, 'in a battle');
-await page.locator('.battle-leave').click();
+await page.getByRole('button', { name: 'Not now' }).click();
 await page.waitForSelector('.battle', { state: 'detached' });
 await expectPlaying('bucket-line-a', 'back on the street');
+
+// Pause holds it, home carries the same song on.
+await page.getByRole('button', { name: 'Pause' }).click();
+await expectPlaying(null, 'paused');
+const before = await page.evaluate(() => (window as any).__radio.currentTime as number);
+await page.getByRole('button', { name: 'Home screen' }).click();
+await page.waitForSelector('.home');
+await page.waitForSelector('.curtain.open', { state: 'attached' });
+await expectPlaying('bucket-line-a', 'on the home screen');
+if ((await page.evaluate(() => (window as any).__radio.currentTime as number)) < before) errors.push('going home started the song again');
+await page.locator('.radio-pill').tap();
+await page.getByRole('button', { name: 'Next station' }).tap();
+await expectPlaying('block-party-a', 'next station at home');
+await page.waitForTimeout(400);
+await shot('radio-home');
+await page.keyboard.press('Escape');
+if (await page.locator('.radio-set').count()) errors.push('Escape did not put the radio away');
+await page.getByRole('button', { name: /^Continue/ }).click();
+await page.waitForSelector('.hud-pause');
+await page.waitForSelector('.curtain.open', { state: 'attached' });
+await expectPlaying('block-party-a', 'back in the game');
+// Nothing in the corners of the street sits on anything else.
+const clash = await page.evaluate(() => {
+  const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-sound, .hud-minimap, .radio-pill, .hud-btn')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() }));
+  return all.flatMap((a, i) => all.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => `${a.name} is on top of ${b.name}`));
+});
+errors.push(...clash);
 if (shots)
   for (const [width, height] of [[320, 568], [844, 390], [1280, 800]] as const) {
     await page.setViewportSize({ width, height });

@@ -2,12 +2,22 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FM } from '@bb/schema';
 import { audio } from '../sound';
 import { useGame } from '../store';
-import { stations } from './stations';
+import { songsOf, stations } from './stations';
 
 const along = (frequency: number) => `${((frequency - FM[0]) / (FM[1] - FM[0])) * 100}%`;
 
-/** The radio you carry: tap the pill, then turn the dial or step through the stations. */
-export function RadioPlayer() {
+/** Keeps the station you chose playing, except while it is held. For whatever fills the screen. */
+export function useRadio(held = false) {
+  const station = useGame((s) => s.station);
+  useEffect(() => audio.setStation(songsOf(station)), [station]);
+  useEffect(() => {
+    audio.holdRadio(held);
+    return () => audio.holdRadio(false);
+  }, [held]);
+}
+
+/** The radio you carry: tap the pill, then turn the dial or step through the stations. `compact` is a round button, for a top right corner. */
+export function RadioPlayer({ compact = false }: { compact?: boolean }) {
   const tuned = useGame((s) => s.station);
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -29,22 +39,27 @@ export function RadioPlayer() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey) setOpen((o) => !o);
-      if (e.key === 'Escape') setOpen(false);
+      const typing = e.target instanceof HTMLInputElement && e.target.type !== 'range';
+      if (e.key.toLowerCase() === 'r' && !typing && !e.metaKey && !e.ctrlKey && !useGame.getState().paused) setOpen((o) => !o);
+      // Escape puts the radio away first; the next one pauses.
+      if (e.key === 'Escape' && open) {
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onDown);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('pointerdown', onDown);
     };
-  }, []);
+  }, [open]);
 
   if (!station) return null;
   return (
     <div
-      className={`radio ${on ? 'on' : ''}`}
+      className={`radio ${on ? 'on' : ''} ${compact ? 'compact' : ''}`}
       ref={root}
       style={{ '--station': on ? station.color : '#9a9aa3' } as CSSProperties}
       // Space and the arrows work the radio here, not the player.
@@ -84,7 +99,7 @@ export function RadioPlayer() {
           <i />
           <i />
         </span>
-        {on ? station.name : 'Radio off'}
+        {!compact && (on ? station.name : 'Radio off')}
       </button>
     </div>
   );
