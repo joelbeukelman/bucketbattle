@@ -18,6 +18,11 @@ Both drum sources are **CC0 1.0** (public domain; free to use and share, no cred
 - VCSL (Versilian Community Sample Library): https://github.com/sgossner/VCSL
 - Frankensnare by Karoryfer Samples: https://github.com/sfzinstruments/karoryfer.frankensnare
 
+**Retuned on 2026-12-24** after `python3 tools/sound-audit.py`: hard hits at one loudness, plain hits at another; the two takes of a hit match;
+harsh right-hand hits lose some highs; left drums gain some above 500 Hz, so a phone speaker keeps them; Gallon's drums sit on F# and D, Rudy's
+low one on F, Deuce's on E. Click's soft right hit has its hard hit mixed in underneath. Untouched originals: this folder at commit `2d5ba62`.
+Go back to those for any further change, not to these files.
+
 **No real plastic bucket yet.** Toms and rims stand in. Replace the `bucket` and `double` files with recordings of real buckets
 (same names) and nothing else has to change.
 

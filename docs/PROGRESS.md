@@ -14,19 +14,34 @@ Maintained by the `log-progress` skill.
 5. Optional: a back view of Rudy would settle the back of the coat and hair.
 6. Confirm how futuristic the city is (W9).
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
-8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the backing loops by ear (all but Gallon's), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
+8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-24 — Session 40: Pocket from the drawing
+## 2026-12-24 — Session 42: Pocket from the drawing
 - The user supplied Pocket's turnaround. The battle version is measured and rebuilt from it: outline overlap 84% 82% 90% 86%, 7,790 triangles.
 - New for Pocket: round afro with a clear hairline, star tee, turned-up shorts, day pack, headphones facing out, a pencil behind each ear, deeper colours.
 - The street version keeps its shape and takes the new colours.
 - New characters in the creator take Pocket's proportions. Saved ones keep the old form until the user decides.
 - Body sliders now reach the street version of a character with its own street build.
+
+## 2026-12-24 — Session 41: sound audit
+- User: audit the sound design (a prompt from a video): a spectrogram of every sound, find what is too loud, too harsh or doesn't match, retune volume, pitch and EQ.
+- 104 sounds and 20 songs measured at the volume the game plays them. 72 changed; the songs were already even.
+- Drums: on a phone speaker the left one was up to 13 dB under the right, now 8. Takes match, harsh hits are softer, pitches fit the band.
+- Band: notes of one player are equally loud; Dot's trumpet is less piercing, though its highest note is still bright.
+- The metronome is a wood block instead of a beep, with the beats 4 dB louder. Footsteps and pigeons can be heard. The stars of a win climb a major chord.
+- New `python3 tools/sound-audit.py [sheet.png]`. Judged by measurement, not by ear or on a real phone.
+
+## 2026-12-24 — Session 40: the band answers the drums
+- User: the battle music is good but mirrors the drum patterns too literally; music and drums should complement each other, in every lesson.
+- All 38 loops in `backing.json` have new rhythms. Bands, keys, sounds and speeds stayed, and chords nearly everywhere. The band plays in the pattern's gaps, or holds long notes over patterns that never stop.
+- Measured: moments where band and main drum hits strike together went from 53% to 16% on average. The band is as loud as before, within about 2 dB.
+- New test keeps it that way; the rules for writing a loop are in the `backing-tracks` skill.
+- Not judged by ear yet: the user should listen, most of all to whether a beginner still feels the beat in Gallon's three.
 
 ## 2026-12-24 — Session 39: one finger walks, two look
 - User: taps don't register, only the camera pans, and you have to turn the camera to find where to tap. Keep tapping to walk, no direction buttons, a more dynamic camera, two fingers to pan (ADR-0011).

@@ -21,14 +21,14 @@ const SOUNDS = {
   back: [['low', 0, 0.3, 1.05]],
   open: [['high', 0, 0.36, 1], ['low', 0.085, 0.42, 1]],
   close: [['low', 0, 0.34, 1.05], ['high', 0.085, 0.42, 1.1]],
-  /** The stars of a win land one by one, each a step higher. */
+  /** The stars of a win land one by one, up a major chord. */
   star1: [['high', 0, 0.42, 1]],
-  star2: [['high', 0, 0.5, 1.19]],
-  star3: [['high', 0, 0.62, 1.42], ['low', 0, 0.5, 1]],
+  star2: [['high', 0, 0.5, 1.26]],
+  star3: [['high', 0, 0.62, 1.5], ['low', 0, 0.5, 1]],
   /** People running up: a quick soft roll. */
   crowd: Array.from({ length: 14 }, (_, i): Note => [i % 3 ? 'low' : 'high', i * 0.06, 0.1 + i * 0.016, 1.25 + (i % 4) * 0.06]),
   /** Something new to keep. */
-  prize: [['high', 0, 0.4, 1], ['high', 0.1, 0.46, 1.19], ['high', 0.2, 0.52, 1.42], ['low', 0.32, 0.8, 1.05], ['high', 0.32, 0.6, 1.6]],
+  prize: [['high', 0, 0.4, 0.75], ['high', 0.1, 0.46, 1], ['high', 0.2, 0.52, 1.26], ['low', 0.32, 0.8, 1.05], ['high', 0.32, 0.6, 1.5]],
   /** A roll of the dice. */
   shake: [['high', 0, 0.2, 1.3], ['high', 0.055, 0.26, 1.2], ['high', 0.11, 0.32, 1.1], ['low', 0.19, 0.45, 1.05]],
   /** The fill into the game: five strokes that land as the drumhead covers the screen. */

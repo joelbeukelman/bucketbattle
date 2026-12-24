@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BackingDef, backingNotes, CurriculumDef, GrooveDef, lessonsOf, midiOf, RudimentDef } from '@bb/schema';
+import { BACKING_BEATS, BackingDef, backingNotes, CurriculumDef, GrooveDef, lessonsOf, midiOf, RudimentDef, rudimentBeats, rudimentStrokes } from '@bb/schema';
 import { describe, expect, it } from 'vitest';
 import { lessonTrack, loopTrack, nearest, planLesson, playersOf, type Cue } from '../src';
 
@@ -39,6 +39,23 @@ describe('backing', () => {
     for (const b of backings) {
       const [chug, guitar] = (['chug', 'guitar'] as const).map((v) => backingNotes(b).filter((n) => n.voice === v));
       for (const c of chug!) expect(guitar!.some((g) => c.beat < g.beat + g.length - 1e-6 && g.beat < c.beat + c.length - 1e-6), `${b.id} beat ${c.beat}`).toBe(false);
+    }
+  });
+
+  it('answers the drums instead of copying them', () => {
+    const key = (beat: number) => beat.toFixed(3);
+    for (const b of backings) {
+      const lesson = lessons.find((l) => l.id === b.id)!;
+      const strokes = rudimentStrokes(lesson);
+      // What stands out in the pattern: its accents or both hands together. Without either, every stroke does, unless they never stop.
+      const both = (beat: number) => strokes.filter((s) => s.beat === beat).length > 1;
+      let loud = strokes.filter((s) => s.accent || both(s.beat));
+      if (!loud.length && lesson.pattern.includes('-')) loud = strokes;
+      const every = rudimentBeats(lesson);
+      const hits = new Set(loud.flatMap((s) => Array.from({ length: BACKING_BEATS / every }, (_, i) => key(i * every + s.beat))));
+      const moments = [...new Set(backingNotes(b).map((n) => key(n.beat)))];
+      expect(moments, `${b.id} starts on beat one`).toContain(key(0));
+      expect(moments.filter((m) => hits.has(m)).length / moments.length, b.id).toBeLessThanOrEqual(0.6);
     }
   });
 
