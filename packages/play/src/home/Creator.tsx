@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterDef } from '@bb/schema';
-import { BEARDS, BODY, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, recolor, reshape, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
+import { BEARDS, BUILD, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, FEATURES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, recolor, reshape, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
 import { BackIcon, DiceIcon } from '../hud/icons';
 import { play } from '../sound';
 import { locked } from '../career';
@@ -243,15 +243,21 @@ function BodyTab({ look, onChange }: TabProps) {
     <>
       <h3>Skin</h3>
       <Swatches label="Skin colour" colors={SKINS} value={look.skin} onPick={(skin) => onChange({ ...look, skin }, { mood: 'happy' })} />
-      <div className="sliders">
-        {BODY.map(({ key, label, min, max }) => (
+      <Sliders of={BUILD} look={look} onChange={onChange} />
+    </>
+  );
+}
+
+function Sliders({ of, look, onChange }: TabProps & { of: typeof BUILD | typeof FEATURES }) {
+  return (
+    <div className="sliders">
+        {of.map(({ key, label, min, max }) => (
           <label key={key}>
             <span>{label}</span>
             <input type="range" min={0} max={100} style={{ '--v': `${((look.body[key] - min) / (max - min)) * 100}%` } as CSSProperties} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange(reshape(look, key, +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3)))} />
           </label>
         ))}
       </div>
-    </>
   );
 }
 
@@ -287,6 +293,8 @@ function FaceTab({ look, onChange }: TabProps) {
       {row('Facial hair', BEARDS.map((b) => ({ ...b, to: { beard: b.beard, goatee: b.goatee }, on: b.beard === look.face.beard && b.goatee === look.face.goatee })))}
       <h3>Eyebrows</h3>
       <Swatches label="Eyebrow colour" colors={HAIR_COLORS} value={look.face.brows} onPick={(brows) => onChange(face({ brows }), { mood: 'curious' })} />
+      <h3>Features</h3>
+      <Sliders of={FEATURES} look={look} onChange={onChange} />
     </>
   );
 }

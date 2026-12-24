@@ -121,8 +121,15 @@ export const CharacterDef = z.object({
     shoulders: z.number().min(0.7).max(1.4).default(1),
     /** Leg share of height multiplier. */
     legs: z.number().min(0.8).max(1.25).default(1),
-    earScale: z.number().min(0.5).max(1.8).default(1),
-    neck: z.number().min(0.5).max(2).default(1),
+    earScale: z.number().min(0.5).max(2.2).default(1),
+    neck: z.number().min(0.5).max(2.2).default(1),
+    /** Shoe size: longer, wider and taller together. */
+    shoes: z.number().min(0.7).max(1.6).default(1),
+    /** Features of the face, in the sculpted form. */
+    eyes: z.number().min(0.6).max(1.4).default(1),
+    brows: z.number().min(0.4).max(2).default(1),
+    nose: z.number().min(0.5).max(2.2).default(1),
+    jaw: z.number().min(0.5).max(1.4).default(1),
   }),
   /** Body sliders for the street version alone, where it is built differently from the battle version. */
   street: z

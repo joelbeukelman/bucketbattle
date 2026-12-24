@@ -21,6 +21,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 46: More personality for characters players make
+- User: keep the personality of the exaggerated styles in characters people make.
+- The dice pushes one thing about the figure and one about the face far, and keeps the rest calm (`FIGURES` and `FACES` in `wardrobe.ts`). They also pick a stance, eyelids, mouth and lips.
+- New sliders: neck, shoe size, jaw, eye size, brow size and nose. Ears, head, height and build reach further. Saved characters keep their looks.
+- Hands only go in pockets on a jacket that has them. Twists no longer poke through beanies and cowboy hats. Pants reach up under every top: the plain tee used to leave a see-through gap at the waist.
+- `pnpm lineup [out.png] [seed]` draws eight random characters side by side; `FACES=1` moves in on the heads. The band is unchanged.
+
 ## 2026-12-24 — Session 45: Pocket's hands, shoes and smirk
 - User: likes the band as it is; finish Pocket.
 - Arms slope out to hands that turn and curl like the drawing. The hi-tops have the teal sweep, ankle patch and eyelets. The mouth is a thin flat line tucked up at the corners.

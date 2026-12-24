@@ -16,6 +16,13 @@ const LEG = {
   trousers: [[-0.06, 0.018], [0.12, 0.0175], [0.52, 0.0148], [0.8, 0.0138], [0.835, 0.0205], [0.87, 0.0215], [0.9, 0.0148], [0.91, 0.026], [0.975, 0.0235], [0.985, 0.017], [1.03, 0.0245]],
 } satisfies Record<string, [number, number][]>;
 
+/** The waistband carries on up inside a top that ends high, so nobody has daylight round the middle. */
+export function tuck(d: Dims): Ring[] {
+  const hem = d.torso[0]!;
+  if (hem.y < d.hipY + d.H * 0.03) return [];
+  return [0.004, 0.035].map((up) => ({ y: Math.max(hem.y, d.hipY + d.H * 0.052) + d.H * up, rx: hem.rx * 0.88, rz: (hem.rz ?? hem.rx) * 0.88, z: hem.z, n: 2.6 }));
+}
+
 export function trousers(def: CharacterDef, d: Dims, put: Put) {
   const { H, hipY, kneeY, ankleY } = d;
   const m = d.measured!;
@@ -42,7 +49,7 @@ export function trousers(def: CharacterDef, d: Dims, put: Put) {
     }
   } else {
     const [w, dp] = { shorts: [0.08, 0.046], 'cargo-pants': [0.079, 0.05], 'skinny-jeans': [0.064, 0.044], trousers: [0.052, 0.04] }[b.kind];
-    put('Hips', loft([{ y: hipY - H * 0.022, rx: H * w! * 0.86, rz: H * dp! * 0.86, n: 2.8 }, { y: hipY + H * 0.004, rx: H * w!, rz: H * dp!, n: 2.8 }, { y: hipY + H * 0.05, rx: H * w!, rz: H * dp!, n: 2.6 }], { segments: 10, paint: print }), cloth);
+    put('Hips', loft([{ y: hipY - H * 0.022, rx: H * w! * 0.86, rz: H * dp! * 0.86, n: 2.8 }, { y: hipY + H * 0.004, rx: H * w!, rz: H * dp!, n: 2.8 }, { y: hipY + H * 0.05, rx: H * w!, rz: H * dp!, n: 2.6 }, ...tuck(d)], { segments: 10, paint: print }), cloth);
   }
 
   for (const [side, sx] of SIDES) {
