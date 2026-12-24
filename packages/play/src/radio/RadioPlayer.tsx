@@ -129,7 +129,7 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
           <i />
           <i />
         </span>
-        {!compact && (on ? station.name : 'Radio off')}
+        {!compact && <span className="radio-name">{on ? station.name : 'Radio off'}</span>}
       </button>
     </div>
   );
