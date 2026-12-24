@@ -53,9 +53,15 @@ describe('lesson notes', () => {
     const together = r.notes.map((n): Hit => ({ pad: n.pad, time: r.reply + n.time + (n.grace ? FLAM : 0) }));
     expect(scoreRound(r, together).marks).not.toContain('miss');
   });
-  it('the window shrinks when notes are close, and never past the battle one', () => {
-    expect(lessonWindow({ ...get('gallop'), bpm: 60 })).toBe(0.14);
-    expect(lessonWindow(get('flamacue'))).toBeLessThan(0.1);
+  it('the window is the tier’s, less where notes are close, and sharper with every tier', () => {
+    expect(lessonWindow({ ...get('gallop'), bpm: 60 }, { margin: 0.14, share: 0.45 })).toBe(0.14);
+    expect(lessonWindow(get('flamacue'), { margin: 0.14, share: 0.45 })).toBeLessThan(0.1);
+    for (const id of ['pulse', 'flamacue']) {
+      const windows = curriculum.tiers.map((t) => lessonWindow(get(id), t));
+      windows.slice(1).forEach((w, i) => expect(w).toBeLessThan(windows[i]!));
+      // Two thumbs at once must still make a flam at the very end.
+      expect(windows.at(-1)).toBeGreaterThan(FLAM * 1.5);
+    }
   });
   it('says what is wrong in words', () => {
     const tier = { bars: 8, turn: 2 };

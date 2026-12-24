@@ -1,11 +1,11 @@
 {
   "tiers": [
-    { "bars": 8, "turn": 2 },
-    { "bars": 8, "turn": 2 },
-    { "bars": 8, "turn": 2 },
-    { "bars": 16, "turn": 4 },
-    { "bars": 16, "turn": 4 },
-    { "bars": 16, "turn": 4 }
+    { "bars": 8, "turn": 2, "margin": 0.2, "share": 0.6 },
+    { "bars": 8, "turn": 2, "margin": 0.18, "share": 0.55 },
+    { "bars": 8, "turn": 2, "margin": 0.155, "share": 0.5 },
+    { "bars": 16, "turn": 4, "margin": 0.13, "share": 0.45 },
+    { "bars": 16, "turn": 4, "margin": 0.115, "share": 0.4 },
+    { "bars": 16, "turn": 4, "margin": 0.1, "share": 0.36 }
   ],
   "courses": [
     {

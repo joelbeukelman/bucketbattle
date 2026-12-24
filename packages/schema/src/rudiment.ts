@@ -40,7 +40,18 @@ export type GrooveDef = z.infer<typeof GrooveDef>;
 /** Who teaches what, when. */
 export const CurriculumDef = z.object({
   /** Tier 0 is the bucket corner. Bars in a lesson after the count-in, and how many of them are one turn. */
-  tiers: z.array(z.object({ bars: z.number().int().positive(), turn: z.number().int().positive() })).min(1),
+  tiers: z
+    .array(
+      z.object({
+        bars: z.number().int().positive(),
+        turn: z.number().int().positive(),
+        /** Seconds a tap may be off and still count. Wide at first, sharper with every tier. */
+        margin: z.number().min(0.05).max(0.2),
+        /** Where notes come fast, the margin is at most this share of the gap between two on one drum. */
+        share: z.number().min(0.3).max(0.6),
+      }),
+    )
+    .min(1),
   /** One per teacher, in the order they are listed. */
   courses: z.array(
     z.object({

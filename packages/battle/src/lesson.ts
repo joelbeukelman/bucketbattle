@@ -55,18 +55,19 @@ export function closestTaps(lesson: Timed): number {
   return closest;
 }
 
-/** A tap can only ever be close enough to one note, however fast the pattern is. */
-export const lessonWindow = (lesson: Timed) => Math.min(0.14, closestTaps(lesson) * 0.45);
+/** How far off a tap may be: the tier's margin, or less where notes come fast. Early tiers forgive more. */
+export const lessonWindow = (lesson: Timed, { margin, share }: Pick<Tier, 'margin' | 'share'>) => Math.min(margin, closestTaps(lesson) * share);
 
 /** Beats that count you off between their turn and yours. */
 const COUNT_OFF = 4;
 
 /** One bar of count-in, then you trade turns with your teacher until the bars are used up. Count-offs come on top. */
-function trade(lesson: Timed, { bars, turn }: Tier, from: number): LessonRound[] {
+function trade(lesson: Timed, tier: Tier, from: number): LessonRound[] {
+  const { bars, turn } = tier;
   const beat = 60 / lesson.bpm;
   const length = turn * 4 * beat;
   const notes = lessonNotes(lesson, turn * 4);
-  const window = lessonWindow(lesson);
+  const window = lessonWindow(lesson, tier);
   return Array.from({ length: Math.max(1, Math.floor(bars / (turn * 2))) }, (_, i): LessonRound => {
     const call = from + 4 * beat + i * (2 * length + COUNT_OFF * beat);
     const ready = call + length;
@@ -124,7 +125,7 @@ export function drift(round: LessonRound, hits: Hit[]): number | null {
 }
 
 /** What makes a lesson unplayable, in words. Empty when it's fine. */
-export function lessonProblems(lesson: Timed, { turn }: Tier): string[] {
+export function lessonProblems(lesson: Timed, { turn }: Pick<Tier, 'turn'>): string[] {
   const problems: string[] = [];
   const beats = rudimentBeats(lesson);
   if ((turn * 4) % beats) problems.push(`The pattern is ${beats} beats long, which doesn’t fit evenly into a ${turn} bar turn.`);
