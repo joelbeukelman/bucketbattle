@@ -14,6 +14,21 @@ import { fansOf, starsOf } from '../career';
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
 
+/** The level on a phone: its number, in a ring with a piece for each tier, lit up to the one you are on. */
+function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: number }) {
+  const gap = tiers > 1 ? 0.22 : 0;
+  const ring = { cx: 24, cy: 24, r: 21, pathLength: tiers, strokeDashoffset: -gap / 2, transform: 'rotate(-90 24 24)' };
+  return (
+    <div className="hud-ring" role="img" aria-label={tiers > 1 ? `${name}, tier ${tier} of ${tiers}` : name}>
+      <svg viewBox="0 0 48 48" aria-hidden>
+        <circle {...ring} strokeDasharray={`${1 - gap} ${gap}`} />
+        {tiers > 1 && <circle {...ring} className="lit" strokeDasharray={`${`${1 - gap} ${gap} `.repeat(tier)}0 ${tiers}`} />}
+      </svg>
+      {name.match(/\d+/)?.[0] ?? name[0]}
+    </div>
+  );
+}
+
 /** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
 export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades out while the camera flies into a battle. */ away?: boolean }) {
   const { encounters, world, tier } = usePlay();
@@ -80,12 +95,19 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
         <div className="hud-left">
-          <PauseButton />
+          <div className="hud-tools">
+            <PauseButton />
+            <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
+              <SoundIcon muted={muted} />
+            </button>
+            <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
+              <ViewIcon view={view} />
+            </button>
+          </div>
           <div className="hud-chips">
-          <div className="hud-chip">
-            {/* A phone has room for "Level 1", not for the whole name. */}
-            <span className="hud-long">{world.name}</span>
-            <span className="hud-short">{world.name.split(' — ')[0]}</span>
+          <LevelRing name={world.name} tier={world.tiers.indexOf(tier) + 1} tiers={world.tiers.length} />
+          <div className="hud-chip hud-level">
+            {world.name}
             {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
           </div>
           {fans > 0 && (
@@ -96,13 +118,8 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           )}
           </div>
         </div>
-        <div className="hud-corner">
-          <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
-            <SoundIcon muted={muted} />
-          </button>
-          <div className="hud-minimap">
-            <MapView size={box.w < 500 ? 104 : 150} />
-          </div>
+        <div className="hud-minimap">
+          <MapView size={box.w < 500 ? 104 : 150} />
         </div>
       </div>
 
@@ -132,14 +149,9 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       {toast && <div className="hud-toast">{toast}</div>}
 
       <div className="hud-buttons">
-        <div className="hud-side">
-          <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
-            <ViewIcon view={view} />
-          </button>
-          <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
-            B
-          </button>
-        </div>
+        <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
+          B
+        </button>
         <button
           className="hud-btn hud-btn-a"
           style={{ '--glow': open ? 1 : 0 } as CSSProperties}

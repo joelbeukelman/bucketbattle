@@ -42,19 +42,22 @@
 .hud-top > * { pointer-events: auto; }
 /* Everything the pause menu covers. */
 .bb-fill { position: absolute; inset: 0; }
-.hud-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
+.hud-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
 .hud-pause { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
 .hud-pause:active { transform: scale(.9); }
 .hud-pause:focus-visible, .hud-sound:focus-visible, .hud-view:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
 .hud-chip { background: var(--plate); box-shadow: var(--chip-shadow); color: #fff; padding: 9px 16px 8px; border-radius: 999px; font: 400 16px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* By the game's own width: the studio also runs it in a phone-sized frame. */
+.hud-ring { position: relative; display: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--plate); box-shadow: var(--chip-shadow); color: #fff; font: 400 21px/1 var(--display); }
+.hud-ring svg { position: absolute; inset: 0; fill: none; stroke: rgba(8,22,29,.5); stroke-width: 4; }
+.hud-ring .lit { stroke: var(--bb-accent); }
+/* On a phone, either way up, the level is only the ring. By the game's own size: the studio also runs it in a phone-sized frame. */
 .hud { container-type: size; }
-.hud-short { display: none; }
-@container (max-width: 560px) { .hud-long { display: none; } .hud-short { display: inline; } }
+@container (max-width: 560px) or (max-height: 480px) { .hud-chips .hud-level { display: none; } .hud-ring { display: grid; } }
 .hud-chip small { display: block; margin-top: 1px; font: 600 12px/1.2 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; opacity: 0.9; }
-.hud-corner { display: flex; align-items: flex-start; gap: 10px; flex: none; }
-.hud-sound { width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease-out; }
-.hud-sound:active { transform: scale(0.9); }
+/* The round buttons, stacked in the top left corner. Pause is first, where it also is in a battle. */
+.hud-tools { display: grid; gap: 12px; flex: none; }
+.hud-sound, .hud-view { width: 48px; height: 48px; padding: 0; border: none; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform 0.12s ease-out; }
+.hud-sound:active, .hud-view:active { transform: scale(0.9); }
 .hud-minimap { border-radius: 50%; overflow: hidden; border: 5px solid #2c6067; outline: 1.5px solid rgba(255,255,255,.55); outline-offset: -1.5px; background: #102129; box-shadow: 0 0 0 1.5px rgba(8,22,29,.6), 0 6px 14px rgba(28,12,44,.4); cursor: pointer; flex: none; }
 
 .hud-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; display: none;
@@ -68,9 +71,6 @@
 .hud-toast { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); background: var(--plate); box-shadow: var(--plate-shadow); color: #fff; padding: 14px 22px 13px; border-radius: 18px; font: 400 18px/1.2 var(--display); text-align: center; text-wrap: balance; }
 
 .hud-buttons { position: absolute; right: 20px; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; gap: 22px; }
-.hud-side { display: grid; justify-items: center; gap: 18px; }
-.hud-view { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--knob); box-shadow: var(--knob-shadow); color: #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
-.hud-view:active { transform: scale(.9); }
 .hud-btn { border: none; border-radius: 50%; color: #fff; font: 400 28px/1 var(--display); text-shadow: 0 2px 0 rgba(60,10,0,.45); cursor: pointer;
   --dome: inset 0 2px 2px rgba(255,255,255,.55), inset 0 -6px 0 rgba(70,14,0,.28), 0 0 0 5px rgba(30,72,79,.92), 0 0 0 6.5px rgba(255,255,255,.4), 0 9px 16px 4px rgba(28,12,44,.4);
   box-shadow: var(--dome); transition: transform .1s ease-out; touch-action: manipulation; }
