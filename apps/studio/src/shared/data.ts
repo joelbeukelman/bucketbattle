@@ -1,7 +1,8 @@
-import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, WorldDef } from '@bb/schema';
+import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, StickDef, WorldDef } from '@bb/schema';
 import backingFile from '../../../../assets/data/rudiments/backing.json';
 import curriculumFile from '../../../../assets/data/rudiments/curriculum.json';
 import grooveFile from '../../../../assets/data/rudiments/grooves.json';
+import stickFile from '../../../../assets/data/sticks.json';
 import rudimentFile from '../../../../assets/data/rudiments/pas-40.json';
 
 /**
@@ -17,6 +18,9 @@ export const characterFiles = load(import.meta.glob('../../../../assets/data/cha
 export const worldFiles = load(import.meta.glob('../../../../assets/data/worlds/*.json', { eager: true, import: 'default' }), (r) => WorldDef.parse(r));
 export const environmentFiles = load(import.meta.glob('../../../../assets/data/environments/*.json', { eager: true, import: 'default' }), (r) => EnvironmentDef.parse(r));
 export const musicians = load(import.meta.glob('../../../../assets/data/musicians/*.json', { eager: true, import: 'default' }), (r) => MusicianDef.parse(r));
+
+/** In the order they hang in the shop. */
+export const stickFiles = StickDef.array().parse(stickFile);
 
 export const curriculum = CurriculumDef.parse(curriculumFile);
 const rudiments = RudimentDef.array().parse(rudimentFile);

@@ -10,7 +10,7 @@ export interface Purse {
   earned: number;
   /** Tips handed over, over the whole game. */
   spent: number;
-  /** Pairs bought, by id. Pairs won with fans, and the plain ones, aren't in here. */
+  /** Pairs bought, by id, and the plain pair once its colour is changed. */
   sticks: Readonly<Record<string, OwnedSticks>>;
 }
 export interface OwnedSticks {

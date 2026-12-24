@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { EXTRAS, WARDROBE } from '@bb/characters';
 import { WorldDef } from '@bb/schema';
 import { fansOf, GEAR, gearFrom, locked, nextReward, opened, PLAIN, playerDrums, rankAt, RANKS, REWARDS, starCount, starsOf } from '../src/career';
+import { EMPTY } from '../src/purse';
 import { readSaves } from '../src/saves';
 import { resetGame, useGame } from '../src/store';
 
@@ -69,7 +70,7 @@ describe('rewards', () => {
 
   it('change how the drum looks and sounds, not which drum it is', () => {
     const drum = worlds[0]!.playerInstrument;
-    expect(playerDrums(drum, PLAIN)).toMatchObject({ kind: drum.kind, kit: drum.kind, colors: { low: drum.color } });
-    expect(playerDrums(drum, { sticks: 'gold', paint: 'electric', sound: 'big' })).toMatchObject({ kind: drum.kind, kit: 'double-bucket', sticks: { id: 'gold' } });
+    expect(playerDrums(drum, PLAIN, EMPTY)).toMatchObject({ kind: drum.kind, kit: drum.kind, colors: { low: drum.color } });
+    expect(playerDrums(drum, { sticks: 'gold', paint: 'electric', sound: 'big' }, EMPTY)).toMatchObject({ kind: drum.kind, kit: 'double-bucket', sticks: { shape: 'metal' } });
   });
 });

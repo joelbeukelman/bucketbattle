@@ -78,7 +78,8 @@ export function readSaves(raw: string | null, old: string | null, now = Date.now
     const at = g.at && [g.at.x, g.at.z, g.at.heading].every(Number.isFinite) ? { x: g.at.x, z: g.at.z, heading: g.at.heading } : null;
     // A game whose character can't be read goes on as Pocket rather than being lost.
     const who = characters.some((c) => c.id === g.who) ? g.who : POCKET;
-    return [{ id: g.id, who, world: g.world, won: texts(g.won), best: scores(g.best), gear: gearFrom(g.gear), purse: purseFrom(g.purse), at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
+    const purse = purseFrom(g.purse);
+    return [{ id: g.id, who, world: g.world, won: texts(g.won), best: scores(g.best), gear: gearFrom(g.gear, purse), purse, at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
   });
   if (raw === null) {
     const before = json(old);

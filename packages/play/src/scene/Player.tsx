@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
 import { addStride, applyPose, createLife, type Gesture } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle, route } from '@bb/world';
@@ -8,6 +9,7 @@ import { usePlay } from '../play-world';
 import { cut, turnTo } from '../battle/transition';
 import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
 import { live, teleport, useGame } from '../store';
+import { carrying, sticksOf } from '../career';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { audio } from '../sound';
 import type { View } from './views';
@@ -35,7 +37,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** The kid you play: the street version of the `role: 'player'` character, walking with the ground. */
 export function Player() {
-  const { encounters, layout, spawn, player } = usePlay();
+  const { encounters, layout, spawn, player: look } = usePlay();
+  const { gear, purse } = useGame(useShallow(({ gear, purse }) => ({ gear, purse })));
+  const player = useMemo(() => carrying(look, sticksOf(gear, purse)), [look, gear.sticks, purse.sticks]);
   const built = useStreetCharacter(player, 'idle');
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
@@ -67,6 +71,8 @@ export function Player() {
         step: stepBattle,
         /** Look at the street another way: `view('bird')`. */
         view: (view: View) => useGame.setState({ view }),
+        /** Put sticks in your hands, bought or not. */
+        wear: (sticks: string) => useGame.setState(({ gear }) => ({ gear: { ...gear, sticks } })),
         live,
       };
     }

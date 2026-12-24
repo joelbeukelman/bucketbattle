@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012): user review of tips, then the stick catalogue as data, shown in battles, on the street and in the creator; then busking; then the shop on level 2.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects; then busking on corners you have won; then the shop on level 2, with Tune and Show.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,17 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-24 — Session 49: Drumsticks
+- User: step 2 of the drum shop. The stick catalogue as data, the sticks in battles, on the street and in the creator, light versions for the street, and the heavy pairs trimmed.
+- 18 pairs to buy, the plain one, the three won with fans and the locked Tuesday Sticks are now `assets/data/sticks.json` (ADR-0013). Nothing sells them yet, so in play you only see plain wood and the fan sticks, now rebuilt as real models.
+- Wet Paint went from 5,720 triangles a stick to 1,024, Hot Coals from 4,520 to 972 and Little Dragon from 3,188 to 903. No pair adds a draw call anywhere.
+- User review: the sticks were too thick. They are now half as wide, with a real tip, shoulder and maker's print, in the colours of real wood. The user also wants the playing effects (Show) to get creative; the sticks themselves stay true to life.
+- New to see now: the player carries their sticks on the street, plain wood comes in three colours, and the creator shows the real sticks.
+- Tune's sounds and Show's trails are in the data but not played: they come with the shop, where they are sold.
+- User: put the sticks in the studio, to polish and add to later. `#sticks` shows every pair close up, in hand and on the street, and edits it. New pairs start as drafts the game doesn't see.
+- Ideas for the big moments (dragon of fire, mural, passing train, high score, blown leaves, storm cloud) are kept with their pairs as `show.idea`. Not built.
+- New `pnpm stick-check` (every pair in a battle, Low and High still easy to tell apart) and `pnpm stick-sheet` (all pairs in one picture).
 
 ## 2026-12-24 — Session 48: Tips
 - User: add the stick shop, tips and busking from a prototype, in four pull requests: tips and the save, the stick catalogue, busking, the shop.

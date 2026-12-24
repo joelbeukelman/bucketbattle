@@ -1,19 +1,16 @@
-import type { ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { InstrumentKind } from '@bb/schema';
 import { GEAR, locked, type Gear, type PlayerDrums } from '../career';
 import { hear, play } from '../sound';
-import { Tile } from './Creator';
+import type { Purse } from '../purse';
+import { colorsOf, lookOfPair, owns, PAIRS, PLAIN_PAIR, recolor } from '../sticks';
+import { bands, Tile } from './Creator';
+import { StickThumb } from './thumbs';
 
 const Bucket = ({ x, color }: { x: number; color: string }) => (
   <g transform={`translate(${x} 0)`} stroke="#1d1d22" strokeWidth="2.5" strokeLinejoin="round">
     <path d="M4 26 L9 70 H33 L38 26 Z" fill={color} />
     <ellipse cx="21" cy="26" rx="19" ry="7" fill={color} />
-  </g>
-);
-const Stick = ({ wood, tip, turn }: { wood: string; tip: string; turn: number }) => (
-  <g transform={`rotate(${turn} 44 44)`} stroke="#1d1d22" strokeWidth="2">
-    <path d="M40.5 80 L42 17 H46 L47.5 80 Z" fill={wood} strokeLinejoin="round" />
-    <ellipse cx="44" cy="13" rx="4.6" ry="6.5" fill={tip} />
   </g>
 );
 const Picture = ({ children }: { children: ReactNode }) => (
@@ -34,8 +31,8 @@ const Waves = ({ kind }: { kind: InstrumentKind }) => {
   );
 };
 
-/** Sticks, paint and sound for your drums: won with fans, and only ever for show (ADR-0009). */
-export function DrumsTab({ gear, onGear, drums, fans }: { gear: Gear; onGear: (gear: Gear) => void; /** This level's, with the gear on. */ drums: PlayerDrums; fans: number }) {
+/** Sticks, paint and sound for your drums: won with fans or bought with tips, and only ever for show (ADR-0009, ADR-0012). */
+export function DrumsTab({ gear, onGear, purse, onPurse, drums, fans }: { gear: Gear; onGear: (gear: Gear) => void; /** The pairs bought, and every pair's colour. */ purse: Purse; onPurse: (purse: Purse) => void; /** This level's, with the gear on. */ drums: PlayerDrums; fans: number }) {
   const row = <K extends keyof Gear>(slot: K, title: string, picture: (item: (typeof GEAR)[K][number]) => ReactNode, picked: (item: (typeof GEAR)[K][number]) => void) => (
     <>
       <h3>{title}</h3>
@@ -60,14 +57,46 @@ export function DrumsTab({ gear, onGear, drums, fans }: { gear: Gear; onGear: (g
       </div>
     </>
   );
+  const pairs = PAIRS.filter((p) => p.from === 'start' || p.from === 'fans' || owns(p.id, purse));
+  const mine = pairs.find((p) => p.id === gear.sticks) ?? PLAIN_PAIR;
+  const color = colorsOf(mine, purse);
   return (
     <>
-      {row('sticks', 'Sticks', ({ wood, tip }) => (
-        <Picture>
-          <Stick wood={wood} tip={tip} turn={-28} />
-          <Stick wood={wood} tip={tip} turn={28} />
-        </Picture>
-      ), () => play('pick'))}
+      <h3>Sticks</h3>
+      <div className="tiles pairs">
+        {pairs.map((p) => (
+          <Fragment key={p.id}>
+            <Tile
+              label={p.name}
+              needs={locked('sticks', p.id, fans)}
+              on={p === mine}
+              onPick={() => {
+                onGear({ ...gear, sticks: p.id });
+                play('pick');
+              }}
+            >
+              <StickThumb look={lookOfPair(p, purse)} />
+            </Tile>
+            {p === mine && p.colors.length > 1 && (
+              <div className="parts palettes" role="group" aria-label={`Colours of ${p.name}`}>
+                {p.colors.map((c) => (
+                  <button
+                    key={c.id}
+                    aria-pressed={c === color}
+                    style={{ '--c': bands(c.of) } as CSSProperties}
+                    onClick={() => {
+                      onPurse(recolor(purse, p.id, c.id));
+                      play('color');
+                    }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Fragment>
+        ))}
+      </div>
       {row('paint', 'Paint', ({ colors = { low: '#2fc6b8', high: '#f6b91f' } }) => (
         <Picture>
           <Bucket x={2} color={colors.low} />

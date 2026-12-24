@@ -85,6 +85,11 @@ code { overflow-wrap: anywhere; }
 .facts dt { color: var(--mute); }
 .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
+/* sticks */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+.chips [aria-pressed="true"] { background: var(--on); outline: 1px solid var(--fg); }
+
 /* playtest */
 .playtest { display: grid; grid-template-columns: minmax(0, 1fr) 310px; }
 .panel-play { border-left: 1px solid var(--line); }

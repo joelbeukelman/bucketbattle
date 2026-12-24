@@ -44,8 +44,8 @@ interface Reach {
   hand: [number, number, number];
 }
 
-/** Find how this body stands: every reach is measured from its own hips, chest and clothes, so hands meet cloth instead of air. */
-export function solveStances(rig: Rig, d: Dims, { stance: wanted, instrument, accessories }: CharacterDef) {
+/** Find how this body stands: every reach is measured from its own hips, chest and clothes, so hands meet cloth instead of air. `carrying`: both sticks in the right hand, whatever the left one does. */
+export function solveStances(rig: Rig, d: Dims, { stance: wanted, instrument, accessories }: CharacterDef, carrying = false) {
   const stance = wanted === 'straps' && !accessories.some((a) => a.kind === 'backpack') ? 'loose' : wanted;
   const { H, hipY, shoulderY } = d;
   const cloth = (y: number) => (d.torso.length ? ringAt(d.torso, y) : { rx: d.torsoW / 2, rz: d.torsoD / 2, z: 0 });
@@ -81,15 +81,22 @@ export function solveStances(rig: Rig, d: Dims, { stance: wanted, instrument, ac
     return { wrist: drop(Math.max(d.shoulderX * 1.15, cloth(y).rx + H * 0.03), H * (sx > 0 ? 0.075 : 0.045), sx > 0 ? 0.92 : 0.95), elbow: [0.5, 0, -1], hand: [0.22, -1, sx > 0 ? 0.55 : 0.3] };
   };
 
+  /** Hanging, with the wrist turned so the sticks point ahead and out, clear of the leg and in sight from behind. */
+  const carry: Reach = { ...hang(-1), hand: [0.7, -0.5, 0.8] };
+  if (carrying) carry.wrist = drop(carry.wrist[0] + H * 0.012, H * 0.05, 0.93);
+
   for (const [side, sx] of SIDES) {
     const solve = ({ wrist, elbow, hand }: Reach) => {
       const v = ([x, y, z]: [number, number, number]) => new THREE.Vector3(sx * x, y, z);
       return solveArm(shoulderAt(d, sx), v(wrist), d, v(elbow), () => v(hand).normalize());
     };
-    const [loose, own, rest] = [solve(hang(sx)), solve(ways[stance](sx)), solve(holding(sx))];
+    const full = carrying && sx < 0;
+    // Hands behind the back come in pairs.
+    const way = carrying && stance === 'behind' ? 'loose' : stance;
+    const [loose, own, rest] = [solve(full ? carry : hang(sx)), solve(full ? carry : ways[way](sx)), solve(holding(sx))];
     PARTS.forEach((part, i) => (rig[`${side}${part}`].userData.arms = { loose: loose[i]!, stance: own[i]!, rest: rest[i]! } satisfies ArmKeys));
     // Hands that are resting on something hold still.
-    rig[`${side}Arm`].userData.free = ways[stance](sx).wrist.join() === hang(sx).wrist.join();
+    rig[`${side}Arm`].userData.free = full || ways[way](sx).wrist.join() === hang(sx).wrist.join();
   }
 }
 
