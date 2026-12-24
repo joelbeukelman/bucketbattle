@@ -21,6 +21,11 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 48: Swap one piece, and warm glass
+- User: add the "swap one piece" option. It sits at the end of the Outfit tab: Top, Legs, Socks (with shorts only) and Shoes, closed until tapped.
+- A swapped garment joins the colour set being worn. Without one it comes in the colours of the outfit it belongs to, and "Original" now works for mixed clothes too.
+- User: no blue tint in the interface; simple dark neutral glass, warm like the logo's tan. The teal plates, frames and knobs, and the purple shadows, are now one glass with thin cream edges and cream text (`--plate`, `--well`, `--frame`, `--cream` in `play.css`). Colour is left for what can be done or won: orange, yellow, red, the drums.
+
 ## 2026-12-24 — Session 47: A simpler character creator
 - User: condense the details into ready-made themes and combinations; keep the fine control in the studio.
 - Eight tabs became five: Outfit (8 whole outfits, 6 colour sets), Body (skin, 7 builds), Face (7 faces, facial hair), Hair (style, colour; brows follow), Extras (hats and add-ons, prizes included).
