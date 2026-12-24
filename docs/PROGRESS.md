@@ -21,6 +21,9 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 47: Face sliders first
+- User: move the face sliders to the top. The Face tab opens on them, then eyes, mouth, facial hair and eyebrow colour.
+
 ## 2026-12-24 — Session 46: More personality for characters players make
 - User: keep the personality of the exaggerated styles in characters people make.
 - The dice pushes one thing about the figure and one about the face far, and keeps the rest calm (`FIGURES` and `FACES` in `wardrobe.ts`). They also pick a stance, eyelids, mouth and lips.

@@ -288,13 +288,13 @@ function FaceTab({ look, onChange }: TabProps) {
   const mouth = near(MOUTHS, (m) => m.mouth, look.face.mouth);
   return (
     <>
+      <h3>Features</h3>
+      <Sliders of={FEATURES} look={look} onChange={onChange} />
       {row('Eyes', EYES.map((e) => ({ ...e, to: { lids: e.lids }, on: e === eyes })))}
       {row('Mouth', MOUTHS.map((m) => ({ ...m, to: { mouth: m.mouth }, on: m === mouth })))}
       {row('Facial hair', BEARDS.map((b) => ({ ...b, to: { beard: b.beard, goatee: b.goatee }, on: b.beard === look.face.beard && b.goatee === look.face.goatee })))}
       <h3>Eyebrows</h3>
       <Swatches label="Eyebrow colour" colors={HAIR_COLORS} value={look.face.brows} onPick={(brows) => onChange(face({ brows }), { mood: 'curious' })} />
-      <h3>Features</h3>
-      <Sliders of={FEATURES} look={look} onChange={onChange} />
     </>
   );
 }
