@@ -8,10 +8,7 @@ import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } fr
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
 import { acGeometry, buildProp, PropKit, tankGeometry, treeGeometry, trunkGeometry } from './props';
 import { ALL_FACES, CITY_FACES, facesFrom, fillInstances, setFaces, unitBox, type BoxInstance } from './instancing';
-import { live, useGame } from '../store';
-
-/** Metres one tap can send you, down on the street. */
-const FARTHEST = 32;
+import { useGame } from '../store';
 
 /**
  * The whole city, built from WorldLayout. Everything repeated is instanced, so draw
@@ -19,7 +16,6 @@ const FARTHEST = 32;
  */
 export function City({ onGround, tap = true }: { onGround?: (x: number, z: number, ray: THREE.Ray) => void; /** Off when it is only a backdrop. */ tap?: boolean }) {
   const { layout, environment: { surfaces } } = usePlay();
-  const setTarget = useGame((s) => s.setTarget);
   const [buildings, opens] = useMemo(() => {
     const lots = layout.blocks.flatMap((b) => b.lots);
     return [lots.filter((l): l is BuildingLot => l.kind === 'building'), lots.filter((l): l is OpenLot => l.kind === 'open')];
@@ -31,29 +27,14 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
 
   return (
     <group>
-      {/* Asphalt everywhere; blocks sit on top as raised islands. Also the only tap-to-move target,
-          so a tap costs one ray-plane test instead of raycasting the whole city.
-          Editors pass `onGround` to pick a spot instead of walking there. */}
+      {/* Asphalt everywhere; blocks sit on top as raised islands. Editors pass `onGround` to pick a spot on it;
+          in the game CameraRig works out where a tap goes. */}
       <mesh
         rotation-x={-Math.PI / 2}
         position={[bounds.w / 2, 0, bounds.d / 2]}
         receiveShadow
-        onPointerDown={(e) => {
-          // Down on the street a finger may be about to turn the view: wait for the end of the tap.
-          if (!tap || onGround || e.button !== 0 || useGame.getState().view !== 'city') return;
-          e.stopPropagation();
-          setTarget([e.point.x, e.point.z]);
-        }}
         // `delta` is how far the pointer travelled: ignore the end of an orbit drag.
-        onClick={(e) => {
-          if (onGround) return void (e.delta < 5 && onGround(e.point.x, e.point.z, e.ray));
-          if (!tap || e.delta > 10 || useGame.getState().view === 'city') return;
-          // Near the horizon a tap lands streets away: walk that way, but not all day.
-          const { x, z } = live.player;
-          const far = Math.hypot(e.point.x - x, e.point.z - z);
-          const k = Math.min(1, FARTHEST / Math.max(far, 1e-3));
-          setTarget([x + (e.point.x - x) * k, z + (e.point.z - z) * k]);
-        }}
+        onClick={onGround && ((e) => void (e.delta < 5 && onGround(e.point.x, e.point.z, e.ray)))}
       >
         <planeGeometry args={[bounds.w + 400, bounds.d + 400]} />
         <primitive object={asphalt} attach="material" />

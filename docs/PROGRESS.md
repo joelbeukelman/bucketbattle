@@ -21,6 +21,15 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 39: one finger walks, two look
+- User: taps don't register, only the camera pans, and you have to turn the camera to find where to tap. Keep tapping to walk, no direction buttons, a more dynamic camera, two fingers to pan (ADR-0011).
+- Why taps got lost: one finger also turned the view, from the first pixel, and a tap that slid over 10 px was dropped.
+- One finger now only walks: tap (wobble and all) or hold to steer. Two fingers turn the view, or slide the city from above, and pinch. Mouse: right-drag.
+- The camera swings behind you as you walk, looks ahead in the city view, and comes back once you set off.
+- Taps on a building go up to it, on the sky that way, on a musician in front of them. You walk round buildings now instead of stopping at them.
+- New `pnpm touch-check`: real touches in all three views.
+- Not tried on a real phone. To judge there: how fast the camera comes round (`FOLLOW` in `CameraRig.tsx`), how far it looks ahead (`LEAD`) and how long a hold is before it steers (`HOLD` in `gestures.ts`).
+
 ## 2026-12-24 — Session 38: lips
 - User: the cast has no lips; study the faces and smiles. Of three concepts (thin carved lips, full lips, a toothy grin) the user picked full lips, for everyone.
 - Every battle character now has lips, teeth and a tongue in one surface that bends with the mood (`docs/characters/SCULPTED.md`, "Mouths"). Before, a smile was three straight bars and a laugh a separate hole under them.

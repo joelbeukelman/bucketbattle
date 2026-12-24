@@ -72,7 +72,9 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     const g = useGame.getState();
     if (g.battle) return;
     g.changeView();
-    g.showToast(VIEW_NAMES[useGame.getState().view]);
+    const { view } = useGame.getState();
+    const how = matchMedia('(pointer: coarse)').matches ? 'Two fingers' : 'Right-drag';
+    g.showToast(`${VIEW_NAMES[view]}. ${how} to ${view === 'city' ? 'slide the view' : 'look around'}`);
   };
 
   const interact = () => {

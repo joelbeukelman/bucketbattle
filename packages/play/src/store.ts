@@ -116,6 +116,10 @@ export const live = {
   /** Set by the player's own body: the ground they stand on, and their eyes above it. */
   ground: 0,
   eye: 2,
+  /** Where a held finger is steering you right now. */
+  steer: null as [number, number] | null,
+  /** On your way somewhere, face first: the camera comes along. */
+  walking: false,
   /** When the view was last turned by hand, in ms: the camera then leaves it alone for a while. */
   turned: -Infinity,
   /** Smoothed camera distance and look-at point; the shadow box fits to them. */
@@ -126,6 +130,7 @@ export const live = {
 
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
 export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear } = {}) {
+  live.steer = null;
   useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 

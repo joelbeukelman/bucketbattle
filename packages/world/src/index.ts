@@ -8,3 +8,4 @@ export * from './collision';
 export * from './map';
 export * from './rng';
 export * from './check';
+export * from './route';
