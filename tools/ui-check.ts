@@ -2,8 +2,9 @@
  * Where the controls are, on every kind of screen. Usage:
  *   pnpm dev   (in another shell)
  *   pnpm ui-check [outDir] [url] [home|street|ask]
- * Home, the character creator, the street, the map, the pause menu and a battle card, with the camera, corners and home bar of each
- * device simulated: fails when a control is outside its safe area, smaller than 44 px, or on top of another one.
+ * Home, the character creator, the street, the radio, the map, the pause menu, a rematch and the battle cards, with the camera, corners and home bar of each
+ * device simulated: fails when a control is outside its safe area, smaller than 44 px, or on top of another one, and when a control or
+ * a panel lies across the fold of an open iPhone Duo (always the middle of the long side).
  * Also taps a musician you have beaten: you walk over and are asked to battle. The iPhone Duo's sizes are not confirmed by Apple.
  */
 import { chromium, type Page } from 'playwright';
@@ -41,14 +42,14 @@ async function open(query: string) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(300);
       await page.screenshot({ path: `${out}/${name}-${device}.png` });
-      const found = await page.evaluate(measure, { root, width, height, insets: [top, right, bottom, left] });
+      const found = await page.evaluate(measure, { root, width, height, insets: [top, right, bottom, left], folds: device.startsWith('duo-open') });
       errors.push(...found.map((f) => `${name}, ${device}: ${f}`));
     }
   };
   return { page, everywhere };
 }
 
-function measure({ root, width, height, insets: [top, right, bottom, left] }: { root: string; width: number; height: number; insets: number[] }) {
+function measure({ root, width, height, insets: [top, right, bottom, left], folds }: { root: string; width: number; height: number; insets: number[]; folds: boolean }) {
   const problems: string[] = [];
   const seen: { name: string; r: DOMRect; el: Element }[] = [];
   for (const el of document.querySelectorAll(`${root} :is(button, input, [role=tab])`)) {
@@ -63,6 +64,13 @@ function measure({ root, width, height, insets: [top, right, bottom, left] }: { 
     if (r.left < left - 0.5 || r.top < top - 0.5 || r.right > width - right + 0.5 || r.bottom > height - bottom + 0.5) problems.push(`"${name}" is outside the safe area (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
     for (const o of seen) if (!o.el.contains(el) && r.left < o.r.right - 1 && o.r.left < r.right - 1 && r.top < o.r.bottom - 1 && o.r.top < r.bottom - 1) problems.push(`"${name}" is on top of "${o.name}"`);
     seen.push({ name, r, el });
+  }
+  if (folds) {
+    const panels = [...document.querySelectorAll('.creator-panel, .sheet, .pause-card, .battle-card, .hud-prompt, .radio-face')].map((el) => ({ name: `.${el.classList[0]}`, r: el.getBoundingClientRect(), el }));
+    for (const { name, r, el } of [...seen, ...panels]) {
+      if (width > height ? r.left < width / 2 && r.right > width / 2 : r.top < height / 2 && r.bottom > height / 2) problems.push(`"${name}" lies across the fold (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+      if (name[0] === '.' && el.scrollHeight > el.clientHeight + 1) problems.push(`${name} has to be scrolled (${el.scrollHeight} in ${el.clientHeight})`);
+    }
   }
   if (!seen.length) problems.push('no controls found');
   return problems;
@@ -84,6 +92,11 @@ async function street() {
   const { page, everywhere } = await open('&map=level-02');
   await page.waitForFunction('window.__bb && window.__bbStats');
   await everywhere('street', '.hud');
+  await page.locator('.radio-pill').tap();
+  await page.locator('.radio-set').waitFor();
+  await everywhere('radio', '.radio-set');
+  await page.keyboard.press('Escape');
+  await page.locator('.radio-set').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Map', exact: true }).tap();
   await everywhere('map', '.hud-fullmap');
   await page.getByRole('button', { name: 'Close' }).tap();
@@ -111,7 +124,7 @@ const near = (page: Page, away: number) => page.evaluate(`{ const { encounters, 
 
 /** Someone beaten doesn't stop you as you pass, but a tap on them does. */
 async function ask() {
-  const { page } = await open('&map=level-02');
+  const { page, everywhere } = await open('&map=level-02');
   await page.waitForFunction('window.__bb && window.__bbStats');
   await page.evaluate(`window.__bb.game().win(window.__bb.encounters.find((e) => e.label === 'Deuce').id, .9)`);
   const tapThem = async () => {
@@ -120,7 +133,8 @@ async function ask() {
   };
   await near(page, 1.5);
   await page.locator('.hud-battle').waitFor();
-  await page.screenshot({ path: `${out}/rematch-iphone.png` });
+  await everywhere('rematch', '.hud');
+  await page.setViewportSize({ width: 402, height: 874 });
   if (await page.locator('.battle').count()) errors.push('a beaten musician started a battle without being asked');
   await page.waitForTimeout(1500);
   await tapThem();
@@ -132,6 +146,12 @@ async function ask() {
   await page.waitForTimeout(1500);
   await tapThem();
   await page.locator('.battle-card').waitFor().catch(() => errors.push('tapping a musician from afar did not walk over and ask them'));
+  await page.locator('.battle-card .primary').click();
+  await page.locator('.battle.playing').waitFor();
+  await page.evaluate('window.__bbBattle.end(.97)');
+  await page.locator('.battle.done .battle-card').waitFor();
+  await page.waitForTimeout(3200);
+  await everywhere('won', '.battle');
   await page.close();
 }
 

@@ -304,7 +304,7 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
   return (
     <div className={`battle ${stage} ${leaving ? 'leaving' : ''}`} style={{ '--low': colors.low, '--high': colors.high } as React.CSSProperties} ref={root} role="dialog" aria-label={`Battle with ${label}`}>
       <div className="battle-stage" ref={cover} style={{ opacity: 0 }}>
-        <BattleStage encounter={encounter} performance={show} taps={taps} />
+        <BattleStage encounter={encounter} performance={show} taps={taps} asking={asking} />
       </div>
 
       <div className={`battle-drums ${view === 'pov' ? 'on' : ''}`}>

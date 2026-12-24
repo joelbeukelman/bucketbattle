@@ -101,8 +101,23 @@
 .pieces button::before { display: none; }
 .parts :is([aria-pressed=true], [aria-expanded=true]) { box-shadow: 0 0 0 3px var(--bb-accent); }
 
-/* Wide screens, and phones on their side: people on one half, everything to tap on the other. */
-@media (min-width: 760px), (orientation: landscape) {
+/* A big screen held upright (iPad, an open iPhone Duo): the same, with everything to tap in the lower half, clear of the Duo's fold. */
+@media (orientation: portrait) and (min-width: 560px) and (min-height: 800px) {
+  .home-actions, .home-warning, .sheet { width: min(560px, 100%); margin-inline: auto; }
+  .sheet { max-height: calc(50vh - var(--bottom) - 8px); }
+  .home.at-create { grid-template-rows: auto minmax(0, 1fr) calc(50% - 8px); }
+  .creator-done { justify-content: center; }
+  .creator-done .bb-big { flex: 0 1 420px; }
+}
+/* Room for bigger pictures. */
+@media (min-width: 760px) and (min-height: 760px) {
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .tile canvas, .tile .gear { max-width: 128px; }
+}
+@media (orientation: portrait) and (min-width: 760px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+
+/* On its side, whatever it is: people on one half, everything to tap on the other. */
+@media (orientation: landscape) {
   .home { grid-template: 'panel view' minmax(0, 1fr) / minmax(300px, 40%) minmax(0, 1fr); }
   .home-panel, .at-menu .home-panel { position: relative; align-self: center; justify-self: end; box-sizing: border-box; width: min(420px, 100%); max-height: calc(100% - var(--bottom)); overflow: auto; padding: 16px 0 16px calc(var(--left) + 4px); }
   .at-menu .home-view { margin-top: 0; }

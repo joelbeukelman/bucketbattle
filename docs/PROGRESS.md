@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 53: iPad and iPhone Duo layouts
+- One rule for every roomy screen (U7): people on one half, words on the other. Upright the words take the lower half, on its side the right one, so nothing to read or press lies across the Duo's fold, and nothing has to know there is one. By the game's own size (`@container game` in `play.css`), so the studio's phone frame stays a phone.
+- An upright iPad gets the phone's home and creator, with bigger pictures. Pause has two columns there. The battle offer, the result and the rematch button moved off the middle.
+- In a battle the two drummers move into the free half while a card is up (`aside` in `BattleStage.tsx`); on upright screens they move up, so the result no longer covers faces on a closed Duo.
+- `pnpm ui-check` also covers the radio, a rematch and the result card, and fails when a button or panel lies across the fold of an open Duo.
+- The map, the lane of notes and the short messages at the top ("Your turn") still cross the middle. Whether a web page can tell that a Duo is half folded is unconfirmed; an iOS app can.
+- Next: an iOS app with vibration on drum hits. Try the sizes in Apple's simulator and on real devices.
+
 ## 2026-12-24 — Session 52: The studio online
 - User: put the studio on the bklmn hub, live, and send edits as a pull request.
 - New `pnpm build:site`, which Vercel runs, builds the game and puts the studio in its `/studio/`, so it is deployed from `main` behind the same sign-in. Nothing new to host. `pnpm build` is still the game alone, so an iPhone app never carries the studio.
