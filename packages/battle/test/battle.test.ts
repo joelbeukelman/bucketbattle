@@ -9,7 +9,7 @@ const lessons = lessonsOf(curriculum, [...RudimentDef.array().parse(read('pas-40
 const backings = BackingDef.array().parse(read('backing'));
 
 // Slowly at 90 bpm, then two rounds at 120: a bar lasts 2 seconds.
-const tier = { bars: 4, turn: 1 };
+const tier = { bars: 4, turn: 1, margin: 0.14, share: 0.45 };
 const quarters = { pattern: 'L R', stepsPerBeat: 2 as const, bpm: 120 };
 const plan = planBattle([{ ...quarters, pattern: 'L - R -' }], tier);
 const track = plan.rounds[1]!;

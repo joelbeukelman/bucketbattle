@@ -26,6 +26,8 @@ See `docs/ARCHITECTURE.md` §9.
   - A tap was judged as if the phone sounds at once. Lining your drum up with the click by ear put you early by the phone's delay: at 100 ms, perfect playing scored 40%. Now `lagOf` learns each player's constant offset (up to 200 ms) from their own taps and takes it out. Uneven playing still costs.
   - Sound was queued by what is heard, not by the audio clock, so a slow speaker ate the head start and clicks came late and uneven. `Drums.clock` now queues, `Drums.now` judges, and `now` no longer moves in steps.
 - User: a 4-count between call and response. Every round has a `ready` bar: the band drops out, four count clicks, a big number on screen and the coming pattern shown empty. The lessons in the studio have it too.
+- User: a wider miss margin at the start, then sharper and harder. It is now set per tier (200 ms on the corner to 100 ms in tier 5, less for fast patterns); before, only the pattern's speed counted.
+  Simulated players: a shaky beginner (60 ms uneven) wins every round of tiers 0 and 1 and 66% in tier 5; a practised one (35 ms) still wins 99% there. First guesses, to tune by playing.
 - `pnpm battle-check Deuce <url> -120` plays a whole battle 120 ms early; it has to win.
 - Not tried on a real phone. Your own drum still sounds as late as the phone makes it; only a native app could shorten that.
 

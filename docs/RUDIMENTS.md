@@ -136,8 +136,8 @@ Your two drums are your two hands: left drum = L, right drum = R. So a sticking 
 - **Triplets and sextuplets** (14 patterns). Every lesson keeps its own grid.
 - **Flams** (10). Proposal: both thumbs almost together counts, in either order at first; later tiers want the quiet one first.
 - **Both hands at once** (6).
-- **Tighter timing.** A tap counts within 140 ms of its note, but notes on one drum can be about 160 ms apart, so a sloppy tap can land on
-  the wrong note and still score. `lessonWindow` shrinks the window as notes get closer.
+- **Timing that sharpens.** Each tier has its own `margin` in `curriculum.json`: a tap counts within 200 ms on the corner, down to 100 ms in tier 5.
+  Where notes come fast it is a `share` of the gap between two on one drum (60% down to 36%), so a sloppy tap can't land on the wrong note later on (`lessonWindow`).
 - **Backing audio** comes in after a slow first round with only the click. Four bar turns (tier 3 up) show two bars at a time.
 - Accents can be heard and shown but not scored: pads have no loudness.
 
