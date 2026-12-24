@@ -13,13 +13,15 @@ pnpm studio       # Character Workshop: http://localhost:5174
 **Controls:** WASD / arrows to walk (Shift to run), click or tap to walk to a spot,
 scroll or pinch to zoom, **A** / E / Space to interact, **B** / M to open the map.
 The button under the sound switch (or V) changes the view: city, bird's-eye behind you, first person.
-In the last two, drag to look around; A/D or left/right turn you.
+One finger walks: tap to go somewhere, hold to steer. Two fingers (or a right-drag) look around, or slide the city from above.
+In the last two views A/D or left/right turn you.
 
 ## Other commands
 ```bash
 pnpm test             # world generation, schema, collision, map projection
 pnpm typecheck
 pnpm build
+pnpm touch-check      # with `pnpm dev` running: walking and looking by touch, in all three views
 pnpm career-check     # with `pnpm dev` running: stars, practice, fans and rewards, on three screens
 pnpm flow-check       # with `pnpm dev` running: home, character creator, saves and pause, by tapping through them
 pnpm shots            # with `pnpm dev` running: screenshots → docs/progress/<date>/

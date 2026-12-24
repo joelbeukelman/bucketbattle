@@ -8,6 +8,8 @@ import { live, useGame } from '../store';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
 import { gait } from '../battle/walk';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
+import { createGestures } from './gestures';
+import { aim } from './aim';
 import { BIRD, birdPose, CITY_YAW, EYES, eyesPose, freeWay, STREET_HAZE, type Stand, type View, type Wall } from './views';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. The two views on the street are in views.ts. */
@@ -20,6 +22,15 @@ const CHANGE = 0.9;
 /** Nothing is ever near the city view, so its depth can be all the finer. */
 const NEAR = { city: 5, low: 0.3 };
 const FAR = { city: 900, low: STREET_HAZE.far + 10 };
+/** How the camera comes round behind you as you walk: how eagerly, how fast at most (radians a second), and how soon it gets going. */
+const FOLLOW = { pull: 2.8, most: 2.4, start: 9 };
+/** After you look around on the move, it leaves you to it for this long (ms). */
+const LOOKING = 1200;
+/** The city view looks this far ahead of a walker, as a share of its distance, and no further than so many metres. */
+const LEAD = { share: 0.1, most: 6 };
+/** Metres you can slide the city view away from yourself. */
+const PAN = 90;
+
 /** Radians per pixel dragged. */
 const DRAG = 0.0055;
 /** Down on the street, haze and shadows cover what is ahead of you, as if seen from here in the city view. */
@@ -33,7 +44,7 @@ export function isoOffset(cam: EnvironmentDef['camera'], distance = cam.distance
 }
 
 export function CameraRig() {
-  const { camera, gl, size } = useThree();
+  const { camera, gl, size, raycaster } = useThree();
   const { encounters, layout, environment: { camera: framing } } = usePlay();
   const walls = useMemo(() => layout.blocks.flatMap((b) => b.lots.flatMap((l): Wall[] => (l.kind === 'building' ? [{ ...l.rect, height: l.height }] : []))), [layout]);
   /** The views on the street: how far up or down you look in each, and how far back the camera hangs, as asked and as there is room for. */
@@ -47,8 +58,21 @@ export function CameraRig() {
   const tmp = useRef(new THREE.Vector3());
   const offset = useRef(new THREE.Vector3());
   const shot = useRef(cameraPose());
+  /** Turning speed of the camera, radians a second; how far the city view has been slid away from you, and how far it looks ahead. */
+  const spin = useRef(0);
+  const pan = useRef(new THREE.Vector3());
+  const lead = useRef(new THREE.Vector3());
 
   useEffect(() => void (dist.current = framing.distance), [framing.distance]);
+
+  const gestures = useRef<ReturnType<typeof createGestures> | null>(null);
+  /** The place in the world under a point of the screen, in pixels. */
+  const spot = useRef((_x: number, _y: number): [number, number] => [0, 0]);
+  spot.current = (x, y) => {
+    raycaster.setFromCamera(ndc2.set((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
+    const above = useGame.getState().view === 'city' ? { cutaway: CUTAWAY_RADIUS } : undefined;
+    return aim(raycaster.ray, { from: live.player, walls, people: encounters, above });
+  };
 
   useEffect(() => {
     const el = gl.domElement;
@@ -61,60 +85,86 @@ export function CameraRig() {
       e.preventDefault();
       zoomBy(Math.exp(e.deltaY * 0.001));
     };
-    // Drag to look around, down on the street. Two fingers zoom.
-    let finger: { id: number; x: number; y: number } | null = null;
-    const down = new Set<number>();
-    const onDown = (e: PointerEvent) => {
-      down.add(e.pointerId);
-      finger = down.size === 1 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
-    };
-    const onMove = (e: PointerEvent) => {
+    const look = (dx: number, dy: number) => {
       const { view, battle } = useGame.getState();
-      if (!finger || e.pointerId !== finger.id || view === 'city' || battle) return;
+      if (battle) return;
+      live.turned = performance.now();
+      if (view === 'city') {
+        // Slide the city under your fingers.
+        const metres = (2 * live.cameraDist * Math.tan(THREE.MathUtils.degToRad(framing.fov / 2))) / el.clientHeight;
+        const [x, z] = [-dx * metres, (-dy * metres) / Math.sin(THREE.MathUtils.degToRad(framing.pitch))];
+        const [sin, cos] = [Math.sin(CAMERA.yaw), Math.cos(CAMERA.yaw)];
+        pan.current.x += x * cos + z * sin;
+        pan.current.z += -x * sin + z * cos;
+        pan.current.clampLength(0, PAN);
+        return;
+      }
       const { least, most } = view === 'bird' ? BIRD : EYES;
-      live.cameraYaw += (e.clientX - finger.x) * DRAG;
-      street.current[view] = THREE.MathUtils.clamp(street.current[view] - (e.clientY - finger.y) * DRAG * (view === 'bird' ? -1 : 1), least, most);
-      if (Math.abs(e.clientX - finger.x) + Math.abs(e.clientY - finger.y) > 0) live.turned = performance.now();
-      Object.assign(finger, { x: e.clientX, y: e.clientY });
+      live.cameraYaw += dx * DRAG;
+      spin.current = 0;
+      street.current[view] = THREE.MathUtils.clamp(street.current[view] - dy * DRAG * (view === 'bird' ? -1 : 1), least, most);
     };
-    const onUp = (e: PointerEvent) => {
-      down.delete(e.pointerId);
-      finger = null;
+    const g = createGestures({
+      tap: (x, y) => {
+        if (useGame.getState().battle) return;
+        // Off you go, and the camera with you.
+        live.turned = -Infinity;
+        useGame.getState().setTarget(spot.current(x, y));
+      },
+      look,
+      pinch: (k) => zoomBy(1 / k),
+    });
+    gestures.current = g;
+    const press = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      return { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, button: e.button };
     };
-    let pinch = 0;
-    const span = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
-    const onTouchStart = (e: TouchEvent) => e.touches.length === 2 && (pinch = span(e.touches));
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length !== 2 || !pinch) return;
-      const s = span(e.touches);
-      zoomBy(pinch / s);
-      pinch = s;
-    };
+    // By the event's own clock: on a slow frame it arrives late, and a quick tap would pass for a long press.
+    const onDown = (e: PointerEvent) => g.down(press(e), e.timeStamp);
+    const onMove = (e: PointerEvent) => g.move(press(e));
+    const onUp = (e: PointerEvent) => g.up(press(e), e.timeStamp);
+    const onCancel = () => g.cancel();
+    const onMenu = (e: Event) => e.preventDefault();
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('pointerdown', onDown);
+    el.addEventListener('contextmenu', onMenu);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    el.addEventListener('touchstart', onTouchStart);
-    el.addEventListener('touchmove', onTouchMove);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onCancel);
     return () => {
+      live.steer = null;
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('pointerdown', onDown);
+      el.removeEventListener('contextmenu', onMenu);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      el.removeEventListener('touchstart', onTouchStart);
-      el.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onCancel);
     };
-  }, [gl]);
+  }, [gl, framing]);
 
   useFrame((_, dt) => {
     const p = live.player;
+    const held = useGame.getState().battle ? null : gestures.current?.steering(performance.now());
+    if (held) {
+      if (!live.steer) {
+        useGame.getState().setTarget(null);
+        live.turned = -Infinity;
+      }
+      live.steer = spot.current(held.x, held.y);
+    } else live.steer = null;
     // Lean in when a musician is in reach: closer, and framed between the two of you.
     const near = encounters.find((e) => e.id === useGame.getState().nearbyEncounter);
     stage.current += ((near ? 1 : 0) - stage.current) * (1 - Math.exp(-dt * 2.6));
     tmp.current.set(p.x, 0, p.z);
     if (near) tmp.current.lerp(stagePoint.set(near.at[0], 0, near.at[1]), 0.55);
+    // See more of where you are going than of where you were.
+    const ahead = live.walking && !near ? Math.min(LEAD.most, dist.current * LEAD.share) : 0;
+    lead.current.lerp(leadTo.set(Math.sin(p.heading) * ahead, 0, Math.cos(p.heading) * ahead), 1 - Math.exp(-dt * 1.8));
+    tmp.current.add(lead.current);
+    // Set off, and the camera comes back from wherever you slid it.
+    if ((live.walking && performance.now() - live.turned > LOOKING) || useGame.getState().battle || useGame.getState().view !== 'city') pan.current.multiplyScalar(Math.exp(-dt * 3));
     focus.current.lerp(tmp.current, 1 - Math.exp(-dt * (near ? 3 : 6)));
     zoom.current += (dist.current - zoom.current) * (1 - Math.exp(-dt * 10));
     // Players who zoomed in already keep their own framing.
@@ -136,15 +186,19 @@ export function CameraRig() {
     c.k = reducedMotion() ? 1 : Math.min(1, c.k + dt / CHANGE);
     if (chosen === 'city') {
       live.cameraYaw = CAMERA.yaw;
-      c.to.target.set(focus.current.x, 1, focus.current.z);
-      c.to.position.set(focus.current.x + offset.current.x, offset.current.y, focus.current.z + offset.current.z);
+      c.to.target.set(focus.current.x + pan.current.x, 1, focus.current.z + pan.current.z);
+      c.to.position.set(focus.current.x + pan.current.x + offset.current.x, offset.current.y, focus.current.z + pan.current.z + offset.current.z);
       c.to.fov = framing.fov;
     } else {
       // Unseen behind a battle: be looking at the musician again by the time it is over.
       const them = game.battle && cut.zoom === 1 && encounters.find((e) => e.id === game.battle);
       if (them) live.cameraYaw = Math.atan2(p.x - them.at[0], p.z - them.at[1]);
-      // Walking to where you tapped: the view comes round with you, unless you are looking about yourself.
-      else if (game.target && !game.battle && performance.now() - live.turned > 1400) live.cameraYaw = turnTo(live.cameraYaw, p.heading + Math.PI, 1 - Math.exp(-dt * 2.6));
+      // No faster than you walk when frames are slow (Player caps its steps alike).
+      const step = Math.min(dt, 0.05);
+      // Walking: the view comes round behind you, unless you are looking about yourself.
+      const away = live.walking && !game.battle && performance.now() - live.turned > LOOKING ? turnTo(0, p.heading + Math.PI - live.cameraYaw, 1) : 0;
+      spin.current += (THREE.MathUtils.clamp(away * FOLLOW.pull, -FOLLOW.most, FOLLOW.most) - spin.current) * (1 - Math.exp(-step * FOLLOW.start));
+      if (!them) live.cameraYaw += spin.current * step;
       stand.x = p.x;
       stand.z = p.z;
       stand.eye = live.eye;
@@ -204,6 +258,8 @@ export function CameraRig() {
 
 const stand: Stand = { x: 0, z: 0, ground: 0, eye: 2 };
 const stagePoint = new THREE.Vector3();
+const leadTo = new THREE.Vector3();
+const ndc2 = new THREE.Vector2();
 const ndc = new THREE.Vector3();
 const look = new THREE.Vector3();
 const heading = new THREE.Vector3();

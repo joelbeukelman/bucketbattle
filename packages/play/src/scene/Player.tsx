@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addStride, applyPose, createLife, type Gesture } from '@bb/characters';
-import { CURB_HEIGHT, resolveCircle } from '@bb/world';
+import { CURB_HEIGHT, resolveCircle, route } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { cut, turnTo } from '../battle/transition';
@@ -16,6 +16,8 @@ import { useStreetCharacter } from './street-character';
 const SPEED = 5.5; // m/s
 /** Radians a second, turning with the keys. */
 const TURN = 2.3;
+/** Seconds of pushing against something before you give up on getting there. */
+const GIVE_UP = 0.35;
 const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into walls
 /** What the kid gets up to when you leave them standing. */
 const FIDGETS: Gesture[] = ['peek', 'airdrum', 'stretch', 'shoes', 'preen'];
@@ -37,6 +39,8 @@ export function Player() {
   const built = useStreetCharacter(player, 'idle');
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
+  /** The corners to turn at on the way to the target, and how long you have been stuck. */
+  const way = useRef({ to: null as [number, number] | null, points: [] as [number, number][], stuck: 0 });
   const life = useMemo(() => Object.assign(createLife(built.rig, 'player'), { fidgets: FIDGETS }), [built]);
   /** Leaning into turns and into setting off. */
   const lean = useRef({ bank: 0, push: 0 });
@@ -115,13 +119,20 @@ export function Player() {
     }
     const run = keys.has('shift') ? 1.6 : 1;
 
-    if (dir.lengthSq() === 0 && target && !battle) {
-      dir.set(target[0] - p.x, target[1] - p.z);
-      if (dir.length() < 0.3) {
-        setTarget(null);
-        dir.set(0, 0);
-      }
+    const w = way.current;
+    if (dir.lengthSq() > 0) live.steer = null;
+    else if (live.steer && !battle) {
+      dir.set(live.steer[0] - p.x, live.steer[1] - p.z);
+      // Holding a finger on yourself is standing still.
+      if (dir.length() < 0.6) dir.set(0, 0);
+    } else if (target && !battle) {
+      if (w.to !== target) Object.assign(w, { to: target, points: route([p.x, p.z], target, RADIUS, layout.colliders, layout.bounds), stuck: 0 });
+      while (w.points.length && Math.hypot(w.points[0]![0] - p.x, w.points[0]![1] - p.z) < 0.3) w.points.shift();
+      const next = w.points[0];
+      if (next) dir.set(next[0] - p.x, next[1] - p.z);
+      else setTarget(null);
     }
+    const back = dir.x * fwd.x + dir.y * fwd.y < 0 && (keys.has('s') || keys.has('arrowdown'));
 
     let moving = false;
     let turned = 0;
@@ -140,9 +151,12 @@ export function Player() {
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
       turned = delta * Math.min(1, dt * 12);
       p.heading += turned;
-      // Stuck against a wall while tap-moving: give up instead of grinding.
-      if (!moving && target) setTarget(null);
+      // Stuck while tap-moving: give up instead of grinding.
+      w.stuck = travelled < SPEED * dt * 0.1 ? w.stuck + dt : 0;
+      if (w.stuck > GIVE_UP && target) setTarget(null);
     }
+
+    live.walking = moving && !battle && !back;
 
     // Step up onto block islands.
     const onBlock = onKerb(layout, p.x, p.z);
@@ -221,10 +235,16 @@ export function Player() {
 /** Small ring where a tap-to-move is heading. Rendered in world space. */
 function TargetMarker() {
   const ref = useRef<THREE.Mesh>(null!);
-  useFrame(() => {
-    const t = useGame.getState().target;
+  const drop = useRef({ at: null as [number, number] | null, k: 1 });
+  useFrame((_, dt) => {
+    const { target } = useGame.getState();
+    const t = live.steer ?? target;
     const m = ref.current;
     m.visible = !!t;
+    // It lands with a little drop, so you see that the tap counted.
+    if (target !== drop.current.at) drop.current = { at: target, k: 0 };
+    drop.current.k = Math.min(1, drop.current.k + dt * 5);
+    m.scale.setScalar(live.steer ? 1 : 1 + 1.6 * (1 - drop.current.k) ** 2);
     if (t && m.parent) {
       m.position.set(t[0] - live.player.x, 0.05, t[1] - live.player.z).applyAxisAngle(UP, -m.parent.rotation.y);
       m.position.y = 0.2 - m.parent.position.y;

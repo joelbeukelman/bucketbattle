@@ -114,8 +114,9 @@ EncounterDef { id, musicianId, position:[x,z], facing, radius, boss?: {wins} }
   player, baked AO in textures, emissive windows/streetlights for evening mood.
 
 ### 4.3 Player & camera
-- Kinematic character capsule (Rapier). Controls: tap-to-move + virtual
-  joystick (touch), WASD (desktop), and an interact button (REF-002 A/B buttons).
+- A circle on the ground against static boxes (`resolveCircle`). Controls: one finger walks (tap to go there, hold to steer), two look
+  (`scene/gestures.ts`, ADR-0011), WASD (desktop), and an interact button (REF-002 A/B buttons).
+- `scene/aim.ts` turns a tap into a spot: the ground, up to a wall, in front of a musician, or towards the sky. `route` (`@bb/world`) finds the way there round buildings.
 - **Fixed isometric-style follow camera** (W5): narrow-FOV perspective, high
   angle, smooth follow, pinch/scroll zoom between close (REF-001) and overview
   (REF-002). No collision handling needed, since nothing comes between a camera
@@ -124,7 +125,8 @@ EncounterDef { id, musicianId, position:[x,z], facing, radius, boss?: {wins} }
   objectives get an edge arrow (U4).
 - Post-processing stack per W7, behind quality presets (`clean`, `mood`, `full`).
 - **Three views** (`scene/views.ts`, round button or V; kept in saves): city (above), bird's-eye (above and behind you) and first person.
-  In the last two, drag to look around, tap the ground to walk there, or W/S to walk and A/D to turn; the view comes round behind you as you walk.
+  In the last two, W/S walk and A/D turn. The view comes round behind you as you walk; two fingers or a right-drag look around, and in the city view slide it.
+  `pnpm touch-check` tries the gestures in all three.
   A wall behind you pushes the camera in. `store.low` is on while the camera is among the buildings: it mounts the back walls
   (`WorldLayout.backs`) and skyline, and each block then draws only the sides that can be seen (`setFaces`). `VIEW=bird|eyes pnpm sweep` checks the budget.
 

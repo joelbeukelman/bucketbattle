@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+import type { Wall } from './views';
+
+/** Metres one tap can send you, down on the street. */
+export const FARTHEST = 32;
+/** How near a tap has to pass to somebody to mean them, in metres. */
+const NEAR_THEM = 1.1;
+/** Where to stop in front of them, as a share of the ring around them. */
+const UP_TO = 0.6;
+
+export interface Somebody {
+  at: readonly [number, number];
+  radius: number;
+}
+export interface AimOptions {
+  /** You. */
+  from: { x: number; z: number };
+  walls: readonly Wall[];
+  people: readonly Somebody[];
+  /** Seen from above: any distance goes, and near you buildings are cut away, so there a tap goes through them. */
+  above?: { cutaway: number };
+}
+
+const hit = new THREE.Vector3();
+const box = new THREE.Box3();
+const [feet, head] = [new THREE.Vector3(), new THREE.Vector3()];
+
+/** Where a tap means you to go. There is always an answer: a wall sends you up to it, and the sky that way. */
+export function aim(ray: THREE.Ray, { from, walls, people, above }: AimOptions): [x: number, z: number] {
+  // The ground, or as far as you can see.
+  const t = ray.direction.y < -1e-4 ? -ray.origin.y / ray.direction.y : Infinity;
+  let reach = t;
+  let x: number;
+  let z: number;
+  if (t < Infinity) {
+    x = ray.origin.x + ray.direction.x * t;
+    z = ray.origin.z + ray.direction.z * t;
+  } else {
+    const flat = Math.hypot(ray.direction.x, ray.direction.z) || 1;
+    x = from.x + (ray.direction.x / flat) * FARTHEST;
+    z = from.z + (ray.direction.z / flat) * FARTHEST;
+  }
+  if (!above || Math.hypot(x - from.x, z - from.z) > above.cutaway)
+    for (const w of walls) {
+      box.min.set(w.x, 0, w.z);
+      box.max.set(w.x + w.w, w.height, w.z + w.d);
+      if (!ray.intersectBox(box, hit)) continue;
+      const far = hit.distanceTo(ray.origin);
+      if (far < reach) [reach, x, z] = [far, hit.x, hit.z];
+    }
+  for (const p of people) {
+    feet.set(p.at[0], 0, p.at[1]);
+    head.set(p.at[0], 2.4, p.at[1]);
+    if (ray.distanceSqToSegment(feet, head, hit) > NEAR_THEM ** 2 || hit.distanceTo(ray.origin) > reach + 3) continue;
+    const away = Math.hypot(from.x - p.at[0], from.z - p.at[1]);
+    // Already there.
+    if (away <= p.radius) continue;
+    const k = (p.radius * UP_TO) / away;
+    return [p.at[0] + (from.x - p.at[0]) * k, p.at[1] + (from.z - p.at[1]) * k];
+  }
+  if (above) return [x, z];
+  // Near the horizon a tap lands streets away: walk that way, but not all day.
+  const k = Math.min(1, FARTHEST / Math.max(1e-3, Math.hypot(x - from.x, z - from.z)));
+  return [from.x + (x - from.x) * k, from.z + (z - from.z) * k];
+}
