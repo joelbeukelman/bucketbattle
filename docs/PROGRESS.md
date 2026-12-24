@@ -21,6 +21,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 34: bird's-eye and first person
+- User: change perspective on the street from the UI (ADR-0010). New round button above B (or V) goes city → bird's-eye → first person. The choice is saved.
+- Down there you drag to look, tap to walk, and the arrow keys turn you. The yellow arrow points left or right, or marks a musician hidden by a building.
+- Buildings had only two dressed sides. The other two are now generated (`backsFor`), and a skyline hides the edge of the map.
+- Budget on level 2 with every corner awake: at most 300k triangles in all three views, close to the limit. Frame rate on a real phone is unmeasured.
+- Not done: shop displays and signs on back walls are the plain kit.
+
 ## 2026-12-23 — Session 33: a drumming style
 - User: study the drumming movements and develop a style for the arms. Style guide: `docs/characters/DRUMMING.md`.
 - Before, every hit had the same small lift. Now height shows loudness, the arm leads and the stick whips, quick notes stay small. Used on the street, home screen and in battles (`playSticks`; replaces `setSticks` and `handLift`).

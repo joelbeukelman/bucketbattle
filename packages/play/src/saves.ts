@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CharacterDef } from '@bb/schema';
+import { isView, type View } from './scene/views';
 import { gearFrom, PLAIN, type Gear } from './career';
 
 /** Where you were standing, in metres. */
@@ -36,6 +37,7 @@ interface Saves {
   /** A character still being made. */
   draft: CharacterDef | null;
   muted: boolean;
+  view: View;
 }
 
 /** The game's own kid, for anyone who would rather just play. */
@@ -80,7 +82,7 @@ export function readSaves(raw: string | null, old: string | null, now = Date.now
     const won = texts(before.won);
     if (won.length || text(before.world)) games.push({ id: 'first', who: POCKET, world: text(before.world) ? before.world : '', won, best: {}, gear: PLAIN, at: null, discovered: [], created: now, updated: now });
   }
-  return { games, characters, draft: look(all.draft), muted: all.muted === true };
+  return { games, characters, draft: look(all.draft), muted: all.muted === true, view: isView(all.view) ? all.view : 'city' };
 }
 
 const stored = (key: string) => {
@@ -105,14 +107,15 @@ interface SavesStore extends Saves {
   forget: (id: string) => void;
   setDraft: (draft: CharacterDef | null) => void;
   setMuted: (muted: boolean) => void;
+  setView: (view: View) => void;
 }
 
 export const useSaves = create<SavesStore>((set, get) => {
   const save = (change: Partial<Saves>) => {
-    const { games, characters, draft, muted } = { ...get(), ...change };
+    const { games, characters, draft, muted, view } = { ...get(), ...change };
     let kept = true;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ games, characters, draft, muted }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ games, characters, draft, muted, view }));
     } catch {
       kept = false;
     }
@@ -143,6 +146,7 @@ export const useSaves = create<SavesStore>((set, get) => {
       if (!get().games.some((g) => g.who === id)) save({ characters: get().characters.filter((c) => c.id !== id) });
     },
     setDraft: (draft) => save({ draft }),
+    setView: (view) => get().view !== view && save({ view }),
     setMuted: (muted) => get().muted !== muted && save({ muted }),
   };
 });

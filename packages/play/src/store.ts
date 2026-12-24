@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { PLAIN, type Gear } from './career';
+import { CITY_YAW, nextView, type View } from './scene/views';
 
 /** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
 export type Milestone = 'walked' | 'opened-map' | 'found-musician' | 'challenged' | 'won';
@@ -26,6 +27,11 @@ interface GameState {
   discovered: Set<string>;
   toast: string | null;
   muted: boolean;
+  /** How you look at the street. Kept across levels and battles. */
+  view: View;
+  /** The camera is, or is on its way to or from, down among the buildings, so they need all their sides. */
+  low: boolean;
+  changeView: () => void;
   setTarget: (t: [number, number] | null) => void;
   setNearby: (id: string | null) => void;
   win: (id: string, score: number) => void;
@@ -53,6 +59,9 @@ export const useGame = create<GameState>((set, get) => ({
   discovered: new Set(),
   toast: null,
   muted: false,
+  view: 'city',
+  low: false,
+  changeView: () => set({ view: nextView(get().view), target: null }),
   setTarget: (target) => set({ target }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });
@@ -94,7 +103,12 @@ export const useGame = create<GameState>((set, get) => ({
  */
 export const live = {
   player: { x: 0, z: 0, heading: 0 },
-  cameraYaw: Math.PI / 4,
+  cameraYaw: CITY_YAW,
+  /** Set by the player's own body: the ground they stand on, and their eyes above it. */
+  ground: 0,
+  eye: 2,
+  /** When the view was last turned by hand, in ms: the camera then leaves it alone for a while. */
+  turned: -Infinity,
   /** Smoothed camera distance and look-at point; the shadow box fits to them. */
   cameraDist: 46,
   focus: { x: 0, z: 0 },

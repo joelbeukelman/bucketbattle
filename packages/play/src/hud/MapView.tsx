@@ -3,12 +3,13 @@ import { createMapProjection } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { palette } from '../palette';
+import { CITY_YAW } from '../scene/views';
 import { drawMap } from './draw-map';
 import { live, useGame } from '../store';
 
 /**
  * One 2D map renderer for both the minimap and the full map (ARCHITECTURE §4.4). Drawn from
- * WorldLayout, not a second 3D render. Rotated to the camera yaw so map-up = screen-up,
+ * WorldLayout, not a second 3D render. Rotated to the city view's yaw so map-up = screen-up there,
  * which turns the grid into the same diamond the player sees in 3D.
  */
 export function MapView({ size, full = false }: { size: number; full?: boolean }) {
@@ -16,7 +17,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
   const canvas = useRef<HTMLCanvasElement>(null);
   const discovered = useGame((s) => s.discovered);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const proj = useMemo(() => createMapProjection(layout.bounds, { w: size, h: size }, live.cameraYaw, full ? 24 : 6), [layout, size, full]);
+  const proj = useMemo(() => createMapProjection(layout.bounds, { w: size, h: size }, CITY_YAW, full ? 24 : 6), [layout, size, full]);
 
   // Static layer: redrawn only when the discovered set changes.
   const staticLayer = useMemo(() => {

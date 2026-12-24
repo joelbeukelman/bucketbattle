@@ -2,7 +2,7 @@
  * Soak test (see .claude/skills/quality-bar). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm soak [rounds=5] [url]
- * Repeats the same tour (every encounter, starting and leaving its battle, sound toggle, walking, zoom, map open/close),
+ * Repeats the same tour (every encounter, starting and leaving its battle, sound toggle, change of view, walking, zoom, map open/close),
  * then goes home and back a few times, and fails on
  * page/console errors, a non-finite player position, a blown render budget, or GPU/JS
  * memory that keeps growing after the first (warm-up) round.
@@ -56,6 +56,8 @@ for (let r = 0; r < rounds; r++) {
       }
       for (let n = 0; n < 2; n++) await page.locator('.hud-sound').click();
     }
+    // Through all three views, so walking, zooming and battles are tried from each.
+    await page.keyboard.press('v');
     const key = 'wasd'[i % 4]!;
     await page.keyboard.down(key);
     await page.waitForTimeout(500);
