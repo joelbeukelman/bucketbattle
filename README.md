@@ -27,6 +27,16 @@ pnpm flow-check       # with `pnpm dev` running: home, character creator, saves 
 pnpm shots            # with `pnpm dev` running: screenshots → docs/progress/<date>/
 ```
 
+## On an iPhone
+Needs a Mac with Xcode 26 or later. The app is the same web build, wrapped by Capacitor (`apps/game/ios`).
+```bash
+pnpm install
+pnpm ios              # builds the game, copies it into the app and opens Xcode
+```
+In Xcode: App target, Signing & Capabilities, pick your team (once), choose your phone, press Run.
+After changing the game, run `pnpm ios:sync` and press Run again. `pnpm ios:art` redraws the icon and launch screen.
+The app isn't behind the sign-in lock: whoever has it can play.
+
 ## Who can open it
 
 The deployed game is private: `middleware.js` sends signed-out visitors to

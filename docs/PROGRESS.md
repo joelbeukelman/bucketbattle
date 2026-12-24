@@ -4,6 +4,7 @@ Newest first. Each entry: what changed, decisions made, open questions, next up.
 Maintained by the `log-progress` skill.
 
 ## Next up
+- **iPhone app: first run from Xcode on a real phone** (`pnpm ios`, README). Check sound with the ring switch on silent, drum delay, frame rate, and the HUD around the notch.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
@@ -21,6 +22,13 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-24 — Session 50: An Xcode project
+- User: add the iOS project (phase 5 brought forward, so the phone questions below can be answered).
+- `apps/game/ios` is the web build wrapped by Capacitor 8 (ADR-0001). Version 9 needs Node 24; we run 22. Packages come through Swift Package Manager, so no CocoaPods.
+- App ID `xyz.bklmn.bucketbattle`: change it before the first TestFlight upload or not at all.
+- Sound is set to play with the ring switch on silent, and the street sound comes back after a call. The status bar is hidden. Icon and launch screen are the wordmark's bucket (`pnpm ios:art`): user review.
+- Not built in Xcode or run on a phone yet: this session had no Mac. Haptics and native saves are not in; saves still use the web view's local storage.
 
 ## 2026-12-24 — Session 49: Drumsticks
 - User: step 2 of the drum shop. The stick catalogue as data, the sticks in battles, on the street and in the creator, light versions for the street, and the heavy pairs trimmed.

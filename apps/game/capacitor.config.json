@@ -1,0 +1,10 @@
+{
+  "appId": "xyz.bklmn.bucketbattle",
+  "appName": "Bucket Battle",
+  "webDir": "dist",
+  "backgroundColor": "#ece6d8",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

@@ -55,7 +55,8 @@ export class StreetAudio {
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !document.hidden && !this.paused) void this.ctx.resume();
+      // 'interrupted' is iOS after a call or Siri.
+      if (['suspended', 'interrupted'].includes(this.ctx.state) && !document.hidden && !this.paused) void this.ctx.resume();
       this.radio?.resume();
       return;
     }

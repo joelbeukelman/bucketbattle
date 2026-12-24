@@ -245,8 +245,8 @@ reference-image overlay, and one-click export to our data formats.
 
 ## 8. iOS path
 1. Keep everything web-standard (WebGL2, Web Audio, no desktop-only APIs).
-2. Add Capacitor in phase 5: `apps/game` builds into `ios/` WKWebView project.
-3. Native plugins: Haptics, Preferences/Filesystem (saves), Audio session config, Status bar.
+2. Done: `apps/game/ios` is the Capacitor project (`pnpm ios` builds, syncs and opens Xcode).
+3. Audio session and hidden status bar are set in the app. Still to add: Haptics, Preferences/Filesystem (saves).
 4. Touch controls designed from phase 1 (virtual joystick + tap-to-move) so we
    don't retrofit.
 5. Escape hatch: if WebGL perf fails, the data-first design means the world /
