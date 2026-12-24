@@ -21,6 +21,11 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 45: Pocket's hands, shoes and smirk
+- User: likes the band as it is; finish Pocket.
+- Arms slope out to hands that turn and curl like the drawing. The hi-tops have the teal sweep, ankle patch and eyelets. The mouth is a thin flat line tucked up at the corners.
+- Characters players make share the hands and the shape of the smile, and the shoes when they wear hi-tops. The band is unchanged.
+
 ## 2026-12-24 — Session 44: smaller ears for players
 - User: bring the ears down for everyone, after seeing saved characters with the new head.
 - New measurement `ear` (0.7 for Pocket) scales every player character's ears in battle and the creator, saved ones included. Pocket's own keep their drawn size, the band's are measured from their sheets, and the slider works as before.

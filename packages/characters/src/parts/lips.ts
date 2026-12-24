@@ -66,11 +66,12 @@ export function buildLips(def: CharacterDef, d: Dims, rig: Rig) {
     for (const p of [a, b, c, a, c, e]) point(p);
   };
 
+  const smirk = 1.9 * (d.measured?.smirk ?? 1);
   const draw = (curve: number, open: number) => {
     const up = Math.max(0, curve);
     const W = wide * (1 + 0.32 * up - 0.34 * open * (1 - up));
     // Surprise is round: an open mouth loses the frown.
-    const line = (u: number) => mid + h * (curve > 0 ? curve * (0.105 * Math.abs(u) ** 1.9 - 0.022) : curve * (1 - 0.75 * open) * (0.095 * Math.abs(u) ** 1.7 - 0.02));
+    const line = (u: number) => mid + h * (curve > 0 ? curve * (0.105 * Math.abs(u) ** (1.9 + (smirk - 1.9) * (1 - open)) - 0.022) : curve * (1 - 0.75 * open) * (0.095 * Math.abs(u) ** 1.7 - 0.02));
     // An open mouth stops short of the chin. Where the chin is close, the upper lip lifts instead.
     const want = h * 0.2 * open;
     const drop = Math.min(want, (mid - h * (0.045 + LOWER * 0.8 * full)) / 0.86);

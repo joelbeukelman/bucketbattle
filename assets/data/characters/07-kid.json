@@ -9,12 +9,12 @@
   "measured": {
     "hip": 0.42, "shoulder": 0.718, "chin": 0.772, "head": 0.228, "headWidth": 0.16, "headForward": 0.01,
     "knee": 0.28, "ankle": 0.1, "ankleBack": 0.022, "shoulderX": 0.076, "hipX": 0.05, "stance": 0.008,
-    "wrist": 0.396, "hand": 0.112, "arm": 0.0108, "leg": 0.0185, "neck": 0.0165,
+    "wrist": 0.396, "hand": 0.12, "arm": 0.0108, "leg": 0.0185, "neck": 0.0165,
     "footLength": 0.252, "footWidth": 0.126, "toeOut": 0.17, "footHeight": 1.17,
-    "eye": 0.115, "eyeY": 0.485, "eyeX": 0.265, "noseY": 0.385, "mouthY": 0.27, "earY": 0.325, "ear": 0.7, "nose": 0.72, "brow": 0.95, "scowl": 0.13, "browGap": 0.05, "forehead": 0.17, "armsOut": 0.075, "heel": 0.066, "mouth": 0.74, "jaw": 1
+    "eye": 0.115, "eyeY": 0.485, "eyeX": 0.265, "noseY": 0.385, "mouthY": 0.27, "earY": 0.325, "ear": 0.7, "nose": 0.72, "brow": 0.95, "scowl": 0.13, "browGap": 0.05, "forehead": 0.17, "armsOut": 0.056, "handTurn": 0.42, "curl": 1.9, "heel": 0.066, "mouth": 0.62, "smirk": 1.8, "jaw": 1
   },
   "skin": "#9a6542",
-  "face": { "brows": "#17120f", "lids": 0.1, "mouth": 0.42, "lips": 0.8, "beard": false },
+  "face": { "brows": "#17120f", "lids": 0.1, "mouth": 0.42, "lips": 0.42, "beard": false },
   "hair": { "kind": "afro", "color": "#251d17" },
   "hat": { "kind": "none", "color": "#2fc6b8" },
   "top": { "kind": "raglan", "color": "#ecd3a0", "color2": "#ee5f4e", "color3": "#f0a41e" },
@@ -28,5 +28,5 @@
   ],
   "instrument": { "kind": "none", "color": "#f6b91f" },
   "reference": "docs/references/images/char-07-kid-turnaround.jpg",
-  "history": [{ "date": "2026-12-24", "note": "Battle version rebuilt from the user's turnaround in the sculpted form: afro cut clear of the face, star tee, cuffed shorts, day pack, headphones facing out and a pencil behind each ear. The street version keeps its build and takes the new colours." }, { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." }, { "date": "2026-12-21", "note": "First design of the player: afro with two pencils, headphones off the ears, baseball tee, teal backpack." }]
+  "history": [{ "date": "2026-12-24", "note": "Closer to the drawing: arms slope out to turned, curled hands, teal sweep and patch on the hi-tops, a thin smirk instead of a full smile." }, { "date": "2026-12-24", "note": "Battle version rebuilt from the user's turnaround in the sculpted form: afro cut clear of the face, star tee, cuffed shorts, day pack, headphones facing out and a pencil behind each ear. The street version keeps its build and takes the new colours." }, { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (arms hang loose)." }, { "date": "2026-12-21", "note": "First design of the player: afro with two pencils, headphones off the ears, baseball tee, teal backpack." }]
 }

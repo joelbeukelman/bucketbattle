@@ -28,7 +28,7 @@ Overlap per view, in the order they stand on the sheet:
 | Dot | 75% 75% 79% 75% | 87% 83% 89% 86% | 8,493 → 8,997 |
 | Rudy | 77% 75% 69% 73% | 83% 83% 70% 77% | 7,887 → 7,483 |
 | Click | 74% 79% 75% 59% | 78% 86% 80% 76% | 9,759 → 10,477 |
-| Pocket | 64% 70% 65% 68% (measurements only) | 84% 82% 90% 86% | 7,236 → 7,790 |
+| Pocket | 64% 70% 65% 68% (measurements only) | 87% 84% 88% 86% | 7,236 → 8,110 |
 
 Overlap only judges the outline; faces, folds and colour are judged by eye. The sheets also disagree with themselves:
 Gallon's front view has no beanie, Click's headband comes and goes, and Dot's side view grows a cap brim. No model can match every view.
@@ -60,7 +60,9 @@ so Click's bag and Dot's shorts keep their look.
 - `measured` gained `footHeight`, `heel`, `armsOut`, `forehead` and `browGap`; the defaults leave the band as it was.
 - Players can wear anything together, so their chain and dreads have fewer sides than the band's. That keeps the heaviest outfit under 15,000.
 - The drawing shows one pencil at a time; the model has two, because they are the first pair of sticks.
-- Still short: the hands hang closer than drawn, and the shoes have one ankle patch and no sweep along the side.
+- `ear`, `smirk`, `handTurn` and `curl` came later the same way. With `armsOut` over 0.05 the arm slopes out in one line, and the sheet shows the game's own hanging arms.
+- The hi-tops have a heel counter that sweeps to the sole, an ankle patch and eyelets (`panels` in `sculpted-legs.ts`).
+- Still short: the padded roll round the ankle of the shoes.
 
 ## Mouths
 

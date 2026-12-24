@@ -65,6 +65,10 @@ export const Measured = z.object({
   heel: share(0.042),
   /** How far the hands hang clear of the clothes. */
   armsOut: share(0.016),
+  /** How far the backs of hanging hands turn to the front, in radians: 0 has the palms on the thighs. */
+  handTurn: share(0.7),
+  /** How curled the fingers of a hanging hand are. */
+  curl: times(),
   /** Face, as shares of head height: 0 is the chin, 1 the crown. */
   eye: share(0.158),
   eyeY: share(0.485),
@@ -83,6 +87,8 @@ export const Measured = z.object({
   scowl: share(0),
   /** Width of the mouth. */
   mouth: times(),
+  /** How late a smile turns up: 1 is one even curve, more is a flat line with a tuck at the corners. */
+  smirk: times(),
   /** Width of the chin: under 1 comes to a point, over 1 is square or round. */
   jaw: times(),
 });
@@ -136,7 +142,7 @@ export const CharacterDef = z.object({
       /** Mouth corners: -1 = the cast's deadpan frown, 0 = straight, 1 = smile. */
       mouth: z.number().min(-1).max(1).default(-1),
       /** How full the lips are, battle version only: 1 = the cast's. */
-      lips: z.number().min(0.6).max(1.4).default(1),
+      lips: z.number().min(0.3).max(1.4).default(1),
       beard: z.boolean().default(false),
       /** A tuft on the chin only. */
       goatee: z.boolean().default(false),
