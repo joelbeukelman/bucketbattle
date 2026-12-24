@@ -157,6 +157,41 @@ const SHOES: Record<'hi-tops' | 'work-boots' | 'platform-sneakers', { last: Stat
   },
 };
 
+/** The player's hi-tops: a heel counter that sweeps down to the sole, a patch at the ankle and eyelets, laid just clear of the upper. */
+function panels(cut: { last: Station[]; sole: number; throat: [number, number] }, L: number, H: number, wide: number, lean: (u: number) => number, on: (g: THREE.BufferGeometry) => void, color: string) {
+  const lift = H * 0.0016;
+  /** The outside of the upper at `u` along the shoe and `v` of the way up it, following the same flat facets. */
+  const at = (u: number, v: number, sx: number): Point => {
+    const i = Math.max(1, cut.last.findIndex((l) => l[0] >= u));
+    const [a, b] = [cut.last[i - 1]!, cut.last[i]!];
+    const t = (u - a[0]) / (b[0] - a[0]);
+    const across = ([w, half, crown]: Station) => {
+      const [low, high] = [half * 0.969 + crown * 0.051, (half * 0.45 + crown * 0.55) * (w > 0.6 ? 1.06 : 1)];
+      return v < 0.3 ? half + ((low - half) * v) / 0.3 : v < 0.7 ? low + ((high - low) * (v - 0.3)) / 0.4 : high + ((crown - high) * (v - 0.7)) / 0.3;
+    };
+    const top = a[3] + (b[3] - a[3]) * t;
+    return [lean(u) + sx * ((across(a) + (across(b) - across(a)) * t) * wide * H + lift), H * (cut.sole + (top - cut.sole) * v), u * L];
+  };
+  const paint = (r: number, c: number) => shade(color, (noise(r, c, 8) - 0.5) * 0.03);
+  const sweep: [u: number, v: number][] = [[-lift / L, 0.5], [0.05, 0.49], [0.13, 0.46], [0.2, 0.42], [0.28, 0.33], [0.36, 0.21], [0.45, 0.08], [0.52, 0.005]];
+  for (const sx of [1, -1]) {
+    on(hide(sweep.map(([u, v]) => [0, Math.min(v * 0.5, 0.3), Math.min(v, Math.max(v * 0.6, 0.3)), v].map((y) => at(u, y, sx))), paint, sx < 0));
+    // Patch: a kite leaning with the ankle.
+    const kite = [[0.24, 0.72], [0.31, 0.88], [0.37, 0.74], [0.335, 0.5], [0.24, 0.72]].map(([u, v]) => at(u!, v!, sx));
+    const mid = at(0.305, 0.7, sx);
+    on(hide([kite, kite.map(() => mid)], paint, sx < 0));
+    for (const [u, v] of [[0.43, 0.86], [0.5, 0.76]] as const) {
+      const dot = disc(H * 0.0046, H * 0.0046, 6).map(([x, y]) => at(u + x / L, v + y / (H * 0.07), sx));
+      const ring = [...dot, dot[0]!];
+      const hole = at(u, v, sx);
+      on(hide([ring, ring.map((): Point => [hole[0] + sx * H * 0.001, hole[1], hole[2]])], paint, sx > 0));
+    }
+  }
+  // Round the back of the heel.
+  const back = [0, 0.3, 0.5].map((v): Point[] => [1, 0.33, -0.33, -1].map((x) => ((p) => [lean(0) + (p[0] - lean(0)) * x, p[1], -lift] as Point)(at(0, v, 1))));
+  on(hide(back, paint));
+}
+
 export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 | -1, put: Put) {
   const { H, footL: L } = d;
   const s = def.shoes;
@@ -196,8 +231,8 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
     if (k >= 4 && u < 0.38) return lining;
     if (kind === 'work-boots') return facet(k === 3 && u < 0.4 ? mix(s.color, accent, 0.6) : u < 0.08 ? mix(s.color, accent, 0.4) : u > 0.68 ? shade(s.color, 0.03) : s.color);
     if (kind === 'platform-sneakers') return facet(u > 0.68 ? shade(s.color, 0.03) : k === 2 && u > 0.3 && u < 0.5 ? shade(s.color, 0.09) : s.color);
-    // The player's: plain, with a deep heel counter and a patch at the ankle.
-    if (own && !s.toe) return facet((k === 0 && u < 0.4) || (k === 1 && u < 0.16) || (k === 2 && u > 0.2 && u < 0.4) ? accent : s.color);
+    // The player's: plain, with panels laid on top (below).
+    if (own && !s.toe) return facet(s.color);
     if (u > 0.6) return facet(k === 0 && u < 0.7 ? accent : toe);
     if (k >= 3) return facet(u > 0.4 ? s.color : accent);
     if (k === 2) return facet(u > 0.3 ? accent : s.color);
@@ -210,7 +245,9 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
     return [p, p.map(() => mid)];
   };
   on(hide(closed(rows[rows.length - 1]!), () => toe), mat(toe));
-  on(hide(closed(rows[0]!), (_, c) => (kind === 'hi-tops' && (own ? c < 2 || c > 8 : c > 2 && c < 8) ? accent : s.color), true), mat(s.color));
+  on(hide(closed(rows[0]!), (_, c) => (kind === 'hi-tops' && !own && c > 2 && c < 8 ? accent : s.color), true), mat(s.color));
+
+  if (kind === 'hi-tops' && own && !s.toe) panels(cut, L, H, wide, lean, (g) => on(g, mat(accent)), accent);
 
   // Cupsole: a slab with moulded lines round it, lifting a little at the toe.
   const edge = (k: number): [number, number][] => {

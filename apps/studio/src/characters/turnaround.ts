@@ -20,7 +20,7 @@ export interface Shot {
 }
 
 /** The sheets' stance: arms hanging a little away from the body, elbows soft. */
-function stand(rig: Rig) {
+function stand(rig: Rig, def: CharacterDef) {
   applyPose(rig, 'apose', 0);
   rig.Spine2.rotation.x = 0;
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
@@ -28,6 +28,8 @@ function stand(rig: Rig) {
     rig[`${side}ForeArm`].rotation.set(-0.12, 0, sx * -0.12);
     rig[`${side}Hand`].rotation.set(0, 0, sx * -0.04);
     rig[`${side}UpLeg`].rotation.z = 0;
+    // Arms measured from the sheet hang here as they do in the game.
+    if ((def.measured?.armsOut ?? 0) > 0.05) for (const part of ['Arm', 'ForeArm', 'Hand'] as const) rig[`${side}${part}`].quaternion.copy(rig[`${side}${part}`].userData.arms.loose);
   }
 }
 
@@ -36,7 +38,7 @@ function figure(s: Shot, at?: NonNullable<Shot['poses']>[number]) {
   const [pose, time, gesture, mood, resting] = at ?? ['apose', 0];
   const built = buildCharacter(s.def, 'hero', pose);
   const { root, rig } = built;
-  if (!at) stand(rig);
+  if (!at) stand(rig, s.def);
   else {
     const life = createLife(rig, 3);
     if (mood) life.mood = mood;

@@ -276,7 +276,7 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
     // Hanging, the back of the hand turns forward; round a stick it has to face the way the grip does.
     const place = (g: THREE.BufferGeometry, m: THREE.Material, at: Point = [0, 0, 0]) => {
       g.translate(...at);
-      if (!grip) g.rotateY(-sx * 0.7);
+      if (!grip) g.rotateY(-sx * d.measured!.handTurn);
       add(rig[`${side}Hand`], g, m);
     };
     const inward = -sx;
@@ -298,7 +298,7 @@ function hands(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
     for (let i = 0; i < 4; i++) {
       const z = (i - 1.5) * w * 0.255;
       const len = L * [0.5, 0.58, 0.6, 0.54][i]!;
-      const curl = grip ? [0.5, 1.45, 1.2] : def.stance === 'straps' ? [0.4, 0.75, 0.6] : [0.1 + i * 0.03, 0.24 - i * 0.03, 0.26];
+      const curl = grip ? [0.5, 1.45, 1.2] : def.stance === 'straps' ? [0.4, 0.75, 0.6] : [0.1 + i * 0.03, 0.24 - i * 0.03, 0.26].map((a) => a * d.measured!.curl);
       finger([0, -L * 0.4, z], grip ? [len * 0.4, len * 0.34, len * 0.26] : [len * 0.42, len * 0.33, len * 0.25], curl, w * 0.132, (1.5 - i) * 0.03);
     }
     finger([inward * t * 0.1, -L * 0.1, w * 0.36], [L * 0.2, L * 0.2, L * 0.13], grip ? [0.5, 0.7, 0.5] : [0.3, 0.05, 0.12], w * 0.15, grip ? 0.6 : 1.15 * inward);
