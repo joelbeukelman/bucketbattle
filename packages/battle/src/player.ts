@@ -19,15 +19,16 @@ export interface TrackPlayer {
 
 /** Plays a track on the audio clock. `kit` is whose drums they are. */
 export function playTrack(drums: Drums, kit: InstrumentKind, track: Track): TrackPlayer {
-  let start = drums.now() + LEAD;
+  // Sound is queued by the audio clock itself. What is heard runs behind it, and with a slow speaker that would use up the head start.
+  let start = drums.clock() + LEAD;
   let queued = -FLAM_ROOM;
   const tick = () => {
-    const to = drums.now() - start + AHEAD;
+    const to = drums.clock() - start + AHEAD;
     if (to <= queued) return;
     for (const c of cuesBetween(track, queued, to)) {
       if ('pad' in c) drums.hit(kit, c.pad, start + c.at, c.loudness);
       else if ('voice' in c) drums.note(c.voice, c.midi, start + c.at, c.length);
-      else drums.click(start + c.at, c.click === 'bar');
+      else drums.click(start + c.at, c.click !== 'beat');
     }
     queued = to;
   };

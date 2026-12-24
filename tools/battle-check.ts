@@ -1,7 +1,8 @@
 /**
  * Battle check. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm battle-check [name][@tier] [url]
+ *   pnpm battle-check [name][@tier] [url] [ms]
+ * `ms` puts every tap that much late (below zero, early), as on a phone that sounds late: it should still win.
  * Walks up to a musician of level 2 (Deuce, who has the shortest battle, unless you name someone else), accepts, and wins by touching the 3D drumheads on the beat, on a phone-sized screen.
  * Fails on errors, a tap that misses its drum, a camera move that never arrives, or a band that doesn't play. Takes about a minute.
  */
@@ -9,6 +10,7 @@ import { chromium } from 'playwright';
 
 const [who = '', tier = 1] = (process.argv[2] ?? 'Deuce').split('@').map((x, i) => (i ? Number(x) : x)) as [string, number?];
 const url = process.argv[3] ?? `http://localhost:5173/?q=clean&map=level-0${who === 'Gallon' ? 1 : 2}`;
+const lag = Number(process.argv[4] ?? 0) / 1000;
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -66,7 +68,7 @@ await page.waitForSelector('.battle.playing');
 
 // Software rendering is too slow to send touches from outside in time, so the page taps itself, at the drumheads' screen positions.
 // A real touch carries the time it happened, however late the page gets to it; these do too.
-await page.evaluate(() => {
+await page.evaluate((lag) => {
   const { plan, now } = (window as any).__bbBattle;
   const heads = [...document.querySelectorAll('.battle-drum span')].map((el) => el.getBoundingClientRect());
   const spot = { low: heads[0]!, high: heads[1]! } as Record<string, DOMRect>;
@@ -74,7 +76,7 @@ await page.evaluate(() => {
     for (const note of round.notes) {
       const { x, y, width, height } = spot[note.pad]!;
       const at = { clientX: x + width / 2, clientY: y + height / 2 };
-      const wait = (round.reply + note.time - now()) * 1000;
+      const wait = (round.reply + note.time + lag - now()) * 1000;
       const stamp = performance.now() + wait;
       setTimeout(() => {
         const tap = new PointerEvent('pointerdown', { ...at, bubbles: true, pointerType: 'touch' });
@@ -82,7 +84,7 @@ await page.evaluate(() => {
         document.elementFromPoint(at.clientX, at.clientY)!.dispatchEvent(tap);
       }, wait);
     }
-});
+}, lag);
 await page.waitForSelector('.battle.done', { timeout: 150000 });
 const band = await page.evaluate(() => (window as any).__bandNotes as number);
 if (!band) errors.push('the band never played');

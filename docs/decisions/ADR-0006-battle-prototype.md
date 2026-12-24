@@ -33,7 +33,9 @@ battle prototype (phase 3) starts now.
 - Tuning a battle means editing one JSON file.
 - **Lessons and bands (2026-12-23, user request).** `MusicianDef.battle` lost its pattern strings, bpm and window: battles are the curriculum's lessons for `WorldDef.tier`,
   the same data the studio edits and plays. Rounds carry their own beat and window, because a battle now changes tempo. The order (slow round first, then full tracks) is a first draft by Claude.
-- Still open: latency calibration on a real phone, XP, dialogue, editing beats in the studio.
+- **Timing and count-off (2026-12-24, user request).** Each round is call, a 4-beat count-off, reply. Instead of a calibration screen, the game works out a player's constant offset
+  from their taps (`lagOf`, at most 200 ms either way): it needs no set-up and follows a change of headphones. What is judged is evenness, not the phone.
+- Still open: checking that on a real phone, XP, dialogue, editing beats in the studio.
 
 - **Recorded drums (2026-12-23, user request: the synth sounded digital).** Hits are now CC0 recordings in `packages/battle/src/samples`,
   about 160 KB per drum, loaded when needed. The synth stays as the stand-in while they load or if they can't.

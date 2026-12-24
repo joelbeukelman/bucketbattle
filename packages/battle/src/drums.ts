@@ -45,6 +45,8 @@ export interface Drums extends DrumKit {
   loadBand: (voices: readonly BackingVoice[]) => Promise<void>;
   /** What the player hears right now, in seconds on the audio clock. */
   now: () => number;
+  /** What is being played right now, before it reaches the speaker. Queue sound by this one. */
+  clock: () => number;
   setMuted: (muted: boolean) => void;
   pause: () => void;
   resume: () => Promise<void>;
@@ -112,11 +114,25 @@ export function createDrums(muted = false): Drums {
   const master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
   out.connect(master).connect(ctx.destination);
+  // The audio clock moves in steps, a whole buffer at a time. Follow it with the page's own even one, so a tap isn't judged by a stale step.
+  let ahead: number | null = null;
+  const now = () => {
+    const heard = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+    if (ctx.state !== 'running') {
+      ahead = null;
+      return heard;
+    }
+    const wall = performance.now() / 1000;
+    const off = heard - wall;
+    ahead = ahead === null || Math.abs(off - ahead) > 0.1 ? off : ahead + (off - ahead) * 0.1;
+    return wall + ahead;
+  };
   return {
     ...createKit(ctx, out),
     note: (voice, midi, at, length) => playNote(ctx, out, voice, midi, at, length),
     loadBand: (voices) => soon(loadBand(ctx, voices)),
-    now: () => ctx.currentTime - (ctx.outputLatency || 0),
+    now,
+    clock: () => ctx.currentTime,
     setMuted: (m) => void master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),

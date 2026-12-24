@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { battleResult, cycleHand, drift, lessonProblems, lessonTrack, loopTrack, partAt, planLesson, regrid, roundOfHit, scoreRound, withBeats, type Hit, type LessonPlan, type Mark, type Pad } from '@bb/battle';
+import { battleResult, cycleHand, drift, hitsOf, lagOf, lessonProblems, lessonTrack, loopTrack, partAt, planLesson, regrid, scoreRound, settled, withBeats, type Hit, type LessonPlan, type Mark, type Pad } from '@bb/battle';
 import { LessonDef, rudimentBeats } from '@bb/schema';
 import { Check, Section, Segmented, Select, Slider, TextField } from '@bb/ui';
 import { DocActions } from '../shared/DocActions';
@@ -63,16 +63,15 @@ export function LessonEditor({ id }: { id: string }) {
       el.style.left = `${k * 100}%`;
     });
 
-  const inRound = (r: Turn, i: number) => r.hits.filter((h) => roundOfHit(r.plan, h.time) === i);
+  const inRound = (r: Turn, i: number) => hitsOf(r.plan, r.hits, i, lagOf(r.plan, r.hits));
   const frame = (t: number) => {
     const r = turn.current;
     if (!r) return moveHead((Math.max(0, t) / (60 / def.bpm)) % beats);
     if (import.meta.env.DEV) (window as any).__bbLesson.time = t;
     const { round, part } = partAt(r.plan, t);
     const now = r.plan.rounds[round]!;
-    moveHead(part === 'count' ? -1 : part === 'over' ? beats - 0.001 : (t - (part === 'call' ? now.call : now.reply)) / now.beat);
-    // A turn is settled once its last note can no longer be hit.
-    if (r.scores.length < r.plan.rounds.length && t > r.plan.rounds[r.scores.length]!.end + now.window) {
+    moveHead(part === 'count' || part === 'ready' ? -1 : part === 'over' ? beats - 0.001 : (t - (part === 'call' ? now.call : now.reply)) / now.beat);
+    if (r.scores.length < r.plan.rounds.length && settled(r.plan.rounds[r.scores.length]!, t)) {
       const i = r.scores.length;
       r.scores.push(scoreRound(r.plan.rounds[i]!, inRound(r, i)).score);
       setScores([...r.scores]);
@@ -84,8 +83,8 @@ export function LessonEditor({ id }: { id: string }) {
       const n = now.notes[i]!;
       if (m !== 'miss' || t > now.reply + n.time + now.window) next[noteKey(n.step, n.pad, n.grace)] = m;
     });
-    const count = Math.min(4, Math.max(1, Math.floor(t / now.beat) + 1));
-    const words = part === 'count' ? `Get ready: ${count}` : part === 'call' ? `Listen to ${teacher.name}` : 'Your turn';
+    const count = Math.min(4, Math.max(1, Math.floor((t - (part === 'ready' ? now.ready : 0)) / now.beat) + 1));
+    const words = part === 'count' || part === 'ready' ? `Get ready: ${count}` : part === 'call' ? `Listen to ${teacher.name}` : 'Your turn';
     const shown = words + JSON.stringify(next);
     if (shown === r.shown) return;
     r.shown = shown;
@@ -120,7 +119,7 @@ export function LessonEditor({ id }: { id: string }) {
     turn.current = null;
     moveHead(-1);
     const { score, rounds, won } = battleResult(r.scores, PASS);
-    const off = r.plan.rounds.flatMap((round, i) => drift(round, inRound(r, i)) ?? []);
+    const off = r.plan.rounds.flatMap((round, i) => drift(round, hitsOf(r.plan, r.hits, i, 0)) ?? []);
     const ms = off.length ? Math.round((off.reduce((a, b) => a + b, 0) / off.length) * 1000) : 0;
     setSay(`${won ? 'Passed' : 'Not yet'}: ${percent(score)}, ${rounds} of ${r.plan.rounds.length} turns.${Math.abs(ms) >= 15 ? ` You were about ${Math.abs(ms)} ms ${ms > 0 ? 'late' : 'early'}.` : ''}`);
   }

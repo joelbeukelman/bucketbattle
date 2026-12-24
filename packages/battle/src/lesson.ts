@@ -1,5 +1,5 @@
 import { BACKING_BEATS, backingNotes, rudimentBeats, rudimentStrokes, type BackingDef, type BackingVoice, type CurriculumDef, type LessonDef } from '@bb/schema';
-import type { BattlePlan, Hit, Note, Pad, Round } from './rhythm';
+import { LAG_MAX, type BattlePlan, type Hit, type Note, type Pad, type Round } from './rhythm';
 
 /** Left hand plays the left drum, right hand the right one. */
 const DRUM = { L: 'low', R: 'high' } as const;
@@ -58,18 +58,23 @@ export function closestTaps(lesson: Timed): number {
 /** A tap can only ever be close enough to one note, however fast the pattern is. */
 export const lessonWindow = (lesson: Timed) => Math.min(0.14, closestTaps(lesson) * 0.45);
 
-/** One bar of count-in, then you trade turns with your teacher until the bars are used up. */
+/** Beats that count you off between their turn and yours. */
+const COUNT_OFF = 4;
+
+/** One bar of count-in, then you trade turns with your teacher until the bars are used up. Count-offs come on top. */
 function trade(lesson: Timed, { bars, turn }: Tier, from: number): LessonRound[] {
   const beat = 60 / lesson.bpm;
   const length = turn * 4 * beat;
   const notes = lessonNotes(lesson, turn * 4);
   const window = lessonWindow(lesson);
   return Array.from({ length: Math.max(1, Math.floor(bars / (turn * 2))) }, (_, i): LessonRound => {
-    const call = from + 4 * beat + i * 2 * length;
-    return { start: i ? call : from, call, reply: call + length, end: call + 2 * length, bars: turn, beat, window, notes };
+    const call = from + 4 * beat + i * (2 * length + COUNT_OFF * beat);
+    const ready = call + length;
+    const reply = ready + COUNT_OFF * beat;
+    return { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window, notes };
   });
 }
-const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window });
+const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window + LAG_MAX });
 
 export const planLesson = (lesson: Timed, tier: Tier): LessonPlan => planOf(trade(lesson, tier, 0));
 
@@ -132,7 +137,7 @@ export function lessonProblems(lesson: Timed, { turn }: Tier): string[] {
 export const LOUD = { grace: 0.35, plain: 0.6, accent: 1 };
 
 /** A sound to play: a drum, a click of the metronome, or a note of the backing. */
-export type Cue = { at: number } & ({ pad: Pad; loudness: number } | { click: 'bar' | 'beat' } | { voice: BackingVoice; midi: number; length: number });
+export type Cue = { at: number } & ({ pad: Pad; loudness: number } | { click: 'bar' | 'beat' | 'count' } | { voice: BackingVoice; midi: number; length: number });
 /** What to play. With a `period`, it goes round for ever. */
 export interface Track {
   cues: Cue[];
@@ -145,12 +150,12 @@ export const loudnessOf = (n: LessonNote) => (n.grace ? LOUD.grace : n.accent ? 
 const drumCues = (notes: LessonNote[], from: number): Cue[] => notes.map((n) => ({ at: from + n.time, pad: n.pad, loudness: loudnessOf(n) }));
 const clicks = (beats: number, beat: number, from = 0): Cue[] => Array.from({ length: beats }, (_, i) => ({ at: from + i * beat, click: i % 4 ? 'beat' : 'bar' }));
 
-/** The backing, from `from` seconds on, round and round for `beats`. */
+/** The backing, from `from` seconds on, round and round for `beats`. Nothing rings on past them. */
 function backingCues(backing: BackingDef, beat: number, from: number, beats: number): Cue[] {
   const notes = backingNotes(backing);
   const cues: Cue[] = [];
   for (let lap = 0; lap < beats; lap += BACKING_BEATS)
-    for (const { voice, midi, beat: at, length } of notes) if (lap + at < beats) cues.push({ at: from + (lap + at) * beat, voice, midi, length: length * beat });
+    for (const { voice, midi, beat: at, length } of notes) if (lap + at < beats) cues.push({ at: from + (lap + at) * beat, voice, midi, length: Math.min(length, beats - lap - at) * beat });
   return cues;
 }
 
@@ -160,11 +165,17 @@ export function loopTrack(lesson: Timed, beats: number, click: boolean, backing?
   return { cues: [...drumCues(lessonNotes(lesson, beats), 0), ...(click ? clicks(beats, beat) : []), ...(backing ? backingCues(backing, beat, 0, beats) : [])], period: beats * beat };
 }
 
-/** The teacher's half of a stretch of rounds. The count-in always clicks; the backing comes in after it. */
+/** The teacher's half of a stretch of rounds. The count-in and the count-offs always click; the backing stops for both, and starts from the top with every turn. */
 function teach(rounds: LessonRound[], click: boolean, backing?: BackingDef): Cue[] {
-  const { start, beat, call } = rounds[0]!;
+  const { start, beat, bars } = rounds[0]!;
   const beats = Math.round((rounds.at(-1)!.end - start) / beat);
-  return [...rounds.flatMap((r) => drumCues(r.notes, r.call)), ...clicks(click ? beats : 4, beat, start), ...(backing ? backingCues(backing, beat, call, beats - 4) : [])];
+  const counting = (at: number) => rounds.some((r) => at > r.ready - 1e-6 && at < r.reply - 1e-6);
+  return [
+    ...rounds.flatMap((r) => drumCues(r.notes, r.call)),
+    ...clicks(click ? beats : 4, beat, start).filter((c) => !counting(c.at)),
+    ...rounds.flatMap((r) => Array.from({ length: COUNT_OFF }, (_, i): Cue => ({ at: r.ready + i * beat, click: 'count' }))),
+    ...(backing ? rounds.flatMap((r) => [r.call, r.reply].flatMap((from) => backingCues(backing, beat, from, bars * 4))) : []),
+  ];
 }
 
 export const lessonTrack = (plan: LessonPlan, click: boolean, backing?: BackingDef): Track => ({ cues: teach(plan.rounds, click, backing) });

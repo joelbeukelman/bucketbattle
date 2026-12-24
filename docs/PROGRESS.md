@@ -21,6 +21,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 37: battles keep time
+- User: playing it back felt off against the metronome and gave wrong misses. Two causes, both worst on phones and Bluetooth:
+  - A tap was judged as if the phone sounds at once. Lining your drum up with the click by ear put you early by the phone's delay: at 100 ms, perfect playing scored 40%. Now `lagOf` learns each player's constant offset (up to 200 ms) from their own taps and takes it out. Uneven playing still costs.
+  - Sound was queued by what is heard, not by the audio clock, so a slow speaker ate the head start and clicks came late and uneven. `Drums.clock` now queues, `Drums.now` judges, and `now` no longer moves in steps.
+- User: a 4-count between call and response. Every round has a `ready` bar: the band drops out, four count clicks, a big number on screen and the coming pattern shown empty. The lessons in the studio have it too.
+- `pnpm battle-check Deuce <url> -120` plays a whole battle 120 ms early; it has to win.
+- Not tried on a real phone. Your own drum still sounds as late as the phone makes it; only a native app could shorten that.
+
 ## 2026-12-24 — Session 36: glass UI and the game's own lettering
 - User: polish all on-screen UI like a glass game-UI kit they sent, in the game's colours, with headers in the style of the game. Rules are in U6 (VISUAL_PRINCIPLES).
 - Every screen changed: home, creator, street, map, radio, battle, results, pause. Sizes, places and wording of controls stayed, apart from a few small fixes.
