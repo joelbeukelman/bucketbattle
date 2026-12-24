@@ -3,7 +3,7 @@
  *   pnpm dev   (in another shell)
  *   pnpm career-check [phone|desktop|side] [outDir] [url]
  * Wins, loses, practises, replays and changes gear, deciding battles through the dev hook instead of playing them. Fails when a star, a
- * fan or a prize isn't counted or kept, and on buttons that are too small or off the screen. Saves a picture of every step.
+ * fan, a tip or a prize isn't counted or kept, and on buttons that are too small or off the screen. Saves a picture of every step.
  */
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -73,6 +73,7 @@ async function run(name: keyof typeof screens) {
   await fight(0.7, 'Try the battle again');
   await says('Two stars at 80%');
   await says('10 fans');
+  await says('10 tips');
   await shot('one-star');
   await fight(0.96, 'Play again');
   await says('+20');
@@ -82,6 +83,7 @@ async function run(name: keyof typeof screens) {
   await fight(0.81, 'Play again');
   await says('Your best is 96%');
   await says('30 fans');
+  await says('30 tips');
   const g = await saved();
   if (g.best['enc.level-01.busker'] !== 0.96 || g.gear.paint !== 'bubblegum') fail(`not saved: ${JSON.stringify([g.best, g.gear])}`);
   await shot('no-better');
@@ -90,6 +92,7 @@ async function run(name: keyof typeof screens) {
   const id = g.id;
   await page.evaluate(([id, won]) => {
     const s = JSON.parse(localStorage.getItem('bb-save-v2')!);
+    delete s.games[0].purse;
     Object.assign(s.games[0], { id, world: 'world.nyc.level-02', at: null, won: [...s.games[0].won, ...won], best: Object.fromEntries([...s.games[0].won, ...won].map((w: string, i: number) => [w, [0.97, 0.84, 0.7][i % 3]])) });
     // The page writes its own copy on the way out.
     (window as any).__next = JSON.stringify(s);
@@ -100,6 +103,10 @@ async function run(name: keyof typeof screens) {
   await lifted();
   await small();
   await shot('street', 1500);
+  // A save from before there were tips: every star in it must have been paid for, ten each.
+  const stars = Object.values<number>((await saved()).best).reduce((n, s) => n + (s >= 0.92 ? 3 : s >= 0.8 ? 2 : 1), 0);
+  const chip = await page.locator('.hud-fans').getAttribute('aria-label');
+  if (!chip?.endsWith(` ${stars * 10} tips`)) fail(`${stars} stars should pay ${stars * 10} tips: ${chip}`);
   const dot = await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Dot'));
   await near(dot);
   await page.locator('.hud-prompt.locked').waitFor();

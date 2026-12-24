@@ -6,6 +6,7 @@ import { PauseIcon, ViewIcon } from './icons';
 import { look } from './look';
 import { VIEW_LABELS, VIEWS } from '../scene/views';
 import { fansOf, nextReward, rankAt, RANKS, starCount } from '../career';
+import { tipsOf } from '../purse';
 
 /** Same place on the street and in a battle, so it can be found without looking (U2, U4). */
 export const PauseButton = () => (
@@ -22,6 +23,7 @@ export function PauseMenu({ fighting, end, onLeave, onHome, onChangeLook }: { /*
   const career = useGame();
   const fans = fansOf(career);
   const stars = starCount(career);
+  const tips = tipsOf(career);
   const next = nextReward(fans);
   const card = useRef<HTMLDivElement>(null);
   const resume = () => useGame.getState().setPaused(false);
@@ -38,7 +40,7 @@ export function PauseMenu({ fighting, end, onLeave, onHome, onChangeLook }: { /*
         <p>
           {player.name}, {fighting ? `battling ${fighting}` : world.name}
           <br />
-          <b>{RANKS[rankAt(fans)]!.name}</b>, {fans} {fans === 1 ? 'fan' : 'fans'}, {stars} {stars === 1 ? 'star' : 'stars'}
+          <b>{RANKS[rankAt(fans)]!.name}</b>, {fans} {fans === 1 ? 'fan' : 'fans'}, {stars} {stars === 1 ? 'star' : 'stars'}, {tips} {tips === 1 ? 'tip' : 'tips'}
           {next && (
             <>
               <br />

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { CharacterDef } from '@bb/schema';
 import { isView, type View } from './scene/views';
 import { gearFrom, PLAIN, type Gear } from './career';
+import { EMPTY, purseFrom, type Purse } from './purse';
 
 /** Where you were standing, in metres. */
 export interface Spot {
@@ -24,6 +25,8 @@ export interface SavedGame {
   best: Record<string, number>;
   /** What the player drums with. */
   gear: Gear;
+  /** Tips earned and spent, and what they bought (purse.ts). */
+  purse: Purse;
   /** null = at the start of the level. */
   at: Spot | null;
   /** Blocks seen on this level's map. */
@@ -75,12 +78,13 @@ export function readSaves(raw: string | null, old: string | null, now = Date.now
     const at = g.at && [g.at.x, g.at.z, g.at.heading].every(Number.isFinite) ? { x: g.at.x, z: g.at.z, heading: g.at.heading } : null;
     // A game whose character can't be read goes on as Pocket rather than being lost.
     const who = characters.some((c) => c.id === g.who) ? g.who : POCKET;
-    return [{ id: g.id, who, world: g.world, won: texts(g.won), best: scores(g.best), gear: gearFrom(g.gear), at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
+    const purse = purseFrom(g.purse);
+    return [{ id: g.id, who, world: g.world, won: texts(g.won), best: scores(g.best), gear: gearFrom(g.gear, purse), purse, at, discovered: texts(g.discovered), created: number(g.created, now), updated: number(g.updated, now) }];
   });
   if (raw === null) {
     const before = json(old);
     const won = texts(before.won);
-    if (won.length || text(before.world)) games.push({ id: 'first', who: POCKET, world: text(before.world) ? before.world : '', won, best: {}, gear: PLAIN, at: null, discovered: [], created: now, updated: now });
+    if (won.length || text(before.world)) games.push({ id: 'first', who: POCKET, world: text(before.world) ? before.world : '', won, best: {}, gear: PLAIN, purse: EMPTY, at: null, discovered: [], created: now, updated: now });
   }
   return { games, characters, draft: look(all.draft), muted: all.muted === true, view: isView(all.view) ? all.view : 'city' };
 }
@@ -129,7 +133,7 @@ export const useSaves = create<SavesStore>((set, get) => {
     start: (who, world) => {
       const id = newId();
       const now = Date.now();
-      save({ games: [...get().games, { id, who, world, won: [], best: {}, gear: PLAIN, at: null, discovered: [], created: now, updated: now }] });
+      save({ games: [...get().games, { id, who, world, won: [], best: {}, gear: PLAIN, purse: EMPTY, at: null, discovered: [], created: now, updated: now }] });
       return id;
     },
     update: (id, change) => {

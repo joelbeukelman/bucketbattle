@@ -106,7 +106,7 @@ export const armCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, 
 export const legCover = (rig: Rig, d: Dims, side: 'Left' | 'Right', p: Profile, m: THREE.Material, o?: CoverOpts) => limb(legBones(rig, d, side), p, m, d, o);
 
 /** Skin: limbs, hands, neck. Garments are layered on top by other builders. */
-export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
+export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: (side: 'Left' | 'Right') => boolean) {
   const skin = mat(def.skin);
   const R = d.armR;
   const L = d.legR;
@@ -121,7 +121,7 @@ export function buildBody(def: CharacterDef, d: Dims, rig: Rig, grip: boolean) {
       if (shortSleeves) armCover(rig, d, side, [[0.3, R * 1.15], [1, R * 1.05]], skin);
       if (legFrom < 1) legCover(rig, d, side, [[legFrom, L * 1.05], [def.socks.kind === 'none' ? 0.95 : 0.66, L]], skin);
     }
-    buildHand(rig[`${side}Hand`], d, skin, side === 'Left' ? -1 : 1, grip);
+    buildHand(rig[`${side}Hand`], d, skin, side === 'Left' ? -1 : 1, grip(side));
   }
   add(rig.Neck, cyl(R * 1.12, R * 1.4, d.neckLen + d.headH * 0.3, { anchor: 'bottom', segments: d.hero ? 8 : 5, open: !d.hero }), skin, [0, -R * 1.5, 0]);
 }

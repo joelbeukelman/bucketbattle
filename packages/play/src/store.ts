@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { loadStation, saveStation } from './radio/stations';
 import { PLAIN, type Gear } from './career';
+import { EMPTY, type Purse } from './purse';
 import { CITY_YAW, type View } from './scene/views';
 
 /** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
@@ -22,6 +23,8 @@ interface GameState {
   best: Record<string, number>;
   /** What the player drums with. */
   gear: Gear;
+  /** Tips earned and spent, and what they bought. */
+  purse: Purse;
   /** The musician you are face to face with, or battling. Nobody walks meanwhile. */
   battle: string | null;
   mapOpen: boolean;
@@ -60,6 +63,7 @@ export const useGame = create<GameState>((set, get) => ({
   won: new Set(),
   best: {},
   gear: PLAIN,
+  purse: EMPTY,
   battle: null,
   mapOpen: false,
   paused: false,
@@ -132,9 +136,9 @@ export const live = {
 };
 
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
-export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear } = {}) {
+export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN, purse = EMPTY }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear; purse?: Purse } = {}) {
   live.steer = null;
-  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

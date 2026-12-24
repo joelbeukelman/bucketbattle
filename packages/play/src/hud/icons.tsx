@@ -46,6 +46,12 @@ export const FansIcon = () => (
     <path d="M16 5.400a3 3 0 010 5.900M18 14.300c1.900.7 3 2.400 3.200 5.200" />
   </Icon>
 );
+export const TipsIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8.5" fill="var(--bb-accent)" />
+    <path d="M12 8v8" stroke="var(--bb-ink)" strokeWidth="2.6" />
+  </Icon>
+);
 export const DiceIcon = () => (
   <Icon>
     <path d="M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1z" />

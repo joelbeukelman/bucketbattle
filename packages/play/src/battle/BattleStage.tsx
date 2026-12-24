@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, restArms, playSticks, type Life, type Stroke } from '@bb/characters';
 import { CURB_HEIGHT } from '@bb/world';
 import { LIGHTING } from '@bb/engine';
+import { useShallow } from 'zustand/react/shallow';
 import type { CharacterDef } from '@bb/schema';
 import type { Mark, Pad } from '@bb/battle';
 import { PlayProvider, usePlay, type PlacedEncounter } from '../play-world';
@@ -341,8 +342,8 @@ function Ready() {
 /** This level's drum, the way the player likes it. */
 export function usePlayerDrums() {
   const { playerInstrument } = usePlay().world;
-  const gear = useGame((s) => s.gear);
-  return useMemo(() => playerDrums(playerInstrument, gear), [playerInstrument, gear]);
+  const { gear, purse } = useGame(useShallow(({ gear, purse }) => ({ gear, purse })));
+  return useMemo(() => playerDrums(playerInstrument, gear, purse), [playerInstrument, gear, purse]);
 }
 
 export function BattleStage({ encounter, performance, taps }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps> }) {

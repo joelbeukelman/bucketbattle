@@ -4,6 +4,7 @@ import type { Dims, Pose, Rig } from '../rig';
 import { add, box, cyl, decal, disc, loft, lump, mat, plate, rect, rng, shade, torus } from '../geometry';
 import { buildSunglasses, chestLocal, onTorso, stick, strap } from './wear';
 import { stickSize, type Strikes } from '../drumming';
+import { buildStick, STICK_LENGTH } from '../sticks';
 
 const PATCH_COLORS = ['#d94a4a', '#3aa6a6', '#e6c84a', '#ece8df', '#8a5cc2', '#4f7d3a', '#e07b2e'];
 
@@ -267,11 +268,35 @@ export function buildInstrument(def: CharacterDef, d: Dims, rig: Rig, root: THRE
   }
 
   if (!playing) return null;
-  const { start, length } = stickSize(d);
-  for (const s of ['Left', 'Right'] as const) {
-    add(rig[`${s}Hand`], cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: d.hero ? 5 : 3 }), mat(ins.sticks ?? '#d9a05c'), [0, -start, 0]);
-    if (d.hero) add(rig[`${s}Hand`], lump(d.H * 0.0095, d.H * 0.013, d.H * 0.0095, { detail: 0 }), mat(ins.sticks ?? '#e3b476'), [0, -start - length + d.H * 0.012, 0]);
-  }
+  for (const s of ['Left', 'Right'] as const) holdStick(def, d, rig[`${s}Hand`]);
   const at = (x: number) => new THREE.Vector3(x, top, 0).add(g.position);
   return { Left: at(spread), Right: at(-spread) };
+}
+
+/** Bigger than life on the street, where a real one would be a pixel wide. */
+const BIG = { hero: { long: 1, thick: 1.15 }, map: { long: 1.35, thick: 1.9 } };
+
+/** One stick in a fist, running along the hand. `lean` tips it sideways, for two in one hand. */
+function holdStick(def: CharacterDef, d: Dims, hand: THREE.Object3D, lean = 0) {
+  const { start, length } = stickSize(d);
+  const { pair } = def.instrument;
+  if (!pair) {
+    // The band's own.
+    add(hand, cyl(d.H * 0.006, d.H * 0.008, length, { anchor: 'top', segments: d.hero ? 5 : 3 }), mat('#d9a05c'), [0, -start, 0]);
+    if (d.hero) add(hand, lump(d.H * 0.0095, d.H * 0.013, d.H * 0.0095, { detail: 0 }), mat('#e3b476'), [0, -start - length + d.H * 0.012, 0]);
+    return;
+  }
+  const { long, thick } = BIG[d.hero ? 'hero' : 'map'];
+  const k = (length / STICK_LENGTH) * long;
+  const wide = (length / STICK_LENGTH) * thick;
+  const g = buildStick(pair, d.hero ? 'battle' : 'street');
+  // The tip is away from the hand.
+  g.scale(wide, k, wide).translate(0, -length * long, 0).rotateX(lean);
+  add(hand, g, mat('#ffffff'), [0, -start, 0]);
+}
+
+/** Out and about, a drummer keeps both sticks in the right hand. */
+export const carries = (def: CharacterDef, pose: Pose) => def.instrument.kind === 'none' && !!def.instrument.pair && (pose === 'idle' || pose === 'walk');
+export function carrySticks(def: CharacterDef, d: Dims, rig: Rig) {
+  for (const lean of [-0.15, 0.15]) holdStick(def, d, rig.RightHand, lean);
 }

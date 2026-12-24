@@ -7,6 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects; then busking on corners you have won; then the shop on level 2, with Tune and Show.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,21 +22,38 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-24 — Session 49: A quieter interface, ready for iPhone, iPad and Duo
+## 2026-12-24 — Session 51: A quieter interface, ready for iPhone, iPad and Duo
 - User asked for a mobile check against Apple's guidelines, wants to ship on iOS with iPad and iPhone Duo, "a bit more refined", likes ustwo. Approved direction: colour and lettering for the world, not the controls.
 - **A and B are gone.** Tapping a musician walks you over and asks them to battle, beaten ones too (`pick` in `aim.ts`, `asked` in the store). Standing beside someone who takes you on shows one button: Battle, Rematch or Replay. The mini-map is a button.
 - Sound and the three views moved into the pause menu; `v` still changes the view on a keyboard. The pale cloud round the street is gone.
 - Safe areas on all four sides, from four shared values in `play.css`. On an iPhone on its side, buttons used to sit under the Dynamic Island. The arrow to the next musician keeps clear of the controls too.
 - Six text sizes in rem, following the phone's text size setting. Solid plates for Reduce Transparency and Increase Contrast. The "won" badge is dark enough to read.
 - Fixed: the whole screen could slide up by the height of the note lane after a battle, when the result card took focus (`overflow: clip` on `.bb-game`).
-- `career-check` looked for the old Hat tab; it uses Extras now.
 - New `pnpm ui-check`: six screens at nine sizes; fails on anything outside the safe area, under 44 px or overlapping.
 - Next: iPad and Duo layouts (the home menu floats beside the people on an upright iPad, cards lie across the Duo's fold), then an iOS app with vibration on drum hits. Duo sizes still need checking in Apple's simulator.
 
-## 2026-12-24 — Session 48: Swap one piece, and warm glass
+## 2026-12-24 — Session 50: Swap one piece, and warm glass
 - User: add the "swap one piece" option. It sits at the end of the Outfit tab: Top, Legs, Socks (with shorts only) and Shoes, closed until tapped.
 - A swapped garment joins the colour set being worn. Without one it comes in the colours of the outfit it belongs to, and "Original" now works for mixed clothes too.
 - User: no blue tint in the interface; simple dark neutral glass, warm like the logo's tan. The teal plates, frames and knobs, and the purple shadows, are now one glass with thin cream edges and cream text (`--plate`, `--well`, `--frame`, `--cream` in `play.css`). Colour is left for what can be done or won: orange, yellow, red, the drums.
+
+## 2026-12-24 — Session 49: Drumsticks
+- User: step 2 of the drum shop. The stick catalogue as data, the sticks in battles, on the street and in the creator, light versions for the street, and the heavy pairs trimmed.
+- 18 pairs to buy, the plain one, the three won with fans and the locked Tuesday Sticks are now `assets/data/sticks.json` (ADR-0013). Nothing sells them yet, so in play you only see plain wood and the fan sticks, now rebuilt as real models.
+- Wet Paint went from 5,720 triangles a stick to 1,024, Hot Coals from 4,520 to 972 and Little Dragon from 3,188 to 903. No pair adds a draw call anywhere.
+- User review: the sticks were too thick. They are now half as wide, with a real tip, shoulder and maker's print, in the colours of real wood. The user also wants the playing effects (Show) to get creative; the sticks themselves stay true to life.
+- New to see now: the player carries their sticks on the street, plain wood comes in three colours, and the creator shows the real sticks.
+- Tune's sounds and Show's trails are in the data but not played: they come with the shop, where they are sold.
+- User: put the sticks in the studio, to polish and add to later. `#sticks` shows every pair close up, in hand and on the street, and edits it. New pairs start as drafts the game doesn't see.
+- Ideas for the big moments (dragon of fire, mural, passing train, high score, blown leaves, storm cloud) are kept with their pairs as `show.idea`. Not built.
+- New `pnpm stick-check` (every pair in a battle, Low and High still easy to tell apart) and `pnpm stick-sheet` (all pairs in one picture).
+
+## 2026-12-24 — Session 48: Tips
+- User: add the stick shop, tips and busking from a prototype, in four pull requests: tips and the save, the stick catalogue, busking, the shop.
+- This is the first (ADR-0012). Every new star on a battle pays 10 tips. They show on the win card, on the street and in the pause menu. Nothing sells anything yet.
+- Star tips are worked out from the best scores, so saves from before are paid for the stars they have, once. The save has room for pairs bought, their upgrades and colours.
+- `career-check` had been failing since the creator's tabs changed (it looked for "Hat"). It works again and also checks tips, on a save from before them too.
+- Leave the Tuesday Sticks locked: that story isn't approved.
 
 ## 2026-12-24 — Session 47: A simpler character creator
 - User: condense the details into ready-made themes and combinations; keep the fine control in the studio.

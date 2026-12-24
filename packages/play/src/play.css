@@ -243,7 +243,7 @@
 .stars.pop svg:nth-child(2) { translate: 0 -6px; }
 @keyframes star { from { transform: scale(2.4) rotate(-50deg); opacity: 0; } 55% { opacity: 1; } }
 .fans { margin-top: 10px; }
-.fans > p { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin: 0; }
+.fans > p { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; column-gap: 24px; margin: 0; }
 .fans b { font: 400 var(--t-name)/1.2 var(--display); font-variant-numeric: tabular-nums; }
 .fans .gain { padding: 1px 9px; border-radius: 999px; background: #1f7a5c; color: var(--cream); font: 400 var(--t-text)/1.4 var(--display); }
 .fans-bar { height: 12px; margin: 7px 0; padding: 3px; border-radius: 999px; background: var(--well); box-shadow: var(--well-edge); overflow: hidden; }
@@ -264,5 +264,6 @@
 .hud-chips .hud-chip { box-sizing: border-box; max-width: 100%; }
 .hud-fans { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; }
 .hud-fans svg { width: 18px; height: 18px; }
+.hud-fans svg:nth-of-type(2) { margin-left: 6px; }
 @media (max-height: 480px) { .battle-card { width: min(620px, calc(100% - 24px)); padding: 12px 18px 14px; } .battle-card h2:has(+ .stars.pop) { display: inline-block; } .battle-card > .stars.pop { font-size: var(--t-title); margin: 0 0 0 14px; } .prize { margin-top: 6px; padding-block: 4px; } .fans { margin-top: 4px; } .battle-actions { margin-top: 10px; } }
 @media (prefers-reduced-motion: reduce) { .stars.pop .on { animation: none; } }

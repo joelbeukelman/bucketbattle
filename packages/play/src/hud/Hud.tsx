@@ -7,9 +7,10 @@ import { MapView } from './MapView';
 import { nextView } from '../scene/views';
 import { look } from './look';
 import { RadioPlayer } from '../radio/RadioPlayer';
-import { FansIcon } from './icons';
+import { FansIcon, TipsIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
+import { tipsOf } from '../purse';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -50,6 +51,8 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const needed = encounter ? winsNeeded(encounters, encounter, won) : 0;
   const best = useGame((s) => s.best);
   const fans = fansOf({ won, best });
+  const purse = useGame((s) => s.purse);
+  const tips = tipsOf({ won, best, purse });
   /** A boss who won't take you on yet still plays your old battles. */
   const old = !!encounter && encounter.songs.length > 1;
   const open = !!encounter && takesYouOn(encounters, encounter, won);
@@ -94,9 +97,11 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
             {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
           </div>
           {fans > 0 && (
-            <div className="hud-chip hud-fans" aria-label={`${fans} fans`}>
+            <div className="hud-chip hud-fans" role="img" aria-label={`${fans} fans, ${tips} tips`}>
               <FansIcon />
               {fans}
+              <TipsIcon />
+              {tips}
             </div>
           )}
           </div>

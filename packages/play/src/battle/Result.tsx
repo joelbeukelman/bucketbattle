@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { nextStar, starsFor, type BattleResult, type Stars as Count } from '@bb/battle';
 import { fansOf, nextReward, opened, rankAt, RANKS, type Career, type Gear, type Reward } from '../career';
+import { tipsOf, type Purse } from '../purse';
 import { Stars } from '../hud/Stars';
 import { play } from '../sound';
 import { reducedMotion } from './transition';
@@ -19,31 +20,37 @@ export interface Winnings {
   /** Fans before and after. */
   from: number;
   to: number;
+  /** Tips before and after. */
+  tips: { from: number; to: number };
 }
-export function winnings(id: string, { score }: BattleResult, now: Career & { won: ReadonlySet<string> }): Winnings {
+export function winnings(id: string, { score }: BattleResult, now: Career & { won: ReadonlySet<string>; purse: Purse }): Winnings {
   const had = now.won.has(id) ? (now.best[id] ?? 0) : null;
   const best = Math.max(score, had ?? 0);
-  return { stars: starsFor(score), score, before: had, best, from: fansOf(now), to: fansOf({ won: new Set([...now.won, id]), best: { ...now.best, [id]: best } }) };
+  const then = { won: new Set([...now.won, id]), best: { ...now.best, [id]: best }, purse: now.purse };
+  return { stars: starsFor(score), score, before: had, best, from: fansOf(now), to: fansOf(then), tips: { from: tipsOf(now), to: tipsOf(then) } };
 }
 
 const STEP = 420;
 /** Stars land, then the crowd arrives, then whatever it opened. */
 export function WinReport({ w, gear, onGear }: { w: Winnings; gear: Gear; onGear?: (gear: Gear) => void }) {
-  const [fans, setFans] = useState(w.from);
+  /** How much of the crowd, and of its coins, has come in: 0 to 1. */
+  const [come, setCome] = useState(0);
+  const count = ({ from, to }: { from: number; to: number }) => Math.round(from + (to - from) * come);
+  const fans = count(w);
   const still = reducedMotion();
   const prizes = opened(w.from, w.to);
   const rank = rankAt(w.to) > rankAt(w.from) ? RANKS[rankAt(w.to)]! : null;
   useEffect(() => {
     const timers = Array.from({ length: w.stars }, (_, i) => setTimeout(() => play((['star1', 'star2', 'star3'] as const)[i]!), still ? 0 : 200 + i * STEP));
     let raf = 0;
-    if (still || w.to === w.from) setFans(w.to);
+    if (still || w.to === w.from) setCome(1);
     else
       timers.push(
         setTimeout(() => {
           const began = performance.now();
           const tick = (now: number) => {
             const k = Math.min(1, (now - began) / 900);
-            setFans(Math.round(w.from + (w.to - w.from) * (1 - (1 - k) ** 3)));
+            setCome(1 - (1 - k) ** 3);
             if (k < 1) raf = requestAnimationFrame(tick);
           };
           raf = requestAnimationFrame(tick);
@@ -69,8 +76,14 @@ export function WinReport({ w, gear, onGear }: { w: Winnings; gear: Gear; onGear
       </p>
       <div className="fans">
         <p>
-          <b>{fans} fans</b> {w.to > w.from ? <span className="gain">+{w.to - w.from}</span> : goal && <span>Win another star for more.</span>}
+          <span>
+            <b>{fans} fans</b> {w.to > w.from && <span className="gain">+{w.to - w.from}</span>}
+          </span>
+          <span>
+            <b>{count(w.tips)} tips</b> {w.tips.to > w.tips.from && <span className="gain">+{w.tips.to - w.tips.from}</span>}
+          </span>
         </p>
+        {w.to === w.from && goal && <p>Win another star for more.</p>}
         <div className="fans-bar" aria-hidden="true">
           <i style={{ transform: `scaleX(${next ? Math.max(0, (fans - last) / (next.fans - last)) : 1})` }} />
         </div>

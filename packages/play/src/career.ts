@@ -1,5 +1,7 @@
 import { starsFor, type Stars } from '@bb/battle';
-import type { CharacterDef, InstrumentKind, WorldDef } from '@bb/schema';
+import type { CharacterDef, InstrumentKind, StickLook, WorldDef } from '@bb/schema';
+import { EMPTY, type Purse } from './purse';
+import { lookOfPair, owns, pairOf, PAIRS, PLAIN_PAIR } from './sticks';
 
 /**
  * How far you have come (ADR-0009). Everything follows from the battles won and the best score in each, so nothing here is saved
@@ -43,12 +45,8 @@ export interface Gear {
 }
 export const PLAIN: Gear = { sticks: 'plain', paint: 'plain', sound: 'plain' };
 type Item<T> = { id: string; label: string } & T;
-export const STICKS: Item<{ wood: string; tip: string; /** Lit from inside, 0 to 1. */ glow?: number }>[] = [
-  { id: 'plain', label: 'Wood', wood: '#e39a52', tip: '#f0b47a' },
-  { id: 'red', label: 'Red tips', wood: '#f2dcb4', tip: '#e0342b' },
-  { id: 'gold', label: 'Gold', wood: '#e8a91c', tip: '#ffe07a' },
-  { id: 'glow', label: 'Glow', wood: '#7dff5a', tip: '#e6ffd0', glow: 0.9 },
-];
+/** Everybody's pair and the ones won with fans. Pairs from the shop are in the purse. */
+export const STICKS: Item<{}>[] = PAIRS.filter((p) => p.from === 'start' || p.from === 'fans').map(({ id, name }) => ({ id, label: name }));
 /** Low and High must stay as easy to tell apart as they come, on the drums and on the dark lane. `plain` is the level's own colours. */
 export const PAINTS: Item<{ colors?: { low: string; high: string } }>[] = [
   { id: 'plain', label: 'As it comes' },
@@ -96,10 +94,11 @@ export const locked = (kind: Reward['kind'], id: string, fans: number) => {
   return r && r.fans > fans ? r.fans : 0;
 };
 
-/** Ids from a save, falling back to plain for anything unknown. */
-export const gearFrom = (v: unknown): Gear => {
+/** Ids from a save, falling back to plain for anything unknown, or for sticks nobody bought. */
+export const gearFrom = (v: unknown, purse: Purse = EMPTY): Gear => {
   const saved = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  return Object.fromEntries((Object.keys(PLAIN) as (keyof Gear)[]).map((k) => [k, GEAR[k].find((g) => g.id === saved[k])?.id ?? 'plain'])) as unknown as Gear;
+  const gear = Object.fromEntries((Object.keys(PLAIN) as (keyof Gear)[]).map((k) => [k, GEAR[k].find((g) => g.id === saved[k])?.id ?? 'plain'])) as unknown as Gear;
+  return typeof saved.sticks === 'string' && owns(saved.sticks, purse) ? { ...gear, sticks: saved.sticks } : gear;
 };
 
 export interface PlayerDrums {
@@ -107,11 +106,14 @@ export interface PlayerDrums {
   colors: { low: string; high: string };
   /** Which recordings answer a tap. */
   kit: InstrumentKind;
-  sticks: (typeof STICKS)[number];
+  sticks: StickLook;
 }
 /** The level's drum the way this player likes it. */
-export function playerDrums({ kind, color, color2 = '#f6b91f' }: WorldDef['playerInstrument'], gear: Gear): PlayerDrums {
+export function playerDrums({ kind, color, color2 = '#f6b91f' }: WorldDef['playerInstrument'], gear: Gear, purse: Purse): PlayerDrums {
   const of = <T extends { id: string }>(all: T[], id: string) => all.find((x) => x.id === id) ?? all[0]!;
-  return { kind, colors: of(PAINTS, gear.paint).colors ?? { low: color, high: color2 }, kit: of(SOUNDS, gear.sound).kit ?? kind, sticks: of(STICKS, gear.sticks) };
+  return { kind, colors: of(PAINTS, gear.paint).colors ?? { low: color, high: color2 }, kit: of(SOUNDS, gear.sound).kit ?? kind, sticks: sticksOf(gear, purse) };
 }
-export const instrumentOf = ({ kind, colors, sticks }: PlayerDrums): CharacterDef['instrument'] => ({ kind, color: colors.low, color2: colors.high, ...(sticks.id !== 'plain' && { sticks: sticks.id === 'red' ? sticks.tip : sticks.wood }) });
+export const sticksOf = (gear: Gear, purse: Purse) => lookOfPair(pairOf(gear.sticks) ?? PLAIN_PAIR, purse);
+export const instrumentOf = ({ kind, colors, sticks }: PlayerDrums): CharacterDef['instrument'] => ({ kind, color: colors.low, color2: colors.high, pair: sticks });
+/** On the street, sticks in hand and no drum. */
+export const carrying = (player: CharacterDef, pair: StickLook): CharacterDef => ({ ...player, instrument: { kind: 'none', color: player.instrument.color, pair } });

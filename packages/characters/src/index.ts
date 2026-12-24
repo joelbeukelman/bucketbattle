@@ -3,7 +3,7 @@ import { CharacterDef, type Rendition } from '@bb/schema';
 import { applyPose, buildRig, computeDims, type Pose, type Rig } from './rig';
 import { buildBody, buildHair, buildHead } from './parts/body';
 import { buildBottom, buildHat, buildShoes, buildSocks, buildTop } from './parts/wear';
-import { buildAccessories, buildInstrument } from './parts/props';
+import { buildAccessories, buildInstrument, carries, carrySticks } from './parts/props';
 import { buildSculpted } from './parts/sculpted';
 import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
@@ -15,6 +15,7 @@ export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Ri
 export { playSticks, createQuirks, strokeShape, STYLES, type Stroke, type Style } from './strokes';
 export type { Music } from './feel';
 export { restArms } from './arms';
+export { buildStick, STICK_LENGTH, STICK_PARTS, stickMaterial, type StickDetail } from './sticks';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
 
@@ -39,7 +40,8 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
   const { root, rig: pivots } = buildRig(d);
   const rig = pivots as Rig;
   root.name = `${def.id}@${rendition}`;
-  const grip = pose === 'drum' && def.instrument.kind !== 'none';
+  const carried = carries(def, pose);
+  const grip = (side: 'Left' | 'Right') => (pose === 'drum' && def.instrument.kind !== 'none') || (carried && side === 'Right');
   if (d.sculpted) buildSculpted(def, d, rig, grip);
   else {
     buildBody(def, d, rig, grip);
@@ -53,8 +55,9 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
     buildAccessories(def, d, rig);
   }
   const strikes = buildInstrument(def, d, rig, root, pose);
+  if (carried) carrySticks(def, d, rig);
   const { rig: bones } = consolidate(root, rig);
-  solveStances(bones, d, def);
+  solveStances(bones, d, def, carried);
   if (strikes) solveDrumming(bones, d, strikes, STYLES[def.drumming], def.id);
   applyPose(bones, pose, 0);
 
