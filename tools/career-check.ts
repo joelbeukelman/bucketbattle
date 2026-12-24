@@ -104,7 +104,7 @@ async function run(name: keyof typeof screens) {
   await near(dot);
   await page.locator('.hud-prompt.locked').waitFor();
   await shot('boss-prompt', 1500);
-  await page.locator('.hud-btn-a').click();
+  await page.locator('.hud-battle').click();
   await page.locator('.battle-songs').waitFor();
   if (!(await button('Tier 4').isDisabled())) fail('a locked boss battle can be chosen');
   await shot('songs');
@@ -120,7 +120,7 @@ async function run(name: keyof typeof screens) {
   await lifted();
   await button(/^Gold/).click();
   await shot('drums', 1500);
-  await page.getByRole('tab', { name: 'Hat' }).click();
+  await page.getByRole('tab', { name: 'Extras' }).click();
   await button('Bucket hat').click();
   await shot('hats', 2500);
   await button('Back to the game').click();

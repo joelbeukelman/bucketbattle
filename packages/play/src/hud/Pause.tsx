@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { usePlay } from '../play-world';
 import { play, setMuted } from '../sound';
 import { useGame } from '../store';
-import { PauseIcon } from './icons';
+import { PauseIcon, ViewIcon } from './icons';
+import { look } from './look';
+import { VIEW_LABELS, VIEWS } from '../scene/views';
 import { fansOf, nextReward, rankAt, RANKS, starCount } from '../career';
 
 /** Same place on the street and in a battle, so it can be found without looking (U2, U4). */
@@ -16,6 +18,7 @@ export const PauseButton = () => (
 export function PauseMenu({ fighting, end, onLeave, onHome, onChangeLook }: { /** Who you are battling. */ fighting?: string; /** Everyone is beaten: the stars you have, and what the next level asks for. */ end?: { stars: number; needed: number }; onLeave: () => void; onHome?: () => void; onChangeLook?: () => void }) {
   const { player, world } = usePlay();
   const muted = useGame((s) => s.muted);
+  const view = useGame((s) => s.view);
   const career = useGame();
   const fans = fansOf(career);
   const stars = starCount(career);
@@ -62,6 +65,24 @@ export function PauseMenu({ fighting, end, onLeave, onHome, onChangeLook }: { /*
           >
             Leave the battle
           </button>
+        )}
+        {!fighting && (
+          <div className="pause-views" role="group" aria-label="View">
+            {VIEWS.map((v) => (
+              <button
+                key={v}
+                aria-pressed={v === view}
+                onClick={() => {
+                  // Straight back to the street, to see it.
+                  resume();
+                  if (v !== view) look(v);
+                }}
+              >
+                <ViewIcon view={v} />
+                {VIEW_LABELS[v]}
+              </button>
+            ))}
+          </div>
         )}
         {onChangeLook && !fighting && (
           <button className="bb-big" onClick={onChangeLook}>

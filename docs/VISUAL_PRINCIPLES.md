@@ -112,23 +112,26 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 
 ## UI (HUD, map, studio)
 - **U1 Tokens only.** Colors, radii, spacing, type come from `packages/ui` tokens.
-- **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets;
-  big round glossy action buttons. (REF-002)
+- **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets. The street has no A and B: you tap
+  the place or the person you mean, and a button appears only while there is something to press (user, 2026-12-24).
 - **U3 Map matches the world.** Map colors are derived from the world's palette.
 - **U5 Studio chrome follows the bklmn binary kit** (user decision, 2026-12-21). White page, black
   ink, Geist for names and Geist Mono for everything else, hairlines instead of cards, very large
   section names. Color belongs to the work on stage, never to the chrome. Built in `packages/ui`;
   it applies to the studio, not to the game's HUD.
-- **U4 HUD on the edges, world in the middle.** Stats top corners, actions bottom;
-  objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
+- **U4 HUD on the edges, world in the middle.** On the street only pause, level, map and radio; sound and views are in the pause menu.
+  Everything keeps to `--top`, `--right`, `--bottom` and `--left` (`play.css`), clear of the camera, corners and home bar — check: `pnpm ui-check`.
+  Objectives off-screen are shown with an edge arrow in the accent yellow. (REF-002)
 
-- **U6 Game UI is tinted glass, lettering is cut card** (user decision, 2026-12-24). Three layers: a teal **plate**, dark **wells**
-  sunk into it for words and values, round **knobs** on top. White fills show amounts, yellow marks what is chosen, orange is the one thing
-  to press. Titles, names and buttons are in **Bucket Cut**, the wordmark's letters as a font (`pnpm font`); sentences stay in the rounded system font.
-  The tokens (`--plate`, `--well`, `--knob`, `--lit`, `--window`) are at the top of `packages/play/src/play.css`. Pictures of people sit on a
-  light `--window`, or dark hair is lost. Only cards over a still picture blur what is behind them (F6). — check: no new screen brings its own panel, button or colour.
+- **U6 Game UI is quiet warm glass, lettering is cut card** (user decision, 2026-12-24). A tinted **plate** holds words, dark **wells** are sunk
+  into it, a small **pane** sits straight on the picture. Flat: no bevels, no outlines round letters. Cream is the one thing to press, yellow marks
+  what is chosen, all other colour belongs to drums, stars and wins. **Bucket Cut**, the wordmark's letters as a font (`pnpm font`), is for titles,
+  names and that one button; everything else is in the rounded system face, in normal case. Six text sizes (`--t-note` to `--t-big`), in rem, so they follow
+  the phone's text size. Reduced transparency and increased contrast get solid plates. Pictures of people sit on a light `--window`, or dark hair is lost.
+  Only cards over a still picture blur what is behind them (F6). — check: no new screen brings its own panel, button, colour or text size.
 
 ## Change log
+- 2026-12-24: U2, U4 and U6 made quieter for iOS, in the spirit of Monument Valley: no A and B, fewer things on the street, flat cream button, six text sizes, safe areas on every side (user).
 - 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).
 - 2026-12-24: W5: bird's-eye and first-person views next to the city view (user).
 - 2026-12-22: W5 exception for battles: side by side, then first person (user).

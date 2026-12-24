@@ -14,6 +14,7 @@
     "battle-check": "tsx tools/battle-check.ts",
     "radio-check": "tsx tools/radio-check.ts",
     "flow-check": "tsx tools/flow-check.ts",
+    "ui-check": "tsx tools/ui-check.ts",
     "touch-check": "tsx tools/touch-check.ts",
     "career-check": "tsx tools/career-check.ts",
     "lesson-check": "tsx tools/lesson-check.ts",

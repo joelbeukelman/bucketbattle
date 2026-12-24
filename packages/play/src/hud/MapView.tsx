@@ -90,8 +90,9 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       height={size * dpr}
       style={{ width: size, height: size, display: 'block' }}
       onPointerDown={(e) => {
+        // The small one is only a picture, on a button.
+        if (!full) return;
         e.stopPropagation();
-        if (!full) return useGame.getState().toggleMap(true);
         // Tap on the full map sets a walking target.
         const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
         const [wx, wz] = proj.toWorld(e.clientX - rect.left, e.clientY - rect.top);

@@ -11,6 +11,8 @@ import type { CameraPose } from '../battle/transition';
 export type View = 'city' | 'bird' | 'eyes';
 export const VIEWS: View[] = ['city', 'bird', 'eyes'];
 export const VIEW_NAMES: Record<View, string> = { city: 'City view', bird: "Bird's-eye view", eyes: 'First person' };
+/** The same, short enough for three side by side. */
+export const VIEW_LABELS: Record<View, string> = { city: 'City', bird: 'Bird’s eye', eyes: 'First person' };
 export const nextView = (v: View) => VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length]!;
 export const isView = (v: unknown): v is View => VIEWS.includes(v as View);
 

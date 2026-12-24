@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { addStride, applyPose, createLife, type Gesture } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle, route } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
-import { usePlay } from '../play-world';
+import { takesYouOn, usePlay } from '../play-world';
 import { cut, turnTo } from '../battle/transition';
 import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
 import { live, teleport, useGame } from '../store';
@@ -68,6 +68,7 @@ export function Player() {
         /** Look at the street another way: `view('bird')`. */
         view: (view: View) => useGame.setState({ view }),
         live,
+        game: useGame.getState,
       };
     }
   }, [encounters, spawn]);
@@ -208,8 +209,8 @@ export function Player() {
     if (!battle && useGame.getState().nearbyEncounter !== nearId) {
       const game = useGame.getState();
       game.setNearby(nearId);
-      // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch.
-      if (near && !game.won.has(near.id) && !winsNeeded(encounters, near, game.won)) game.setBattle(near.id);
+      // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch: tapping them asks.
+      if (near && (game.asked === near.id ? takesYouOn(encounters, near, game.won) : !game.won.has(near.id) && !winsNeeded(encounters, near, game.won))) game.setBattle(near.id);
     }
 
     // Reveal blocks around the player on the map (fog of war, W8).

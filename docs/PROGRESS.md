@@ -21,6 +21,17 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 49: A quieter interface, ready for iPhone, iPad and Duo
+- User asked for a mobile check against Apple's guidelines, wants to ship on iOS with iPad and iPhone Duo, "a bit more refined", likes ustwo. Approved direction: colour and lettering for the world, not the controls.
+- **A and B are gone.** Tapping a musician walks you over and asks them to battle, beaten ones too (`pick` in `aim.ts`, `asked` in the store). Standing beside someone who takes you on shows one button: Battle, Rematch or Replay. The mini-map is a button.
+- Sound and the three views moved into the pause menu; `v` still changes the view on a keyboard. The pale cloud round the street is gone.
+- Safe areas on all four sides, from four shared values in `play.css`. On an iPhone on its side, buttons used to sit under the Dynamic Island. The arrow to the next musician keeps clear of the controls too.
+- Six text sizes in rem, following the phone's text size setting. Solid plates for Reduce Transparency and Increase Contrast. The "won" badge is dark enough to read.
+- Fixed: the whole screen could slide up by the height of the note lane after a battle, when the result card took focus (`overflow: clip` on `.bb-game`).
+- `career-check` looked for the old Hat tab; it uses Extras now.
+- New `pnpm ui-check`: six screens at nine sizes; fails on anything outside the safe area, under 44 px or overlapping.
+- Next: iPad and Duo layouts (the home menu floats beside the people on an upright iPad, cards lie across the Duo's fold), then an iOS app with vibration on drum hits. Duo sizes still need checking in Apple's simulator.
+
 ## 2026-12-24 — Session 48: Swap one piece, and warm glass
 - User: add the "swap one piece" option. It sits at the end of the Outfit tab: Top, Legs, Socks (with shorts only) and Shoes, closed until tapped.
 - A swapped garment joins the colour set being worn. Without one it comes in the colours of the outfit it belongs to, and "Original" now works for mixed clothes too.
