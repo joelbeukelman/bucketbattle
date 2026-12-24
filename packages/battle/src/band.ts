@@ -22,20 +22,20 @@ export const RECORDED: Record<BackingVoice, readonly number[]> = {
 const TAKES: Partial<Record<BackingVoice, number>> = { chug: 3 };
 /** Under the drums, never over them. */
 const LEVEL: Record<BackingVoice, number> = {
-  bass: 0.3,
-  electric: 0.17,
+  bass: 0.372,
+  electric: 0.175,
   pick: 0.12,
   tuba: 0.24,
-  keys: 0.1,
+  keys: 0.105,
   dust: 0.08,
   guitar: 0.07,
   chug: 0.14,
   strum: 0.18,
-  strumstick: 0.2,
-  trombone: 0.1,
-  trumpet: 0.15,
+  strumstick: 0.225,
+  trombone: 0.124,
+  trumpet: 0.229,
   synth: 0.12,
-  swell: 0.055,
+  swell: 0.057,
 };
 const RELEASE = 0.06;
 
