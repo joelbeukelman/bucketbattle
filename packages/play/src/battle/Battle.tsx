@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { winsNeeded, battleResult, battleTrack, createDrums, LOUD, loudnessOf, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, SPIRITED, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
+import { winsNeeded, battleResult, battleTrack, createDrums, hitsOf, lagOf, LOUD, loudnessOf, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, settled, SPIRITED, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
@@ -16,6 +16,9 @@ import { PauseButton } from '../hud/Pause';
 const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrowright: 'high' };
 const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J']];
 const percent = (s: number) => `${Math.round(s * 100)}%`;
+
+/** How far off this player's taps sit on this phone (see `lagOf`). Kept from battle to battle. */
+let lag = 0;
 
 interface Run {
   drums: Drums;
@@ -146,15 +149,17 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
       // Score when the finger landed, not when a busy frame got round to telling us.
       const late = Math.min(0.1, Math.max(0, (performance.now() - stamp) / 1000));
       const time = r.player.time() - late;
-      const i = roundOfHit(plan, time);
-      const inRound = () => scoreRound(plan.rounds[i]!, r.hits.filter((h) => roundOfHit(plan, h.time) === i));
-      const before = i >= 0 ? inRound().marks : [];
+      const old = r.hits.slice();
       r.hits.push({ pad, time });
+      lag = lagOf(plan, r.hits, lag);
+      const i = roundOfHit(plan, time - lag);
+      const inRound = (hits: Hit[]) => scoreRound(plan.rounds[i]!, hitsOf(plan, hits, i, lag));
+      const before = i >= 0 ? inRound(old).marks : [];
       const { heard } = show.current;
       heard.count++;
       heard.mark = null;
       if (i < 0) return;
-      const score = inRound();
+      const score = inRound(r.hits);
       // The ripple on the drum says how well it matched.
       tap.mark = score.marks.find((m, n) => m !== 'miss' && before[n] === 'miss') ?? null;
       heard.mark = tap.mark;
@@ -225,17 +230,16 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
       const { round, part } = partAt(plan, t);
       const now = plan.rounds[round]!;
       const pages = pagesOf(now);
-      const along = part === 'count' ? 0 : Math.min(0.9999, Math.max(0, (t - (part === 'reply' ? now.reply : now.call)) / (now.reply - now.call))) * pages;
+      const along = part === 'count' || part === 'ready' ? 0 : Math.min(0.9999, Math.max(0, (t - (part === 'call' ? now.call : now.reply)) / (now.end - now.reply))) * pages;
       const page = Math.floor(along);
       if (`${round}${part}${page}` !== shown) {
         if (!shown.startsWith(`${round}${part}`) && part === 'call') setLive(null);
         shown = `${round}${part}${page}`;
         setAt({ round, part, page });
       }
-      // A round is settled once its last note can no longer be hit.
-      if (scored < plan.rounds.length && t > plan.rounds[scored]!.end + plan.rounds[scored]!.window) {
+      if (scored < plan.rounds.length && settled(plan.rounds[scored]!, t)) {
         const i = scored++;
-        const s = scoreRound(plan.rounds[i]!, r.hits.filter((h) => roundOfHit(plan, h.time) === i));
+        const s = scoreRound(plan.rounds[i]!, hitsOf(plan, r.hits, i, lag));
         totals.push(s.score);
         setScores((all) => [...all, s]);
         if (scored === plan.rounds.length) {
@@ -263,9 +267,9 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
       }
       if (head.current) {
         head.current.style.left = `${(along - page) * 100}%`;
-        head.current.style.opacity = part === 'count' ? '0' : '1';
+        head.current.style.opacity = part === 'count' || part === 'ready' ? '0' : '1';
       }
-      if (beat.current) beat.current.textContent = String(Math.min(4, Math.max(1, Math.floor((t - now.start) / now.beat) + 1)));
+      if (beat.current) beat.current.textContent = String(Math.min(4, Math.max(1, Math.floor((t - (part === 'ready' ? now.ready : now.start)) / now.beat) + 1)));
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -347,6 +351,10 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
               </>
             ) : at.part === 'call' ? (
               `Listen to ${label}`
+            ) : at.part === 'ready' ? (
+              <>
+                Get ready <span ref={beat} aria-hidden="true" />
+              </>
             ) : at.part === 'reply' ? (
               'Your turn'
             ) : (
@@ -452,8 +460,8 @@ function Lane({ round, page, part, score, head }: { round: LessonRound; page: nu
   const early = beat / 8;
   // Dots shrink before two on one drum would touch.
   const gap = useMemo(() => Math.min(...(['low', 'high'] as const).flatMap((pad) => notes.filter((n) => n.pad === pad).map((n, i, all) => (i ? n.time - all[i - 1]!.time : Infinity)))), [notes]);
-  // During the count-in the coming pattern stays hidden: you hear it first.
-  const show = part === 'call' || part === 'reply';
+  // During the count-in the coming pattern stays hidden: you hear it first. The count-off shows it empty, ready to fill.
+  const show = part === 'call' || part === 'ready' || part === 'reply';
   return (
     <div className={`battle-lane ${part}`} aria-hidden="true">
       {Array.from({ length: bars * 4 }, (_, i) => (
@@ -461,7 +469,7 @@ function Lane({ round, page, part, score, head }: { round: LessonRound; page: nu
       ))}
       {show &&
         notes.map((n, i) => n.time >= from - early && n.time < from + length - early && (
-          <b key={i} className={`${n.pad} ${n.grace ? 'grace' : ''} ${part === 'reply' ? (score?.marks[i] ?? 'miss') : 'heard'}`} style={{ left: `${((n.time - from) / length) * 100}%`, '--gap': `${(gap / length) * 88}%` } as React.CSSProperties} />
+          <b key={i} className={`${n.pad} ${n.grace ? 'grace' : ''} ${part === 'call' ? 'heard' : part === 'reply' ? (score?.marks[i] ?? 'miss') : 'miss'}`} style={{ left: `${((n.time - from) / length) * 100}%`, '--gap': `${(gap / length) * 88}%` } as React.CSSProperties} />
         ))}
       <div ref={head} className="battle-head" />
     </div>

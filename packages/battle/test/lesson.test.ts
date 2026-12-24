@@ -26,7 +26,8 @@ describe('the curriculum', () => {
     expect(lessonProblems(l, tier)).toEqual([]);
     const plan = planLesson(l, tier);
     const round = plan.rounds.at(-1)!;
-    expect(round.end).toBeCloseTo(((tier.bars + 1) * 240) / l.bpm);
+    // The count-in, everyone's bars, and a bar of count-off in every round.
+    expect(round.end).toBeCloseTo(((tier.bars + 1 + plan.rounds.length) * 240) / l.bpm);
     const perfect = round.notes.map((n): Hit => ({ pad: n.pad, time: round.reply + n.time }));
     expect(perfect.every((h) => roundOfHit(plan, h.time) === plan.rounds.length - 1)).toBe(true);
     expect(scoreRound(round, perfect)).toMatchObject({ score: 1, extra: 0 });
@@ -83,13 +84,30 @@ describe('playing a lesson', () => {
     const plan = planLesson(get('gallop'), tierOf('gallop'));
     const drums = lessonTrack(plan, false).cues.filter((c) => 'pad' in c);
     expect(drums.length).toBe(plan.rounds.length * plan.rounds[0]!.notes.length);
-    expect(drums.every((c) => plan.rounds.some((r) => c.at >= r.call - FLAM && c.at < r.reply - 1e-9))).toBe(true);
+    expect(drums.every((c) => plan.rounds.some((r) => c.at >= r.call - FLAM && c.at < r.ready - 1e-9))).toBe(true);
+  });
+  it('keeps the click on time however late the phone sounds', () => {
+    vi.useFakeTimers();
+    let clock = 10;
+    const slack: number[] = [];
+    const drums = { hit: () => {}, note: () => {}, click: (at: number) => void slack.push(at - clock), now: () => clock - 0.35, clock: () => clock } as unknown as Drums;
+    const player = playTrack(drums, 'snare', loopTrack({ pattern: 'R - L -', stepsPerBeat: 2, bpm: 97 }, 8, true));
+    // What you hear trails what is being played.
+    expect(player.time()).toBeLessThan(-0.35);
+    for (let i = 0; i < 200; i++) {
+      clock += 0.04;
+      vi.advanceTimersByTime(40);
+    }
+    player.stop();
+    vi.useRealTimers();
+    expect(slack.length).toBeGreaterThan(10);
+    expect(Math.min(...slack)).toBeGreaterThan(0);
   });
   it('changes tempo without losing its place, or playing anything twice', () => {
     vi.useFakeTimers();
     let now = 10;
     const hits: number[] = [];
-    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, setMuted: () => {}, pause: () => {}, resume: async () => {}, close: () => {} };
+    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, clock: () => now, setMuted: () => {}, pause: () => {}, resume: async () => {}, close: () => {} };
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 25; i++) {
         now += 0.04;

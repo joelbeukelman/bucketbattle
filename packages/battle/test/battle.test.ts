@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BackingDef, CurriculumDef, GrooveDef, lessonsOf, RudimentDef, WorldDef } from '@bb/schema';
-import { battleResult, battleTrack, partAt, planBattle, roundOfHit, scoreRound, SLOW, winsNeeded, type Hit } from '../src';
+import { battleResult, battleTrack, hitsOf, lagOf, partAt, planBattle, roundOfHit, scoreRound, SLOW, winsNeeded, type Hit } from '../src';
 
 const read = (f: string) => JSON.parse(readFileSync(`assets/data/rudiments/${f}.json`, 'utf8'));
 const curriculum = CurriculumDef.parse(read('curriculum'));
@@ -16,12 +16,12 @@ const track = plan.rounds[1]!;
 const play = (shift = 0): Hit[] => track.notes.map((n) => ({ pad: n.pad, time: track.reply + n.time + shift }));
 
 describe('planBattle', () => {
-  it('starts slowly, counts in again when the speed changes, and always has an odd number of rounds', () => {
+  it('starts slowly, counts in again when the speed changes, counts you off before every reply, and always has an odd number of rounds', () => {
     const slow = 8 / 3;
-    const at = 3 * slow;
-    const want = [[0, slow, 2 * slow, 3 * slow], [at, at + 2, at + 4, at + 6], [at + 6, at + 6, at + 8, at + 10]];
-    plan.rounds.forEach((r, i) => [r.start, r.call, r.reply, r.end].forEach((t, k) => expect(t).toBeCloseTo(want[i]![k]!)));
-    expect([1, 3, 6, at + 1, at + 7, at + 11].map((t) => partAt(plan, t).part)).toEqual(['count', 'call', 'reply', 'count', 'call', 'over']);
+    const at = 4 * slow;
+    const want = [[0, slow, 2 * slow, 3 * slow, 4 * slow], [at, at + 2, at + 4, at + 6, at + 8], [at + 8, at + 8, at + 10, at + 12, at + 14]];
+    plan.rounds.forEach((r, i) => [r.start, r.call, r.ready, r.reply, r.end].forEach((t, k) => expect(t).toBeCloseTo(want[i]![k]!)));
+    expect([1, 3, 6, 9, at + 1, at + 9, at + 11, at + 15].map((t) => partAt(plan, t).part)).toEqual(['count', 'call', 'ready', 'reply', 'count', 'call', 'ready', 'over']);
     for (const n of [1, 2, 3]) expect(planBattle(Array(n).fill(quarters), tier).rounds.length % 2).toBe(1);
   });
 });
@@ -41,6 +41,26 @@ describe('scoreRound', () => {
   });
 });
 
+describe('a phone that sounds late', () => {
+  /** A whole battle, every tap `lag` seconds off and a little uneven. */
+  const played = (p: ReturnType<typeof planBattle>, lag: number): Hit[] => p.rounds.flatMap((r) => r.notes.map((n, i) => ({ pad: n.pad, time: r.reply + n.time + lag + ((i % 3) - 1) * 0.008 }))).sort((a, b) => a.time - b.time);
+  it.each([-0.18, -0.1, 0, 0.1, 0.18])('playing %d s off, but in time, wins every round of every lesson', (lag) => {
+    for (const l of lessons) {
+      const p = planBattle([l], curriculum.tiers[l.tier]!);
+      const hits = played(p, lag);
+      p.rounds.forEach((r, i) => {
+        const soFar = hits.filter((h) => h.time < r.end + 0.2);
+        expect(scoreRound(r, hitsOf(p, soFar, i, lagOf(p, soFar))).score, `${l.id}, round ${i}`).toBeGreaterThan(0.9);
+      });
+    }
+  });
+  it('keeps what it knew until there is enough to go on, and never forgives uneven playing', () => {
+    expect(lagOf(plan, played(plan, 0.1).slice(0, 3), 0.05)).toBe(0.05);
+    const uneven = track.notes.map((n, i): Hit => ({ pad: n.pad, time: track.reply + n.time + (i % 2 ? 0.17 : -0.17) }));
+    expect(scoreRound(track, hitsOf(plan, uneven, 1, lagOf(plan, uneven))).score).toBeLessThan(0.6);
+  });
+});
+
 it('most rounds wins', () => {
   expect(battleResult([1, 0.6, 0], 0.6)).toMatchObject({ won: true, rounds: 2 });
   expect(battleResult([1, 0.59, 0], 0.6).won).toBe(false);
@@ -57,9 +77,10 @@ describe('shipped battles', () => {
       const mash: Hit[] = [];
       for (let at = r.reply; at < r.end; at += 0.1) mash.push({ pad: 'low', time: at }, { pad: 'high', time: at });
       expect(scoreRound(r, mash).score).toBeLessThan(0.6);
+      expect(scoreRound(r, hitsOf(p, mash, i, lagOf(p, mash))).score).toBeLessThan(0.6);
     });
   });
-  it('the band sits out the slow round and every count-in', () => {
+  it('the band sits out the slow round, every count-in and every count-off', () => {
     const mine = lessons.filter((l) => l.characterId === '00-busker');
     const p = planBattle(mine, curriculum.tiers[0]!);
     const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.id))).cues;
@@ -68,6 +89,10 @@ describe('shipped battles', () => {
     for (const { slow, rounds } of p.parts) {
       const [from, to] = [rounds[0]!.start, rounds.at(-1)!.end];
       const notes = cues.filter((c) => 'voice' in c && c.at >= from - 1e-6 && c.at < to - 1e-6);
+      for (const r of rounds) {
+        expect(cues.filter((c) => c.at > r.ready - 1e-6 && c.at < r.reply - 0.1).map((c) => 'click' in c && c.click)).toEqual(['count', 'count', 'count', 'count']);
+        expect(notes.every((c) => !('length' in c) || c.at >= r.ready || c.at < r.call || c.at + c.length <= r.ready + 1e-6)).toBe(true);
+      }
       if (slow) expect(notes).toEqual([]);
       else expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(rounds[0]!.call);
     }
