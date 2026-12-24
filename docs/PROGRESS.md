@@ -21,6 +21,10 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 44: smaller ears for players
+- User: bring the ears down for everyone, after seeing saved characters with the new head.
+- New measurement `ear` (0.7 for Pocket) scales every player character's ears in battle and the creator, saved ones included. Pocket's own keep their drawn size, the band's are measured from their sheets, and the slider works as before.
+
 ## 2026-12-24 — Session 43: saved characters match Pocket
 - User: switch the saved characters to the new proportions too.
 - When the game opens, every saved character and unfinished draft takes Pocket's current proportions. Names, clothes, colours, sliders and progress stay, and so does the street version.

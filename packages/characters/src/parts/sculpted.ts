@@ -53,7 +53,7 @@ export function sculptedDims(def: CharacterDef): Dims {
     torsoLen,
     footL: H * m.footLength,
     footW: H * m.footWidth,
-    earScale: b.earScale,
+    earScale: b.earScale * m.ear,
     headZ: H * m.headForward,
     kneeZ: -H * m.ankleBack * 0.394,
     ankleZ: -H * m.ankleBack,

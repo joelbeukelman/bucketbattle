@@ -73,6 +73,8 @@ export const Measured = z.object({
   noseY: share(0.32),
   mouthY: share(0.158),
   earY: share(0.345),
+  /** Ear size; the `earScale` slider multiplies it. */
+  ear: times(),
   nose: times(),
   brow: times(),
   /** Skin between the brows, each side of the middle, as a share of head height. */
