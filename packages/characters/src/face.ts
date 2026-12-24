@@ -55,8 +55,12 @@ export function setFace(rig: Rig, f: Face, gaze: readonly [x: number, y: number]
     brow.position.y += (f.brows * 0.3 + f.skew * sx * 0.26 - f.shut * 0.1) * r;
     brow.rotation.z = -sx * f.worry * 0.32 + f.skew * 0.1;
     const mouth = rig[`Mouth${side}`];
-    const rest = mouth.userData.curve as number;
+    const rest = (mouth.userData.curve as number | undefined) ?? 0;
     mouth.rotation.z = sx * Math.abs(f.smile) * ((f.smile > 0 ? 0.72 : -0.6) - rest);
   }
+  // The battle version has lips instead: one surface, from the character's own rest towards a full smile or frown.
+  const own = rig.Head.userData as { mouth?: (curve: number, open: number) => void; deadpan?: number };
+  const rest = own.deadpan ?? 0;
+  own.mouth?.(rest + Math.abs(f.smile) * (Math.sign(f.smile) - rest), f.open);
   rig.Jaw.scale.set(0.62 + 0.38 * Math.max(0, f.smile), Math.max(1e-3, f.open), Math.max(1e-3, Math.min(1, f.open * 6)));
 }

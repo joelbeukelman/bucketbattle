@@ -53,6 +53,7 @@
   "instrument": { "kind": "snare", "color": "#e07b2e", "color2": "#c8c8c8" },
   "reference": "docs/references/images/char-03-country-front.jpg",
   "history": [
+    { "date": "2026-12-24", "note": "Mouth: full lips, teeth and a tongue that move with the mood (docs/characters/SCULPTED.md)." },
     { "date": "2026-12-23", "note": "Drumming: bigger strokes for the whole cast (user)." },
     { "date": "2026-12-23", "note": "Drumming: new stroke, playing in the \"shuffle\" style (docs/characters/DRUMMING.md)." },
     { "date": "2026-12-23", "note": "Arms: moving shoulders, real elbows and a stance of their own (one hand at the belt)." },
