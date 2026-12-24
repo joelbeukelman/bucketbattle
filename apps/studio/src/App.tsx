@@ -22,6 +22,9 @@ const ITEMS: SwitchItem[] = [
   { href: href('environments'), name: 'Environments', note: environmentFiles.map((e) => e.name).join(', ') },
   { href: href('lessons'), name: 'Lessons', note: `${lessonFiles.length} in ${curriculum.courses.length} courses` },
 ];
+/** Shown inside the bklmn hub, which has its own header right above this page. */
+const IN_HUB = new URLSearchParams(location.search).get('in') === 'binary' && window.parent !== window;
+if (IN_HUB) document.documentElement.dataset.in = 'hub';
 const TEACHERS = curriculum.courses.map((c) => characterFiles.find((f) => f.id === c.characterId)!);
 
 function Picks({ section, items, current, dirty }: { section: Section; items: { id: string; name: string }[]; current: string; dirty: Record<string, unknown> }) {
@@ -46,6 +49,9 @@ export function App() {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [section, item]);
   const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty(), sticks: sticks.useDirty() };
+
+  // In the hub, the studio's front page lists everything itself: it only needs a bar for edits to send.
+  const bar = !IN_HUB || section !== 'hub' || Object.values(edits).some((e) => Object.keys(e).length > 0);
 
   let nav: ReactNode = null;
   let page: ReactNode = <Hub />;
@@ -77,21 +83,23 @@ export function App() {
 
   return (
     <div className="app">
-      <TopBar crumb={section === 'hub' ? 'bucket battle' : section} onSwitch={() => setOpen(true)}>
-        {nav}
-        <div className="right">
-          <SendEdits />
-          {section === 'hub' ? (
-            <a className="btn primary" href={href('playtest')}>
-              Play
-            </a>
-          ) : (
-            <a className="btn ghost" href={href('hub')}>
-              Hub
-            </a>
-          )}
-        </div>
-      </TopBar>
+      {bar && (
+        <TopBar crumb={section !== 'hub' ? section : IN_HUB ? 'sections' : 'bucket battle'} onSwitch={() => setOpen(true)}>
+          {nav}
+          <div className="right">
+            <SendEdits />
+            {section === 'hub' ? (
+              <a className="btn primary" href={href('playtest')}>
+                Play
+              </a>
+            ) : (
+              <a className="btn ghost" href={href('hub')}>
+                {IN_HUB ? 'All' : 'Hub'}
+              </a>
+            )}
+          </div>
+        </TopBar>
+      )}
       {page}
       <Switcher items={ITEMS} open={open} setOpen={setOpen} />
     </div>
