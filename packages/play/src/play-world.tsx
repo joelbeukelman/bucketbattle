@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { winsNeeded } from '@bb/battle';
 import type { BackingDef, BattleConfig, CharacterDef, CurriculumDef, EncounterDef, EnvironmentDef, LessonDef, MusicianDef, WorldDef } from '@bb/schema';
 import { layoutWorld, resolvePoint, type WorldLayout } from '@bb/world';
 
@@ -58,6 +59,9 @@ export interface PlaySources {
 
 /** Names one battle in saved progress. The first tier keeps the plain id, as it was before levels had several. */
 export const battleId = (world: WorldDef, id: string, tier: number) => (tier === world.tiers[0] ? id : `${id}@${tier}`);
+
+/** Will they battle you if you ask? A boss who won't take you on yet still plays your old battles. */
+export const takesYouOn = (all: PlacedEncounter[], e: PlacedEncounter, won: ReadonlySet<string>) => !winsNeeded(all, e, won) || e.songs.length > 1;
 
 /** The tier a player has reached: the first with somebody left to beat, or the last. */
 export const tierReached = (world: WorldDef, won: readonly string[]) => world.tiers.find((t) => !world.encounters.every((e) => won.includes(battleId(world, e.id, t)))) ?? world.tiers.at(-1)!;

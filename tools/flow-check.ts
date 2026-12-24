@@ -59,6 +59,11 @@ async function run(name: keyof typeof screens) {
     if (tab === 'Outfit') {
       await button('Skater').click();
       await button('Candy').click();
+      await button('Shoes').click();
+      await button('Hi-tops').click();
+      await shot('swap', 1800);
+      await button('Top').click();
+      await button('Flannel').click();
     }
     if (tab === 'Body') await button('Lanky').click();
     if (tab === 'Face') await button('Big ears').click();
@@ -81,6 +86,7 @@ async function run(name: keyof typeof screens) {
   await lifted();
   await shot('street', 1500);
   const made = await saved();
+  if (made.characters?.[0]?.look.top.kind !== 'flannel-open' || made.characters[0].look.shoes.kind !== 'hi-tops') fail('the swapped pieces were not saved');
   if (made.characters?.[0]?.look.name !== 'Maple' || made.characters[0].look.hair.color !== '#e5573f' || made.draft) fail(`the character was not saved: ${JSON.stringify(made).slice(0, 200)}`);
 
   // Walk, pause, go home, come back to the same spot.

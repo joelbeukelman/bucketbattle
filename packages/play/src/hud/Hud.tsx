@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { winsNeeded } from '@bb/battle';
-import { usePlay } from '../play-world';
+import { takesYouOn, usePlay } from '../play-world';
 import { live, useGame } from '../store';
-import { setMuted } from '../sound';
 import { PauseButton } from './Pause';
 import { MapView } from './MapView';
-import { VIEW_NAMES } from '../scene/views';
+import { nextView } from '../scene/views';
+import { look } from './look';
 import { RadioPlayer } from '../radio/RadioPlayer';
-import { FansIcon, SoundIcon, TipsIcon, ViewIcon } from './icons';
+import { FansIcon, TipsIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
 import { tipsOf } from '../purse';
@@ -30,7 +30,7 @@ function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: n
   );
 }
 
-/** U4: stats on the top edge, actions bottom-right in thumb reach (U2), world in the middle. */
+/** U4: the street is the interface. Pause, level and map on the top edge, the radio below, and an offer to battle when there is one. */
 export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades out while the camera flies into a battle. */ away?: boolean }) {
   const { encounters, world, tier } = usePlay();
   const root = useRef<HTMLDivElement>(null);
@@ -43,9 +43,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   }, []);
   const nearby = useGame((s) => s.nearbyEncounter);
   const mapOpen = useGame((s) => s.mapOpen);
-  const muted = useGame((s) => s.muted);
   const paused = useGame((s) => s.paused);
-  const view = useGame((s) => s.view);
   const toast = useGame((s) => s.toast);
   const encounter = encounters.find((e) => e.id === nearby);
 
@@ -57,7 +55,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const tips = tipsOf({ won, best, purse });
   /** A boss who won't take you on yet still plays your old battles. */
   const old = !!encounter && encounter.songs.length > 1;
-  const open = !!encounter && (!needed || old);
+  const open = !!encounter && takesYouOn(encounters, encounter, won);
 
   // Coming back from a win that opened a boss: say so once.
   const wins = useRef(announced);
@@ -71,15 +69,6 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     if (boss) useGame.getState().showToast(`${boss.label} is ready to battle you`);
   }, [won, encounters]);
 
-  const changeView = () => {
-    const g = useGame.getState();
-    if (g.battle) return;
-    g.changeView();
-    const { view } = useGame.getState();
-    const how = matchMedia('(pointer: coarse)').matches ? 'Two fingers' : 'Right-drag';
-    g.showToast(`${VIEW_NAMES[view]}. ${how} to ${view === 'city' ? 'slide the view' : 'look around'}`);
-  };
-
   const interact = () => {
     if (open && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
@@ -89,7 +78,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
-      if (k === 'v' && !e.repeat) changeView();
+      if (k === 'v' && !e.repeat && !useGame.getState().battle) look(nextView(useGame.getState().view));
       if (k === 'm' || k === 'b') useGame.getState().toggleMap();
     };
     window.addEventListener('keydown', onKey);
@@ -100,15 +89,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
       <div className="hud-top">
         <div className="hud-left">
-          <div className="hud-tools">
-            <PauseButton />
-            <button className="hud-sound" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
-              <SoundIcon muted={muted} />
-            </button>
-            <button className="hud-view" onClick={changeView} aria-label={`Change view. Now: ${VIEW_NAMES[view]}`}>
-              <ViewIcon view={view} />
-            </button>
-          </div>
+          <PauseButton />
           <div className="hud-chips">
           <LevelRing name={world.name} tier={world.tiers.indexOf(tier) + 1} tiers={world.tiers.length} />
           <div className="hud-chip hud-level">
@@ -125,56 +106,66 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           )}
           </div>
         </div>
-        <div className="hud-minimap">
-          <MapView size={box.w < 500 ? 104 : 150} />
-        </div>
+        <button
+          className="hud-minimap"
+          aria-label="Map"
+          onClick={(e) => {
+            // Left in focus, the space bar would open the map again and not start a battle.
+            if (e.detail) e.currentTarget.blur();
+            useGame.getState().toggleMap(true);
+          }}
+        >
+          <MapView size={box.w < 560 || box.h < 480 ? 68 : 116} />
+        </button>
       </div>
 
-      <div className="hud-arrow" ref={(el) => void (live.arrow = el)} />
+      <div className="hud-way">
+        <div className="hud-arrow" ref={(el) => void (live.arrow = el)} />
+      </div>
 
-      {encounter && (
-        <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
-          {needed ? (
-            <>
-              <strong>{encounter.label}</strong> is a boss. Win {needed} more {needed === 1 ? 'battle' : 'battles'} first{old && <>, or tap <span className="key">A</span> to replay an old one</>}
-            </>
-          ) : (
-            <>
-              <strong>{encounter.label}</strong> {won.has(encounter.id) ? <><Stars n={starsOf(encounter.id, { won, best })} /> wants a rematch</> : 'is playing'}. Tap <span className="key">A</span> to battle
-            </>
-          )}
-        </div>
-      )}
-      <div className="hud-dock">
-        {onNext && (
-          <button className="hud-next" onClick={onNext}>
-            Go to the next level
-          </button>
+      <div className="hud-low">
+        {encounter && (
+          <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
+            <p>
+              <strong>{encounter.label}</strong>{' '}
+              {needed ? (
+                `is a boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
+              ) : won.has(encounter.id) ? (
+                <>
+                  <Stars n={starsOf(encounter.id, { won, best })} /> wants a rematch
+                </>
+              ) : (
+                'is ready when you are'
+              )}
+            </p>
+            {open && (
+              <button className="hud-battle" onClick={interact}>
+                {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}
+              </button>
+            )}
+          </div>
         )}
-        <RadioPlayer />
+        <div className="hud-dock">
+          {onNext && (
+            <button className="hud-next" onClick={onNext}>
+              Go to the next level
+            </button>
+          )}
+          <RadioPlayer />
+        </div>
       </div>
       {toast && <div className="hud-toast">{toast}</div>}
-
-      <div className="hud-buttons">
-        <button className="hud-btn hud-btn-b" onPointerDown={(e) => (e.stopPropagation(), useGame.getState().toggleMap())} aria-label="Map">
-          B
-        </button>
-        <button
-          className="hud-btn hud-btn-a"
-          style={{ '--glow': open ? 1 : 0 } as CSSProperties}
-          disabled={!open}
-          onPointerDown={(e) => (e.stopPropagation(), interact())}
-          aria-label="Battle"
-        >
-          A
-        </button>
-      </div>
 
       {mapOpen && (
         <div className="hud-fullmap" onPointerDown={() => useGame.getState().toggleMap(false)}>
           <div className="hud-fullmap-card" onPointerDown={(e) => e.stopPropagation()}>
             <MapView size={Math.max(120, Math.min(box.w - 56, box.h - 120))} full />
-            <p>Tap the map to walk there, or <span className="key">B</span> to close</p>
+            <div>
+              <p>Tap a place to walk there</p>
+              <button className="bb-quiet" onClick={() => useGame.getState().toggleMap(false)}>
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

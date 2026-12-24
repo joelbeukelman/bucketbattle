@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { loadStation, saveStation } from './radio/stations';
 import { PLAIN, type Gear } from './career';
 import { EMPTY, type Purse } from './purse';
-import { CITY_YAW, nextView, type View } from './scene/views';
+import { CITY_YAW, type View } from './scene/views';
 
 /** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
 export type Milestone = 'walked' | 'opened-map' | 'found-musician' | 'challenged' | 'won';
@@ -12,6 +12,8 @@ interface GameState {
   reach: (m: Milestone) => void;
   /** Tap-to-move destination (world x, z) or null. */
   target: [number, number] | null;
+  /** The musician you tapped, on your way to them: they battle you once you are there, beaten or not. */
+  asked: string | null;
   nearbyEncounter: string | null;
   /** Encounters walked up to in this run; the edge arrow moves on to the next one. */
   met: Set<string>;
@@ -35,11 +37,11 @@ interface GameState {
   view: View;
   /** The camera is, or is on its way to or from, down among the buildings, so they need all their sides. */
   low: boolean;
-  changeView: () => void;
+  setView: (view: View) => void;
   /** Id of the radio station you're tuned to; null is off. Remembered on this device. */
   station: string | null;
   setStation: (id: string | null) => void;
-  setTarget: (t: [number, number] | null) => void;
+  setTarget: (t: [number, number] | null, asked?: string | null) => void;
   setNearby: (id: string | null) => void;
   win: (id: string, score: number) => void;
   setBattle: (id: string | null) => void;
@@ -55,6 +57,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (!get().milestones.has(m)) set({ milestones: new Set([...get().milestones, m]) });
   },
   target: null,
+  asked: null,
   nearbyEncounter: null,
   met: new Set(),
   won: new Set(),
@@ -69,13 +72,13 @@ export const useGame = create<GameState>((set, get) => ({
   muted: false,
   view: 'city',
   low: false,
-  changeView: () => set({ view: nextView(get().view), target: null }),
+  setView: (view) => set({ view, target: null, asked: null }),
   station: loadStation(),
   setStation: (station) => {
     set({ station });
     saveStation(station);
   },
-  setTarget: (target) => set({ target }),
+  setTarget: (target, asked = null) => set({ target, asked }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });
     if (!nearbyEncounter) return;
@@ -89,7 +92,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (!won.has(id) || score > (best[id] ?? 0)) set({ won: new Set([...won, id]), best: { ...best, [id]: Math.max(score, best[id] ?? 0) } });
   },
   setBattle: (battle) => {
-    set({ battle, target: null, ...(battle && { mapOpen: false }) });
+    set({ battle, target: null, asked: null, ...(battle && { mapOpen: false }) });
   },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
@@ -135,7 +138,7 @@ export const live = {
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
 export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN, purse = EMPTY }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear; purse?: Purse } = {}) {
   live.steer = null;
-  useGame.setState({ target: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */
