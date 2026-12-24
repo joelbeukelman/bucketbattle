@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MOODS, REST, setFace, type Face, type Mood } from './face';
 import { rng } from './geometry';
-import { createHead, type Music } from './head';
+import { createBody, type Music } from './feel';
 import type { BoneName, Rig } from './rig';
 
 type Turn = [x: number, y: number, z: number];
@@ -89,7 +89,7 @@ export interface Life {
   flash: (mood: Mood, seconds?: number) => void;
   /**
    * Call every frame after posing the body. `look` is where to look, in radians off straight ahead (left and up are positive);
-   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back. `music` moves the head in its own time.
+   * eyes go first and the head follows. `still` false (walking, busy) holds the fidgets back. `music` moves the head and chest in their own time.
    */
   step: (dt: number, o?: { look?: { yaw: number; pitch: number } | null; still?: boolean; music?: Music | null }) => void;
 }
@@ -112,7 +112,7 @@ export function createLife(first: Rig, seed: string | number = 1): Life {
   let move: { is: Move; t: number } | null = null;
   let quiet = 2.5 + rand() * 4;
   let last: Gesture | null = null;
-  const feel = createHead(rng(`${seed} head`));
+  const feel = createBody(rng(`${seed} feel`));
 
   const life: Life = {
     mood: 'rest',

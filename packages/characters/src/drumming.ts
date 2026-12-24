@@ -6,6 +6,9 @@ import { createQuirks, type DrumKeys, type Style } from './strokes';
 
 /** Where each stick tip lands, in character space. */
 export type Strikes = Record<'Left' | 'Right', THREE.Vector3>;
+/** How far up the wrist alone tips the stick, in radians above level. */
+const WRIST = 1.45;
+
 /** Sticks run along the hand's -Y. `reach` is wrist → tip. */
 export const stickSize = (d: Dims) => {
   const start = d.hand * 0.2;
@@ -52,10 +55,10 @@ export function solveDrumming(rig: Rig, d: Dims, strikes: Strikes, style: Style,
     const [out, rise, ahead] = style.raise;
     const top = wrist.clone().add(new THREE.Vector3(sx * out, rise, ahead).multiplyScalar(d.H));
     const high = solveArm(shoulder, top, d, new THREE.Vector3(sx * style.elbow, -0.5, -0.8), () => upDir);
-    // On the way there the stick comes straight up off the drum, tip first.
+    // On the way there the wrist does the work: the stick flips up while the arm has hardly moved. A plain hit gets little further than this.
     const level = tip.clone().sub(wrist).setY(0).normalize();
-    const above = wrist.clone().add(new THREE.Vector3(sx * out * 0.25, rise * 0.4, 0).multiplyScalar(d.H));
-    const lift = solveArm(shoulder, above, d, new THREE.Vector3(sx * (0.32 + style.elbow) * 0.5, -0.4, -0.9), () => level.clone().multiplyScalar(Math.cos(0.5)).setY(Math.sin(0.5)));
+    const above = wrist.clone().add(new THREE.Vector3(sx * out * 0.15, rise * 0.2, 0).multiplyScalar(d.H));
+    const lift = solveArm(shoulder, above, d, new THREE.Vector3(sx * (0.32 + style.elbow) * 0.5, -0.4, -0.9), () => level.clone().multiplyScalar(Math.cos(WRIST)).setY(Math.sin(WRIST)));
 
     (['Arm', 'ForeArm', 'Hand'] as const).forEach((part, i) => {
       rig[`${side}${part}`].userData.drum = { down: down[i]!, lift: lift[i]!, high: high[i]! } satisfies DrumKeys;

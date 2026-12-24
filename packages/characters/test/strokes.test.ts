@@ -50,6 +50,19 @@ describe('strokes', () => {
     expect(Math.min(...accent)).toBeGreaterThan(Math.max(...plain) * 1.2);
   });
 
+  it.each(cases)('%s (%s) plays plain hits from the wrist', (_, r, d) => {
+    const { rig, root } = buildCharacter(d, r, 'drum');
+    const { reach } = stickSize(computeDims(d, r));
+    const heights = way(0.6, 0.6).map((s) => {
+      applyPose(rig, 'drum', 0);
+      playSticks(rig, s, s, true);
+      root.updateMatrixWorld(true);
+      return [rig.LeftHand.getWorldPosition(new THREE.Vector3()).y, rig.LeftHand.localToWorld(new THREE.Vector3(0, -reach, 0)).y] as const;
+    });
+    const rise = (k: 0 | 1) => Math.max(...heights.map((h) => h[k])) - heights[0]![k];
+    expect(rise(1)).toBeGreaterThan(rise(0) * 3);
+  });
+
   it.each(cases)('%s (%s) hits the drum and never goes through it', (_, r, d) => {
     const { rig, root } = buildCharacter(d, r, 'drum');
     const { reach } = stickSize(computeDims(d, r));

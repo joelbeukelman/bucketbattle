@@ -282,6 +282,6 @@ export function applyPose(rig: Rig, pose: Pose, t = 0) {
       const since = (((t - at) % DRUM_LOOP) + DRUM_LOOP) % DRUM_LOOP;
       return { since: since % 0.6, until: 0.6 - (since % 0.6), next: since < 0.6 ? 0.6 : 1 };
     };
-    playSticks(rig, hand(0), hand(0.3), 1, true);
+    playSticks(rig, hand(0), hand(0.3), true);
   }
 }

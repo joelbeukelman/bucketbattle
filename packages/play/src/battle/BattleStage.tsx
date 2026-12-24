@@ -124,7 +124,7 @@ function Them({ encounter, stage, performance }: { encounter: PlacedEncounter; s
     root.position.x = THEM.x;
     root.rotation.y = turnTo(turnTo(met, THEM.turn, ramp(cut.zoom, 0.5, 1)), 0, ramp(cut.pov, 0.1, 0.6));
     applyPose(rig, 'drum', 0);
-    playSticks(rig, them.low, them.high, reducedMotion() ? 0 : 1);
+    playSticks(rig, them.low, them.high);
     // Not their turn: the sticks come off the drum, and are back on it before the next stroke.
     const busy = turn === 'them' || Math.min(them.low.until, them.high.until) < 0.7;
     seen.current.rest += (Number(!busy) - seen.current.rest) * (1 - Math.exp(-dt * (busy ? 14 : 5)));
@@ -175,7 +175,7 @@ function You({ def, stage, performance }: { def: CharacterDef; stage: Stage; per
     const hips = rig.Hips.position.y;
     for (const b of BONES) walking[b].copy(rig[b].quaternion);
     applyPose(rig, 'drum', 0);
-    playSticks(rig, strokes.low, strokes.high, reducedMotion() ? 0 : 1);
+    playSticks(rig, strokes.low, strokes.high);
     for (const b of BONES) rig[b].quaternion.slerp(walking[b], 1 - playing);
     rig.Hips.position.y = THREE.MathUtils.lerp(hips, rig.Hips.position.y, playing);
     if (beats !== null && !reducedMotion()) addGroove(rig, beats, playing);
