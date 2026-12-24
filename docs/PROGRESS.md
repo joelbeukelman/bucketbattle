@@ -20,6 +20,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-24 — Session 30: a radio for the map
+- User: keep all 20 Suno songs (10 styles, two takes each) as background music, on a radio with channels the player can switch.
+- `packages/play/src/radio`: a pill at the bottom left opens a set with a dial, previous/next and on/off (R on a keyboard). Stations are `assets/data/radio.json`; the choice is remembered on the device.
+- It drops to 12% beside a musician and pauses during battles. A station's songs play in turn, so no loops to cut. Streams one song at a time.
+- All 20 songs are in `assets/radio` (about 18 MB, all at the same loudness); the user agreed to the downloads and to the public repo.
+- `pnpm radio-check` drives it on a phone-sized screen; passed with the real songs, and every station was measured making sound. Not judged by ear, not tried on a phone.
+- It plays on the home screen too, from a round button under the sound switch, and the song carries on into the game. While it is on, Gallon there only mimes: his groove and a song would clash. The pause menu holds it.
+
 ## 2026-12-23 — Session 29: stars, fans and a city that wakes up
 - User asked for the mechanics and levelling, and approved the plan: stars for how well you play, a crowd instead of XP, a city that comes to life, rewards that never make battles easier, gentle losing (ADR-0009).
 - A win is worth 1 to 3 stars and your best is kept. After a loss you can practise the lesson of your weakest round slowly. Earlier tiers can be replayed from the musician's card, bosses included.

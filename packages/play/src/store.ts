@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { loadStation, saveStation } from './radio/stations';
 import { PLAIN, type Gear } from './career';
 
 /** Steps of the gameplay flow, ticked off the first time they happen in a run (studio playtest). */
@@ -26,6 +27,9 @@ interface GameState {
   discovered: Set<string>;
   toast: string | null;
   muted: boolean;
+  /** Id of the radio station you're tuned to; null is off. Remembered on this device. */
+  station: string | null;
+  setStation: (id: string | null) => void;
   setTarget: (t: [number, number] | null) => void;
   setNearby: (id: string | null) => void;
   win: (id: string, score: number) => void;
@@ -53,6 +57,11 @@ export const useGame = create<GameState>((set, get) => ({
   discovered: new Set(),
   toast: null,
   muted: false,
+  station: loadStation(),
+  setStation: (station) => {
+    set({ station });
+    saveStation(station);
+  },
   setTarget: (target) => set({ target }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });

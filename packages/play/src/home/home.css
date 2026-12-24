@@ -36,7 +36,7 @@
 .home-actions > .bb-big:not(.primary):last-of-type:nth-child(2) { grid-column: 1 / -1; }
 .home-actions > .bb-plain, .home-warning { padding: 0 16px; border-radius: 999px; background: rgba(246,243,236,.86); }
 .home-warning { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--bb-paper); font-size: 14px; line-height: 1.35; }
-.home-sound { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; }
+.home-corner { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 2; display: grid; gap: 10px; }
 
 .sheet, .creator-panel { box-sizing: border-box; border-radius: 24px; background: var(--bb-paper); box-shadow: 0 10px 30px rgba(29,29,34,.25); }
 .sheet { max-height: 58vh; overflow: auto; padding: 14px 16px 16px; display: grid; gap: 14px; }

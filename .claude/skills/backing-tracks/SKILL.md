@@ -29,13 +29,16 @@ So don't reword the prompt again on `v6-mini`.
 | `sounds-create`, loop, "bass and clavinet groove, no drums", 72 bpm | exactly 72, but Suno's checks disagree about drums. Listen first |
 | `audio-create`, `v6.1`, drums in `negative_style` | drums still clear in one take, the other couldn't be checked |
 
-So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Not yet possible from a cloud session: Suno's
-hosts are blocked by the network settings, and each download needs the user's yes.
+So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Each download needs the user's yes.
 
 **Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. All 38 lessons use
 our own loops in `assets/data/rudiments/backing.json`, on CC0 recordings (sources in `packages/battle/src/samples/README.md`). They follow the
 lesson's speed exactly. The user liked Gallon's by ear; ask about the others. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
 may fetch 500 KB at most, drum and band together (tested).
+
+**Map music (2026-12-23):** the radio's songs were made with `audio-create` and a MIDI score of our own tune (`midi-upload-create`, then
+`midi_upload_id`). v6.1 kept the tune clearly in some styles and loosely in others, and used a drum kit every time. Downloads come from
+`suno-data-uploads.s3.amazonaws.com`, which cloud sessions can reach. See `assets/radio/README.md`.
 
 How the tools work:
 - `audio-create`: `instrumental: true`, a `style`, `duration` in seconds, a new `idempotency_key`. Two takes per call, 10 credits.
