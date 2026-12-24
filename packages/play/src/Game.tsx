@@ -25,6 +25,7 @@ import { planWalk, stepBattle } from './battle/walk';
 import { live, resetGame, useGame } from './store';
 import type { Spot } from './saves';
 import { starCount, type Gear } from './career';
+import type { Purse } from './purse';
 import './play.css';
 
 
@@ -37,6 +38,8 @@ export interface GameProps {
   /** What the player drums with. */
   gear?: Gear;
   onGear?: (gear: Gear) => void;
+  /** Tips earned and spent before now, and what they bought. */
+  purse?: Purse;
   /** Every battle won so far and the best score in each, after each win. */
   onWin?: (won: string[], best: Record<string, number>) => void;
   /** Everybody here is beaten and the player is back on the street: play the next of `world.tiers`. */
@@ -63,7 +66,7 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement;
  * The whole playable game for one PlayWorld. `apps/game` ships it full-screen; the studio's
  * playtest mounts the same component. Mount one at a time: input and per-frame state are shared.
  */
-export function Game({ play, won, best, gear, onGear, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
+export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
   const battle = useGame((s) => s.battle);
   const fighting = play.encounters.find((e) => e.id === battle);
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
@@ -76,7 +79,7 @@ export function Game({ play, won, best, gear, onGear, onWin, onTier, onNext, sta
   const { street, leaving } = useCut();
   // Start a fresh run whenever the start point moves; other edits (light, colours) keep the run going.
   useLayoutEffect(() => {
-    resetGame({ won, best, gear, discovered: start?.discovered });
+    resetGame({ won, best, gear, purse, discovered: start?.discovered });
     resetCut();
     Object.assign(live.player, start?.at ?? { x: spawn[0], z: spawn[1], heading: THREE.MathUtils.degToRad(world.spawn.facing) });
   }, [world.id, spawn[0], spawn[1], world.spawn.facing]);

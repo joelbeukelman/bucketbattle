@@ -7,6 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
+   Drum shop (ADR-0012): user review of tips, then the stick catalogue as data, shown in battles, on the street and in the creator; then busking; then the shop on level 2.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -20,6 +21,13 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-24 — Session 48: Tips
+- User: add the stick shop, tips and busking from a prototype, in four pull requests: tips and the save, the stick catalogue, busking, the shop.
+- This is the first (ADR-0012). Every new star on a battle pays 10 tips. They show on the win card, on the street and in the pause menu. Nothing sells anything yet.
+- Star tips are worked out from the best scores, so saves from before are paid for the stars they have, once. The save has room for pairs bought, their upgrades and colours.
+- `career-check` had been failing since the creator's tabs changed (it looked for "Hat"). It works again and also checks tips, on a save from before them too.
+- Leave the Tuesday Sticks locked: that story isn't approved.
 
 ## 2026-12-24 — Session 47: A simpler character creator
 - User: condense the details into ready-made themes and combinations; keep the fine control in the studio.
