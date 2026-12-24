@@ -36,6 +36,13 @@ our own loops in `assets/data/rudiments/backing.json`, on CC0 recordings (source
 lesson's speed exactly. The user liked Gallon's by ear; ask about the others. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
 may fetch 500 KB at most, drum and band together (tested).
 
+**Answer the drums, don't copy them (user, 2026-12-24).** The first loops struck together with the drum pattern and felt too literal. When you
+write or change a loop, print it under the drum pattern first, then:
+- Land the bass on beat one of the loop, so nobody gets lost. After that, stay off the accents.
+- Where the pattern has gaps, play in them. Where it never stops, hold long notes and change chord between accents.
+- Leave room: let one player finish before the next answers, and make bar two reply to bar one.
+- Keep the band, key and chords of the character. A test in `backing.test.ts` allows at most 60% of the band's entries on the pattern's main hits.
+
 **Map music (2026-12-23):** the radio's songs were made with `audio-create` and a MIDI score of our own tune (`midi-upload-create`, then
 `midi_upload_id`). v6.1 kept the tune clearly in some styles and loosely in others, and used a drum kit every time. Downloads come from
 `suno-data-uploads.s3.amazonaws.com`, which cloud sessions can reach. See `assets/radio/README.md`.
