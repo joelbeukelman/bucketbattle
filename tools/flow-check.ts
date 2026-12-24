@@ -51,14 +51,18 @@ async function run(name: keyof typeof screens) {
   await shot('home');
 
   await button('Create a character').click();
-  await shot('body', 1800);
-  const tabs = ['Face', 'Hair', 'Hat', 'Top', 'Legs', 'Shoes', 'Extras'];
+  await shot('outfit', 1800);
+  const tabs = ['Outfit', 'Body', 'Face', 'Hair', 'Extras'];
   for (const tab of tabs) {
     await page.getByRole('tab', { name: tab }).click();
     if (tab === 'Hair') await button('Afro').click();
-    if (tab === 'Top') await button('Hoodie').click();
-    if (tab === 'Shoes') await button('Platforms').click();
-    if (tab === 'Extras') await button('Headphones').click();
+    if (tab === 'Outfit') {
+      await button('Skater').click();
+      await button('Candy').click();
+    }
+    if (tab === 'Body') await button('Lanky').click();
+    if (tab === 'Face') await button('Big ears').click();
+    if (tab === 'Extras') await button('Earrings').click();
     await shot(tab.toLowerCase(), 1800);
   }
   await page.getByRole('tab', { name: 'Hair' }).click();
@@ -98,7 +102,7 @@ async function run(name: keyof typeof screens) {
   // Change looks from inside the game.
   await button('Pause').click();
   await button('Your look and drums').click();
-  await page.getByRole('tab', { name: 'Hat' }).click();
+  await page.getByRole('tab', { name: 'Extras' }).click();
   await lifted();
   await button('Beanie').click();
   await button('Back to the game').click();

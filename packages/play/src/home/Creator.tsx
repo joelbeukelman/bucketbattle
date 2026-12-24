@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { CharacterDef } from '@bb/schema';
-import { BEARDS, BUILD, canWear, CLOTH_COLORS, COLOR_NAMES, EXTRAS, EYES, FEATURES, HAIR_COLORS, MAX_EXTRAS, MOUTHS, NAME_LENGTH, recolor, reshape, SKINS, toggleExtra, WARDROBE, wear, wearing, type ColorPart, type Slot } from '@bb/characters';
+import { addOn, BEARDS, canWear, COLOR_NAMES, dye, EXTRAS, FACES, faceOf, figureOf, FIGURES, HAIR_COLORS, MAX_EXTRAS, NAME_LENGTH, OUTFITS, outfitOf, ownColors, PALETTES, paletteOf, setFace, setFigure, setOutfit, setPalette, SKINS, WARDROBE, wear, wearing } from '@bb/characters';
 import { BackIcon, DiceIcon } from '../hud/icons';
 import { play } from '../sound';
 import { locked } from '../career';
@@ -9,15 +9,12 @@ import { DrumsTab } from './DrumsTab';
 import type { Reaction } from './FrontStage';
 import { Thumb } from './thumbs';
 
-type Tab = 'drums' | 'body' | 'face' | 'hair' | 'hat' | 'top' | 'bottom' | 'shoes' | 'extras';
+type Tab = 'outfit' | 'body' | 'face' | 'hair' | 'extras' | 'drums';
 const TABS: { id: Tab; label: string; shot: Area }[] = [
+  { id: 'outfit', label: 'Outfit', shot: 'all' },
   { id: 'body', label: 'Body', shot: 'all' },
   { id: 'face', label: 'Face', shot: 'head' },
   { id: 'hair', label: 'Hair', shot: 'head' },
-  { id: 'hat', label: 'Hat', shot: 'head' },
-  { id: 'top', label: 'Top', shot: 'upper' },
-  { id: 'bottom', label: 'Legs', shot: 'all' },
-  { id: 'shoes', label: 'Shoes', shot: 'feet' },
   { id: 'extras', label: 'Extras', shot: 'upper' },
   { id: 'drums', label: 'Drums', shot: 'all' },
 ];
@@ -30,16 +27,6 @@ export function bare(look: CharacterDef, tab: Tab): CharacterDef {
   const shown = { ...look, accessories: look.accessories.filter((a) => a.kind !== 'sunglasses') };
   return tab === 'hair' ? { ...shown, hat: { ...look.hat, kind: 'none' } } : shown;
 }
-
-/** How the character takes it. */
-const FEELS: Record<Slot, Reaction> = {
-  hair: { mood: 'happy' },
-  hat: { gesture: 'nod' },
-  top: { gesture: 'preen' },
-  bottom: { gesture: 'shoes' },
-  socks: { gesture: 'shoes' },
-  shoes: { gesture: 'shoes' },
-};
 
 interface Props {
   look: CharacterDef;
@@ -118,20 +105,12 @@ export function Creator({ look, tab, onTab, onChange, roll, onBack, done, onDone
           ))}
         </div>
         <div className="creator-body" id="creator-body" role="tabpanel" aria-labelledby={`tab-${tab}`} ref={body}>
-          {tab === 'body' ? (
-            <BodyTab look={look} onChange={onChange} />
-          ) : tab === 'face' ? (
-            <FaceTab look={look} onChange={onChange} />
-          ) : tab === 'extras' ? (
-            <ExtrasTab look={look} fans={fans} onChange={onChange} />
-          ) : tab === 'drums' ? (
-            kit && <DrumsTab {...kit} fans={fans} />
-          ) : (
-            <>
-              <SlotTab key={tab} slot={tab} look={look} fans={fans} onChange={onChange} />
-              {tab === 'bottom' && <SlotTab slot="socks" title="Socks" look={look} fans={fans} onChange={onChange} />}
-            </>
-          )}
+          {tab === 'outfit' && <OutfitTab look={look} onChange={onChange} />}
+          {tab === 'body' && <BodyTab look={look} onChange={onChange} />}
+          {tab === 'face' && <FaceTab look={look} onChange={onChange} />}
+          {tab === 'hair' && <HairTab look={look} onChange={onChange} />}
+          {tab === 'extras' && <ExtrasTab look={look} fans={fans} onChange={onChange} />}
+          {tab === 'drums' && kit && <DrumsTab {...kit} fans={fans} />}
         </div>
         <footer className="creator-done">
           <button className="bb-big primary" disabled={!name} onClick={onDone}>
@@ -184,129 +163,124 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
   );
 }
 
-/** One row of colours, and which part of the clothes they go on. */
-function Colors({ parts, value, colors, onPick }: { parts: ColorPart[]; value: (key: string) => string | undefined; colors: string[]; onPick: (key: string, color: string) => void }) {
-  const [key, setKey] = useState<string>('color');
-  if (!parts.length) return null;
-  const part = parts.find((p) => p.key === key) ?? parts[0]!;
-  return (
-    <div className="colors">
-      {parts.length > 1 && (
-        <div className="parts" role="group" aria-label="Part to colour">
-          {parts.map((p) => (
-            <button key={p.key} aria-pressed={p === part} style={{ '--c': value(p.key) ?? p.start } as CSSProperties} onClick={() => setKey(p.key)}>
-              {p.label}
-            </button>
-          ))}
-        </div>
-      )}
-      <Swatches label={`${part.label} colour`} colors={colors} value={value(part.key)} onPick={(c) => onPick(part.key, c)} />
-    </div>
-  );
-}
-
-const AREA: Record<Slot, Area> = { hair: 'head', hat: 'head', top: 'top', bottom: 'legs', socks: 'feet', shoes: 'feet' };
-
-function SlotTab({ slot, title, look, fans, onChange }: TabProps & { slot: Slot; title?: string; fans: number }) {
-  const now = wearing(look, slot);
-  // Socks hide in high shoes and long trousers, so they are shown on bare legs.
-  const shown = (def: CharacterDef) => (slot === 'socks' ? { ...def, bottom: { ...def.bottom, kind: 'shorts' as const } } : slot === 'hair' ? bare(def, 'hair') : def);
+/** One of a row of ready-made choices, each shown on your own character. */
+function Choices({ title, of, on, to, area, onPick }: { title?: string; of: { id: string; label: string }[]; on: string | undefined; to: (id: string) => CharacterDef; area: Area; onPick: (look: CharacterDef) => void }) {
   return (
     <>
       {title && <h3>{title}</h3>}
       <div className="tiles">
-        {WARDROBE[slot].map((c) => {
-          const next = wear(look, slot, c.id);
+        {of.map(({ id, label }) => {
+          const next = to(id);
           return (
             <Tile
-              key={c.id}
-              label={c.label}
-              needs={locked('wear', c.id, fans)}
-              on={c === now}
+              key={id}
+              label={label}
+              on={id === on}
               onPick={() => {
                 play('pick');
-                onChange(next, FEELS[slot]);
+                onPick(next);
               }}
             >
-              <Thumb def={shown(next)} area={AREA[slot]} />
+              <Thumb def={next} area={area} />
             </Tile>
           );
         })}
       </div>
-      <Colors parts={now.parts} colors={slot === 'hair' ? HAIR_COLORS : CLOTH_COLORS} value={(k) => (look[slot] as Record<string, any>)[k]} onPick={(k, c) => onChange(recolor(look, slot, k, c), { mood: 'happy' })} />
     </>
   );
 }
+
+function OutfitTab({ look, onChange }: TabProps) {
+  const outfit = outfitOf(look);
+  const palette = paletteOf(look);
+  const paint = (next: CharacterDef) => {
+    play('color');
+    onChange(next, { mood: 'happy' });
+  };
+  return (
+    <>
+      <Choices of={OUTFITS} on={outfit} to={(id) => setOutfit(look, id)} area="all" onPick={(next) => onChange(next, { gesture: 'preen' })} />
+      <h3>Colours</h3>
+      <div className="parts palettes" role="group" aria-label="Outfit colours">
+        {outfit && (
+          <button aria-pressed={!palette} onClick={() => paint(ownColors(look))} style={{ '--c': bands(((o) => [o.top.color, o.bottom.color, o.shoes.color])(ownColors(look))) } as CSSProperties}>
+            Original
+          </button>
+        )}
+        {PALETTES.map((p) => (
+          <button key={p.id} aria-pressed={p.id === palette} onClick={() => paint(setPalette(look, p.id))} style={{ '--c': bands([p.main, p.second, p.pop]) } as CSSProperties}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+const bands = ([a, b, c]: string[]) => `linear-gradient(120deg, ${a} 40%, ${b} 40% 70%, ${c} 70%)`;
 
 function BodyTab({ look, onChange }: TabProps) {
   return (
     <>
       <h3>Skin</h3>
       <Swatches label="Skin colour" colors={SKINS} value={look.skin} onPick={(skin) => onChange({ ...look, skin }, { mood: 'happy' })} />
-      <Sliders of={BUILD} look={look} onChange={onChange} />
+      <Choices title="Build" of={FIGURES} on={figureOf(look)} to={(id) => setFigure(look, id)} area="all" onPick={(next) => onChange(next, { gesture: 'preen' })} />
     </>
-  );
-}
-
-function Sliders({ of, look, onChange }: TabProps & { of: typeof BUILD | typeof FEATURES }) {
-  return (
-    <div className="sliders">
-        {of.map(({ key, label, min, max }) => (
-          <label key={key}>
-            <span>{label}</span>
-            <input type="range" min={0} max={100} style={{ '--v': `${((look.body[key] - min) / (max - min)) * 100}%` } as CSSProperties} value={Math.round(((look.body[key] - min) / (max - min)) * 100)} onChange={(e) => onChange(reshape(look, key, +(min + ((max - min) * Number(e.target.value)) / 100).toFixed(3)))} />
-          </label>
-        ))}
-      </div>
   );
 }
 
 function FaceTab({ look, onChange }: TabProps) {
-  const face = (change: Partial<CharacterDef['face']>): CharacterDef => ({ ...look, face: { ...look.face, ...change } });
-  const near = <T,>(all: T[], of: (t: T) => number, value: number) => all.reduce((a, b) => (Math.abs(of(b) - value) < Math.abs(of(a) - value) ? b : a));
-  const row = (title: string, options: { id: string; label: string; to: Partial<CharacterDef['face']>; on: boolean }[]) => (
-    <>
-      <h3>{title}</h3>
-      <div className="tiles">
-        {options.map((o) => (
-          <Tile
-            key={o.id}
-            label={o.label}
-            on={o.on}
-            onPick={() => {
-              play('pick');
-              onChange(face(o.to), { mood: 'surprised' });
-            }}
-          >
-            <Thumb def={bare(face(o.to), 'face')} area="head" />
-          </Tile>
-        ))}
-      </div>
-    </>
-  );
-  const eyes = near(EYES, (e) => e.lids, look.face.lids);
-  const mouth = near(MOUTHS, (m) => m.mouth, look.face.mouth);
+  const shown = bare(look, 'face');
+  const beard = BEARDS.find((b) => b.beard === look.face.beard && b.goatee === look.face.goatee);
+  const face = (def: CharacterDef, id: string) => ((b) => ({ ...def, face: { ...def.face, beard: b.beard, goatee: b.goatee } }))(BEARDS.find((b) => b.id === id)!);
+  // The pictures go without shades; what is worn stays on.
+  const keep = (next: CharacterDef) => onChange({ ...next, accessories: look.accessories }, { mood: 'surprised' });
   return (
     <>
-      {row('Eyes', EYES.map((e) => ({ ...e, to: { lids: e.lids }, on: e === eyes })))}
-      {row('Mouth', MOUTHS.map((m) => ({ ...m, to: { mouth: m.mouth }, on: m === mouth })))}
-      {row('Facial hair', BEARDS.map((b) => ({ ...b, to: { beard: b.beard, goatee: b.goatee }, on: b.beard === look.face.beard && b.goatee === look.face.goatee })))}
-      <h3>Eyebrows</h3>
-      <Swatches label="Eyebrow colour" colors={HAIR_COLORS} value={look.face.brows} onPick={(brows) => onChange(face({ brows }), { mood: 'curious' })} />
-      <h3>Features</h3>
-      <Sliders of={FEATURES} look={look} onChange={onChange} />
+      <Choices of={FACES} on={faceOf(look)} to={(id) => setFace(shown, id)} area="head" onPick={keep} />
+      <Choices title="Facial hair" of={BEARDS} on={beard?.id} to={(id) => face(shown, id)} area="head" onPick={keep} />
     </>
   );
 }
 
+function HairTab({ look, onChange }: TabProps) {
+  const shown = bare(look, 'hair');
+  return (
+    <>
+      <Choices of={WARDROBE.hair} on={wearing(look, 'hair').id} to={(id) => wear(shown, 'hair', id)} area="head" onPick={(next) => onChange(wear(look, 'hair', wearing(next, 'hair').id), { mood: 'happy' })} />
+      <h3>Colour</h3>
+      <Swatches label="Hair colour" colors={HAIR_COLORS} value={look.hair.color} onPick={(c) => onChange(dye(look, c), { mood: 'happy' })} />
+    </>
+  );
+}
+
+const HEADWEAR = ['sunglasses', 'earrings', 'pencils'];
 function ExtrasTab({ look, fans, onChange }: TabProps & { fans: number }) {
   const worn = look.accessories;
   const full = worn.length >= MAX_EXTRAS;
-  const [chosen, setChosen] = useState<string | null>(null);
-  const open = worn.find((a) => a.kind === chosen) ?? worn.at(-1);
-  const extra = EXTRAS.find((e) => e.id === open?.kind);
+  const hat = wearing(look, 'hat').id;
   return (
     <>
+      <h3>Hat</h3>
+      <div className="tiles">
+        {WARDROBE.hat.map(({ id, label }) => {
+          const next = addOn(look, 'hat', id);
+          return (
+            <Tile
+              key={id}
+              label={label}
+              needs={locked('wear', id, fans)}
+              on={id === hat}
+              onPick={() => {
+                play('pick');
+                onChange(next, { gesture: 'nod' });
+              }}
+            >
+              <Thumb def={next} area="head" />
+            </Tile>
+          );
+        })}
+      </div>
+      <h3>Add-ons</h3>
       <p className="note">{full ? `That’s all ${MAX_EXTRAS}. Take one off to swap it.` : `Pick up to ${MAX_EXTRAS}.`}</p>
       <div className="tiles">
         {EXTRAS.map((e) => {
@@ -321,21 +295,14 @@ function ExtrasTab({ look, fans, onChange }: TabProps & { fans: number }) {
               disabled={!on && (full || !can)}
               onPick={() => {
                 play(on ? 'back' : 'pick');
-                setChosen(e.id);
-                onChange(toggleExtra(look, e.id), { gesture: on ? undefined : 'nod' });
+                onChange(addOn(look, 'extra', e.id), { gesture: on ? undefined : 'nod' });
               }}
             >
-              <Thumb def={{ ...look, accessories: toggleExtra({ ...look, accessories: [] }, e.id).accessories }} area={e.id === 'sunglasses' || e.id === 'earrings' || e.id === 'pencils' ? 'head' : e.id === 'wristbands' ? 'all' : 'top'} />
+              <Thumb def={addOn({ ...look, accessories: [] }, 'extra', e.id)} area={HEADWEAR.includes(e.id) ? 'head' : e.id === 'wristbands' ? 'all' : 'upper'} />
             </Tile>
           );
         })}
       </div>
-      {open && extra && (
-        <>
-          <h3>{extra.label}</h3>
-          <Colors key={extra.id} parts={extra.parts} colors={CLOTH_COLORS} value={(k) => (open as Record<string, any>)[k]} onPick={(k, c) => onChange({ ...look, accessories: worn.map((a) => (a === open ? { ...a, [k]: c } : a)) }, { mood: 'happy' })} />
-        </>
-      )}
     </>
   );
 }

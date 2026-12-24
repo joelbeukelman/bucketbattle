@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CharacterDef } from '../packages/schema/src/index';
-import { randomLook } from '../packages/characters/src/wardrobe';
+import { randomLook } from '../packages/characters/src/presets';
 import { rng } from '../packages/characters/src/geometry';
 import { studioPage } from './studio-page';
 

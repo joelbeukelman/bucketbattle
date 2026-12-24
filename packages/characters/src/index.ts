@@ -82,3 +82,4 @@ export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero
 }
 
 export * from './wardrobe';
+export * from './presets';
