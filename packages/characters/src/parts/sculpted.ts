@@ -3,7 +3,7 @@ import type { CharacterDef } from '@bb/schema';
 import type { Weigh } from '../consolidate';
 import type { BoneName, Dims, Rig } from '../rig';
 import { add, box, disc, loft, lump, mat, mix, noise, patches, plate, ringAt, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
-import { eyeLayout, faceZ, headRings } from './body';
+import { eyeLayout, faceZ, headRings, cheekOutline, hangLid, lidOutline } from './body';
 import { buildLips } from './lips';
 import { chestLocal, onTorso, stick, strap } from './wear';
 import { dress, hair, hat, trinkets } from './sculpted-wear';
@@ -603,18 +603,21 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     put(plate(disc(r * 1.17, r * 1.17, 12, 0.3), r * 0.42, 0.86, r * 0.9), mat(socket), 0, -r * 0.03, 0);
     put(plate(disc(r * 1.04, r * 1.02, 14, cut + 0.08), r * 0.5, 0.86, r * 0.9), mat('#f4f3f1', 'gloss'), 0, 0, 0);
     const pr = r * (def.face.iris ? 0.42 : 0.74);
-    if (def.face.iris) put(plate(disc(r * 0.7, r * 0.7, 14, THREE.MathUtils.clamp((cut * r + r * 0.08) / (r * 0.7), -0.9, 1)), r * 0.025, 0.97), mat(def.face.iris), -sx * r * 0.13, r * 0.02, r * 0.49, rig[`${side}Eye`]);
+    if (def.face.iris) put(plate(disc(r * 0.7, r * 0.7, 14, THREE.MathUtils.clamp((cut * r + r * 0.08) / (r * 0.7), -0.9, 1)), r * 0.025, 0.97), mat(def.face.iris), -sx * r * 0.13, r * 0.02, r * 0.51, rig[`${side}Eye`]);
     const py = r * 0.02;
-    put(plate(disc(pr, pr, 14, THREE.MathUtils.clamp((cut * r + r * 0.1 - py) / pr, -0.9, 1)), r * 0.035, 0.97), mat('#0a0807'), -sx * r * 0.13, py, r * 0.5, rig[`${side}Eye`]);
+    put(plate(disc(pr, pr, 14, THREE.MathUtils.clamp((cut * r + r * 0.1 - py) / pr, -0.9, 1)), r * 0.035, 0.97), mat('#0a0807'), -sx * r * 0.13, py, r * 0.525, rig[`${side}Eye`]);
     // Upper lid: a skin slab cut dead straight, darker along its edge.
     put(plate(disc(r * 1.16, r * 1.14, 14, Math.min(1, cut + 0.42), cut), r * 0.6, 0.94, r * 0.9), mat(mix(def.skin, warm, 0.25)), 0, 0, 0);
     const half = r * Math.sqrt(Math.max(0.1, 1 - cut * cut)) * 1.06;
     put(box(half * 2, r * 0.075, r * 0.3), mat(mix(socket, '#1a0806', 0.5)), 0, cut * r, r * 0.46);
     // Moving lids, folded away until a blink or a smile (setFace scales them from their edge).
     const shut = mat(shade(def.skin, -0.02));
-    const over = disc(r * 1.06, r * 1.1, 12);
-    put(plate(over, r * 0.66, 0.9), shut, 0, 0, 0, rig[`${side}Lid`]);
-    put(plate(disc(r * 0.9, r * 1.1, 12), r * 0.56, 0.9), shut, 0, 0, 0, rig[`${side}Cheek`]);
+    hangLid(rig[`${side}Lid`], ey + cut * r);
+    const over = lidOutline(r * 1.08, cut);
+    // A dark edge under the lid, and its front just behind the brow's.
+    put(plate(over, r * 0.6, 0.97), mat(mix(socket, '#1a0806', 0.5)), 0, -r * 0.09, 0, rig[`${side}Lid`]);
+    put(plate(over, r * 0.645, 0.92), shut, 0, 0, 0, rig[`${side}Lid`]);
+    put(plate(cheekOutline(r), r * 0.6, 0.92), shut, 0, 0, 0, rig[`${side}Cheek`]);
     // Brow: one plank, square inside, clipped at the temple. The two nearly meet.
     const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * 0.012)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
     put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + bh * 0.66, r * 0.2, rig[`${side}Brow`]);

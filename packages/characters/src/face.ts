@@ -25,8 +25,8 @@ export const MOODS = {
   happy: { smile: 0.95, brows: 0.45, worry: 0.22, squint: 0.3 },
   thrilled: { smile: 1, open: 0.85, brows: 0.9, worry: 0.3, squint: 0.35 },
   focus: { brows: -0.45, worry: -0.55, squint: 0.2, smile: -0.1 },
-  groove: { smile: 0.45, shut: 0.55, brows: 0.3 },
-  wince: { smile: -0.7, brows: -0.5, worry: 0.6, squint: 0.75, shut: 0.35 },
+  groove: { smile: 0.45, shut: 0.3, brows: 0.3 },
+  wince: { smile: -0.7, brows: -0.5, worry: 0.6, squint: 0.75, shut: 0.25 },
   surprised: { open: 0.6, brows: 1, worry: 0.35 },
   smug: { smile: 0.55, skew: 0.8, squint: 0.35, brows: 0.1 },
   curious: { skew: -0.7, brows: 0.35, smile: 0.2 },
@@ -38,7 +38,7 @@ export type Mood = keyof typeof MOODS;
  * Everything is set outright, so calls never add up.
  */
 export function setFace(rig: Rig, f: Face, gaze: readonly [x: number, y: number] = [0, 0]) {
-  const r = (rig.LeftLid.userData.rest.y - rig.LeftEye.userData.rest.y) / 1.12;
+  const r = (rig.LeftEye.userData.rest.y - rig.LeftCheek.userData.rest.y) / 1.12;
   for (const [side, sx] of [['Left', 1], ['Right', -1]] as const) {
     const eye = rig[`${side}Eye`];
     eye.position.copy(eye.userData.rest as THREE.Vector3);
@@ -48,8 +48,11 @@ export function setFace(rig: Rig, f: Face, gaze: readonly [x: number, y: number]
     eye.position.y += gaze[1] * r * 0.2;
     // A folded lid is scaled to nothing rather than hidden: it shares the head's mesh.
     // Depth folds with it, back inside the eye, or its edge shows as a hairline across the face.
-    for (const [lid, amount] of [['Lid', Math.min(1, f.shut)], ['Cheek', f.squint * 0.34]] as const)
-      rig[`${side}${lid}`].scale.set(1, Math.max(1e-3, amount), Math.max(1e-3, Math.min(1, amount * 12)));
+    const fold = (joint: THREE.Object3D, wide: number, amount: number) => joint.scale.set(wide, Math.max(1e-3, amount), Math.max(1e-3, Math.min(1, amount * 12)));
+    fold(rig[`${side}Lid`], 1, Math.min(1, f.shut));
+    // The lower lid is as wide as the eye is at the height it has reached.
+    const up = Math.min(1, Math.max(0, f.squint) * 0.7);
+    fold(rig[`${side}Cheek`], Math.max(1e-3, Math.sqrt(1 - (1 - up * 0.9) ** 2)), up);
     const brow = rig[`${side}Brow`];
     brow.position.copy(brow.userData.rest as THREE.Vector3);
     brow.position.y += (f.brows * 0.3 + f.skew * sx * 0.26 - f.shut * 0.1) * r;

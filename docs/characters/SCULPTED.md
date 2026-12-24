@@ -62,3 +62,7 @@ Whatever is decided there also decides what the creator's characters look like.
 - The mouth is one surface with a fixed set of facets (`parts/lips.ts`). `setFace` gives it a curve and how far it is open, and it is redrawn in place inside the merged mesh, so it costs no extra draw call.
 - The deadpan is a mild frown; the full one is kept for a wince. An open mouth loses the frown and stops short of the chin, and the upper lip lifts where the chin is close (Click).
 - `face.lips` (0.6 to 1.4) sets how full they are, `face.mouth` the resting curve.
+
+## Eyelids
+
+The moving upper lid hangs from the resting lid's edge (`hangLid`) and closes downwards; the lower one rises from the bottom of the eye and `setFace` narrows it to the eye's width there. From back to front: white, iris, pupil, lids, brow. Keep at least 0.02 of the eye's radius between them, or they flicker.
