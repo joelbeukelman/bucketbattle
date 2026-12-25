@@ -41,7 +41,15 @@
           { "kind": "open", "rect": [6, 0, 6, 6], "feature": "court" }
         ]
       },
-      { "theme": "towers", "seed": 104, "maxStories": 14, "lots": [] }
+      { "theme": "towers", "seed": 104, "maxStories": 14, "lots": [
+          {
+            "kind": "building",
+            "rect": [4, 3, 4, 3],
+            "stories": 1,
+            "landmark": "showroom",
+            "roofSign": "CONSTANT"
+          }
+        ] }
     ],
     [
       { "theme": "apartments", "seed": 201, "maxStories": 6, "lots": [] },
@@ -56,7 +64,21 @@
             "stories": 3,
             "landmark": "vinyl-shop",
             "roofSign": "VINYL"
-          }, { "kind": "building", "rect": [10, 3, 2, 3], "stories": 2, "landmark": "corner-store", "roofSign": "NINO'S" }
+          }, { "kind": "building", "rect": [10, 3, 2, 3], "stories": 2, "landmark": "corner-store", "roofSign": "NINO'S" },
+          {
+            "kind": "building",
+            "rect": [6, 3, 4, 3],
+            "stories": 2,
+            "landmark": "laundromat",
+            "roofSign": "LAUNDRY"
+          },
+          {
+            "kind": "building",
+            "rect": [3, 3, 3, 3],
+            "stories": 3,
+            "landmark": "barbershop",
+            "roofSign": "BARBER"
+          }
         ]
       },
       { "theme": "park", "seed": 203, "lots": [] },
@@ -71,6 +93,20 @@
             "stories": 2,
             "landmark": "music-store",
             "roofSign": "MUSIC"
+          },
+          {
+            "kind": "building",
+            "rect": [2, 3, 2, 3],
+            "stories": 2,
+            "landmark": "shoe-repair",
+            "roofSign": "HEEL & TOE"
+          },
+          {
+            "kind": "building",
+            "rect": [6, 3, 3, 3],
+            "stories": 2,
+            "landmark": "soup-window",
+            "roofSign": "BROTH"
           }
         ]
       }
@@ -153,6 +189,61 @@
       "position": { "block": [2, 1], "offset": [49, 28.6] },
       "facing": 0,
       "keeperId": "10-corner-keeper"
+    },
+    {
+      "id": "place.level-02.laundromat",
+      "kind": "laundromat",
+      "label": "Spin Cycle",
+      "position": {
+        "block": [2, 1],
+        "offset": [41.8, 28.4]
+      },
+      "facing": 0,
+      "keeperId": "11-washer"
+    },
+    {
+      "id": "place.level-02.barbershop",
+      "kind": "barbershop",
+      "label": "Marlow’s Barbershop",
+      "position": {
+        "block": [2, 1],
+        "offset": [24.8, 28.4]
+      },
+      "facing": 0,
+      "keeperId": "12-barber"
+    },
+    {
+      "id": "place.level-02.shoe-repair",
+      "kind": "shoe-repair",
+      "label": "Heel & Toe",
+      "position": {
+        "block": [2, 3],
+        "offset": [16.8, 28.4]
+      },
+      "facing": 0,
+      "keeperId": "13-cobbler"
+    },
+    {
+      "id": "place.level-02.soup-window",
+      "kind": "soup-window",
+      "label": "Board & Broth",
+      "position": {
+        "block": [2, 3],
+        "offset": [36.8, 28.4]
+      },
+      "facing": 0,
+      "keeperId": "14-cook"
+    },
+    {
+      "id": "place.level-02.showroom",
+      "kind": "showroom",
+      "label": "The Constant",
+      "position": {
+        "block": [1, 3],
+        "offset": [33.2, 28.4]
+      },
+      "facing": 0,
+      "keeperId": "15-showroom"
     }
   ],
   "props": [

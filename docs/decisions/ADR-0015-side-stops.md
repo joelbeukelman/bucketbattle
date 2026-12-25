@@ -1,7 +1,7 @@
 # ADR-0015: Side stops
-Status: first one built 2026-12-25, awaiting user review.
+Status: six built 2026-12-25; Nino's Corner merged, the other five awaiting user review.
 
-A place between battles where you do something small with a beat. The user's doc "Bucket Battle side stops" (claude.ai) describes fourteen. Nino's Corner, its number 1, is the first here.
+A place between battles where you do something small with a beat. The user's doc "Bucket Battle side stops" (claude.ai) describes fourteen. Nino's Corner, its number 1, came first.
 
 ## Rules
 From that doc: under 30 seconds, taps only, no score and no losing, ten tips once, and something on the street is different afterwards.
@@ -12,12 +12,39 @@ From that doc: under 30 seconds, taps only, no score and no losing, ten tips onc
 - "Leave it on" pays ten tips the first time. From then on your beat plays at the door as you pass, below any drummer you can hear, and the speaker inside is gone. Come back and change it whenever you like.
 - No radio inside: that is the point.
 
+## Four ways to play
+Each stop picks one in `stops.json` (`play`); one screen serves them all (`StopRoom.tsx`).
+
+| `play` | What you do | Where |
+|---|---|---|
+| `build` | somebody knocks, you fill the gaps with anything | Nino's Corner |
+| `hold` | keep one thing going, steadily, until it carries on by itself under the next | Spin Cycle, Marlow's Barbershop |
+| `answer` | hear a short phrase, tap it back; the last one stays on | Heel & Toe, Board & Broth |
+| `quiet` | everything is on; take things out until it breathes | The Constant's showroom |
+
+- Holding still counts if you are early or late, as long as you are even: a phone's delay is the same every time. Answers are judged by order and spacing, at whatever speed you choose.
+- After a slip they laugh and play it again. There is nothing to lose.
+
+## The rooms
+| Place | Who | Where | Afterwards |
+|---|---|---|---|
+| Spin Cycle | Teo | VINYL block | the two machines stay in step, suds drift about |
+| Marlow's Barbershop | Marlow | VINYL block | the pole turns in time. Not in the user's doc: name, person and photo with one face missing are ours |
+| Heel & Toe | Mr. Abara | MUSIC block | tap shoes dance on their shelf |
+| Board & Broth | Inez | MUSIC block | Tuesday's pot is on the counter |
+| The Constant | Wren | among the towers | a hand-painted poster is taped over the screen |
+
+All are in level 1 and level 2.
+
 ## How
-- `assets/data/stops.json` (`StopDef`) holds the beat, the things and every line spoken. **The story is loose** (user, 2026-12-25): change the words there, not in code. Nothing in the game explains Constant or the Tuesday Line yet.
+- `assets/data/stops.json` (`StopDef`) holds the play, the beat, the things and every line spoken. **The story is loose** (user, 2026-12-25): change the words there, not in code. Nothing in the game explains Constant or the Tuesday Line yet.
 - `purse.stops` holds the beat left at each stop. Being there means it has paid.
-- Sounds are synthesised in `StreetAudio` (`make`), and go round on the street's clock (`setLoop`), so what moves on screen follows the sound.
-- `places/stop.ts` has the rules, `CornerStore.tsx` the screen, `CornerRoom.tsx` the room, `DoorLoop.tsx` the beat at the door.
+- Sounds are synthesised (`THINGS` in `packages/audio/src/street.ts`) and go round on the street's clock (`setLoop`), so what moves follows the sound. Each time they come out a little different, except the Constant's, which never vary.
+- `places/stop.ts` has the rules, `places/sets/` the rooms: one file each, with its furniture, the things you play and what moves. `sets/craft.ts` gives them their finish (F7). `DoorLoop.tsx` is the beat at the door.
+- **A new stop** is an entry in `stops.json`, a file in `sets/`, a shopkeeper in `assets/data/characters`, a front in `shop-props.ts` with its `FRONTS` line in `packages/world/src/dressing.ts`, a marker in `hud/draw-map.ts`, and a lot and a place in the level. If it plays one of the four ways, no other code.
+- `pnpm shop-check` with `stops` plays every one of them by touch, `look` photographs them on ten screens.
 
 ## Open
 - Do people speak in short lines? Nino does, in the card. The doc leaves this to the user.
-- Nino's name has not been checked against real shops, and there is no drawing of him yet.
+- None of the names has been checked against real shops, and there are no drawings of these people yet.
+- The sounds have not been judged by ear, nor played on a real phone.

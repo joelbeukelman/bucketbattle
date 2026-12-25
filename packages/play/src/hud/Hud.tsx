@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { winsNeeded } from '@bb/battle';
+import type { PlaceKind } from '@bb/schema';
 import { takesYouOn, usePlay } from '../play-world';
 import { live, occupied, useGame } from '../store';
 import { PauseButton } from './Pause';
+import { drawDoor } from './draw-map';
 import { MapView } from './MapView';
 import { nextView } from '../scene/views';
 import { look } from './look';
@@ -31,6 +33,17 @@ function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: n
   );
 }
 
+/** The same marker as on the map. */
+function DoorIcon({ kind }: { kind: PlaceKind }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current!.getContext('2d')!;
+    ctx.clearRect(0, 0, 54, 54);
+    drawDoor(ctx, kind, 27, 27, 23);
+  }, [kind]);
+  return <canvas ref={canvas} width={54} height={54} aria-hidden />;
+}
+
 /** What the markers on the big map mean: only those that are on it. */
 function Legend() {
   const { encounters, places } = usePlay();
@@ -45,7 +58,7 @@ function Legend() {
     <small className="hud-legend">
       {rows.map(([kind, label]) => (
         <span key={label}>
-          <i className={`to-${kind}`} />
+          {kind === 'battle' || kind === 'busk' ? <i className={`to-${kind}`} /> : <DoorIcon kind={kind} />}
           {label}
         </span>
       ))}
@@ -210,7 +223,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       {mapOpen && (
         <div className="hud-fullmap" onPointerDown={() => useGame.getState().toggleMap(false)}>
           <div className="hud-fullmap-card" onPointerDown={(e) => e.stopPropagation()}>
-            <MapView size={Math.max(120, Math.min(box.w - 56, box.h - 120))} full />
+            <MapView size={Math.max(120, box.w > box.h ? Math.min(box.w - 340, box.h - 76) : Math.min(box.w - 56, box.h - 120))} full />
             <div>
               <p>
                 Tap a place to walk there

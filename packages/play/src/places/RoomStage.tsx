@@ -33,7 +33,13 @@ export interface RoomStageProps {
   /** The room itself and what is on the wall. */
   children: (plan: RoomPlan) => ReactNode;
   onReady: () => void;
+  /** The colour of the lamps. */
+  light?: 'warm' | 'cool';
 }
+const LAMPS = {
+  warm: { back: '#3a2418', sky: '#fff2dc', ground: '#8a5a3c', key: '#ffe6c2', fill: '#fff1e0' },
+  cool: { back: '#c9d6df', sky: '#f2f7ff', ground: '#a9b7c4', key: '#eaf3ff', fill: '#eef5ff' },
+};
 
 /** The free part of the screen, in the canvas's own pixels. */
 interface Free {
@@ -122,6 +128,28 @@ function People({ keeper, you, picked, remark, plan }: Pick<RoomStageProps, 'kee
   );
 }
 
+/** Dust in the lamplight. */
+function Motes({ plan: { walls, view } }: { plan: RoomPlan }) {
+  const ref = useRef<THREE.InstancedMesh>(null!);
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < 30; i++) {
+      const at = (n: number) => (i * n) % 1;
+      const s = 0.006 + at(0.37) * 0.007;
+      m4.makeScale(s, s, s).setPosition(walls[0] + 0.3 + at(0.618) * (walls[1] - walls[0] - 0.6) + Math.sin(t * 0.21 + i) * 0.2, view.y + ((at(0.443) + 1 - ((t * (0.004 + at(0.71) * 0.006)) % 1)) % 1 - 0.5) * view.height, 0.5 + at(0.29) * 2);
+      ref.current.setMatrixAt(i, m4);
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, 30]} frustumCulled={false}>
+      <octahedronGeometry args={[1, 0]} />
+      <meshBasicMaterial color="#fff3cf" transparent opacity={0.6} />
+    </instancedMesh>
+  );
+}
+
 /** Whatever a room is furnished with. Only `lit` throws shadows: nothing may darken what is for sale. */
 export function Furniture({ plan, furnish }: { plan: RoomPlan; furnish: (plan: RoomPlan) => Record<'lit' | 'around' | 'glow', THREE.BufferGeometry> }) {
   const { lit, around, glow } = useMemo(() => furnish(plan), [plan, furnish]);
@@ -142,7 +170,7 @@ export function Furniture({ plan, furnish }: { plan: RoomPlan; furnish: (plan: R
 }
 
 /** A room from inside: its own small scene, so the street's budget (ADR-0008) is not touched. */
-export function RoomStage({ view, pegs, onReady, planFor, children, ...people }: RoomStageProps) {
+export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', children, ...people }: RoomStageProps) {
   const world = usePlay();
   const [free, setFree] = useState<Free | null>(null);
   useEffect(() => {
@@ -161,11 +189,12 @@ export function RoomStage({ view, pegs, onReady, planFor, children, ...people }:
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ fov: FOV, near: 1, far: 80 }}>
       <PlayProvider value={world}>
-        <color attach="background" args={['#3a2418']} />
-        <hemisphereLight args={['#fff2dc', '#8a5a3c', 1.5]} />
-        <directionalLight position={[1.6, 6, 8]} color="#ffe6c2" intensity={2.3} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-far={24} shadow-bias={-0.0005} shadow-normalBias={0.02} />
-        <directionalLight position={[-3, 2.5, 9]} color="#fff1e0" intensity={0.8} />
+        <color attach="background" args={[LAMPS[light].back]} />
+        <hemisphereLight args={[LAMPS[light].sky, LAMPS[light].ground, 1.5]} />
+        <directionalLight position={[1.6, 6, 8]} color={LAMPS[light].key} intensity={2.3} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-far={24} shadow-bias={-0.0005} shadow-normalBias={0.02} />
+        <directionalLight position={[-3, 2.5, 9]} color={LAMPS[light].fill} intensity={0.8} />
         {children(plan)}
+        {light === 'warm' && <Motes plan={plan} />}
         <People {...people} plan={plan} />
         <ShopCamera plan={plan} pegs={pegs} free={free!} />
         <Drawn onReady={onReady} />

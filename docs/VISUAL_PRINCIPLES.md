@@ -110,6 +110,11 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 - **F6 Quality scales, style doesn't.** Bloom, resolution, shadow size and prop density step down by tier and by measured frame
   rate; the lowest tier still looks like the same game. Bloom only on emissives. Extends W7. — check: `clean` vs `full` side by side.
 
+- **F7 Rooms are made like the people in them** (user, 2026-12-25: rooms match the fidelity of the characters and objects). Edges are cut and a little worn, every
+  facet strays slightly in value, metal catches the light in patches, shadows gather in violet where things meet the floor, and big walls darken into their corners.
+  Shapes come from their outline (a boot, a pot, a cleaver), not from two boxes. All of it is in `RoomKit` (`places/sets/craft.ts`), so no room does it by itself. The Constant's
+  showroom is the exception on purpose: `MACHINE_MADE`, everything identical, until somebody tapes a poster over the screen (W9). — check: a character and the counter in one close-up look made by the same hand.
+
 ## UI (HUD, map, studio)
 - **U1 Tokens only.** Colors, radii, spacing, type come from `packages/ui` tokens.
 - **U2 Thumb-reachable.** Primary controls in the bottom third, ≥ 44 pt targets. The street has no A and B: you tap
@@ -133,6 +138,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   on its side the right one. Nothing to read or press lies across the middle of the long side, where the Duo folds. Pictures (the map, the notes) may.
 
 ## Change log
+- 2026-12-25: F7 added: rooms at the characters' level of finish (user).
 - 2026-12-25: U7 added: layouts for iPad and iPhone Duo.
 - 2026-12-24: U2, U4 and U6 made quieter for iOS, in the spirit of Monument Valley: no A and B, fewer things on the street, flat cream button, six text sizes, safe areas on every side (user).
 - 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).

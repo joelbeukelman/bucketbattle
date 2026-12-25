@@ -19,7 +19,10 @@ export interface ShopProps {
   label: string;
   wares: Ware[];
   picked: number | null;
-  onPick: (i: number) => void;
+  /** `at` is when it was tapped, in seconds, however late the screen is. */
+  onPick: (i: number, at: number) => void;
+  /** The wares are played, not chosen: answer when the finger lands. */
+  drums?: boolean;
   /** The room behind it all. */
   room: (refs: { view: RefObject<HTMLElement>; pegs: MutableRefObject<(HTMLElement | null)[]> }) => ReactNode;
   title: string;
@@ -32,7 +35,7 @@ export interface ShopProps {
 }
 
 /** What every shop has on screen: a button over each ware with its price, your tips, and a card about the one you picked. */
-export function Shop({ label, wares, picked, onPick, room, title, line, children, action, onLeave }: ShopProps) {
+export function Shop({ label, wares, picked, onPick, drums, room, title, line, children, action, onLeave }: ShopProps) {
   const tips = useGame(tipsOf);
   const view = useRef<HTMLDivElement>(null);
   const pegs = useRef<(HTMLElement | null)[]>([]);
@@ -41,7 +44,7 @@ export function Shop({ label, wares, picked, onPick, room, title, line, children
       {room({ view, pegs })}
       <div className="shop-wall">
         {wares.map(({ id, name, price, yours, tag }, i) => (
-          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" aria-pressed={i === picked} aria-label={`${name}, ${tag ?? (yours ? 'yours' : price ? tip(price) : 'not for sale')}`} onClick={() => onPick(i)}>
+          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" aria-pressed={i === picked} aria-label={`${name}, ${tag ?? (yours ? 'yours' : price ? tip(price) : 'not for sale')}`} onPointerDown={drums ? (e) => onPick(i, e.timeStamp / 1000) : undefined} onClick={(e) => (!drums || !e.detail) && onPick(i, e.timeStamp / 1000)}>
             <span className={yours ? 'yours' : price && price > tips ? 'dear' : ''}>{tag ?? (yours ? 'Yours' : (price ?? 'Ask'))}</span>
           </button>
         ))}

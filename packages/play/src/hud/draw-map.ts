@@ -53,57 +53,63 @@ export const markOf = ({ at: [x, z], facing }: { at: [number, number]; facing: n
   return [x - Math.sin(out) * 7, z - Math.cos(out) * 7];
 };
 
-/** A door on the map: crossed sticks for the drum shop, a record for the record shop, an awning for the corner store, with its name on the full map. */
-export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number, label?: string, others: readonly [number, number][] = []) {
-  const disc = (radius: number, fill: string) => {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-  };
-  ctx.strokeStyle = '#1d1d22';
-  disc(r, palette.door);
+/** Moves markers `gap` pixels apart, each as little as it takes, and off the ones that stay where they are. */
+export function spread(marks: readonly [number, number][], fixed: readonly [number, number][], gap: number): [number, number][] {
+  const out = marks.map(([x, y]): [number, number] => [x, y]);
+  for (let round = 0; round < 60; round++)
+    out.forEach((a, i) =>
+      [...out.slice(i + 1), ...fixed].forEach((b, j) => {
+        const free = j < out.length - i - 1;
+        const [dx, dy] = [a[0] - b[0] || 0.01, a[1] - b[1]];
+        const away = Math.hypot(dx, dy);
+        if (away >= gap) return;
+        const push = ((gap - away) / away) * (free ? 0.5 : 1);
+        a[0] += dx * push;
+        a[1] += dy * push;
+        if (!free) return;
+        (b as [number, number])[0] -= dx * push;
+        (b as [number, number])[1] -= dy * push;
+      }),
+    );
+  return out;
+}
+
+/** What stands for each place on the map and in its legend: a disc in the first colour with something in the second drawn on it, `k` half its size. */
+const DOORS: Record<PlaceKind, [disc: string, ink: string, draw: (ctx: CanvasRenderingContext2D, x: number, y: number, k: number) => void]> = {
+  // Crossed sticks.
+  'drum-shop': [palette.door, '#1d1d22', (ctx, x, y, k) => [-1, 1].forEach((s) => (ctx.moveTo(x - k * s, y + k), ctx.lineTo(x + k * s, y - k)))],
+  // A record.
+  'record-shop': ['#1d1d22', '#ff6b6b', (ctx, x, y, k) => ctx.arc(x, y, k * 0.5, 0, Math.PI * 2)],
+  // A striped awning.
+  'corner-store': ['#1f7a4f', palette.door, (ctx, x, y, k) => [-1, 0, 1].forEach((s) => (ctx.moveTo(x + s * k * 0.95, y - k), ctx.lineTo(x + s * k * 0.95, y + k)))],
+  // The round door of a washing machine.
+  laundromat: ['#37b3b8', '#ffffff', (ctx, x, y, k) => ctx.arc(x, y, k * 0.85, 0, Math.PI * 2)],
+  // The stripes of a barber's pole.
+  barbershop: ['#e23b46', '#ffffff', (ctx, x, y, k) => [-1, 1].forEach((s) => (ctx.moveTo(x - k, y + k * (0.55 + s * 0.6)), ctx.lineTo(x + k, y + k * (-0.55 + s * 0.6))))],
+  // A boot.
+  'shoe-repair': ['#c98a4a', '#2b1d14', (ctx, x, y, k) => (ctx.moveTo(x - k * 0.5, y - k), ctx.lineTo(x - k * 0.5, y + k * 0.7), ctx.lineTo(x + k, y + k * 0.7))],
+  // A bowl.
+  'soup-window': ['#ff9a3d', '#5a2410', (ctx, x, y, k) => (ctx.moveTo(x + k, y - k * 0.1), ctx.arc(x, y - k * 0.1, k, 0, Math.PI), ctx.closePath())],
+  // A box, perfectly in the middle.
+  showroom: ['#eef4f8', '#7f9bb0', (ctx, x, y, k) => ctx.rect(x - k * 0.6, y - k * 0.6, k * 1.2, k * 1.2)],
+};
+/** A door on the map. The legend says whose. */
+export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number) {
+  const [disc, ink, draw] = DOORS[kind];
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = disc;
+  ctx.fill();
+  ctx.strokeStyle = palette.door;
   ctx.lineWidth = r * 0.2;
   ctx.stroke();
-  if (kind === 'record-shop') {
-    disc(r * 0.72, '#1d1d22');
-    disc(r * 0.32, '#ff6b6b');
-  } else if (kind === 'corner-store') {
-    // A striped awning.
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
-    ctx.clip();
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i % 2 ? '#fff1d6' : '#1f7a4f';
-      ctx.fillRect(x + r * (-0.72 + i * 0.288), y - r, r * 0.29, r * 2);
-    }
-    ctx.restore();
-  } else {
-    ctx.lineCap = 'round';
-    ctx.lineWidth = r * 0.24;
-    const k = r * 0.46;
-    ctx.beginPath();
-    for (const s of [-1, 1]) {
-      ctx.moveTo(x - k * s, y + k);
-      ctx.lineTo(x + k * s, y - k);
-    }
-    ctx.stroke();
-  }
-  if (!label) return;
-  ctx.font = "15px 'Bucket Cut', system-ui, sans-serif";
-  ctx.textAlign = 'center';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 4;
-  ctx.fillStyle = palette.door;
-  // Kept on the map when the door is at its edge.
-  const half = ctx.measureText(label).width / 2 + 6;
-  const at = Math.max(half, Math.min(ctx.canvas.width / ctx.getTransform().a - half, x));
-  // Under the marker, unless something else on the map is there: then over it.
-  const taken = others.some(([ox, oy]) => (ox !== x || oy !== y) && Math.abs(ox - at) < half + r && oy > y && oy < y + r * 2 + 22);
-  const line = taken ? y - r - 7 : y + r + 16;
-  ctx.strokeText(label, at, line);
-  ctx.fillText(label, at, line);
+  ctx.beginPath();
+  draw(ctx, x, y, r * 0.46);
+  ctx.strokeStyle = ctx.fillStyle = ink;
+  ctx.lineWidth = r * 0.24;
+  ctx.stroke();
+  if (kind === 'record-shop' || kind === 'showroom') ctx.fill();
 }
 
 /** A coin: a corner that pays you for busking. */

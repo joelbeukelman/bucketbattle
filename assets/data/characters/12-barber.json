@@ -1,0 +1,97 @@
+{
+  "id": "12-barber",
+  "name": "Marlow",
+  "genre": "Barbershop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "belt",
+  "body": {
+    "height": 1.7,
+    "headScale": 0.98,
+    "build": 1.12,
+    "shoulders": 1.1,
+    "legs": 1.0,
+    "earScale": 0.9,
+    "neck": 1
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.25,
+    "brow": 1.35,
+    "ear": 0.85,
+    "jaw": 1.2,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#6b4128",
+  "face": {
+    "brows": "#1d1613",
+    "lids": 0.45,
+    "mouth": 0.45,
+    "lips": 0.95,
+    "beard": true,
+    "iris": "#3a2417"
+  },
+  "hair": {
+    "kind": "afro",
+    "color": "#1d1613"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#f6efe0",
+    "color2": "#f6efe0"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#26303f",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#5a2a24",
+    "color2": "#3a1c18",
+    "sole": "#c9a878",
+    "laces": "#e6b64a"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#a8323c",
+      "color2": "#f6efe0",
+      "size": 1
+    },
+    {
+      "kind": "glasses",
+      "color": "#e6b64a",
+      "color2": "#e9dcc0",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version, before any drawing. Name and look are placeholders."
+    }
+  ]
+}
