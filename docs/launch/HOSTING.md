@@ -4,7 +4,7 @@ Decided 2026-12-25 (Joel): the landing page is animated custom code, which Squar
 
 - Vercel project: `bucketbattle-site` (team of the `bucketbattle` project), linked to this repo with root directory `apps/site`, no build step. Production deploys from `main`; branches get preview deployments behind Vercel's sign-in.
 - Domains on the project: `bucketbattle.app` (production) and `www.bucketbattle.app` (308 redirect to the bare domain).
-- The page goes live at bucketbattle.app once `apps/site` is on `main` (PR #50) **and** the DNS below is in place.
+- The project's first deployment (branch `claude/launch-site`, commit 9b87073) became its production deployment, so bucketbattle.app serves it as soon as the DNS below is in place. Later production deploys come from `main`; vercel.app addresses are behind Vercel's sign-in, only the custom domain is public.
 
 ## DNS records (Joel, in Squarespace → Domains → bucketbattle.app → DNS)
 Values as Vercel recommended on 2026-12-25 (`get_domain_config`):
