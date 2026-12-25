@@ -55,23 +55,22 @@
     }
   },
   {
-    "id": "shoe-repair", "play": "answer", "bpm": 100, "steps": 8, "tips": 10,
-    "calls": [
-      [[0, "heel"], [2, "heel"], [4, "toe"]],
-      [[0, "heel"], [1, "toe"], [2, "heel"], [4, "toe"]],
-      [[0, "heel"], [2, "heel"], [3, "toe"], [4, "brush"], [6, "toe"]]
+    "id": "shoe-repair", "play": "steps", "bpm": 88, "steps": 8, "tips": 10, "faster": 8,
+    "rounds": [
+      {"name": "The walk", "feet": "RLRLRLRL"},
+      {"name": "The double", "feet": "RRLLRRLL"},
+      {"name": "The paradiddle", "feet": "RLRRLRLL"}
     ],
     "things": [
-      { "id": "heel", "name": "Boot heel", "sound": "heel", "word": "Tok" },
-      { "id": "toe", "name": "Tap shoe", "sound": "toe", "word": "Tik" },
-      { "id": "brush", "name": "Shine brush", "sound": "brush", "word": "Shff" }
+      { "id": "left", "name": "Left shoe", "sound": "heel", "word": "Tok" },
+      { "id": "right", "name": "Right shoe", "sound": "toe", "word": "Tik" }
     ],
     "says": {
-      "hello": "“A shoe that makes no sound is hiding something. I walk, you answer.”",
-      "going": "“Good. Now one with a bit more road in it.”",
-      "full": "“You have the feet for this. Last one, with the brush.”",
-      "oops": "“Ha! That was a limp. Listen again.”",
-      "after": "“Now those will take somebody home.”"
+      "hello": "“Two shoes, two thumbs. Right, left, right, left. Twice round and you can walk.”",
+      "going": "“Good. Two on each now, and don’t let the second one drag.”",
+      "full": "“This one has a name. Every drummer on the street started here.”",
+      "oops": "“Ha! That was a limp. From the top.”",
+      "after": "“Now those will take somebody home. Again, a bit quicker?”"
     }
   },
   {
@@ -113,23 +112,20 @@
     }
   },
   {
-    "id": "arcade", "play": "answer", "bpm": 116, "steps": 8, "tips": 10,
-    "calls": [
-      [[0, "zap"], [2, "zap"], [4, "hop"]],
-      [[0, "zap"], [1, "zap"], [3, "hop"], [4, "zap"]],
-      [[0, "zap"], [2, "hop"], [3, "hop"], [4, "zap"], [6, "one-up"]]
-    ],
+    "id": "arcade", "play": "march", "bpm": 112, "steps": 8, "tips": 10, "goal": 250, "top": 1200,
+    "rhythms": ["x...x...", "x.x.x.x.", "x.x.xxx.", "x..x..x.", "xxx.xxx.", "x.xxx.xx", "xx.xx.xx"],
+    "layers": {"zap": [0, 3], "hop": [2, 6], "one-up": [4]},
     "things": [
-      { "id": "zap", "name": "Red button", "sound": "zap", "word": "Zap" },
+      { "id": "zap", "name": "Red button", "sound": "zap", "word": "Pew" },
       { "id": "hop", "name": "Yellow button", "sound": "hop", "word": "Boing" },
       { "id": "one-up", "name": "Blue button", "sound": "one-up", "word": "Bling" }
     ],
     "says": {
-      "hello": "“Oldest machine in the place. It plays, you copy. Nobody’s beaten the top score.”",
-      "going": "“It gets quicker. That’s how it takes your money.”",
-      "full": "“You’re on the last one. Don’t blink.”",
-      "oops": "“Game over! Kidding. I left the coin door open. Again.”",
-      "after": "“That top score? Always set on a Tuesday. No idea who.”"
+      "hello": "“Oldest machine in the place. Hit each one just as it lands. 250 gets you on the board.”",
+      "going": "“They march on the beat. Clear a wave and you get a life back.”",
+      "full": "“That’s your best yet! I’m writing it up in pen.”",
+      "oops": "“Not on the board yet. Don’t watch the buttons, listen to their feet.”",
+      "after": "“That score at the top? Always set on a Tuesday. No idea who.”"
     }
   },
   {
@@ -153,22 +149,17 @@
     }
   },
   {
-    "id": "print-shop", "play": "hold", "bpm": 100, "steps": 8, "tips": 10,
-    "rounds": [
-      {"thing": "press", "every": 4, "taps": 5},
-      {"thing": "roller", "every": 2, "taps": 8},
-      {"thing": "trimmer", "every": 4, "from": 3, "taps": 5}
-    ],
+    "id": "print-shop", "play": "layer", "bpm": 160, "steps": 16, "tips": 10, "poster": "TONIGHT",
     "things": [
       { "id": "press", "name": "Big press", "sound": "press", "word": "Ka-chk" },
       { "id": "roller", "name": "Ink roller", "sound": "roller", "word": "Shlup" },
-      { "id": "trimmer", "name": "Paper knife", "sound": "trimmer", "word": "Shhk" }
+      { "id": "trimmer", "name": "Paper trimmer", "sound": "trimmer", "word": "Shhk" }
     ],
     "says": {
-      "hello": "“She only runs if somebody keeps her in time. Lean on the big press for me.”",
-      "going": "“That’s it! Now ink, twice as often, or she prints ghosts.”",
-      "full": "“Look at them fly. Cut them just before the press comes round.”",
-      "after": "“Found one stuck in the rollers. A flyer. For a Tuesday.”"
+      "hello": "“She keeps whatever you play and brings it round again. Lean on the big press.”",
+      "going": "“See it land on the sheet? Now another ink on top.”",
+      "full": "“All three colours. Print it, or keep going till you love it.”",
+      "after": "“I’d hang that. Found an old one stuck in the rollers. For a Tuesday.”"
     }
   },
   {

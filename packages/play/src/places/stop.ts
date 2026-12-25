@@ -7,7 +7,10 @@ import type { Purse } from '../purse';
 export const stops = StopDef.array().parse(file);
 export const stopOf = (kind: PlaceKind) => stops.find((s) => s.id === kind);
 
-/** What you leave behind, by id: the thing in each gap, the things still on, or `DONE` where there is only one way to finish. */
+/**
+ * What you leave behind: the thing in each gap, the things still on, or `DONE` where there is only one way to finish. The arcade keeps your best
+ * score, Heel & Toe `DONE` and your best speed, and Bold Type a row of ones and noughts for each ink.
+ */
 export type Bar = readonly (string | null)[];
 export const DONE = ['done'] as const;
 
@@ -15,6 +18,9 @@ const isThing = (stop: StopDef, id: string | null) => stop.things.some((t) => t.
 function fits(stop: StopDef, bar: Bar): bar is readonly string[] {
   if (stop.play === 'build') return bar.length === stop.gaps.length && bar.every((id) => isThing(stop, id));
   if (stop.play === 'quiet') return bar.length > 0 && bar.length <= stop.leave && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
+  if (stop.play === 'march') return bar.length === 1 && /^\d{1,7}$/.test(bar[0] ?? '') && Number(bar[0]) >= stop.goal;
+  if (stop.play === 'steps') return bar[0] === DONE[0] && (bar.length === 1 || (bar.length === 2 && /^\d{2,3}$/.test(bar[1] ?? '')));
+  if (stop.play === 'layer') return bar.length === stop.things.length && bar.every((row) => row?.length === stop.steps && /^0*1[01]*$/.test(row));
   return bar.join() === DONE.join();
 }
 /** The beat you left there, or null. One left with things that are gone doesn't count. */
@@ -37,6 +43,12 @@ export function loopOf(stop: StopDef, bar: Bar): Loop {
         return stop.rounds.map((r) => (step % r.every !== r.from ? null : soundOf(stop, r.thing)));
       case 'answer':
         return stop.calls.at(-1)!.map(([at, id]) => (at === step ? soundOf(stop, id) : null));
+      case 'march':
+        return stop.things.map((t) => (stop.layers[t.id]!.includes(step) ? t.sound : null));
+      case 'steps':
+        return [stop.things[stop.rounds.at(-1)!.feet[step % 8] === 'L' ? 0 : 1]!.sound];
+      case 'layer':
+        return stop.things.map((t, i) => (bar[i]?.[step] === '1' ? t.sound : null));
       case 'quiet':
         return bar.map((id) => (stop.layers[id!]?.includes(step) ? soundOf(stop, id) : null));
     }

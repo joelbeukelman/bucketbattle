@@ -2,20 +2,20 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { reducedMotion } from '../../battle/transition';
-import type { PropKit } from '../../scene/props';
 import { between, planOf, type RoomPlan } from '../plan';
+import { cellOf, drawPoster, SHEET } from '../poster';
 import { RoomKit } from './craft';
-import { cut, dice, disc, dots, made, measure, model, shell, sides, type StopSet } from './kit';
+import { cut, dice, disc, made, measure, model, shell, sides, type StopSet } from './kit';
 
 const [PAPER, RED, BLUE, YELLOW, INK, STEEL, STEEL_DARK, GREEN, WOOD, BRASS] = ['#fbf4e0', '#e0533a', '#3f9fc4', '#f0c040', '#26303f', '#aeb6bf', '#6a7684', '#3f7a5c', '#b98a58', '#c9953a'] as const;
 const INKS = [RED, BLUE, YELLOW, INK];
 
 const plan = planOf(
-  { pegs: [[-0.84, 2.22], [0, 2.22], [0.84, 2.22]], cell: [0.84, 0.86], size: 1.2, out: 0.34, counter: { x: -0.7, width: 1.05 }, keeper: [-0.66, 0.86], you: [0.76, 1.25], walls: [-1.9, 1.9], view: between(-1.3, 1.3, 0, 3.62), eye: [-0.04, 0.03] },
-  { pegs: [[0.34, 1.46], [1.36, 1.46], [2.38, 1.46]], cell: [1.02, 1], size: 1.44, out: 0.34, counter: { x: -1.6, width: 1.5 }, keeper: [-1.3, 0.86], you: [-2.5, 1.25], view: between(-2.95, 3, 0, 2.92), eye: [-0.05, 0.03] },
+  { pegs: [[-0.84, 2.22], [0, 2.22], [0.84, 2.22]], cell: [0.84, 0.86], size: 1.2, out: 0.34, counter: { x: -0.7, width: 1.05 }, keeper: [-0.66, 0.86], you: [0.76, 1.25], walls: [-1.9, 1.9], view: between(-1.3, 1.3, 0, 4.44), close: between(-1.28, 1.28, 1.72, 4.42), eye: [-0.04, 0.03] },
+  { pegs: [[0.34, 1.46], [1.36, 1.46], [2.38, 1.46]], cell: [1.02, 1], size: 1.44, out: 0.34, counter: { x: -1.6, width: 1.5 }, keeper: [-1.3, 0.86], you: [-2.5, 1.25], view: between(-2.95, 3, 0, 3.7), close: between(-0.3, 3, 0.84, 3.68), eye: [-0.05, 0.03] },
 );
 /** The paper: a strip as long as the room, running over everybody's heads. */
-const web = ({ tall }: RoomPlan) => (tall ? { y: 2.86, h: 0.6 } : { y: 2.18, h: 0.62 });
+const web = ({ tall }: RoomPlan) => (tall ? { y: 2.86, h: 1.44 } : { y: 2.16, h: 1.4 });
 /** The wheels that drive it: where, how big, how many teeth, and which way. */
 const wheels = ({ tall, pegs }: RoomPlan): [x: number, y: number, r: number, teeth: number, color: string][] =>
   tall ? [[0.04, 1.22, 0.5, 20, RED], [0.72, 0.86, 0.265, 10, STEEL], [-1.1, 1.36, 0.24, 9, BRASS]] : [[-0.42, 1.36, 0.56, 22, RED], [-1.24, 1.74, 0.34, 13, STEEL], [pegs[0]![0] + 0.1, 0.52, 0.3, 12, BRASS]];
@@ -26,7 +26,7 @@ const furnish: StopSet['furnish'] = (plan) => {
   const m = measure(plan);
   const { west, east, room, middle, top, left, right, low, tall } = m;
   const pick = dice(61);
-  shell(calm, { ...m, top: top + 0.6 }, { wall: '#e2d6ba', side: '#d8ccb0', ceiling: '#b8b0a2', grout: '#6f6a64', tile: () => ['#8f8a82', '#99948b', '#87827a', '#938d86'][pick(4)]!, tiles: 1.2, lamps: null, trim: '#5a6470' });
+  shell(calm, { ...m, top: top + 1.2 }, { wall: '#e2d6ba', side: '#d8ccb0', ceiling: '#b8b0a2', grout: '#6f6a64', tile: () => ['#8f8a82', '#99948b', '#87827a', '#938d86'][pick(4)]!, tiles: 1.2, lamps: null, trim: '#5a6470' });
   // Ink that never came out of the floor.
   for (const [dx, dz, r, c] of [[-0.7, 1.7, 0.2, 3], [0.2, 2.1, 0.13, 0], [0.55, 2.0, 0.09, 1], [-0.3, 2.7, 0.16, 2], [0.9, 2.8, 0.22, 3], [0.1, 3.3, 0.1, 0]] as const) calm.add(new THREE.CylinderGeometry(r, r, 0.004, 11).scale(1.3, 1, 0.8), INKS[c]!, [plan.rug[0] + dx, 0.004, dz]);
 
@@ -37,8 +37,8 @@ const furnish: StopSet['furnish'] = (plan) => {
     calm.cyl(0.09, 0.09, w.h + 0.16, STEEL, [x, w.y - 0.08, 0.16], undefined, 16);
   }
   for (const y of [w.y - 0.07, w.y + w.h + 0.03]) calm.box(room, 0.045, 0.12, GREEN, [middle, y, 0.1]);
-  calm.box(room, w.h, 0.012, PAPER, [middle, w.y, 0.2]);
-  for (const s of [0, 1]) calm.box(room, 0.02, 0.004, '#d8cfb8', [middle, w.y + s * (w.h - 0.02), 0.209]);
+  calm.box(room, w.h, 0.012, '#d6c59c', [middle, w.y, 0.2]);
+  for (const s of [0, 1]) calm.box(room, 0.02, 0.004, '#b9a679', [middle, w.y + s * (w.h - 0.02), 0.209]);
 
   // The press itself: a green iron bed with a shelf along it for the three things you work.
   const [bx, bw] = tall ? [middle, room - 0.2] : [(left + right) / 2 + 0.05, right - left + 0.3];
@@ -104,10 +104,10 @@ const furnish: StopSet['furnish'] = (plan) => {
     if (isLeft) for (const y of [1.44, 2.56]) calm.box(8.4, 0.012, 0.012, INK, [at(4.5), y, 0.08]);
   });
   // Tin shades on long cords.
-  for (const x of tall ? [-1, 1] : [-2.2, 0.2, 2.6]) {
-    calm.box(0.012, 0.9, 0.012, INK, [x, top - 0.3, 1]);
-    calm.add(new THREE.CylinderGeometry(0.05, 0.24, 0.16, 16, 1, true), RED, [x, top - 0.36, 1]);
-    calm.add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12), '#fff6d8', [x, top - 0.43, 1], undefined, 1.5);
+  for (const x of tall ? [-1.62, 1.62] : [-2.6]) {
+    calm.box(0.012, 0.9, 0.012, INK, [x, top + 0.1, 1]);
+    calm.add(new THREE.CylinderGeometry(0.05, 0.24, 0.16, 16, 1, true), RED, [x, top + 0.04, 1]);
+    calm.add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12), '#fff6d8', [x, top - 0.03, 1], undefined, 1.5);
   }
 
   // A stone to work on: stacks of what is done, one skew; a slab of ink, half rolled out.
@@ -192,8 +192,12 @@ const things: StopSet['things'] = {
   },
 };
 
-/** Wheels that turn in time, and the strip running through: blank to begin with, printed once you have been. */
-const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
+interface Sheet {
+  map: THREE.CanvasTexture;
+  ctx: CanvasRenderingContext2D;
+}
+/** Wheels, and the strip: the sheet you are making stands still in the middle; printed, they all run through with it on. */
+const Extra: StopSet['Extra'] = ({ plan, step, show }) => {
   const w = web(plan);
   const gears = useMemo(() => wheels(plan).map(([, , r, teeth, color]) => model((k) => {
     disc(k, r * 0.9, 0.09, color, [0, 0, 0], teeth * 2);
@@ -205,43 +209,60 @@ const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
     for (let i = 0; i < 5; i++) k.box(r * 0.17, r * 0.72, 0.03, color, [0, 0, 0.1], [0, 0, (i * Math.PI * 2) / 5]);
     disc(k, r * 0.2, 0.06, BRASS, [0, 0, 0.09], 14);
   })), [plan]);
-  // Three posters, over and over.
-  const sheets = useMemo(() => [0, 1, 2].map((n) => model((k: PropKit) => {
-    const s = w.h * 0.8;
-    k.box(s * 0.76, s, 0.006, done ? ['#f7d9c0', '#d4e8ee', '#f8e6b0'][n]! : '#f2e8cf', [0, 0, 0]);
-    k.box(0.012, s, 0.007, '#c9bfa4', [s * 0.46, 0, 0]);
-    // One ink at a time: the red goes down first, and there it has stuck.
-    if (!done) {
-      if (n === 1) for (const i of [0, 2]) k.box(s * 0.62, s * 0.11, 0.004, '#eba08a', [0, s * (0.4 + i * 0.16), 0.004]);
-      else if (n === 0) disc(k, s * 0.26, 0.004, '#eba08a', [0, s * 0.62, 0.004], 20);
-      else k.box(s * 0.36, s * 0.3, 0.004, '#eba08a', [0, s * 0.36, 0.004]);
-      return k.box(s * 0.5, s * 0.05, 0.004, '#ddd2b6', [0, s * 0.14, 0.004]);
-    }
-    if (n === 0) disc(k, s * 0.26, 0.004, RED, [0, s * 0.62, 0.004], 20);
-    else if (n === 1) for (let i = 0; i < 3; i++) k.box(s * 0.62, s * 0.11, 0.004, i % 2 ? YELLOW : BLUE, [0, s * (0.4 + i * 0.16), 0.004]);
-    else {
-      k.box(s * 0.36, s * 0.3, 0.004, RED, [0, s * 0.36, 0.004]);
-      for (const e of [-1, 1]) k.box(s * 0.05, s * 0.4, 0.006, INK, [e * s * 0.16, s * 0.52, 0.004], [0, 0, e * -0.6]);
-    }
-    for (const [x, y] of dots('TUES', 0, s * 0.16, s * 0.036)) k.box(s * 0.035, s * 0.035, 0.004, INK, [x, y, 0.004]);
-    return k;
-  })), [w.h, done]);
+  // One poster, yours, over and over; and a blank one.
+  const [sheet, blank] = useMemo(() => [0, 1].map(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: SHEET.w, height: SHEET.h });
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    return { map, ctx: canvas.getContext('2d')! };
+  }), []) as [Sheet, Sheet];
+  const wet = useRef(-9);
+  const { inks, title, printed, now } = show!.poster!;
+  useEffect(() => {
+    drawPoster(sheet.ctx, inks, title);
+    sheet.map.needsUpdate = true;
+    wet.current = performance.now() / 1000;
+  }, [sheet, inks, title]);
+  useEffect(() => {
+    drawPoster(blank.ctx, [], '');
+    blank.map.needsUpdate = true;
+  }, [blank]);
+  useEffect(() => () => [sheet, blank].forEach(({ map }) => map.dispose()), [sheet, blank]);
   useEffect(() => () => gears.forEach((g) => g.lit.dispose()), [gears]);
-  useEffect(() => () => sheets.forEach((g) => g.lit.dispose()), [sheets]);
   const [turning, running] = [useRef<(THREE.Group | null)[]>([]), useRef<(THREE.Group | null)[]>([])];
-  const [from, to] = [plan.walls[0] + 0.3, plan.walls[1] - 0.3];
-  const gap = w.h * 0.76;
-  const count = Math.floor((to - from) / gap);
+  const cell = useRef<THREE.Mesh>(null!);
+  const high = w.h * 0.92;
+  const wide = (high * SHEET.w) / SHEET.h;
+  const gap = wide + 0.05;
+  // The one being made hangs over the three things that make it.
+  const over = plan.pegs[1]![0];
+  const count = Math.ceil((plan.walls[1] - plan.walls[0]) / gap) + 1;
+  const first = -Math.ceil((over - plan.walls[0]) / gap);
   useFrame(({ clock }) => {
     const t = reducedMotion() ? 0 : clock.elapsedTime / step / 4;
-    // On, and a rest, and on.
-    const go = Math.floor(t) + THREE.MathUtils.smoothstep(t % 1, 0, 0.55);
+    // On, and a rest, and on: once there is something to run off.
+    const go = printed ? Math.floor(t) + THREE.MathUtils.smoothstep(t % 1, 0, 0.55) : 0;
     const big = wheels(plan)[0]![2];
     turning.current.forEach((g, i) => {
       const r = wheels(plan)[i]![2];
       if (g) g.rotation.z = ((i ? 1 : -1) * go * 0.7 * big) / r + (i ? Math.PI / wheels(plan)[i]![3] : 0);
     });
-    running.current.forEach((g, i) => g && (g.position.x = from + gap * 0.5 + ((i + go) % count) * gap, g.visible = true));
+    const age = performance.now() / 1000 - wet.current;
+    running.current.forEach((g, i) => {
+      if (!g) return;
+      const n = first + ((((i + go) % count) + count) % count);
+      g.position.x = over + n * gap;
+      // Off the ends of the strip there is no paper.
+      g.visible = g.position.x > plan.walls[0] + wide / 2 && g.position.x < plan.walls[1] - wide / 2;
+      // The press comes down on it.
+      g.scale.setScalar(!printed && !reducedMotion() && i === -first ? 1 - Math.exp(-age * 16) * 0.035 : 1);
+    });
+    // Where the beat is on the sheet.
+    const [cx, cy] = cellOf(now());
+    const u = high / SHEET.h;
+    cell.current.visible = !printed;
+    cell.current.position.set(over + (cx + SHEET.cell / 2 - SHEET.w / 2) * u, w.y + w.h / 2 + (SHEET.h / 2 - cy - SHEET.cell / 2) * u, 0.226);
   });
   return (
     <>
@@ -251,10 +272,17 @@ const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
         </group>
       ))}
       {Array.from({ length: count }, (_, i) => (
-        <group key={i} ref={(el) => void (running.current[i] = el)} position={[from + gap * (i + 0.5), w.y + w.h * 0.1, 0.212]}>
-          <mesh geometry={sheets[i % 3]!.lit}><meshStandardMaterial vertexColors flatShading roughness={0.9} /></mesh>
+        <group key={i} ref={(el) => void (running.current[i] = el)} position={[over + (first + i) * gap, w.y + w.h / 2, 0.214]}>
+          <mesh>
+            <planeGeometry args={[wide, high]} />
+            <meshStandardMaterial map={(printed || i === -first ? sheet : blank).map} roughness={0.9} />
+          </mesh>
         </group>
       ))}
+      <mesh ref={cell}>
+        <ringGeometry args={[(high / SHEET.h) * SHEET.cell * 0.42, (high / SHEET.h) * SHEET.cell * 0.5, 4, 1, Math.PI / 4]} />
+        <meshBasicMaterial color={INK} transparent opacity={0.55} />
+      </mesh>
     </>
   );
 };

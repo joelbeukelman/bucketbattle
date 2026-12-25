@@ -80,6 +80,10 @@ const THINGS: Record<StopSound, readonly Part[]> = {
   pour: [['tone', 0, 380, 760, 0.13, 0.12], ['noise', 0, 1700, 0.8, 0.26, 0.2], ['tone', 0.08, 520, 900, 0.09, 0.1]],
   seeds: [['noise', 0, 5600, 1.6, 0.26, 0.04], ['noise', 0.05, 6400, 1.6, 0.2, 0.05]],
   flowerpot: [['tone', 0, 587, 580, 0.3, 0.2, 'triangle'], ['tone', 0, 1490, 1480, 0.12, 0.12], ['noise', 0, 1900, 2, 0.24, 0.03]],
+  // Extra Life's own march, left foot and right, and the coin door.
+  stomp: [['tone', 0, 110, 70, 0.42, 0.13, 'triangle'], ['noise', 0, 480, 1, 0.16, 0.03]],
+  stamp: [['tone', 0, 147, 98, 0.36, 0.12, 'triangle'], ['noise', 0, 620, 1, 0.13, 0.03]],
+  zonk: [['tone', 0, 233, 82, 0.13, 0.26, 'square'], ['noise', 0, 300, 1, 0.3, 0.12]],
 };
 const MACHINE: ReadonlySet<StopSound> = new Set<StopSound>(['hum', 'blip', 'tick', 'chime', 'clap', 'swell']);
 /** Which step of a loop it is at a time on `now()`'s clock, counting from its very first. */
@@ -135,6 +139,11 @@ export class StreetAudio {
 
   now(): number {
     return this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime + this.offset : performance.now() / 1000;
+  }
+
+  /** Seconds before what is played is heard: a speaker is always a little behind. */
+  get late(): number {
+    return this.ctx ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0;
   }
 
   /** False while the sound is held or waking up: `now()` jumps when it comes back. */

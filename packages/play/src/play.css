@@ -360,6 +360,29 @@
 .stop-bar.pips i.got { background: #f6efe0; box-shadow: 0 0 0 3px rgba(246,239,224,.22); }
 .stop-bar.pips.yours i.got { background: var(--bb-accent); }
 .stop-bar.pips span { min-width: 3.4em; white-space: nowrap; text-align: right; font: 400 var(--t-name)/1 var(--display); letter-spacing: .03em; color: rgba(255,255,255,.85); }
+/* The arcade: lives, the score, and the one to beat. */
+.stop-bar.score b { display: flex; gap: 7px; }
+.stop-bar.score strong { font: 400 var(--t-title)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.stop-bar.score i.got { background: #ff7a8a; box-shadow: 0 0 0 3px rgba(255,122,138,.24); }
+/* A step, written the way drummers write them. */
+.stop-bar.feet { list-style: none; margin-bottom: 0; padding: 0; gap: 4px; }
+.stop-bar.feet li { flex: 1; display: grid; place-items: center; height: 40px; border-radius: 10px; background: var(--well); box-shadow: var(--well-edge); font: 400 var(--t-button)/1 var(--display); color: rgba(255,255,255,.85); }
+.stop-bar.feet .got { background: #3d6fb5; color: #fff; box-shadow: none; }
+.stop-bar.feet .L.got { background: #a8402f; }
+.stop-bar.feet .next { box-shadow: 0 0 0 3px var(--bb-accent); color: #fff; }
+/* Bold Type: a row an ink, a column a step. */
+.stop-inks { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.stop-inks > div { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; padding: 7px 8px; border-radius: 13px; background: var(--well); box-shadow: var(--well-edge); }
+.stop-inks i { height: 10px; border-radius: 3px; background: rgba(255,241,216,.13); }
+.stop-inks .beat { background: rgba(255,241,216,.27); }
+.stop-inks .ink0 { background: #e8503a; }
+.stop-inks .ink1 { background: #45b0dc; }
+.stop-inks .ink2 { background: #f7c62f; }
+.stop-inks .now { box-shadow: 0 0 0 1.5px #f6efe0; }
+.stop-inks .bb-quiet { min-width: 66px; margin-right: -10px; padding: 0 8px; }
+.stop-inks .bb-quiet:disabled { opacity: .4; }
+.shop-peg kbd { display: none; margin-left: 5px; font: inherit; opacity: .55; }
+@media (hover: hover) { .shop-peg kbd { display: inline; } }
 .stop-bar .now { background: var(--bb-accent); color: var(--main-ink); }
 .shop-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; }
 .shop-actions .bb-quiet { margin-left: -10px; }

@@ -1,24 +1,25 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { reducedMotion } from '../../battle/transition';
 import type { PropKit } from '../../scene/props';
 import { between, planOf, type RoomPlan } from '../plan';
+import { drawScreen, WIDE } from './arcade-screen';
 import { RoomKit } from './craft';
-import { cut, dice, disc, dots, made, measure, model, shell, sides, type StopSet } from './kit';
+import { cut, dice, disc, dots, made, measure, shell, sides, type StopSet } from './kit';
 
 const [PURPLE, PURPLE_DARK, INK, PINK, CYAN, YELLOW, CREAM, MINT, ORANGE] = ['#6248c8', '#3a2a8a', '#17132c', '#ff5fa8', '#7df3ff', '#ffd23f', '#f6efe0', '#4fe3c8', '#ff8a3f'] as const;
 const LIGHTS = [PINK, CYAN, YELLOW, MINT, ORANGE];
 
 const plan = planOf(
-  { pegs: [[-0.8, 2.24], [0, 2.24], [0.8, 2.24]], cell: [0.8, 0.8], size: 1.22, out: 0.3, counter: { x: -0.68, width: 1.05 }, keeper: [-0.66, 0.7], you: [0.74, 1.25], walls: [-2.1, 2.1], view: between(-1.3, 1.3, 0, 4.08), eye: [0.02, -0.02] },
-  { pegs: [[0.42, 1.36], [1.38, 1.36], [2.34, 1.36]], cell: [0.96, 0.94], size: 1.46, out: 0.3, counter: { x: -1.42, width: 1.4 }, keeper: [-1.36, 0.7], you: [-2.5, 1.25], view: between(-2.95, 2.95, 0, 3.02), eye: [-0.06, 0.01] },
+  { pegs: [[-0.8, 2.24], [0, 2.24], [0.8, 2.24]], cell: [0.8, 0.8], size: 1.22, out: 0.3, counter: { x: -0.68, width: 1.05 }, keeper: [-0.66, 0.7], you: [0.74, 1.25], walls: [-2.1, 2.1], view: between(-1.3, 1.3, 0, 4.72), close: between(-1.22, 1.22, 1.72, 4.64), eye: [0.02, -0.02] },
+  { pegs: [[0.42, 1.36], [1.38, 1.36], [2.34, 1.36]], cell: [0.96, 0.94], size: 1.46, out: 0.3, counter: { x: -1.42, width: 1.4 }, keeper: [-1.36, 0.7], you: [-2.5, 1.25], view: between(-2.95, 2.95, 0, 3.92), close: between(-0.2, 2.96, 0.8, 3.88), eye: [-0.06, 0.01] },
 );
 
 /** Where the big machine's screen is. */
 function screen({ pegs, cell, tall }: RoomPlan) {
   const [x, y] = pegs[1]!;
-  return tall ? { x, y: y + cell[1] / 2 + 0.53, w: 2.06, h: 0.78 } : { x, y: y + cell[1] / 2 + 0.44, w: 2.5, h: 0.64 };
+  return tall ? { x, y: y + cell[1] / 2 + 0.84, w: 2.06, h: 1.4 } : { x, y: y + cell[1] / 2 + 0.84, w: 2.5, h: 1.4 };
 }
 
 /** One of the others, along the walls, still switched on. */
@@ -79,7 +80,6 @@ const furnish: StopSet['furnish'] = (plan) => {
   }
   calm.box(s.w + 0.16, s.h + 0.16, 0.05, INK, [s.x, s.y - s.h / 2 - 0.08, 0.06]);
   calm.box(s.w, s.h, 0.012, '#1a1450', [s.x, s.y - s.h / 2, 0.11], undefined, 1);
-  for (let i = 0; i < 9; i++) calm.box(s.w, 0.008, 0.004, '#2a2370', [s.x, s.y - s.h / 2 + (i + 0.5) * (s.h / 9), 0.124], undefined, 1);
   // The name, in dots of light, with bulbs round it.
   const sign = height - 0.47;
   solid.box(w - 0.1, 0.44, 0.34, INK, [s.x, sign, 0.22]);
@@ -159,50 +159,33 @@ const button = (color: string, light: string): StopSet['things'][string] => ({
 });
 const things: StopSet['things'] = { zap: button('#e8323f', '#ffd0d0'), hop: button('#ffc21f', '#fffbe0'), 'one-up': button('#2f7dff', '#dcecff') };
 
-/** Eight across: a visitor, arms up and arms down. */
-const VISITOR = [['00111100', '01111110', '11011011', '11111111', '00100100', '01000010'], ['00111100', '01111110', '11011011', '11111111', '01011010', '10000001']];
-/** What is on the big screen. The visitors keep time; once you have been, it says so. */
-const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
+/** What is on the big screen: the game, or the score to beat while nobody is playing. */
+const Extra: StopSet['Extra'] = ({ plan, show }) => {
   const s = useMemo(() => screen(plan), [plan]);
-  const frames = useMemo(() => {
-    const u = s.h / 34;
-    const at = (k: PropKit, rows: readonly string[], x: number, y: number, c: string) =>
-      rows.forEach((row, r) => [...row].forEach((on, n) => +on && k.box(u * 0.94, u * 0.94, 0.006, c, [x + (n - 3.5) * u, y - r * u, 0], undefined, 1.6)));
-    return {
-      crowd: VISITOR.map((shape) => model((k) => {
-        for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) at(k, shape, (i - 1.5) * s.w * 0.19, s.h * (0.24 - r * 0.24), [PINK, CYAN][r]!);
-      })),
-      still: model((k) => {
-        for (const [x, y] of dots(done ? 'TUESDAY WINS' : 'TOP 1UP', 0, s.h * 0.41, u * (done ? 0.9 : 1))) k.box(u * 0.9, u * 0.9, 0.006, YELLOW, [x, y, 0], undefined, 1.5);
-        for (let i = 0; i < 3; i++) k.box(u * 7, u * 3, 0.006, MINT, [(i - 1) * s.w * 0.3, -s.h * 0.3, 0], undefined, 1.2);
-      }),
-      // You, down there: a bucket with two sticks.
-      hero: model((k) => {
-        k.box(u * 5, u * 3.4, 0.006, ORANGE, [0, 0, 0], undefined, 1.6);
-        k.box(u * 6.4, u, 0.006, CREAM, [0, u * 3.4, 0], undefined, 1.5);
-        for (const e of [-1, 1]) k.box(u * 0.9, u * 3, 0.006, CREAM, [e * u * 2.4, u * 4.4, 0], [0, 0, e * -0.5], 1.5);
-      }),
-    };
-  }, [s, done]);
-  useEffect(() => () => [...frames.crowd, frames.still, frames.hero].forEach((g) => (g.lit.dispose(), g.glow?.dispose())), [frames]);
-  const crowd = useRef<THREE.Group>(null!);
-  const hero = useRef<THREE.Group>(null!);
+  const high = Math.round((s.h / s.w) * WIDE);
+  const tube = useMemo(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: high });
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    // Every dot a square, as it was made.
+    map.magFilter = THREE.NearestFilter;
+    map.generateMipmaps = false;
+    map.minFilter = THREE.LinearFilter;
+    return { map, ctx: canvas.getContext('2d')! };
+  }, [high]);
+  useEffect(() => () => tube.map.dispose(), [tube]);
+  // Each lane comes down on its own button.
+  const lanes = useMemo(() => plan.pegs.map(([x]) => Math.round(WIDE / 2 + ((x - s.x) / s.w) * WIDE)), [plan, s]);
   useFrame(({ clock }) => {
-    if (reducedMotion()) return;
-    const beat = Math.floor(clock.elapsedTime / step / 2);
-    const walk = beat % 8;
-    crowd.current.position.x = s.x + ((walk < 4 ? walk : 8 - walk) - 2) * s.w * 0.035;
-    crowd.current.children.forEach((c, i) => (c.visible = i === beat % 2));
-    crowd.current.position.y = s.y + (done ? Math.abs(Math.sin((clock.elapsedTime / step / 2) * Math.PI)) * s.h * 0.05 : 0);
-    hero.current.position.x = s.x + Math.round(Math.sin(clock.elapsedTime * 0.7) * 9) * s.w * 0.035;
+    if (!show?.march) return;
+    drawScreen(tube.ctx, high, lanes, show.march, clock.elapsedTime, reducedMotion());
+    tube.map.needsUpdate = true;
   });
-  const lit = (g: ReturnType<typeof model>) => <mesh geometry={g.glow!}><meshBasicMaterial vertexColors /></mesh>;
   return (
-    <>
-      <group ref={crowd} position={[s.x, s.y, 0.13]}>{frames.crowd.map((g, i) => <group key={i} visible={!i}>{lit(g)}</group>)}</group>
-      <group position={[s.x, s.y, 0.13]}>{lit(frames.still)}</group>
-      <group ref={hero} position={[s.x, s.y - s.h * 0.46, 0.13]}>{lit(frames.hero)}</group>
-    </>
+    <mesh position={[s.x, s.y, 0.128]}>
+      <planeGeometry args={[s.w, s.h]} />
+      <meshBasicMaterial map={tube.map} />
+    </mesh>
   );
 };
 

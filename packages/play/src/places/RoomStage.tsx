@@ -3,20 +3,23 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyPose, buildCharacter, createLife, type Gesture, type Mood } from '@bb/characters';
 import type { CharacterDef } from '@bb/schema';
-import { aimCamera, cameraPose } from '../battle/transition';
+import { aimCamera, cameraPose, reducedMotion } from '../battle/transition';
 import { ToneMapping } from '../battle/BattleStage';
 import { Drawn } from '../Game';
 import { PlayProvider, usePlay } from '../play-world';
 import { ownMaterials } from '../scene/city-material';
 import { Freeze } from '../scene/Freeze';
 import { Stats } from '../scene/Stats';
-import type { RoomPlan } from './plan';
+import type { RoomPlan, View } from './plan';
 
 /** Something the shopkeeper answers. A new object every time. */
 export interface Remark {
   gesture?: Gesture;
   mood?: Mood;
 }
+/** When each of their feet last came down, in milliseconds. */
+type Feet = Partial<Record<'L' | 'R', number>>;
+export type Dancing = MutableRefObject<{ you: Feet; keeper: Feet }>;
 export interface RoomStageProps {
   keeper: CharacterDef;
   /** You, with the sticks in your hands. */
@@ -35,6 +38,10 @@ export interface RoomStageProps {
   onReady: () => void;
   /** The colour of the lamps. */
   light?: Light;
+  /** Go in close, where the room has something to watch. */
+  near?: boolean;
+  /** Somebody is tap dancing. */
+  dance?: Dancing;
 }
 /** `key` is the lamp that throws the shadows; `from` is where it hangs. */
 const LAMPS = {
@@ -87,7 +94,7 @@ function useHero(def: CharacterDef) {
 }
 
 /** Somebody standing in the shop, looking at the other one, at what you picked, or at you behind the glass. */
-function Standing({ def, seed, at, turn, looks, remark }: { def: CharacterDef; seed: string; at: [number, number]; turn: number; /** Where to look, off straight ahead. */ looks: { yaw: number; pitch: number }; remark?: Remark | null }) {
+function Standing({ def, seed, at, turn, looks, remark, feet }: { def: CharacterDef; seed: string; at: [number, number]; turn: number; /** Where to look, off straight ahead. */ looks: { yaw: number; pitch: number }; remark?: Remark | null; feet?: () => Feet }) {
   const { root, rig } = useHero(def);
   const life = useRef<ReturnType<typeof createLife>>();
   life.current ??= createLife(rig, seed);
@@ -100,16 +107,37 @@ function Standing({ def, seed, at, turn, looks, remark }: { def: CharacterDef; s
   useFrame(({ clock }, dt) => {
     applyPose(rig, 'idle', clock.elapsedTime);
     life.current!.step(Math.min(dt, 0.05), { look: looks });
+    if (!feet) return;
+    // A tap: that knee comes up and the foot snaps down, and the rest of them goes with it.
+    let [lift, lean] = [0, 0];
+    for (const [side, foot, s] of [['Left', 'L', 1], ['Right', 'R', -1]] as const) {
+      const k = Math.exp(-(performance.now() - (feet()[foot] ?? -1e6)) / 110);
+      rig[`${side}UpLeg`].rotation.x -= 0.55 * k;
+      rig[`${side}Leg`].rotation.x += 0.85 * k;
+      rig[`${side}Foot`].rotation.x -= 0.45 * k;
+      lift = Math.max(lift, k);
+      lean += s * k;
+    }
+    const still = reducedMotion() ? 0 : 1;
+    root.position.y = still * lift * 0.035;
+    root.rotation.z = still * lean * 0.05;
   });
   return <primitive object={root} dispose={null} position={[at[0], 0, at[1]]} rotation-y={turn} />;
 }
 
 /** Keeps the room inside the free part of the screen and the buttons on what is for sale. */
-function ShopCamera({ plan, pegs, free }: { plan: RoomPlan; pegs: RoomStageProps['pegs']; free: Free }) {
+function ShopCamera({ plan, pegs, free, near }: { plan: RoomPlan; pegs: RoomStageProps['pegs']; free: Free; near?: boolean }) {
+  const seen = useRef<{ plan: RoomPlan; view: View }>();
   const pose = useRef(cameraPose());
   const p3 = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, size }) => {
-    const { x, y, width, height } = plan.view;
+  useFrame(({ camera, size }, dt) => {
+    const want = (near && plan.close) || plan.view;
+    // There at once when the room is new, or for anybody who would rather not be moved about.
+    if (seen.current?.plan !== plan || reducedMotion()) seen.current = { plan, view: { ...want } };
+    const view = seen.current!.view;
+    const ease = 1 - Math.exp(-Math.min(dt, 0.1) * 7);
+    for (const k of ['x', 'y', 'width', 'height'] as const) view[k] += (want[k] - view[k]) * (Math.abs(want[k] - view[k]) < 0.001 ? 1 : ease);
+    const { x, y, width, height } = view;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const far = Math.max((height * size.height) / free.h, (width * size.height) / free.w) / 2 / half;
     const [right, up] = plan.eye ?? [0, 0.03];
@@ -136,7 +164,7 @@ function ShopCamera({ plan, pegs, free }: { plan: RoomPlan; pegs: RoomStageProps
   return null;
 }
 
-function People({ keeper, you, picked, remark, plan }: Pick<RoomStageProps, 'keeper' | 'you' | 'picked' | 'remark'> & { plan: RoomPlan }) {
+function People({ keeper, you, picked, remark, dance, plan }: Pick<RoomStageProps, 'keeper' | 'you' | 'picked' | 'remark' | 'dance'> & { plan: RoomPlan }) {
   const left = plan.you[0] < plan.keeper[0];
   const [turn, back] = left ? [-0.35, 0.95] : [0.35, -0.95];
   /** From somebody to the thing you picked, as they would turn their head. */
@@ -147,8 +175,8 @@ function People({ keeper, you, picked, remark, plan }: Pick<RoomStageProps, 'kee
   };
   return (
     <>
-      <Standing def={keeper} seed={keeper.id} at={plan.keeper} turn={turn} looks={towards(plan.keeper, turn)} remark={remark} />
-      <Standing def={you} seed="player" at={plan.you} turn={back} looks={towards(plan.you, back)} />
+      <Standing def={keeper} seed={keeper.id} at={plan.keeper} turn={turn} looks={towards(plan.keeper, turn)} remark={remark} feet={dance && (() => dance.current.keeper)} />
+      <Standing def={you} seed="player" at={plan.you} turn={back} looks={towards(plan.you, back)} feet={dance && (() => dance.current.you)} />
     </>
   );
 }
@@ -195,7 +223,7 @@ export function Furniture({ plan, furnish }: { plan: RoomPlan; furnish: (plan: R
 }
 
 /** A room from inside: its own small scene, so the street's budget (ADR-0008) is not touched. */
-export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', children, ...people }: RoomStageProps) {
+export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', near, children, ...people }: RoomStageProps) {
   const world = usePlay();
   const [free, setFree] = useState<Free | null>(null);
   useEffect(() => {
@@ -221,7 +249,7 @@ export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', childr
         {children(plan)}
         {LAMPS[light].dust && <Motes plan={plan} color={LAMPS[light].dust!} />}
         <People {...people} plan={plan} />
-        <ShopCamera plan={plan} pegs={pegs} free={free!} />
+        <ShopCamera plan={plan} pegs={pegs} free={free!} near={near} />
         <Drawn onReady={onReady} />
         <Freeze />
         <Stats />

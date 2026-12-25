@@ -5,7 +5,7 @@ import { reducedMotion } from '../../battle/transition';
 import { between, planOf } from '../plan';
 import type { PropKit } from '../../scene/props';
 import { RoomKit } from './craft';
-import { dice, measure, model, shell, type StopSet } from './kit';
+import { dice, dots, measure, model, shell, type StopSet } from './kit';
 
 const [GREEN_DARK, CREAM, BRASS, WOOD, WOOD_DARK, STEEL, INK, OXBLOOD, TAN] = ['#27402f', '#f6efe0', '#c9953a', '#a8693a', '#5f3b26', '#aeb6bf', '#2b2836', '#8a3427', '#c98a4a'] as const;
 const LEATHERS = [OXBLOOD, INK, TAN, '#6b4128', '#3d5f9a', '#d8433a', '#e3c9a0'];
@@ -27,8 +27,8 @@ export function shoe(k: PropKit, [x, y, z]: [number, number, number], s: number,
 }
 
 const plan = planOf(
-  { pegs: [[-0.8, 2.24], [0, 2.5], [0.8, 2.24]], cell: [0.8, 0.88], counter: { x: -0.62, width: 1.2 }, keeper: [-0.66, 0.46], you: [0.72, 1.05], walls: [-1.55, 1.55], view: between(-1.22, 1.22, 0, 3.08), eye: [-0.07, -0.02] },
-  { pegs: [[0.5, 1.62], [1.5, 1.92], [2.5, 1.62]], cell: [1, 1.02], size: 1.2, counter: { x: -1.25, width: 1.35 }, keeper: [-1.3, 0.46], you: [-2.4, 1.05], walls: [-3.3, 3.3], view: between(-2.9, 3.05, 0, 2.66), eye: [-0.09, -0.01] },
+  { pegs: [[-0.59, 2.36], [0.59, 2.36]], cell: [1.16, 1.12], size: 1.6, counter: { x: -0.62, width: 1.2 }, keeper: [-0.66, 0.46], you: [0.72, 1.05], walls: [-1.55, 1.55], view: between(-1.22, 1.22, 0, 3.08), eye: [-0.07, -0.02] },
+  { pegs: [[0.72, 1.72], [2.2, 1.72]], cell: [1.44, 1.42], size: 1.95, counter: { x: -1.25, width: 1.35 }, keeper: [-1.3, 0.46], you: [-2.4, 1.05], walls: [-3.3, 3.3], view: between(-2.9, 3.05, 0, 2.66), eye: [-0.09, -0.01] },
 );
 
 /** A den: one wall of pigeonholes from the floor to the beams, every shoe in the street in it, and one lamp over the bench. */
@@ -41,7 +41,7 @@ const furnish: StopSet['furnish'] = (plan) => {
   shell(calm, m, { wall: '#6b452c', side: '#4d6a50', ceiling: '#4a3022', trim: WOOD_DARK, grout: '#2a1c14', tile: () => ['#9a643c', '#8a5732', '#a87246', '#93603a'][pick(4)]!, tiles: 0.26, laid: 'boards', lamps: null });
   for (let i = 0; i < 8; i++) calm.box(room, 0.16, 0.18, '#3a261a', [middle, top - 0.16, 0.9 + i * 1.5]);
 
-  // Three arches, lit, for the ones that are ready.
+  // Two arches, lit: a pair that is ready.
   const [cw, ch] = plan.cell;
   const size = plan.size ?? 1;
   const [aw, foot] = [cw * 0.86, 0.29 * size];
@@ -59,6 +59,9 @@ const furnish: StopSet['furnish'] = (plan) => {
     rim.holes.push(arch(r, side));
     calm.add(new THREE.ExtrudeGeometry(rim, { depth: 0.3, bevelEnabled: false, curveSegments: 14 }), WOOD, [x, y, -0.02]);
     calm.box(aw + 0.2, 0.06, 0.42, BRASS, [x, y - 0.05, 0.12]);
+    // Which foot, painted on the back of it, over the toe.
+    const isLeft = x === arches[0]![0];
+    for (const [dx, dy] of dots(isLeft ? 'L' : 'R', x + (isLeft ? -0.2 : 0.2) * aw, y + h * 0.63, h * 0.052)) calm.box(h * 0.052, h * 0.052, 0.004, isLeft ? '#a8402f' : '#3d6fb5', [dx, dy - h * 0.025, 0.006], undefined, 0.95);
     calm.box(0.12, 0.16, 0.06, BRASS, [x, y + h - 0.03, 0.27]);
   }
   // The pigeonholes, wherever there is no arch: shoes, boxes, reels, lasts. Never twice the same.
@@ -164,35 +167,35 @@ const block = (k: PropKit) => {
   k.box(0.6, 0.07, 0.26, WOOD, [0, 0, -0.02]);
   k.box(0.5, 0.012, 0.2, BRASS, [0, 0.07, -0.02]);
 };
+/** Two colours, punched and laced, with steel under heel and toe; `s` is the way it points. */
+function tapShoe(k: PropKit, color: string, s: 1 | -1) {
+  const S = 1.12;
+  const turn = s < 0 ? Math.PI : 0;
+  /** In the shoe's own metres, toe to +x. */
+  const put = (g: THREE.BufferGeometry, c: string) => k.add(g.scale(S, S, S).rotateY(turn), c, [s * 0.2, 0.012, 0]);
+  shoe(k, [s * 0.2, 0.012, 0], S, color, { tall: 0.24, sole: INK, turn, laces: null });
+  // Cream wing over the toe and round the heel.
+  put(slab([[0.1, 0.05], [0.09, 0.1], [0.125, 0.152], [0.185, 0.143], [0.238, 0.1], [0.24, 0.05]], 0.172), CREAM);
+  put(slab([[-0.198, 0.05], [-0.208, 0.15], [-0.15, 0.135], [-0.115, 0.05]], 0.17), CREAM);
+  for (const z of [-0.09, 0.09]) {
+    const dot = (x: number, y: number, c: string, r = 0.006) => put(new THREE.CylinderGeometry(r, r, 0.008, 7).rotateX(Math.PI / 2).translate(x, y, z), c);
+    // Punched along the seams, as somebody did by hand.
+    for (let i = 0; i < 5; i++) dot(0.112 + i * 0.006, 0.062 + i * 0.019, color);
+    for (let i = 0; i < 4; i++) dot(-0.126 - i * 0.012, 0.062 + i * 0.022, color);
+    for (const [x, y] of [[0.18, 0.1], [0.196, 0.108], [0.196, 0.09], [0.212, 0.1]] as const) dot(x, y, color, 0.005);
+    for (let i = 0; i < 4; i++) dot(-0.022 + i * 0.024, 0.172 - i * 0.012, BRASS, 0.008);
+  }
+  // Laces, and a bow that is a little too big.
+  for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(0.018, 0.014, 0.13).rotateZ(-0.45).translate(-0.012 + i * 0.026, 0.205 - i * 0.012, 0), CREAM);
+  for (const e of [-1, 1]) put(new THREE.TorusGeometry(0.03, 0.008, 5, 12).scale(1.25, 0.8, 1).rotateZ(e * 0.35).translate(-0.02 + e * 0.036, 0.236, s * 0.05), CREAM);
+  put(new THREE.SphereGeometry(0.014, 7, 5).translate(-0.02, 0.232, s * 0.055), CREAM);
+  // The taps.
+  for (const [x, w] of [[0.165, 0.13], [-0.145, 0.1]] as const) put(new THREE.BoxGeometry(w, 0.014, 0.16).translate(x, -0.006, 0), '#e8edf2');
+}
 const things: StopSet['things'] = {
-  heel: { body: block, part: { at: [0.17, 0.085, -0.02], turn: [0, 0, -0.42], draw: (k) => shoe(k, [-0.19, 0, 0], 1.12, OXBLOOD, { tall: 0.4 }) } },
-  toe: {
-    body: block,
-    part: {
-      at: [-0.2, 0.085, -0.02],
-      turn: [0, 0, 0.42],
-      draw(k) {
-        shoe(k, [0.2, 0.012, 0], 1.12, INK, { tall: 0.19, sole: '#aeb6bf' });
-        k.box(0.13, 0.014, 0.17, '#dfe4ea', [0.38, 0, 0]);
-      },
-    },
-  },
-  brush: {
-    body(k) {
-      k.cyl(0.17, 0.17, 0.07, INK, [0.02, 0, -0.02], undefined, 18);
-      k.cyl(0.15, 0.15, 0.012, OXBLOOD, [0.02, 0.068, -0.02], undefined, 18);
-    },
-    part: {
-      at: [0, 0.09, 0],
-      swing: [0.13, 0, 0],
-      draw(k) {
-        for (let i = 0; i < 9; i++) k.box(0.043, 0.12, 0.13, i % 2 ? '#e8d3a8' : '#d9bf8a', [-0.2 + i * 0.05, 0, 0]);
-        k.box(0.5, 0.06, 0.16, WOOD, [0, 0.11, 0]);
-        k.add(slab([[-0.22, 0], [-0.12, 0.09], [0.12, 0.09], [0.22, 0]], 0.12), WOOD_DARK, [0, 0.165, 0]);
-        k.box(0.16, 0.02, 0.005, BRASS, [0, 0.13, 0.08]);
-      },
-    },
-  },
+  // One pair, back to back: heels in, toes out.
+  left: { body: block, part: { at: [0.2, 0.085, -0.02], turn: [0, 0, -0.42], draw: (k) => tapShoe(k, OXBLOOD, -1) } },
+  right: { body: block, part: { at: [-0.2, 0.085, -0.02], turn: [0, 0, 0.42], draw: (k) => tapShoe(k, '#3d5f9a', 1) } },
 };
 
 /** A clock with a pendulum, and tap shoes that dance on their shelf once they are heard. */

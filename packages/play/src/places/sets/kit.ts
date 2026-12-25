@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { PropKit } from '../../scene/props';
 import type { RoomPlan } from '../plan';
 import type { Light } from '../RoomStage';
+import type { Inks } from '../poster';
+import type { MarchShow } from './arcade-screen';
 import { HANDMADE, RoomKit, type Hand } from './craft';
 
 type V3 = [number, number, number];
@@ -10,6 +12,12 @@ type V3 = [number, number, number];
 export interface Model {
   body: (k: PropKit) => void;
   part?: { at: V3; /** How far it goes. */ swing?: V3; /** How far it turns, about `at`. */ turn?: V3; draw: (k: PropKit) => void };
+}
+/** What a game puts in its room (ADR-0015). */
+export interface Show {
+  march?: MarchShow;
+  /** What is on the sheet, and which step is going by. */
+  poster?: { inks: Inks; title: string; printed: boolean; now: () => number };
 }
 /** How a side stop looks. What you do there is in stops.json. */
 export interface StopSet {
@@ -21,7 +29,7 @@ export interface StopSet {
   /** How it is made: by people unless it says so. */
   hand?: Hand;
   /** What moves, and what is different once you have been: `done`. `step` is seconds an eighth note. */
-  Extra?: ComponentType<{ plan: RoomPlan; step: number; done: boolean }>;
+  Extra?: ComponentType<{ plan: RoomPlan; step: number; done: boolean; show?: Show }>;
 }
 
 export function model(draw: (k: PropKit) => void, hand: Hand = HANDMADE) {
@@ -136,7 +144,8 @@ export function sides(k: PropKit, { west, east }: Pick<Size, 'west' | 'east'>, d
 /** Letters three by five, a number a row, the left square worth four. */
 const FONT: Record<string, readonly number[]> = {
   A: [2, 5, 7, 5, 5], D: [6, 5, 5, 5, 6], E: [7, 4, 6, 4, 7], F: [7, 4, 6, 4, 4], G: [3, 4, 5, 5, 3], H: [5, 5, 7, 5, 5], I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7], M: [5, 7, 7, 5, 5], N: [6, 5, 5, 5, 5],
-  O: [2, 5, 5, 5, 2], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [3, 4, 2, 1, 6], T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2], '1': [2, 6, 2, 2, 7], '6': [3, 4, 6, 5, 2], ' ': [0, 0, 0, 0, 0],
+  O: [2, 5, 5, 5, 2], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [3, 4, 2, 1, 6], T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2], B: [6, 5, 6, 5, 6], V: [5, 5, 5, 5, 2],
+  '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7], '3': [7, 1, 3, 1, 7], '4': [5, 5, 7, 1, 1], '5': [7, 4, 7, 1, 7], '6': [7, 4, 7, 5, 7], '7': [7, 1, 1, 2, 2], '8': [7, 5, 7, 5, 7], '9': [7, 5, 7, 1, 7], ' ': [0, 0, 0, 0, 0],
 };
 /** A word in square dots, `u` across each, its middle at (x, y): where they go. */
 export function dots(word: string, x: number, y: number, u: number): [x: number, y: number][] {

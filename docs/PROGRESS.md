@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. The six side stops (ADR-0015): user review, by ear on a phone above all, and the words. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. The side stops (ADR-0015): user review, by ear on a phone above all, and the words; first the three with a game of their own. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,15 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 61: A game each for three places
+- User: the games in the stores look very derivative. True: four games over twelve rooms. Agreed: one action per room. First Extra Life, Heel & Toe and Bold Type, then the rest after the user has played these.
+- Extra Life: visitors in three lanes on seven rhythms, 30 waves up to 1.6 times as fast, lives, streaks, a best score (`march.ts`). The screen is a 96 pixel wide picture drawn every frame, one call.
+- Heel & Toe: the walk, the double and the paradiddle, then 8 beats a minute faster each time (`dance.ts`). You and Mr. Abara dance with the shoes.
+- Bold Type: a 16 step looper in three inks that draws a poster, overprint and all (`poster.ts`).
+- Rooms can go in close while you play (`plan.close`), and everything you drum on has keys.
+- Open: whether the arcade's timing feels fair on a phone and through wireless headphones; the goal (250), Tuesday's 1200 and the speeds are first guesses; nobody has listened yet.
+- Next: the other nine. Agreed ideas: live sound effects for a silent film (The Majestic), conducting with swipes (Band room), tracing the tube (Glow & Co.), the zip as a scratch (Second Wind), chopping on the marks (Board & Broth), a haircut that takes shape (Marlow's), nudging machines into step (Spin Cycle), pots under drips (The Glasshouse). Every swipe also gets a tap and a key.
 
 ## 2026-12-25 — Session 60: Seven more rooms
 - User: start the rooms we haven't started. New: an arcade, a thrift shop, a print shop and a neon workshop on level 2's quiet corner block; on both levels an old theater, the school's band room and the garden's greenhouse (ADR-0015). They use the four ways to play that were there, 28 new synthesised sounds and seven new keepers.
