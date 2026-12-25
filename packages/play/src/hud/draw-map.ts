@@ -92,6 +92,20 @@ const DOORS: Record<PlaceKind, [disc: string, ink: string, draw: (ctx: CanvasRen
   'soup-window': ['#ff9a3d', '#5a2410', (ctx, x, y, k) => (ctx.moveTo(x + k, y - k * 0.1), ctx.arc(x, y - k * 0.1, k, 0, Math.PI), ctx.closePath())],
   // A box, perfectly in the middle.
   showroom: ['#eef4f8', '#7f9bb0', (ctx, x, y, k) => ctx.rect(x - k * 0.6, y - k * 0.6, k * 1.2, k * 1.2)],
+  // A joystick.
+  arcade: ['#5b3fc4', '#7df3ff', (ctx, x, y, k) => (ctx.moveTo(x - k, y + k * 0.8), ctx.lineTo(x + k, y + k * 0.8), ctx.moveTo(x, y + k * 0.8), ctx.lineTo(x, y - k * 0.6), ctx.arc(x, y - k * 0.7, k * 0.2, Math.PI / 2, Math.PI * 2.5))],
+  // A coat hanger.
+  'thrift-shop': ['#f0a83c', '#4a2a10', (ctx, x, y, k) => (ctx.moveTo(x, y - k), ctx.lineTo(x, y - k * 0.3), ctx.lineTo(x + k * 1.1, y + k * 0.6), ctx.lineTo(x - k * 1.1, y + k * 0.6), ctx.lineTo(x, y - k * 0.3))],
+  // Lines of type.
+  'print-shop': ['#f6efe0', '#26303f', (ctx, x, y, k) => [-1, 0, 1].forEach((s) => (ctx.moveTo(x - k * 0.9, y + s * k * 0.8), ctx.lineTo(x + k * (s > 0 ? 0.2 : 0.9), y + s * k * 0.8)))],
+  // A bolt, in tube.
+  'neon-shop': ['#241a38', '#ff6ac1', (ctx, x, y, k) => (ctx.moveTo(x + k * 0.4, y - k), ctx.lineTo(x - k * 0.5, y + k * 0.1), ctx.lineTo(x + k * 0.5, y + k * 0.1), ctx.lineTo(x - k * 0.4, y + k))],
+  // Curtains, open.
+  theater: ['#b3263a', '#ffd76a', (ctx, x, y, k) => [-1, 1].forEach((s) => (ctx.moveTo(x, y - k), ctx.quadraticCurveTo(x + s * k * 0.2, y + k * 0.3, x + s * k, y + k)))],
+  // A triangle, the kind you hit.
+  'band-room': ['#3f8a5e', '#fff3cf', (ctx, x, y, k) => (ctx.moveTo(x + k * 0.5, y + k * 0.7), ctx.lineTo(x - k, y + k * 0.7), ctx.lineTo(x, y - k), ctx.lineTo(x + k, y + k * 0.7))],
+  // A leaf.
+  greenhouse: ['#b9e07a', '#2f5a2a', (ctx, x, y, k) => (ctx.moveTo(x - k * 0.8, y + k), ctx.lineTo(x + k * 0.8, y - k * 0.9), ctx.moveTo(x, y), ctx.lineTo(x + k * 0.9, y + k * 0.2), ctx.moveTo(x, y), ctx.lineTo(x - k * 0.3, y - k * 0.9))],
 };
 /** A door on the map. The legend says whose. */
 export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number) {

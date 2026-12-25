@@ -46,6 +46,40 @@ const THINGS: Record<StopSound, readonly Part[]> = {
   chime: [['tone', 0, 1175, 1175, 0.16, 0.4], ['tone', 0, 2350, 2350, 0.05, 0.3]],
   clap: [['noise', 0, 1900, 1.6, 0.5, 0.09]],
   swell: [['tone', 0, 587, 587, 0.13, 0.34, 'triangle'], ['tone', 0.04, 988, 988, 0.1, 0.34, 'triangle']],
+  // Arcade: three things an old cabinet can do.
+  zap: [['tone', 0, 1320, 180, 0.16, 0.16, 'sawtooth'], ['noise', 0, 3200, 1, 0.12, 0.04]],
+  hop: [['tone', 0, 260, 620, 0.17, 0.12, 'square'], ['noise', 0, 1200, 1.2, 0.14, 0.03]],
+  'one-up': [['tone', 0, 988, 988, 0.12, 0.07, 'square'], ['tone', 0.07, 1319, 1319, 0.12, 0.26, 'square']],
+  // Thrift shop: a zip run up fast, a press stud, a wire hanger on a rail.
+  zip: [['noise', 0, 1500, 3, 0.3, 0.04], ['noise', 0.03, 2300, 3, 0.32, 0.04], ['noise', 0.06, 3300, 3, 0.34, 0.04], ['noise', 0.09, 4700, 3, 0.34, 0.06]],
+  stud: [['tone', 0, 640, 320, 0.3, 0.05], ['noise', 0, 2300, 2.4, 0.5, 0.03]],
+  hanger: [['tone', 0, 2217, 2210, 0.14, 0.3, 'triangle'], ['tone', 0, 3400, 3390, 0.08, 0.2, 'triangle'], ['noise', 0, 4200, 3, 0.16, 0.03]],
+  // Print shop: the platen coming down, ink rolling out, the knife.
+  press: [['tone', 0, 180, 66, 0.72, 0.24], ['noise', 0, 480, 0.9, 0.55, 0.12], ['noise', 0.12, 1500, 1, 0.24, 0.08]],
+  roller: [['noise', 0, 900, 0.8, 0.26, 0.12], ['noise', 0.06, 1500, 0.8, 0.28, 0.14]],
+  trimmer: [['noise', 0, 4800, 1.4, 0.26, 0.09], ['tone', 0.07, 520, 240, 0.3, 0.07], ['noise', 0.07, 2200, 1.6, 0.42, 0.05]],
+  // Neon: gas in a tube, each at its own pitch, all from one low note.
+  buzz: [['tone', 0, 220, 219, 0.11, 0.2, 'sawtooth'], ['noise', 0, 2400, 3, 0.1, 0.12]],
+  fizz: [['noise', 0, 6200, 1.2, 0.22, 0.12]],
+  plink: [['tone', 0, 1320, 1318, 0.16, 0.3, 'triangle'], ['noise', 0, 5200, 3, 0.14, 0.02]],
+  glint: [['tone', 0, 1980, 1978, 0.11, 0.34, 'triangle'], ['tone', 0.03, 2640, 2638, 0.06, 0.26]],
+  drone: [['tone', 0, 110, 109, 0.34, 0.4, 'triangle'], ['tone', 0, 330, 329, 0.14, 0.34, 'triangle']],
+  flick: [['noise', 0, 3000, 3, 0.4, 0.025], ['tone', 0, 880, 700, 0.12, 0.04, 'square']],
+  // The Majestic: everything a storm at sea is really made of.
+  thunder: [['noise', 0, 180, 0.7, 0.8, 0.34], ['noise', 0.05, 620, 0.8, 0.4, 0.3], ['tone', 0, 120, 58, 0.5, 0.3]],
+  coconut: [['tone', 0, 720, 520, 0.36, 0.07, 'triangle'], ['noise', 0, 1300, 2.4, 0.34, 0.04]],
+  whistle: [['tone', 0, 700, 1500, 0.15, 0.24], ['noise', 0, 2800, 2, 0.05, 0.16]],
+  crash: [['noise', 0, 3600, 0.7, 0.42, 0.24], ['tone', 0.02, 1600, 1500, 0.08, 0.14, 'triangle'], ['noise', 0.06, 5200, 1, 0.2, 0.2]],
+  rain: [['noise', 0, 5200, 0.8, 0.16, 0.16], ['noise', 0.05, 6400, 0.8, 0.16, 0.18], ['noise', 0.1, 4600, 0.8, 0.12, 0.16]],
+  creak: [['tone', 0, 190, 310, 0.12, 0.16, 'sawtooth'], ['noise', 0, 900, 5, 0.26, 0.14]],
+  // Band room.
+  boom: [['tone', 0, 160, 58, 0.85, 0.3], ['noise', 0, 700, 1, 0.34, 0.05]],
+  triangle: [['tone', 0, 2794, 2792, 0.13, 0.8], ['tone', 0, 4699, 4695, 0.07, 0.6], ['noise', 0, 6400, 3, 0.08, 0.02]],
+  jingle: [['noise', 0, 7600, 1.8, 0.24, 0.07], ['noise', 0.045, 8600, 1.8, 0.2, 0.09], ['tone', 0, 420, 300, 0.12, 0.04]],
+  // Glasshouse: water into dry earth, a packet of seeds, a clay pot.
+  pour: [['tone', 0, 380, 760, 0.13, 0.12], ['noise', 0, 1700, 0.8, 0.26, 0.2], ['tone', 0.08, 520, 900, 0.09, 0.1]],
+  seeds: [['noise', 0, 5600, 1.6, 0.26, 0.04], ['noise', 0.05, 6400, 1.6, 0.2, 0.05]],
+  flowerpot: [['tone', 0, 587, 580, 0.3, 0.2, 'triangle'], ['tone', 0, 1490, 1480, 0.12, 0.12], ['noise', 0, 1900, 2, 0.24, 0.03]],
 };
 const MACHINE: ReadonlySet<StopSound> = new Set<StopSound>(['hum', 'blip', 'tick', 'chime', 'clap', 'swell']);
 /** Which step of a loop it is at a time on `now()`'s clock, counting from its very first. */

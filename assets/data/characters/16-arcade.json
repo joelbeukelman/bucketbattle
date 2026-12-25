@@ -1,0 +1,94 @@
+{
+  "id": "16-arcade",
+  "name": "Juno",
+  "genre": "Arcade",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "pockets",
+  "body": {
+    "height": 1.66,
+    "headScale": 1.0,
+    "build": 0.95,
+    "shoulders": 0.98,
+    "legs": 1.05,
+    "earScale": 1.0,
+    "neck": 1.05
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.15,
+    "ear": 0.9,
+    "jaw": 0.98,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#8a5636",
+  "face": {
+    "brows": "#1d1613",
+    "lids": 0.3,
+    "mouth": 0.7,
+    "lips": 0.8,
+    "beard": false,
+    "iris": "#3a2417"
+  },
+  "hair": {
+    "kind": "braids",
+    "color": "#1d1613"
+  },
+  "hat": {
+    "kind": "snapback-back",
+    "color": "#ff5fa8",
+    "color2": "#7df3ff"
+  },
+  "top": {
+    "kind": "bomber",
+    "color": "#4a3fb4",
+    "color2": "#7df3ff",
+    "under": "#f6efe0"
+  },
+  "bottom": {
+    "kind": "baggy-shorts",
+    "color": "#26243a",
+    "length": 0.62
+  },
+  "socks": {
+    "kind": "tube",
+    "color": "#f6efe0",
+    "color2": "#ff5fa8"
+  },
+  "shoes": {
+    "kind": "hi-tops",
+    "color": "#ff5fa8",
+    "color2": "#f6efe0",
+    "sole": "#ffffff",
+    "laces": "#7df3ff"
+  },
+  "accessories": [
+    {
+      "kind": "headphones",
+      "color": "#7df3ff",
+      "size": 1,
+      "color2": "#26243a"
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

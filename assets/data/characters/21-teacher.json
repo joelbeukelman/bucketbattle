@@ -1,0 +1,97 @@
+{
+  "id": "21-teacher",
+  "name": "Ms. Field",
+  "genre": "Band room",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.68,
+    "headScale": 1.02,
+    "build": 0.98,
+    "shoulders": 1.0,
+    "legs": 0.96,
+    "earScale": 0.9,
+    "neck": 0.95
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.05,
+    "ear": 0.85,
+    "jaw": 1.02,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#f0c4a0",
+  "face": {
+    "brows": "#8a4a2a",
+    "lids": 0.3,
+    "mouth": 0.65,
+    "lips": 1.0,
+    "beard": false,
+    "iris": "#4a6a4a"
+  },
+  "hair": {
+    "kind": "long-straight",
+    "color": "#a8552c"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "raglan",
+    "color": "#f6e3b0",
+    "color2": "#2f7a55"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#7a4a34",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "chunky-sneakers",
+    "color": "#f6efe0",
+    "color2": "#2f7a55",
+    "sole": "#ffffff",
+    "laces": "#f0b83a"
+  },
+  "accessories": [
+    {
+      "kind": "glasses",
+      "color": "#2f7a55",
+      "size": 1,
+      "color2": "#e9dcc0"
+    },
+    {
+      "kind": "pencils",
+      "color": "#f6b91f",
+      "size": 1,
+      "color2": "#ef8fa3"
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

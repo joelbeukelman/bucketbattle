@@ -9,6 +9,13 @@ export const StopSound = z.enum([
   'heel', 'toe', 'brush',
   'cleaver', 'knife', 'pot',
   'hum', 'blip', 'tick', 'chime', 'clap', 'swell',
+  'zap', 'hop', 'one-up',
+  'zip', 'stud', 'hanger',
+  'press', 'roller', 'trimmer',
+  'buzz', 'fizz', 'plink', 'glint', 'drone', 'flick',
+  'thunder', 'coconut', 'whistle', 'crash', 'rain', 'creak',
+  'boom', 'triangle', 'jingle',
+  'pour', 'seeds', 'flowerpot',
 ]);
 export type StopSound = z.infer<typeof StopSound>;
 

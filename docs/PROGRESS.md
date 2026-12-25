@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 60: Seven more rooms
+- User: start the rooms we haven't started. New: an arcade, a thrift shop, a print shop and a neon workshop on level 2's quiet corner block; on both levels an old theater, the school's band room and the garden's greenhouse (ADR-0015). They use the four ways to play that were there, 28 new synthesised sounds and seven new keepers.
+- Each has its own big thing, light, floor and side walls (F8). `sets/kit.ts` gained shared shapes: cut-outs, bent rods, discs, dot letters.
+- Rooms cost 54k to 166k triangles and 32 to 49 calls. Outdoors, level 2 from bird's eye went over by 1%, so small blossoms have eight sides instead of twenty (`bud`): now 299,238 of 300k. The next thing outdoors needs a saving first.
+- On small phones on their side, the four pads for the gaps were 39 px wide; they are 44 or more now.
+- Scored against REF-009 from screenshots (0 to 3): light 3, hero 3, surfaces 3, motion 3, feedback 2 (nobody has listened to it), robust 3.
+- Open: names and lines are placeholders. Not started from the list: skate shop, repair or pawn shop, radio station, pigeon loft, subway platform and car, night market, Constant's warehouse.
+
 ## 2026-12-25 — Session 59: Five rooms, five shapes
 - User, before merging: make the rooms different from each other and more detailed, so each feels unique. Side by side they shared one skeleton: counter left, shelf board, shelves down both sides, one light.
 - Each of the five now has its own layout, viewpoint, light, floor and side walls (F8, `planOf`), and its own big thing: a wall of washers under a washing line, a chair between mirrors in bulbs, pigeonholes full of shoes with a sewing machine at work, a copper hood over fire, a ring of speakers round one wave. The plays and words did not change.

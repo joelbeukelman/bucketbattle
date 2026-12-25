@@ -46,7 +46,7 @@ export function buildGreenProp(k: PropKit, p: PlacedProp): boolean {
             // Tomatoes on canes.
             k.box(0.04, 1.25, 0.04, CREAM, [x, 0.4, z]);
             k.blob(0.28, '#5f8048', [x, 0.85, z], [i, t, 0]);
-            k.blob(0.1, '#d2492f', [x + 0.17, 0.78 + t * 0.25, z + 0.2]);
+            k.bud(0.11, '#d2492f', [x + 0.17, 0.78 + t * 0.25, z + 0.2]);
           } else if (crop === 2) k.add(new THREE.ConeGeometry(0.13, 0.95 + t * 0.3, 4).translate(0, 0.45, 0), i % 2 ? '#8aa84c' : '#a3b457', [x, 0.4, z], [0.1 * (t - 0.5), i, 0.15 * (t - 0.5)]); // corn
           else if (crop === 3) {
             // Pumpkins in their leaves.
@@ -95,6 +95,11 @@ export function buildGreenProp(k: PropKit, p: PlacedProp): boolean {
       for (let i = 0; i <= 3; i++) k.box(0.08, 1.5 + (i % 3 ? 0.55 : 0), 0.08, F, [w / 2, 0.4, -d / 2 + (d / 3) * i]);
       for (const y of [1.15, 1.86]) k.box(w + 0.06, 0.07, d + 0.06, F, [0, y, 0]);
       k.box(w + 0.1, 0.1, 0.12, F, [0, 2.76, 0]);
+      // The way in, standing open a crack.
+      k.box(1.02, 1.62, 0.05, '#5f8a7a', [w / 2 - 1.62, 0.1, d / 2 + 0.03]);
+      for (const s of [-1, 1]) k.box(0.1, 1.72, 0.1, F, [w / 2 - 1.62 + s * 0.52, 0, d / 2 + 0.06]);
+      k.box(1.2, 0.1, 0.12, F, [w / 2 - 1.62, 1.68, d / 2 + 0.06]);
+      k.box(1.1, 0.08, 0.5, '#c09070', [w / 2 - 1.62, 0, d / 2 + 0.3]);
       for (let i = 0; i < 6; i++) k.blob(0.34, i % 2 ? '#7a9c5c' : '#5f8a58', [-2.2 + i * 0.88, 0.85, d / 2 - 0.22], [i, i, 0]);
       return true;
     }
@@ -220,7 +225,7 @@ export function buildGreenProp(k: PropKit, p: PlacedProp): boolean {
         const a = i * 2.4;
         const d = Math.sqrt((i + 0.5) / n) * (r - 0.2);
         k.blob(0.17, i % 2 ? '#6d8f4a' : '#7d9a4c', [Math.cos(a) * d, 0.13, Math.sin(a) * d], [i, 0, 0]);
-        if (i % 3) k.blob(0.11, hues[i % 2]!, [Math.cos(a) * d, 0.32, Math.sin(a) * d], [0, i, i]);
+        if (i % 3) k.bud(0.125, hues[i % 2]!, [Math.cos(a) * d, 0.32, Math.sin(a) * d], [0, i, i]);
       }
       return true;
     }

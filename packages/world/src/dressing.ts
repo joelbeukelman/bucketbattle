@@ -6,7 +6,7 @@ const CURB = 0.15;
 const STORY = 3.2;
 
 /** Landmarks with a modelled front, and what its windows and door are called in `PropKind`. */
-const FRONTS: Partial<Record<LandmarkKind, 'music' | 'vinyl' | 'deli' | 'wash' | 'cuts' | 'shoe' | 'soup' | 'white'>> = {
+const FRONTS: Partial<Record<LandmarkKind, 'music' | 'vinyl' | 'deli' | 'wash' | 'cuts' | 'shoe' | 'soup' | 'white' | 'game' | 'rag' | 'ink' | 'tube' | 'show'>> = {
   'music-store': 'music',
   'vinyl-shop': 'vinyl',
   'corner-store': 'deli',
@@ -15,6 +15,11 @@ const FRONTS: Partial<Record<LandmarkKind, 'music' | 'vinyl' | 'deli' | 'wash' |
   'shoe-repair': 'shoe',
   'soup-window': 'soup',
   showroom: 'white',
+  arcade: 'game',
+  'thrift-shop': 'rag',
+  'print-shop': 'ink',
+  'neon-shop': 'tube',
+  theater: 'show',
 };
 /** Is this a shop you can tell from the street? */
 export const isShop = (kind?: LandmarkKind) => !!kind && kind in FRONTS;

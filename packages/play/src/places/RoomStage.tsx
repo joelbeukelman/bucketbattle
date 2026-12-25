@@ -47,6 +47,20 @@ const LAMPS = {
   amber: { back: '#160e0a', sky: '#ffeed6', ground: '#6a4a3a', key: '#ffe3b8', fill: '#e8c0a0', from: [-2.2, 4.5, 8], power: 2.7, sun: 1.25, dust: '#ffd98a' },
   /** Fire below, lanterns above. */
   ember: { back: '#0f2224', sky: '#fff0dc', ground: '#8a5a48', key: '#ffe9cc', fill: '#ffc9a0', from: [2.8, 5, 8], power: 2.4, sun: 1.4, dust: null },
+  /** Screens in the dark. */
+  arcade: { back: '#120c26', sky: '#cfc4ff', ground: '#5a3f8a', key: '#ffe0f0', fill: '#8fe6ff', from: [2.4, 5, 8], power: 2.1, sun: 1.25, dust: null },
+  /** A skylight, and washed cotton. */
+  noon: { back: '#f0dcb8', sky: '#fffaf0', ground: '#c9a07a', key: '#fff6e0', fill: '#ffeedd', from: [-0.8, 9, 6], power: 2.1, sun: 1.75, dust: '#fff6dc' },
+  /** Clear light over white paper. */
+  paper: { back: '#cfc4ac', sky: '#fffdf6', ground: '#9a948c', key: '#fff8ea', fill: '#e6f0ff', from: [3, 6, 7], power: 2.4, sun: 1.45, dust: null },
+  /** Gas in glass. */
+  night: { back: '#0d0916', sky: '#d9c0ff', ground: '#7a3f7a', key: '#ffe2d0', fill: '#ff9ad8', from: [-2, 4, 9], power: 1.9, sun: 1.15, dust: null },
+  /** One lamp on a stage. */
+  stage: { back: '#0c0709', sky: '#ffe6d0', ground: '#7a3a34', key: '#fff0cc', fill: '#ffc0a0', from: [0.2, 9, 9], power: 2.9, sun: 1.05, dust: '#ffeeb8' },
+  /** After the last bell, sun through tall windows. */
+  school: { back: '#8a7a5a', sky: '#fff6e0', ground: '#a07a54', key: '#ffdf9a', fill: '#e4f0ff', from: [-5, 5, 6], power: 2.7, sun: 1.45, dust: '#fff0b8' },
+  /** Under glass. */
+  leafy: { back: '#bfe0e8', sky: '#f4fff0', ground: '#8aa860', key: '#fff8d8', fill: '#dcffe8', from: [2.6, 8, 5], power: 2.5, sun: 1.6, dust: '#ffffe0' },
   cool: { back: '#c9d6df', sky: '#f2f7ff', ground: '#a9b7c4', key: '#eaf3ff', fill: '#eef5ff', from: [1.6, 6, 8], power: 2.1, sun: 1.6, dust: null },
 } satisfies Record<string, { back: string; sky: string; ground: string; key: string; fill: string; from: [number, number, number]; power: number; sun: number; dust: string | null }>;
 export type Light = keyof typeof LAMPS;

@@ -369,6 +369,10 @@
 @container game (orientation: landscape) {
   .shop { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 272px; column-gap: 14px; }
   .stop-bar.pips { gap: 3px; padding: 0 12px; }
+  .stop-bar:not(.pips) { gap: 3px; }
+  .stop-bar:not(.pips) button { padding: 0; font-size: 13px; letter-spacing: 0; }
+  .stop-bar:not(.pips) i { width: 5px; height: 5px; }
+  .stop-bar:not(.pips) i.knock { width: 10px; height: 10px; }
   .shop-top { grid-area: 1 / 1 / auto / -1; }
   .shop-view { grid-area: 1 / 1 / -1 / 2; margin-left: 52px; }
   .shop-card { grid-area: 2 / 2; align-self: end; width: 100%; min-height: min(250px, 100%); }
@@ -396,6 +400,10 @@
   .hud-fullmap-card > div { flex-direction: column; align-items: flex-start; margin-top: 4px; }
   .hud-fullmap-card .bb-quiet { align-self: flex-end; }
   .hud-legend { flex-direction: column; gap: 5px; margin-top: 10px; }
+}
+/* Too low for all of them in one column. */
+@container game (orientation: landscape) and (max-height: 520px) {
+  .hud-legend { display: grid; grid-auto-flow: column; grid-template-rows: repeat(9, auto); gap: 5px 12px; }
 }
 .hud-legend .to-battle { background: #ff7a1a; }
 .hud-legend .to-busk { background: var(--bb-accent); }

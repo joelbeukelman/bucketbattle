@@ -1,0 +1,96 @@
+{
+  "id": "19-neon",
+  "name": "Rae",
+  "genre": "Neon workshop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "pockets",
+  "body": {
+    "height": 1.68,
+    "headScale": 1.0,
+    "build": 0.95,
+    "shoulders": 0.94,
+    "legs": 1.05,
+    "earScale": 0.9,
+    "neck": 1.1
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 0.95,
+    "brow": 0.95,
+    "ear": 0.8,
+    "jaw": 0.95,
+    "mouth": 0.85,
+    "armsOut": 0.03
+  },
+  "skin": "#a86f48",
+  "face": {
+    "brows": "#1d1613",
+    "lids": 0.4,
+    "mouth": 0.5,
+    "lips": 0.9,
+    "beard": false,
+    "iris": "#3a2417"
+  },
+  "hair": {
+    "kind": "dreads-up",
+    "color": "#2b1d2b"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#2f2a44",
+    "color2": "#ff6ac1"
+  },
+  "bottom": {
+    "kind": "cargo-pants",
+    "color": "#5a5470",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#4a3a3a",
+    "color2": "#33282a",
+    "sole": "#c9a878",
+    "laces": "#7df3ff"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#8a5a34",
+      "size": 1,
+      "color2": "#a8703f"
+    },
+    {
+      "kind": "wristbands",
+      "color": "#ff6ac1",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

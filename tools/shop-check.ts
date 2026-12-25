@@ -320,7 +320,13 @@ async function visit(kind: string) {
     await says(stop.says.full, 'with enough taken out');
     await page.screenshot({ path: `${out}/${kind}-going.png` });
     await page.getByRole('button', { name: 'Leave it on' }).tap();
-  } else return errors.push(`${kind}: no check for ${stop.play}`);
+  } else {
+    // Any three things will do, or four.
+    for (const t of stop.things.slice(0, stop.gaps.length)) await peg(page, t.name).tap();
+    await says(stop.says.full, 'with every gap filled');
+    await page.screenshot({ path: `${out}/${kind}-going.png` });
+    await page.getByRole('button', { name: 'Leave it on' }).tap();
+  }
   await says(stop.says.after, 'at the end');
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/${kind}-done.png` });
