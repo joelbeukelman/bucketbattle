@@ -98,9 +98,10 @@ export const StopDef = z
     const forwards = (steps: number[], apart: number) => steps.every((n, i) => !i || n - steps[i - 1]! >= apart);
     if (s.play === 'film') s.reels.forEach((r) => (r.cues.forEach(([, id]) => known(id)), (r.cues[0]![0] >= 4 && forwards(r.cues.map(([n]) => n), 2)) || no('a reel gives you time, before the first cue and between two')));
     if (s.play === 'film' || s.play === 'chop') s.says.oops || no('needs something to say to one that did not go well');
-    if (s.play === 'chop') s.courses.forEach((c) => c.forEach((v, i) => ([v.big, v.small].every((m) => forwards(m, 1) && m.every((n) => n > 0 && n < v.long)) && (!i || v.at >= c[i - 1]!.at + c[i - 1]!.long + 1)) || no('marks go along it, inside it, and no two touch')));
+    if (s.play === 'chop') s.courses.forEach((c) => c.forEach((v, i) => ([v.big, v.small].every((m) => forwards(m, 2) && m.every((n) => n > 0 && n < v.long)) && (!i || v.at >= c[i - 1]!.at + c[i - 1]!.long + 1)) || no('marks go along it, inside it, and no two touch')));
     if (s.play === 'chop' || s.play === 'trim') s.things.length === 3 || no('three things to do');
     if (s.play === 'lock') s.rounds.forEach((r) => r.forEach(({ thing: id }) => (known(id), id === s.things[0]!.id && no('the first one is right'))));
+    if (s.play === 'lock') s.rounds.flat().every((d) => Math.abs(d.drift - 1) * d.per > 0.11) || no('a drum this near to right falls into step by itself');
     if (s.play === 'quiet' || s.play === 'march' || s.play === 'trace' || s.play === 'film' || s.play === 'chop' || s.play === 'trim' || s.play === 'lock') {
       Object.entries(s.layers).forEach(([id, steps]) => (known(id), inBar(steps)));
       if (s.things.some((t) => !s.layers[t.id])) no('everything here has something to play');

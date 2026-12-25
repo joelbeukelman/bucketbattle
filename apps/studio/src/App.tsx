@@ -8,9 +8,10 @@ import { LessonEditor } from './lessons/LessonEditor';
 import { MapEditor } from './maps/MapEditor';
 import { Playtest } from './play/Playtest';
 import { StickEditor } from './sticks/StickEditor';
+import { RoomEditor } from './rooms/RoomEditor';
 import { SendEdits } from './shared/SendEdits';
-import { characterFiles, curriculum, environmentFiles, lessonFiles, stickFiles, worldFiles } from './shared/data';
-import { characters, environments, lessons, sticks, worlds } from './shared/docs';
+import { characterFiles, curriculum, environmentFiles, lessonFiles, rooms, stickFiles, worldFiles } from './shared/data';
+import { characters, environments, lessons, sticks, stops, worlds } from './shared/docs';
 import { href, pick, pickPlay, slug, useRoute, type Section } from './shared/route';
 
 const ITEMS: SwitchItem[] = [
@@ -18,6 +19,7 @@ const ITEMS: SwitchItem[] = [
   { href: href('playtest'), name: 'Playtest', note: 'The game, with your current edits' },
   { href: href('characters'), name: 'Characters', note: `${characterFiles.length} in the cast` },
   { href: href('sticks'), name: 'Sticks', note: `${stickFiles.length} pairs` },
+  { href: href('rooms'), name: 'Rooms', note: `${rooms.length} to walk into` },
   { href: href('maps'), name: 'Maps', note: worldFiles.map((w) => w.name).join(', ') },
   { href: href('environments'), name: 'Environments', note: environmentFiles.map((e) => e.name).join(', ') },
   { href: href('lessons'), name: 'Lessons', note: `${lessonFiles.length} in ${curriculum.courses.length} courses` },
@@ -48,7 +50,7 @@ export function App() {
   const { section, item } = useRoute();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [section, item]);
-  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty(), sticks: sticks.useDirty() };
+  const edits = { characters: characters.useDirty(), maps: worlds.useDirty(), environments: environments.useDirty(), lessons: lessons.useDirty(), sticks: sticks.useDirty(), rooms: stops.useDirty() };
 
   // In the hub, the studio's front page lists everything itself: it only needs a bar for edits to send.
   const bar = !IN_HUB || section !== 'hub' || Object.values(edits).some((e) => Object.keys(e).length > 0);
@@ -77,6 +79,10 @@ export function App() {
     const id = pick(stickFiles, item);
     nav = <Picks section={section} items={stickFiles} current={id} dirty={edits.sticks} />;
     page = <StickEditor key={id} id={id} />;
+  } else if (section === 'rooms') {
+    const id = pick(rooms, item);
+    nav = <Picks section={section} items={rooms} current={id} dirty={edits.rooms} />;
+    page = <RoomEditor key={id} id={id} />;
   } else if (section === 'playtest') {
     page = <Playtest {...pickPlay(worldFiles, environmentFiles, item)} />;
   }

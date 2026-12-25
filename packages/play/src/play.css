@@ -328,6 +328,8 @@
 .shop { position: absolute; inset: 0; z-index: 5; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: var(--top) var(--right) var(--bottom) var(--left); color: var(--cream); }
 .shop > :first-child, .shop-wall { position: absolute !important; inset: 0; }
 .shop-top { grid-row: 1; display: flex; justify-content: space-between; pointer-events: none; }
+/* On its own in the studio there is no menu behind the button. */
+.bb-room .hud-pause { visibility: hidden; }
 .shop-top > * { position: relative; pointer-events: auto; }
 .shop-tips { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 48px; box-sizing: border-box; padding: 0 18px 0 13px; border-radius: 999px; background: var(--pane); box-shadow: var(--chip-shadow); font: 400 var(--t-name)/1 var(--display); font-variant-numeric: tabular-nums; }
 .shop-view { grid-row: 2; pointer-events: none; }

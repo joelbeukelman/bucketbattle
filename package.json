@@ -19,6 +19,7 @@
     "touch-check": "tsx tools/touch-check.ts",
     "career-check": "tsx tools/career-check.ts",
     "lesson-check": "tsx tools/lesson-check.ts",
+    "room-check": "tsx tools/room-check.ts",
     "sweep": "tsx tools/budget-sweep.ts",
     "prompts": "tsx tools/build-prompts.ts",
     "studio": "pnpm --filter @bb/studio dev",

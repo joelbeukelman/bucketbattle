@@ -22,6 +22,8 @@ export interface RoomProps {
 }
 const SHOPS: Partial<Record<PlacedPlace['kind'], (props: RoomProps) => JSX.Element>> = { 'drum-shop': DrumShop, 'record-shop': RecordShop };
 
+export const roomOf = (place: PlacedPlace) => SHOPS[place.kind] ?? StopRoom;
+
 /** Seconds you are seen walking through the door, and that the dark takes to come and go. */
 const WALK = 0.55;
 const FADE = 0.28;
@@ -59,7 +61,7 @@ export function Visit({ place, stage, ...props }: { place: PlacedPlace; stage: '
     play('door');
     setTimeout(() => step('out'), FADE * 1000 + 30);
   };
-  const Room = SHOPS[place.kind] ?? StopRoom;
+  const Room = roomOf(place);
   return (
     <>
       {stage === 'inside' && <Room place={place} {...props} onLeave={leave} onReady={() => setDark(false)} />}

@@ -13,7 +13,7 @@ import { ScratchGame } from './ScratchGame';
 import { TraceGame } from './TraceGame';
 import { TrimGame } from './TrimGame';
 import { Stand, THRILLED, useNow, useStand, type PlayProps } from './Stand';
-import { loopOf, stopOf, type Bar } from './stop';
+import { loopOf, type Bar } from './stop';
 import type { RoomProps } from './Visit';
 
 /** Fill the gaps between somebody's knocks. */
@@ -102,7 +102,7 @@ function Quiet({ stop, ...rest }: PlayProps<StopOf<'quiet'>>) {
 
 /** A place where you do something small with a beat (ADR-0015). What, is in stops.json; how it looks, in `sets/`. */
 export function StopRoom(props: RoomProps) {
-  const stop = stopOf(props.place.kind)!;
+  const stop = props.place.stop!;
   switch (stop.play) {
     case 'build':
       return <Build {...props} stop={stop} />;

@@ -22,6 +22,15 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 64: Rooms in the studio
+- User: are the rooms in the studio? They weren't, only in the playtest. Now `#rooms` lists all 15. Each opens straight away, in a phone frame or full size, and plays as in the game.
+- For the 13 side stops: every line spoken, the speed, the beat (a grid of steps, different for each way to play), the tips and the names of things. A click never leaves a beat the game can't play. Drafts, undo, saving and the pull request button work as for sticks.
+- The drum shop and the record shop open too, with tips to spend. Sticks have their own page; records are still code.
+- On phones a room needs height, so it switches between Edit and Play.
+- `pnpm room-check` opens all 15 and edits one.
+- After sessions 62 and 63 were merged in, the eight new games got controls of their own here too: conducting rounds, zip rhythms, leaks and tunes, film cues, cutting marks, haircut names, drum speeds.
+- Open: furniture, colours and light are code, one file a room. Making them data is a bigger job.
+
 ## 2026-12-25 — Session 63: The last four games
 - The Majestic is a silent film you give its sound (`film.ts`, `cues.ts`), Board & Broth a board of vegetables to cut on the marks (`board.ts`), Marlow's a haircut that comes out from under your strokes (`trim.ts`), Spin Cycle drums to push into step (`spin.ts`). Every place now has a game of its own; `hold` and `answer` are gone.
 - The test for tap sizes in `places.test.ts` looked rooms up by the wrong key and tested nothing for most of them. It does now: only the Glasshouse was over the edge, by 5 mm.
