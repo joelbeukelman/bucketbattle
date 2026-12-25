@@ -1,12 +1,15 @@
 /**
  * Wireless headphones check. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm wireless-check [url] [delay in ms] [setup|battle|off]
+ *   pnpm wireless-check [url] [delay in ms] [setup|battle|off|rooms]
  * Plays as someone who hears everything that much late: sets the headphones up from the pause menu, then wins a battle by tapping when the
  * notes reach their ears, by the sound card's own clock and not the game's. Also: the note lane passes when a note is heard, your own drum makes
  * no sound, the setting survives a reload, and off means off. `setup` does only the first half and `battle` only the second, so they can run at the same time.
+ * `rooms` goes into the four side stops where something moves by itself or answers you, and measures how far each thing you see is from the
+ * moment you hear it: Heel & Toe's "Show me", Second Wind's call, Spin Cycle's drums and the band room's band.
  * `off` plays that battle without the mode, to see what it is for: the lane runs far ahead of the sound, and your own drum answers late.
  */
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const base = process.argv[2] ?? 'http://localhost:5173/';
@@ -16,7 +19,7 @@ const off = part === 'off';
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 })).newPage();
-page.setDefaultTimeout(60000);
+page.setDefaultTimeout(30000);
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 // Every drum is a recording and the metronome is a tone of its own pitch. So this sees what is played, and when.
 await page.addInitScript(() => {
@@ -63,8 +66,9 @@ const open = async () => {
 };
 await open();
 
-if (part === 'battle') await page.evaluate((delay) => localStorage.setItem('bb-wireless', JSON.stringify({ on: true, delay })), late);
-if (part === 'battle') await open();
+const known = part === 'battle' || part === 'rooms';
+if (known) await page.evaluate((delay) => localStorage.setItem('bb-wireless', JSON.stringify({ on: true, delay })), late);
+if (known) await open();
 if (!part || part === 'setup') {
   await page.locator('.hud-pause').click();
   await page.getByRole('button', { name: 'Wireless headphones: off' }).click();
@@ -94,6 +98,8 @@ if (!part || part === 'setup') {
 }
 
 if (part === 'setup') await end('the setup');
+if (!part || part === 'rooms') await rooms();
+if (part === 'rooms') await end('what you see is what you hear in four rooms');
 await page.evaluate(() => {
   const { encounters, teleport } = (window as any).__bb;
   const { at } = encounters.find((e: any) => e.label === 'Deuce');
@@ -141,6 +147,141 @@ if (off) {
   if (sounds.some(Boolean)) errors.push('your own drum still sounds');
 }
 await end(`${result} (${rounds})`);
+
+/** Seen and heard, in every room where that takes some doing. */
+async function rooms() {
+  // Everything a room plays goes through `thing`: note when it reaches your ears.
+  const listen = (root: string, late: number) =>
+    page.evaluate(`import('${root}').then(({ audio }) => {
+      const thing = audio.thing.bind(audio);
+      window.__heard = [];
+      audio.thing = (sound, wait = 0, pitch = 0) => (audio.steady && window.__heard.push({ sound, at: performance.now() / 1000 + wait + ${late} }), thing(sound, wait, pitch));
+    })`);
+  const root = `/@fs${fileURLToPath(new URL('../packages/play/src/sound.ts', import.meta.url))}`;
+  type Heard = { sound: string; at: number };
+  /** How far each move is from the nearest sound that goes with it. */
+  const judge = (room: string, seen: Heard[], heard: Heard[], least: number, close = 0.06) => {
+    const offs = seen.map((s) => heard.filter((h) => h.sound === s.sound).map((h) => h.at - s.at).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 9);
+    const sorted = offs.map(Math.abs).sort((a, b) => a - b);
+    const middle = sorted[sorted.length >> 1] ?? 9;
+    console.log(`${room}: ${seen.length} seen, heard ${(middle * 1000).toFixed(0)} ms off, at worst ${((sorted.at(-1) ?? 9) * 1000).toFixed(0)}`);
+    if (seen.length < least) errors.push(`${room}: only ${seen.length} moves seen`);
+    // One slow frame of this machine is no fault; most of them being off is.
+    if (middle > close || (sorted[Math.floor(sorted.length * 0.8)] ?? 9) > close * 2) errors.push(`${room}: heard ${(middle * 1000).toFixed(0)} ms from when it is seen`);
+  };
+  const go = async (kind: string) => {
+    await open();
+    await listen(root, late);
+    await page.evaluate((kind) => {
+      const { places, teleport } = (window as any).__bb;
+      const { at } = places.find((p: any) => p.kind === kind);
+      teleport(at[0], at[1]);
+    }, kind);
+    await page.getByRole('button', { name: 'Go in' }).click();
+    await page.locator('.shop-peg[style*="left"]').first().waitFor();
+    await page.waitForFunction(() => !document.querySelector('.visit-dark.on'));
+    // Hardly any picture to draw: this measures the game, not how slowly this machine paints.
+    await page.evaluate(() => document.querySelectorAll('canvas').forEach((c) => {
+      const box = c.parentElement!.parentElement!;
+      box.style.cssText += ';width:12% !important;height:12% !important';
+    }));
+    await page.waitForTimeout(700);
+    const frame = await page.evaluate(async () => {
+      const from = performance.now();
+      for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame);
+      return (performance.now() - from) / 20;
+    });
+    console.log(`${kind}: ${frame.toFixed(0)} ms a frame`);
+    // The door and the walk in are not what this is about.
+    await page.evaluate(() => void ((window as any).__heard = []));
+  };
+  const heard = () => page.evaluate(() => (window as any).__heard as Heard[]);
+  /** Watches the page: `count` says how many have been shown so far. */
+  const watch = (count: string) => page.evaluate(`(() => {
+    window.__seen = [];
+    let was = 0;
+    new MutationObserver(() => {
+      const n = ${count};
+      if (n > was) window.__seen.push({ sound: '', at: performance.now() / 1000 });
+      was = n;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  })()`);
+  const seen = () => page.evaluate(() => (window as any).__seen as Heard[]);
+
+  await go('shoe-repair');
+  await watch(`[...document.querySelectorAll('.feet li')].findIndex((li) => li.classList.contains('next')) + 1`);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await page.getByRole('button', { name: 'Watch…' }).waitFor();
+  await page.getByRole('button', { name: 'Show me' }).waitFor();
+  // Which foot doesn't matter here, only when.
+  judge('Heel & Toe', (await seen()).slice(-8), (await heard()).map(({ at }) => ({ sound: '', at })), 8);
+
+  await go('thrift-shop');
+  await watch(`document.querySelectorAll('.strokes.call em.got').length`);
+  await page.getByRole('button', { name: 'Play one' }).click();
+  await page.locator('.stop-bar.yours').waitFor();
+  judge('Second Wind', await seen(), (await heard()).filter((h) => h.sound === 'zip').map(({ at }) => ({ sound: '', at })), 3);
+  const teeth = (await heard()).filter((h) => h.sound === 'tooth').length;
+  if (teeth < 20) errors.push(`Second Wind: only ${teeth} teeth of the zip heard`);
+
+  // Made-up fingers can't be held on to.
+  const hands = () => page.evaluate(() => void (Element.prototype.setPointerCapture = () => {}));
+
+  await go('laundromat');
+  await hands();
+  await page.getByRole('button', { name: 'Switch it on' }).click();
+  const turning = await page.evaluate(async () => {
+    const w = window as any;
+    const from = performance.now() / 1000;
+    const seen: Heard[] = [];
+    let was: Record<string, number> = {};
+    let kicked = 0;
+    while (performance.now() / 1000 - from < 13) {
+      await new Promise(requestAnimationFrame);
+      const at = performance.now() / 1000;
+      const now: Record<string, number> = { washer: w.__bbSpin.lead() };
+      for (const [id, d] of Object.entries<any>(w.__bbSpin.drums())) now[id] = d.phase;
+      for (const [sound, n] of Object.entries(now)) if (Math.floor(n) > Math.floor(was[sound] ?? n)) seen.push({ sound, at });
+      was = now;
+      // One kick, wherever it is: what is already on its way to your ears can't be called back, so give it a moment.
+      if (!kicked && at - from > 6) {
+        kicked = at;
+        const el = document.querySelectorAll('.shop-peg')[1]!;
+        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      }
+    }
+    // Nothing from before it was switched on, nor what was still on its way at the end.
+    return seen.filter((s) => s.at > from + 1.5 && Math.abs(s.at - kicked - 0.4) > 0.6);
+  });
+  judge('Spin Cycle', turning, await heard(), 8);
+  const dryer = (await heard()).filter((h) => h.sound === 'dryer').map((h) => h.at);
+  if (dryer.some((at, i) => i && at - dryer[i - 1]! < 0.5)) errors.push('Spin Cycle: a drum thumps twice');
+
+  await go('band-room');
+  await hands();
+  const beats = await page.evaluate(async () => {
+    const beats: number[] = [];
+    let next = performance.now() + 300;
+    for (let n = 0; n < 16; n++) {
+      await new Promise((r) => setTimeout(r, next - performance.now()));
+      const el = document.querySelectorAll('.shop-peg')[n % 3]!;
+      const e = new PointerEvent('pointerdown', { bubbles: true });
+      Object.defineProperty(e, 'timeStamp', { value: next });
+      beats.push(next / 1000);
+      el.dispatchEvent(e);
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      // A hand: a little early, a little late.
+      next += 480 + [12, -15, 6, -8, 10][n % 5]!;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+    return beats;
+  });
+  const band = (await heard()).filter((h) => h.sound === 'toot').map(({ at }) => ({ sound: '', at }));
+  // It takes two beats to know how fast you go.
+  judge('Band room', beats.slice(3).map((at) => ({ sound: '', at })), band, 13);
+  if (band.some((b) => b.at > beats.at(-1)! + 0.8)) errors.push('Band room: the band plays on after you stop');
+}
 
 async function end(what: string): Promise<never> {
   await browser.close();

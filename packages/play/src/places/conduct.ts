@@ -45,6 +45,18 @@ export function along(round: Round, w: Waltz): number {
 }
 export const conducted = (round: Round, w: Waltz) => w.at > round.bars * 3 && along(round, w) >= 0.999;
 
+/** A beat this little too late to be sent is sent all the same, in seconds. */
+const NEARLY = 0.08;
+/**
+ * What the band plays takes `late` seconds to reach you through wireless headphones, so it can't wait for your hand. Like any band it goes by the
+ * last few beats: which beat from this one it can still make in time, and in how many seconds it has to play it. Null while there is no speed yet.
+ */
+export function ahead(pace: number, late: number): { beats: number; wait: number } | null {
+  if (!pace) return null;
+  const beats = Math.max(1, Math.ceil((late - NEARLY) / pace));
+  return { beats, wait: Math.max(0, beats * pace - late) };
+}
+
 /** What the band does on beat n, in semitones over C: the tuba on one, the rest on two and three, a tune over it all. */
 const BASS = [0, -3, 5, -5];
 const CHORD = [[4, 7], [0, 4], [9, 12], [5, 11]] as const;

@@ -3,12 +3,14 @@ import type { StopOf } from '@bb/schema';
 import { audio, play } from '../sound';
 import { useGame } from '../store';
 import { between, type RoomPlan } from './plan';
-import { flip, pull, SHUT, strokes, teeth, type Zip } from './scratch';
+import { flip, pull, SHUT, strokes, TEETH, teeth, type Zip } from './scratch';
 import { since, Stand, THRILLED, useStand, type OnWall, type PlayProps } from './Stand';
 import { DONE, echo, loopOf, stepOf, type Tap } from './stop';
 
 /** How far the pull goes, in the jacket's own metres. */
 const LONG = 0.3;
+/** How fast it runs by itself, in whole zips a second. */
+const SWIFT = 9;
 const near = ({ pegs, cell: [w, h] }: RoomPlan) => between(pegs[0]![0] - w * 0.6, pegs[0]![0] + w * 0.6, pegs[0]![1] - h * 0.56, pegs[0]![1] + h * 0.6);
 
 /** Second Wind: a zip you play like a record, down and up (scratch.ts). Hear her do it, do it back, and then it is yours to play with. */
@@ -28,9 +30,9 @@ export function ScratchGame({ stop, ...rest }: PlayProps<StopOf<'scratch'>>) {
   const loop = useMemo(() => (call ? null : loopOf({ ...stop, calls: [[]] }, DONE)), [!call]);
   const held = useRef({ pull: { [zipper.id]: 0 } as Record<string, number> });
   const zip = useRef<Zip>(SHUT);
-  /** Doing it back: wireless headphones would answer late, so it is seen and not heard. */
+  /** The zip moves without a sound: hers is played by itself (`sing`), and your own would come late through wireless headphones. */
   const quiet = useRef(false);
-  quiet.current = turn === 'yours' && audio.wireless !== null;
+  quiet.current = turn === 'call' || (turn === 'yours' && audio.wireless !== null);
   const hand = useRef<{ y: number; z: number; moved: boolean; at: number } | null>(null);
 
   // The pull goes where your hand is, or runs there by itself; every tooth it passes clicks, higher up the higher it is.
@@ -43,7 +45,7 @@ export function ScratchGame({ stop, ...rest }: PlayProps<StopOf<'scratch'>>) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const was = held.current.pull[zipper.id]!;
-      const z = hand.current?.moved ? zip.current.z : was + Math.sign(zip.current.z - was) * Math.min(Math.abs(zip.current.z - was), dt * 9);
+      const z = hand.current?.moved ? zip.current.z : was + Math.sign(zip.current.z - was) * Math.min(Math.abs(zip.current.z - was), dt * SWIFT);
       held.current.pull[zipper.id] = z;
       if (quiet.current) return;
       for (let n = Math.min(3, teeth(was, z)); n > 0; n--) audio.thing('tooth', (n - 1) * 0.006, 7 - z * 12);
@@ -56,6 +58,11 @@ export function ScratchGame({ stop, ...rest }: PlayProps<StopOf<'scratch'>>) {
     zip.current = flip(zip.current, time);
     if (!quiet.current) audio.thing(zipper.sound, 0, zip.current.way > 0 ? 0 : 5);
   };
+  /** The sound of a whole stroke, down or up, with every tooth where the pull passes it. */
+  const sing = (down: boolean) => {
+    audio.thing(zipper.sound, 0, down ? 0 : 5);
+    for (let n = 1; n <= TEETH; n++) audio.thing('tooth', n / TEETH / SWIFT, 7 - 12 * (down ? n / TEETH : 1 - n / TEETH));
+  };
   useEffect(() => {
     if (turn !== 'call' || paused || !call) return;
     taps.current = [];
@@ -63,8 +70,13 @@ export function ScratchGame({ stop, ...rest }: PlayProps<StopOf<'scratch'>>) {
     zip.current = SHUT;
     hand.current = null;
     const wait = (step: number) => (0.7 + (step - call[0]!) * stepOf(stop)) * 1000;
-    const timers = call.map((step, n) => setTimeout(() => (run(performance.now() / 1000), setAt(n + 1)), wait(step)));
-    timers.push(setTimeout(() => (setTurn('yours'), setAt(0), (zip.current = SHUT)), wait(call.at(-1)! + 1.5) + (audio.wireless ?? 0) * 1000));
+    // All you see waits until wireless headphones have brought you the sound.
+    const late = (audio.wireless ?? 0) * 1000;
+    const timers = call.flatMap((step, n) => [
+      setTimeout(() => sing(n % 2 === 0), wait(step)),
+      setTimeout(() => (run(performance.now() / 1000), setAt(n + 1)), wait(step) + late),
+    ]);
+    timers.push(setTimeout(() => (setTurn('yours'), setAt(0), (zip.current = SHUT)), wait(call.at(-1)! + 1.5) + late));
     return () => timers.forEach(clearTimeout);
   }, [turn, round, paused]);
   const again = (slipped: boolean) => {

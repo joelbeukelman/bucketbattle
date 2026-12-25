@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { StopOf } from '@bb/schema';
 import { audio, play } from '../sound';
-import { along, bandOn, beatOn, conducted, RESTING, wanted, type Round, type Waltz } from './conduct';
+import { ahead, along, bandOn, beatOn, conducted, RESTING, wanted, type Round, type Waltz } from './conduct';
 import type { RoomPlan } from './plan';
-import { Stand, THRILLED, useStand, type OnWall, type PlayProps } from './Stand';
+import { since, Stand, THRILLED, useStand, type OnWall, type PlayProps } from './Stand';
 import { DONE } from './stop';
+import { useGame } from '../store';
 
 const ASKS: Record<Round['to'], string> = { steady: 'Nice and even', faster: 'Faster, a little at a time', slower: 'Slower, till it’s nearly still' };
 /** Where a speed goes on the card: slow at the left. */
@@ -24,17 +25,35 @@ export function ConductGame({ stop, ...rest }: PlayProps<StopOf<'conduct'>>) {
   const count = useRef(0);
   const ask = stop.rounds[round];
 
+  /** The beat the band is about to play for wireless headphones, and the last it did. */
+  const coming = useRef<ReturnType<typeof setTimeout>>();
+  const played = useRef(-1);
+  const paused = useGame((s) => s.paused);
+  useEffect(() => () => clearTimeout(coming.current), [paused]);
+  const band = (n: number) => {
+    const { oom, toots } = bandOn(n);
+    if (oom !== null) audio.thing('oom', 0, oom);
+    for (const t of toots) audio.thing('toot', 0, t);
+    played.current = n;
+  };
+
   const beat = (mark: number, at: number) => {
     const w = beatOn(latest.current, mark, at);
     latest.current = w;
     strike(mark, 0, true);
     stand.setPicked(null);
+    // Whatever it was about to play was for the speed before this beat.
+    clearTimeout(coming.current);
     if (w.at) {
       // The band comes in on whatever beat you gave.
       while (count.current % 3 !== mark) count.current++;
-      const { oom, toots } = bandOn(count.current++);
-      if (oom !== null) audio.thing('oom', 0, oom);
-      for (const t of toots) audio.thing('toot', 0, t);
+      const n = count.current++;
+      if (audio.wireless === null) band(n);
+      else {
+        // It comes in on your third beat, once it knows how fast you go.
+        const next = ahead(w.pace, audio.wireless + since(at));
+        if (next && n + next.beats > played.current) coming.current = setTimeout(() => band(n + next.beats), next.wait * 1000);
+      }
     }
     chalk.current.next = w.at % 3;
     if (w.slip) setSlip(true);

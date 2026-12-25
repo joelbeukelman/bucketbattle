@@ -19,8 +19,9 @@ export function DanceGame({ stop, ...rest }: PlayProps<StopOf<'steps'>>) {
   const [dance, setDance] = useState(STILL);
   const latest = useRef(STILL);
   const [slip, setSlip] = useState(false);
-  /** Which tap of the step is being shown to you. */
+  /** How many taps of the step you have been shown; null when nobody is showing you. */
   const [shown, setShown] = useState<number | null>(null);
+  const showing = shown !== null;
   const step = stop.rounds[Math.min(round, stop.rounds.length - 1)]!;
   const quick = round >= stop.rounds.length;
   const bpm = quick ? Math.min(FASTEST, best + stop.faster) : stop.bpm;
@@ -29,20 +30,26 @@ export function DanceGame({ stop, ...rest }: PlayProps<StopOf<'steps'>>) {
   const moves = useRef<Dancing['current']>({ you: {}, keeper: {} });
   const things = stop.things.map((t) => t.id);
 
-  // Shown once, at the speed you are asked for.
+  // Shown once, at the speed you are asked for. Paused halfway, it goes on from the last one you saw.
   useEffect(() => {
     if (shown === null || paused) return;
-    if (shown === step.feet.length) return void setShown(null);
-    const timer = setTimeout(() => {
-      const foot = FEET.indexOf(step.feet[shown] as Foot);
-      const now = performance.now();
-      audio.thing(stop.things[foot]!.sound);
-      stand.hits.current[things[foot]!] = now;
-      moves.current.keeper[FEET[foot]!] = now;
-      setShown(shown + 1);
-    }, (shown ? beat : 0.35) * 1000);
-    return () => clearTimeout(timer);
-  }, [shown, paused, round]);
+    // Wireless headphones are still on their way with the sound when a tap is played: its foot waits for them.
+    const late = audio.wireless ?? 0;
+    const feet = [...step.feet].slice(shown) as Foot[];
+    const at = (n: number) => 0.35 + n * beat;
+    const timers = feet.flatMap((f, n) => {
+      const foot = FEET.indexOf(f);
+      const seen = () => {
+        const now = performance.now();
+        stand.hits.current[things[foot]!] = now;
+        moves.current.keeper[f] = now;
+        setShown(shown + n + 1);
+      };
+      return [setTimeout(() => audio.thing(stop.things[foot]!.sound), at(n) * 1000), setTimeout(seen, (at(n) + late) * 1000)];
+    });
+    timers.push(setTimeout(() => setShown(null), (at(feet.length) + late) * 1000));
+    return () => timers.forEach(clearTimeout);
+  }, [showing, paused, round]);
 
   const tap = (i: number, at: number) => {
     strike(i, 0, true);
