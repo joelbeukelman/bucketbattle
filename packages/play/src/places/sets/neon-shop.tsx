@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { reducedMotion } from '../../battle/transition';
 import type { PropKit } from '../../scene/props';
 import { between, planOf, type RoomPlan } from '../plan';
+import type { Line } from '../trace';
 import { RoomKit } from './craft';
-import { dice, disc, made, measure, model, rod, shell, sides, type StopSet } from './kit';
+import { dice, disc, made, measure, model, rod, shell, sides, type Show, type StopSet } from './kit';
 
 type V3 = [number, number, number];
 const [PINK, CYAN, YELLOW, GREEN, WHITE, ORANGE, INK, WOOD, WOOD_DARK, BRASS, STEEL] = ['#ff5fb8', '#6fe8ff', '#ffe04a', '#7dff9a', '#fff0dc', '#ff8a4a', '#1a1424', '#8a5a3a', '#4a2f28', '#c9953a', '#aeb6bf'] as const;
@@ -133,7 +134,7 @@ const things: StopSet['things'] = {
   bolt: sign((k) => tube(k, bent([[0.08, 0.56], [-0.17, 0.25], [0.0, 0.25], [-0.07, -0.02], [0.18, 0.32], [0.02, 0.32]], true), YELLOW, 0, true)),
   star: sign((k) => tube(k, bent(Array.from({ length: 10 }, (_, i): [number, number] => [Math.sin((i * Math.PI) / 5) * (i % 2 ? 0.12 : 0.28), 0.27 + Math.cos((i * Math.PI) / 5) * (i % 2 ? 0.12 : 0.28)]), true), PINK, 0, true)),
   note: sign((k) => {
-    for (const x of [-0.15, 0.15]) tube(k, ring(x - 0.07, 0.08, 0.075), CYAN, 0.5, true);
+    for (const x of [-0.15, 0.15]) tube(k, ring(x, 0.08, 0.075), CYAN, 0.5, true);
     tube(k, bent([[-0.075, 0.09], [-0.075, 0.5], [0.225, 0.56], [0.225, 0.09]]), CYAN);
   }),
   cup: sign((k) => {
@@ -153,6 +154,58 @@ const things: StopSet['things'] = {
   }),
 };
 
+const shut = (points: readonly (readonly [number, number])[]) => [...points, points[0]!];
+const flat = (points: V3[]) => points.map(([x, y]) => [x, y] as const);
+const every = (points: readonly unknown[], n: number) => points.map((_, i) => i).filter((i) => i && (i % n === 0 || i === points.length - 1));
+const lineOf = (points: Line['points'], color: string, n = 1): Line => ({ points, bends: every(points, n), color });
+/** The glass of each, from one end to the other, for a finger to follow. */
+export const LINES: Record<string, Line> = {
+  bolt: lineOf(shut([[0.08, 0.56], [-0.17, 0.25], [0.0, 0.25], [-0.07, -0.02], [0.18, 0.32], [0.02, 0.32]]), YELLOW),
+  star: lineOf(shut(Array.from({ length: 10 }, (_, i) => [Math.sin((i * Math.PI) / 5) * (i % 2 ? 0.12 : 0.28), 0.27 + Math.cos((i * Math.PI) / 5) * (i % 2 ? 0.12 : 0.28)] as const)), PINK),
+  note: lineOf([...flat(ring(-0.15, 0.08, 0.075, 0, -6.1, 12)), [-0.075, 0.09], [-0.075, 0.5], [0.225, 0.56], [0.225, 0.09], ...flat(ring(0.15, 0.08, 0.075, 0, -6.1, 12))], CYAN, 4),
+  cup: lineOf(shut([[-0.2, 0.34], [-0.15, 0.02], [0.09, 0.02], [0.14, 0.34]]), WHITE),
+  moon: lineOf(shut(flat([...ring(-0.02, 0.28, 0.26, 0.9, 5.1, 13), ...ring(0.1, 0.27, 0.2, 4.6, 1.5, 9)])), WHITE, 4),
+  arrow: lineOf([[-0.24, 0.5], [-0.24, 0.34], [-0.16, 0.22], [0, 0.2], [0.25, 0.2]], GREEN),
+};
+/** The one you are following: gas up to your finger, a spark where it stops, and a glimmer at the end to begin from. */
+function Glass({ plan, show }: { plan: RoomPlan; show: NonNullable<Show['glass']> }) {
+  const tubes = useMemo(() => Object.fromEntries(Object.entries(LINES).map(([id, { points }]) => {
+    const path = new THREE.CurvePath<THREE.Vector3>();
+    points.forEach(([x, y], i) => i && path.add(new THREE.LineCurve3(new THREE.Vector3(...points[i - 1]!, 0), new THREE.Vector3(x, y, 0))));
+    return [id, { path, wide: new THREE.TubeGeometry(path, 260, 0.03, 7), thin: new THREE.TubeGeometry(path, 260, 0.011, 5) }];
+  })), []);
+  useEffect(() => () => Object.values(tubes).forEach((t) => (t.wide.dispose(), t.thin.dispose())), [tubes]);
+  const all = useRef<THREE.Group>(null!);
+  const [wide, thin, spark] = [useRef<THREE.Mesh>(null!), useRef<THREE.Mesh>(null!), useRef<THREE.Mesh>(null!)];
+  const p = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }) => {
+    const { id, lit } = show.current;
+    all.current.visible = !!id;
+    if (!id) return;
+    const { path, wide: a, thin: b } = tubes[id]!;
+    const i = Object.keys(LINES).indexOf(id);
+    const s = plan.size ?? 1;
+    all.current.position.set(plan.pegs[i]![0], plan.pegs[i]![1] - 0.27 * s, 0.11 + (plan.out ?? 0) + 0.035 * s);
+    all.current.scale.setScalar(s);
+    wide.current.geometry = a;
+    thin.current.geometry = b;
+    a.setDrawRange(0, Math.round(lit * 260) * 42);
+    b.setDrawRange(0, Math.round(lit * 260) * 30);
+    (wide.current.material as THREE.MeshBasicMaterial).color.set(LINES[id]!.color).multiplyScalar(1.5);
+    spark.current.visible = lit < 1;
+    path.getPointAt(Math.min(1, lit), p);
+    spark.current.position.copy(p).setZ(0.03);
+    spark.current.scale.setScalar(reducedMotion() ? 1 : 1 + 0.28 * Math.sin(clock.elapsedTime * 7));
+  });
+  return (
+    <group ref={all}>
+      <mesh ref={wide} frustumCulled={false}><meshBasicMaterial toneMapped={false} /></mesh>
+      <mesh ref={thin} position-z={0.024} frustumCulled={false}><meshBasicMaterial color="#ffffff" toneMapped={false} /></mesh>
+      <mesh ref={spark}><sphereGeometry args={[0.042, 14, 10]} /><meshBasicMaterial color="#fff6d8" toneMapped={false} /></mesh>
+    </group>
+  );
+}
+
 /** TUES, one stroke a letter: it stays dark but for a stutter, until the wall has a rhythm worth lighting up for. */
 const LETTERS: [number, number][][][] = [
   [[[-0.36, 0.5], [0.36, 0.5]], [[0, 0.44], [0, -0.5]]],
@@ -160,7 +213,7 @@ const LETTERS: [number, number][][][] = [
   [[[0.32, 0.5], [-0.3, 0.5], [-0.3, -0.5], [0.32, -0.5]], [[-0.22, 0], [0.2, 0]]],
   [[[0.32, 0.36], [0.14, 0.5], [-0.18, 0.5], [-0.32, 0.3], [-0.2, 0.06], [0.2, -0.06], [0.32, -0.3], [0.18, -0.5], [-0.14, -0.5], [-0.32, -0.36]]],
 ];
-const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
+const Extra: StopSet['Extra'] = ({ plan, step, done, show }) => {
   const o = old(plan);
   const letters = useMemo(() => LETTERS.map((strokes) => model((k) => strokes.forEach((s) => k.add(rod(bent(s.map(([x, y]): [number, number] => [x * o.w, y * o.h])), o.h * 0.05, 0, false, 7), '#ff9a5a', undefined, undefined, 1.5)))), [o.w, o.h]);
   const flame = useMemo(() => model((k) => {
@@ -185,6 +238,7 @@ const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
   const { x, width } = plan.counter;
   return (
     <>
+      {show?.glass && <Glass plan={plan} show={show.glass} />}
       {letters.map((g, i) => (
         <mesh key={i} geometry={g.glow!} position={[o.x + (i - 1.5) * o.w * 1.08, o.y, 0.11]}>
           <meshBasicMaterial ref={(mat) => void (mats.current[i] = mat)} vertexColors />
