@@ -5,6 +5,7 @@ import { Check, Segmented } from '@bb/ui';
 import { backingFor, characterFiles, curriculum, imagesFor } from '../shared/data';
 import { lessons } from '../shared/docs';
 import { href } from '../shared/route';
+import { HeadphonesButton } from './Headphones';
 import { usePlayback } from './usePlayback';
 
 /** Every strip shows two bars, so the patterns line up under each other. */
@@ -66,6 +67,7 @@ export function Directory({ characterId }: { characterId?: string }) {
         {!characterId && <Segmented label="Group lessons" value={by} options={GROUPINGS} onChange={setBy} />}
         <Check label="Click" checked={click} onChange={toggleClick} />
         <Check label="Backing" checked={band} onChange={toggleBand} />
+        <HeadphonesButton onOpen={() => stop()} />
         <p className="note">
           Two bars each. Top line is the right hand, bottom line the left. Big dots are accents; a small dot just before a big one is the quiet tap of a flam.
         </p>

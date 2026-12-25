@@ -14,5 +14,7 @@ export { Home, type HomeProps } from './home/Home';
 export { Curtain, useCurtain } from './home/Curtain';
 export { lookOf, latest, POCKET, useSaves, type SavedGame } from './saves';
 export { setMuted } from './sound';
+export { waitFor } from './wireless';
+export { useMeasure } from './hud/useMeasure';
 export { fansOf, starCount } from './career';
 export { tipsOf } from './purse';
