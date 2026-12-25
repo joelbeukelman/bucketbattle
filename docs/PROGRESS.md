@@ -22,6 +22,12 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 69: Ready for the web and the App Store
+- User: find a domain, put a one-screen download page on Squarespace with the legal pages an app needs, then get the game onto the App Store; figure out everything that takes.
+- **Landing page and legal drafts** in `apps/site/` (static HTML in the game's colours and lettering; previewed at `/launch/`). Privacy, terms and support are drafts with highlighted placeholders, for a lawyer to check. Upload assets for Squarespace in `apps/site/squarespace/`, including a draft app icon.
+- **Plan** in `docs/launch/`: iOS checklist (Capacitor, Apple Developer Program, App Store Connect, privacy labels, age rating, screenshots, TestFlight, review), Squarespace build steps, draft store listing, domain options.
+- Open: Joel's decisions in `IOS-LAUNCH.md` §0 (publisher, price, iPad, public web version, silent switch); nothing bought; Capacitor not added yet.
+
 ## 2026-12-25 — Session 68: Wings, phrases and extras
 - User, after playing the first drummers on phone audio: realistic sounds for the birds when they fly; the exercises are repetitive, so vary them but keep the climb; the other people are basic, so make a library of extras with pets and people of every age and activity. And all of it in the studio to test.
 - **Wings** (`packages/audio/src/wings.ts`): no CC0 recording of a pigeon was within reach, so takes are built from how one sounds: claps on the first beats going up, a push of air on every downstroke, nine beats a second easing to seven, darker as it climbs. A startled flock goes up bird by bird, panned to where it is and quieter further off; each bird lands with its own braking flutter. The wings on screen beat at the same rate.
