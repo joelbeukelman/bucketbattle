@@ -27,6 +27,8 @@ const SOUNDS = {
   star3: [['high', 0, 0.62, 1.5], ['low', 0, 0.5, 1]],
   /** People running up: a quick soft roll. */
   crowd: Array.from({ length: 14 }, (_, i): Note => [i % 3 ? 'low' : 'high', i * 0.06, 0.1 + i * 0.016, 1.25 + (i % 4) * 0.06]),
+  /** Coins in a bucket. */
+  tips: [['high', 0, 0.2, 2.3], ['high', 0.07, 0.16, 2.7], ['high', 0.12, 0.2, 2.1], ['high', 0.21, 0.14, 2.5]],
   /** Something new to keep. */
   prize: [['high', 0, 0.4, 0.75], ['high', 0.1, 0.46, 1], ['high', 0.2, 0.52, 1.26], ['low', 0.32, 0.8, 1.05], ['high', 0.32, 0.6, 1.5]],
   /** A roll of the dice. */

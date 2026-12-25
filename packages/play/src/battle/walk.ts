@@ -64,7 +64,10 @@ export function planWalk(encounter: Pick<PlacedEncounter, 'at' | 'battleView'>) 
   toOpposite.updateArcLengths();
 }
 
-function stepWalk(dt: number) {
+/** Whether you stand beside the musician. */
+export const beside = () => along >= 1;
+/** On its own: for a busk, where the camera stays on the street. */
+export function stepWalk(dt: number) {
   if (!spot || dt <= 0) return;
   const p = live.player;
   const instant = cut.skip || reducedMotion();

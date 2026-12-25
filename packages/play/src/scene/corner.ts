@@ -62,5 +62,10 @@ export function inFront({ x, z, yaw }: { x: number; z: number; yaw: number }, px
 }
 /** How far a corner has woken up, 0 to 1: the share of the battles there that are won. */
 export const wakeOf = (e: Pick<PlacedEncounter, 'songs'>, tiers: number, won: ReadonlySet<string>) => e.songs.filter((s) => won.has(s.id)).length / tiers;
+/** Places left for whoever came with you. */
+export const spareSpots = (corner: Corner, wake: number, stage: { x: number; z: number; yaw: number }) => corner.spots.slice(crowdAt(wake)).filter(([x, z]) => !inFront(stage, x, z));
+/** Everybody who hears you busk: the people of the corner, and your followers as far as there is room. */
+export const listenersAt = (corner: Corner, wake: number, followers: number, stage: { x: number; z: number; yaw: number }) =>
+  Math.min(crowdAt(wake), corner.spots.length) + Math.min(followers, FOLLOWERS, spareSpots(corner, wake, stage).length);
 /** People on a corner that far along. The first two come after the first win. */
 export const crowdAt = (wake: number) => (wake > 0 ? Math.max(2, Math.round(wake * CROWD)) : 0);

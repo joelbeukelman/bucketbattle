@@ -62,6 +62,6 @@ describe('what you own', () => {
 
   it('survives a damaged save as far as it can', () => {
     for (const bad of [undefined, null, 'x', [], { earned: -5, spent: 'lots', sticks: ['a'] }, { earned: null, sticks: 7 }]) expect(purseFrom(bad)).toEqual(EMPTY);
-    expect(purseFrom({ earned: 3.7, sticks: { dragon: { tune: 1, show: true, color: 4 }, 'Not an id': {}, gone: null } })).toEqual({ earned: 3, spent: 0, sticks: { dragon: { tune: false, show: true, color: null } } });
+    expect(purseFrom({ earned: 3.7, sticks: { dragon: { tune: 1, show: true, color: 4 }, 'Not an id': {}, gone: null } })).toEqual({ earned: 3, spent: 0, busked: [], sticks: { dragon: { tune: false, show: true, color: null } } });
   });
 });

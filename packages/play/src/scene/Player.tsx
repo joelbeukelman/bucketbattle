@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
-import { addStride, applyPose, createLife, type Gesture } from '@bb/characters';
+import { addGroove, addStride, applyPose, createLife, playSticks, type Gesture } from '@bb/characters';
 import { CURB_HEIGHT, resolveCircle, route } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
 import { takesYouOn, usePlay } from '../play-world';
 import { cut, turnTo } from '../battle/transition';
-import { gait, onKerb, stepBattle, STRIDE } from '../battle/walk';
-import { live, teleport, useGame } from '../store';
-import { carrying, sticksOf } from '../career';
+import { gait, onKerb, stepBattle, stepWalk, STRIDE } from '../battle/walk';
+import { live, occupied, teleport, useGame } from '../store';
+import { busk } from '../busk';
+import { carrying, instrumentOf, playerDrums, sticksOf } from '../career';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { audio } from '../sound';
 import type { View } from './views';
@@ -37,10 +38,15 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** The kid you play: the street version of the `role: 'player'` character, walking with the ground. */
 export function Player() {
-  const { encounters, layout, spawn, player: look } = usePlay();
+  const { encounters, layout, spawn, player: look, world } = usePlay();
   const { gear, purse } = useGame(useShallow(({ gear, purse }) => ({ gear, purse })));
-  const player = useMemo(() => carrying(look, sticksOf(gear, purse)), [look, gear.sticks, purse.sticks]);
-  const built = useStreetCharacter(player, 'idle');
+  /** Busking, with your drums out. */
+  const drumming = useGame((s) => !!s.busking?.on);
+  const player = useMemo(
+    () => (drumming ? { ...look, instrument: instrumentOf(playerDrums(world.playerInstrument, gear, purse)) } : carrying(look, sticksOf(gear, purse))),
+    [look, drumming, world.playerInstrument, gear, purse.sticks],
+  );
+  const built = useStreetCharacter(player, drumming ? 'drum' : 'idle');
   const ref = useRef<THREE.Group>(null!);
   const discoverTimer = useRef(0);
   /** The corners to turn at on the way to the target, and how long you have been stuck. */
@@ -100,7 +106,11 @@ export function Player() {
   useFrame(({ clock, camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const p = live.player;
-    const { target, setTarget, battle, view } = useGame.getState();
+    const game = useGame.getState();
+    const { target, setTarget, view } = game;
+    // Face to face with someone, or busking beside them.
+    const battle = occupied(game);
+    if (game.busking) stepWalk(dt);
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
@@ -173,7 +183,13 @@ export function Player() {
       gait.amount += ((moving ? 1 : 0) - gait.amount) * Math.min(1, dt * 14);
       gait.run += ((moving && run > 1 ? 1 : 0) - gait.run) * Math.min(1, dt * 8);
     }
-    applyPose(built.rig, 'idle', clock.elapsedTime);
+    applyPose(built.rig, drumming ? 'drum' : 'idle', clock.elapsedTime);
+    if (drumming) {
+      const now = audio.now();
+      const stroke = (at: number) => ({ since: Math.max(0, now - at), until: 9, next: 1 });
+      playSticks(built.rig, stroke(busk.hit.low), stroke(busk.hit.high));
+      addGroove(built.rig, (now * (encounters.find((e) => e.id === game.busking?.id)?.battle.lessons.at(-1)?.bpm ?? 90)) / 60, 0.7);
+    }
     addStride(built.rig, gait.phase, gait.amount, gait.run);
     const l = lean.current;
     const settle = 1 - Math.exp(-dt * 9);
@@ -208,12 +224,11 @@ export function Player() {
       nearest = away;
       look = { yaw: side, pitch: 0.05 };
     }
-    life.mood = look ? 'happy' : gait.run > 0.5 ? 'thrilled' : 'rest';
+    life.mood = drumming ? 'groove' : look ? 'happy' : gait.run > 0.5 ? 'thrilled' : 'rest';
     life.step(dt, { look, still: !moving && !battle });
     const nearId = near?.id ?? null;
     // Not during a battle: first person stands outside the ring, and walking back in is not a new meeting.
     if (!battle && useGame.getState().nearbyEncounter !== nearId) {
-      const game = useGame.getState();
       game.setNearby(nearId);
       // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch: tapping them asks.
       if (near && (game.asked === near.id ? takesYouOn(encounters, near, game.won) : !game.won.has(near.id) && !winsNeeded(encounters, near, game.won))) game.setBattle(near.id);
