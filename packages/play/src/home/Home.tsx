@@ -78,7 +78,9 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
       window.removeEventListener('keydown', unlock);
     };
   }, []);
-  useRadio();
+  // One radio for all your games here: every record you have bought in any of them.
+  const records = useMemo(() => [...new Set(games.flatMap((g) => g.purse.records))], [games]);
+  useRadio(false, records);
   const radio = useGame((s) => s.station !== null);
   // Two songs at two speeds is noise: while the radio is on, the musician here only mimes.
   useEffect(() => audio.setBandLevel(radio ? 0 : screen.at === 'create' ? 0.16 : 0.42), [screen.at, radio]);
@@ -320,7 +322,7 @@ export function Home({ play: world, levelName, onPlay, onStart, dressing, drum =
             <button className="round" onClick={() => setMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>
               <SoundIcon muted={muted} />
             </button>
-            <RadioPlayer compact />
+            <RadioPlayer compact records={records} />
           </div>
         )}
       </ThumbStudio>

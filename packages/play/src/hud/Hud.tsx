@@ -39,7 +39,7 @@ function Legend() {
   const rows = [
     free.some((e) => !won.has(e.id)) && (['battle', 'Battle'] as const),
     free.some((e) => won.has(e.id) && !purse.busked.includes(cornerId(e.id))) && (['busk', 'Busk'] as const),
-    ...places.map((p) => ['door', p.label] as const),
+    ...places.map((p) => [p.kind, p.label] as const),
   ].filter((r) => !!r);
   return (
     <small className="hud-legend">

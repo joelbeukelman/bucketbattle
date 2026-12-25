@@ -7,6 +7,7 @@ import type { Purse } from '../purse';
 import { audio, play } from '../sound';
 import { live, useGame } from '../store';
 import { DrumShop } from './DrumShop';
+import { RecordShop } from './RecordShop';
 
 /** What every room gets. A new kind of place is one more entry here and in `PlaceKind` (ADR-0014). */
 export interface RoomProps {
@@ -18,7 +19,7 @@ export interface RoomProps {
   /** The room has been drawn. */
   onReady: () => void;
 }
-const ROOMS = { 'drum-shop': DrumShop } satisfies Record<PlacedPlace['kind'], (props: RoomProps) => JSX.Element>;
+const ROOMS = { 'drum-shop': DrumShop, 'record-shop': RecordShop } satisfies Record<PlacedPlace['kind'], (props: RoomProps) => JSX.Element>;
 
 /** Seconds you are seen walking through the door, and that the dark takes to come and go. */
 const WALK = 0.55;

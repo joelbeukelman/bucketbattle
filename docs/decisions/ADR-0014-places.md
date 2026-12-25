@@ -17,10 +17,19 @@ Date: 2026-12-25. Status: accepted. User: "I want the drum shop and the other mi
 - The Tuesday Sticks hang there and say "Ask". They can't be had.
 - Shopkeepers have the role `shopkeeper`. This one is made of the cast's own parts and has no name or drawing yet.
 
+## The record shop
+- In the VINYL store, right where level 2 starts. Odette is behind the counter, as the user's side stops doc describes them.
+- Six records on the wall. Tapping one plays its station, for free. Buying it (20 tips, the doc's price) puts that station on your radio, in this game and on the home screen.
+- So the radio now comes with four stations (Bucket Line, Stoop Stroll, Open Hydrant, Streetlights On) and the other six are records. No new songs were made. A `record` in `assets/data/radio.json` is what makes a station something to buy.
+- What you own is `purse.records`. A radio left on a station this game doesn't own plays its first one.
+- Sleeves are drawn on a canvas (`places/covers.ts`); nothing on the walls is a real record or band.
+- Every shop shares the stage, layout and card: `RoomStage.tsx`, `plan.ts`, `ShopFrame.tsx`. A new one brings its furniture, its wares and its rules.
+
 ## Planned rooms
-The user sent photos for two more. What you do in them is not decided.
-- **Record shop** (VINYL, both levels): a narrow aisle between wooden bins of sleeves with hand-lettered dividers, tapes in racks above, posters to the ceiling, a red ceiling edge, grey carpet, one tube light.
+The user sent a photo for one more. What you do in it is not decided.
 - **Corner bodega** (not in the city yet): a long curved deli case, menu boards over it, shelves of snacks opposite, bottles along the floor, terracotta tiles with odd grey ones, a dark tin ceiling with light panels and fans, the street through the glass door.
 
 ## Open
+- The user's docs "Bucket Battle side stops" and "Bucket Battle stick shop" (on claude.ai) name the drum shop Hinge & Daughter and its keeper Bea, a woman in her forties in a red bandana and denim apron. The shop in the game was built before that was found.
+- The same doc sells imports and full-length tracks by the cast: new music, not made.
 - Tune (40) and Show (60) from ADR-0012 are not sold: their playing effects are not built.

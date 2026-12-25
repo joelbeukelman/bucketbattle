@@ -10,6 +10,15 @@ export const stations = StationDef.array()
   .filter((s) => songs(s).length)
   .sort((a, b) => a.frequency - b.frequency);
 
+/** The records there are to buy: one station each. */
+export const RECORDS = stations.flatMap((s) => (s.record ? [{ ...s, record: s.record }] : []));
+
+/** What your radio gets: the stations it comes with and those you own the record of. */
+export const heard = (records: readonly string[]) => stations.filter((s) => !s.record || records.includes(s.id));
+
+/** The station you hear: the one you left it on, or the first when that one isn't yours in this game. Null is off. */
+export const tunedTo = (id: string | null, records: readonly string[]) => (id === null ? null : (heard(records).find((s) => s.id === id) ?? heard(records)[0] ?? null));
+
 export const songsOf = (id: string | null) => stations.filter((s) => s.id === id).flatMap(songs);
 
 const SAVE = 'bb-radio-v1';
