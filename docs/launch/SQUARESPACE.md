@@ -1,3 +1,5 @@
+> **Superseded 2026-12-25.** The page became animated custom code and is hosted on Vercel; see `HOSTING.md`. Kept for the static version.
+
 # Building the landing page in Squarespace
 
 The page is designed in code (`apps/site/`, preview at `/launch/` on the branch's Vercel preview) and rebuilt in Squarespace with ordinary blocks, so it stays editable there. Everything to upload is in `apps/site/squarespace/`.

@@ -5,9 +5,10 @@ Started 2026-12-25 (task from Joel: a domain, a one-screen download page on Squa
 | File | What |
 |---|---|
 | `IOS-LAUNCH.md` | Everything between today and the App Store, in order; Joel's steps marked |
-| `SQUARESPACE.md` | Rebuilding the landing page and legal pages in Squarespace, block by block |
+| `HOSTING.md` | Where the site lives (Vercel) and the DNS records for bucketbattle.app |
+| `SQUARESPACE.md` | Superseded: the first, static page's Squarespace rebuild |
 | `STORE-LISTING.md` | Draft App Store words |
-| `../../apps/site/` | The landing page and legal pages as static HTML (preview at `/launch/`), plus `squarespace/` upload assets |
+| `../../apps/site/` | The landing page (the drummer's view of a battle, with each drummer's loop recorded from the game) and the legal pages; deployed by the `bucketbattle-site` Vercel project |
 
 ## Domain options (Squarespace, checked 2026-12-25)
 | Domain | First year | Renewal | Note |

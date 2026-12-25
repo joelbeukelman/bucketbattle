@@ -35,7 +35,8 @@
     "shop-check": "tsx tools/shop-check.ts",
     "stick-check": "tsx tools/stick-check.ts",
     "glb": "tsx tools/export-glb.ts",
-    "studio:publish": "tsx tools/publish-studio.ts"
+    "studio:publish": "tsx tools/publish-studio.ts",
+    "site-loops": "tsx tools/site-loops.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
