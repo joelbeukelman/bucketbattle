@@ -21,7 +21,15 @@ export interface RoomPlan {
   /** The things are over your heads, not beside you. */
   tall?: boolean;
   /** What has to be in view. */
-  view: { x: number; y: number; width: number; height: number };
+  view: View;
+  /** And while there is something to watch, up close. */
+  close?: View;
+}
+export interface View {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 const FINGER = 44;

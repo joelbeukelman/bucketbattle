@@ -15,7 +15,17 @@
       { "theme": "apartments", "seed": 401, "maxStories": 6, "lots": [] },
       { "theme": "garden", "seed": 402, "lots": [] },
       { "theme": "houses", "seed": 403, "maxStories": 3, "lots": [] },
-      { "theme": "shops", "seed": 404, "maxStories": 4, "lots": [] }
+      {
+        "theme": "shops",
+        "seed": 404,
+        "maxStories": 4,
+        "lots": [
+          { "kind": "building", "rect": [0, 3, 3, 3], "stories": 2, "landmark": "arcade", "roofSign": "ARCADE" },
+          { "kind": "building", "rect": [3, 3, 3, 3], "stories": 3, "landmark": "thrift-shop", "roofSign": "THRIFT" },
+          { "kind": "building", "rect": [6, 3, 3, 3], "stories": 2, "landmark": "neon-shop", "roofSign": "NEON" },
+          { "kind": "building", "rect": [9, 3, 3, 3], "stories": 3, "landmark": "print-shop", "roofSign": "PRINT" }
+        ]
+      }
     ],
     [
       { "theme": "towers", "seed": 101, "maxStories": 16, "lots": [] },
@@ -52,7 +62,7 @@
         ] }
     ],
     [
-      { "theme": "apartments", "seed": 201, "maxStories": 6, "lots": [] },
+      { "theme": "apartments", "seed": 201, "maxStories": 6, "lots": [{ "kind": "building", "rect": [4, 3, 4, 3], "stories": 3, "landmark": "theater", "roofSign": "MAJESTIC" }] },
       {
         "theme": "shops",
         "seed": 202,
@@ -244,7 +254,14 @@
       },
       "facing": 0,
       "keeperId": "15-showroom"
-    }
+    },
+    { "id": "place.level-02.theater", "kind": "theater", "label": "The Majestic", "position": { "block": [2, 0], "offset": [33.2, 28.4] }, "facing": 0, "keeperId": "20-projection" },
+    { "id": "place.level-02.band-room", "kind": "band-room", "label": "Band room", "position": { "block": [1, 1], "offset": [17, 28.6] }, "facing": 0, "keeperId": "21-teacher" },
+    { "id": "place.level-02.greenhouse", "kind": "greenhouse", "label": "The Glasshouse", "position": { "block": [0, 1], "offset": [42.6, 11.3] }, "facing": 0, "keeperId": "22-gardener" },
+    { "id": "place.level-02.arcade", "kind": "arcade", "label": "Extra Life", "position": { "block": [0, 3], "offset": [12.8, 28.4] }, "facing": 0, "keeperId": "16-arcade" },
+    { "id": "place.level-02.thrift-shop", "kind": "thrift-shop", "label": "Second Wind", "position": { "block": [0, 3], "offset": [24.8, 28.4] }, "facing": 0, "keeperId": "17-thrift" },
+    { "id": "place.level-02.neon-shop", "kind": "neon-shop", "label": "Glow & Co.", "position": { "block": [0, 3], "offset": [36.8, 28.4] }, "facing": 0, "keeperId": "19-neon" },
+    { "id": "place.level-02.print-shop", "kind": "print-shop", "label": "Bold Type", "position": { "block": [0, 3], "offset": [48.8, 28.4] }, "facing": 0, "keeperId": "18-printer" }
   ],
   "props": [
     { "kind": "dance-floor", "position": { "block": [2, 3], "offset": [52.5, 9] }, "span": [2.6, 0, 6] },

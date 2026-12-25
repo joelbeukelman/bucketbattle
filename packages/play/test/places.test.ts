@@ -102,7 +102,7 @@ describe('what the other stops ask (ADR-0015)', () => {
     expect([0.7, 0.3, 90].map((s) => steady(s, 0.5))).toEqual([false, false, false]);
   });
   it.each(stops.map((s) => [s.id, s] as const))('%s pays once and has something to play at its door', (id, stop) => {
-    const bar = stop.play === 'build' ? stop.gaps.map(() => stop.things[0]!.id) : stop.play === 'quiet' ? [stop.things[0]!.id] : DONE;
+    const bar = stop.play === 'build' ? stop.gaps.map(() => stop.things[0]!.id) : stop.play === 'quiet' ? [stop.things[0]!.id] : stop.play === 'march' ? [String(stop.goal)] : stop.play === 'layer' ? stop.things.map(() => '1000100010001000') : DONE;
     const after = leaveBeat(EMPTY, stop, bar);
     expect(after.earned).toBe(stop.tips);
     expect(leaveBeat(after, stop, bar)).toBe(after);

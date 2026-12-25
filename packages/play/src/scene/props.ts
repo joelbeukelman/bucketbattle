@@ -55,6 +55,10 @@ export class PropKit {
   blob(r: number, color: string, pos: V3, rot?: V3) {
     return this.add(new THREE.IcosahedronGeometry(r, 0), color, pos, rot);
   }
+  /** A blossom: a blob too small for anyone to count its sides. */
+  bud(r: number, color: string, pos: V3, rot?: V3) {
+    return this.add(new THREE.OctahedronGeometry(r, 0), color, pos, rot);
+  }
   /** Vertices added so far that will be in `lit`. */
   get litCount() {
     return this.lit.reduce((n, g) => n + g.attributes.position!.count, 0);
@@ -171,7 +175,7 @@ export function buildProp(k: PropKit, p: PlacedProp) {
       k.box(1.38, 0.08, 0.64, '#c09070', [0, 0.4, 0]);
       for (let i = 0; i < 5; i++) {
         k.blob(0.2 + ((i * 7) % 3) * 0.04, i % 2 ? '#7d9a4c' : '#64854a', [-0.5 + i * 0.25, 0.6, ((i * 5) % 3) * 0.1 - 0.1], [i, i * 2, 0]);
-        k.blob(0.09, pick(['#e07a90', '#f0b04a', '#d9667a'], (v + i * 0.31) % 1), [-0.48 + i * 0.24, 0.8, ((i * 3) % 3) * 0.12 - 0.08], [i, 0, i]);
+        k.bud(0.1, pick(['#e07a90', '#f0b04a', '#d9667a'], (v + i * 0.31) % 1), [-0.48 + i * 0.24, 0.8, ((i * 3) % 3) * 0.12 - 0.08], [i, 0, i]);
       }
       break;
     case 'bench':

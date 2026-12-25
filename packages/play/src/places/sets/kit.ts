@@ -1,8 +1,10 @@
 import type { ComponentType } from 'react';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { PropKit } from '../../scene/props';
 import type { RoomPlan } from '../plan';
 import type { Light } from '../RoomStage';
+import type { Inks } from '../poster';
+import type { MarchShow } from './arcade-screen';
 import { HANDMADE, RoomKit, type Hand } from './craft';
 
 type V3 = [number, number, number];
@@ -10,6 +12,12 @@ type V3 = [number, number, number];
 export interface Model {
   body: (k: PropKit) => void;
   part?: { at: V3; /** How far it goes. */ swing?: V3; /** How far it turns, about `at`. */ turn?: V3; draw: (k: PropKit) => void };
+}
+/** What a game puts in its room (ADR-0015). */
+export interface Show {
+  march?: MarchShow;
+  /** What is on the sheet, and which step is going by. */
+  poster?: { inks: Inks; title: string; printed: boolean; now: () => number };
 }
 /** How a side stop looks. What you do there is in stops.json. */
 export interface StopSet {
@@ -21,7 +29,7 @@ export interface StopSet {
   /** How it is made: by people unless it says so. */
   hand?: Hand;
   /** What moves, and what is different once you have been: `done`. `step` is seconds an eighth note. */
-  Extra?: ComponentType<{ plan: RoomPlan; step: number; done: boolean }>;
+  Extra?: ComponentType<{ plan: RoomPlan; step: number; done: boolean; show?: Show }>;
 }
 
 export function model(draw: (k: PropKit) => void, hand: Hand = HANDMADE) {
@@ -101,4 +109,46 @@ export function picture(k: PropKit, x: number, y: number, w: number, h: number, 
   k.box(w + 0.07, h + 0.07, 0.03, frame, [x, y - 0.035, z]);
   k.box(w, h, 0.012, paper, [x, y, z + 0.02]);
   for (const [dx, dy, sw, sh, color] of shapes) k.box(w * sw, h * sh, 0.01, color, [x + dx * w, y + dy * h, z + 0.03]);
+}
+
+/** A round of something with its face to the room, `at` the middle of its back. */
+export function disc(k: PropKit, r: number, h: number, color: string, at: V3, seg = 18, glow = 0) {
+  k.add(new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2), color, [at[0], at[1], at[2] + h / 2], undefined, glow);
+}
+/** A cut-out, `depth` thick, with its edges taken off, its back at z = 0. */
+export function cut(points: readonly (readonly [number, number])[], depth: number, edge = 0.01) {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.001, depth - edge * 2), bevelEnabled: edge > 0, bevelThickness: edge, bevelSize: edge * 0.8, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, edge);
+}
+/** A bent rod through these points. */
+export function rod(points: readonly V3[], r: number, smooth = 0.4, closed = false, around = 6) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed, 'catmullrom', smooth);
+  return new THREE.TubeGeometry(curve, points.length * 5, r, around, closed);
+}
+/** What a room is made of, ready to draw. `solid` throws shadows; `calm` does not. */
+export function made(solid: RoomKit, calm: RoomKit) {
+  const { lit, glow: none } = solid.build();
+  none.dispose();
+  const { lit: around, glow } = calm.build();
+  return { lit, around, glow };
+}
+/** Both side walls, one after the other: `draw` works along the wall, `at(d)` is d metres out from the back one, and +z is into the room. */
+export function sides(k: PropKit, { west, east }: Pick<Size, 'west' | 'east'>, draw: (at: (d: number) => number, left: boolean) => void) {
+  for (const left of [true, false]) {
+    k.at(left ? west + 0.05 : east - 0.05, 0, 0, left ? Math.PI / 2 : -Math.PI / 2);
+    draw((d) => (left ? -d : d), left);
+  }
+  k.at(0, 0, 0);
+}
+
+/** Letters three by five, a number a row, the left square worth four. */
+const FONT: Record<string, readonly number[]> = {
+  A: [2, 5, 7, 5, 5], D: [6, 5, 5, 5, 6], E: [7, 4, 6, 4, 7], F: [7, 4, 6, 4, 4], G: [3, 4, 5, 5, 3], H: [5, 5, 7, 5, 5], I: [7, 2, 2, 2, 7], L: [4, 4, 4, 4, 7], M: [5, 7, 7, 5, 5], N: [6, 5, 5, 5, 5],
+  O: [2, 5, 5, 5, 2], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [3, 4, 2, 1, 6], T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], W: [5, 5, 7, 7, 5], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2], B: [6, 5, 6, 5, 6], V: [5, 5, 5, 5, 2],
+  '0': [7, 5, 5, 5, 7], '1': [2, 6, 2, 2, 7], '2': [7, 1, 7, 4, 7], '3': [7, 1, 3, 1, 7], '4': [5, 5, 7, 1, 1], '5': [7, 4, 7, 1, 7], '6': [7, 4, 7, 5, 7], '7': [7, 1, 1, 2, 2], '8': [7, 5, 7, 5, 7], '9': [7, 5, 7, 1, 7], ' ': [0, 0, 0, 0, 0],
+};
+/** A word in square dots, `u` across each, its middle at (x, y): where they go. */
+export function dots(word: string, x: number, y: number, u: number): [x: number, y: number][] {
+  const from = x - ((word.length * 4 - 1) / 2) * u;
+  return [...word].flatMap((ch, n) => FONT[ch]!.flatMap((row, r) => [0, 1, 2].filter((c) => row & (4 >> c)).map((c): [number, number] => [from + (n * 4 + c + 0.5) * u, y + (2 - r) * u])));
 }

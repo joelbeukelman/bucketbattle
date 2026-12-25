@@ -1,0 +1,97 @@
+{
+  "id": "18-printer",
+  "name": "Sal",
+  "genre": "Print shop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "belt",
+  "body": {
+    "height": 1.76,
+    "headScale": 0.98,
+    "build": 1.0,
+    "shoulders": 1.05,
+    "legs": 1.0,
+    "earScale": 1.05,
+    "neck": 1
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.25,
+    "brow": 1.35,
+    "ear": 0.85,
+    "jaw": 1.2,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#d9a679",
+  "face": {
+    "brows": "#3a2a20",
+    "lids": 0.4,
+    "mouth": 0.4,
+    "lips": 0.95,
+    "beard": false,
+    "iris": "#3a4a5a"
+  },
+  "hair": {
+    "kind": "buzz",
+    "color": "#3a2a20"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "raglan",
+    "color": "#f6efe0",
+    "color2": "#26303f"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#3a4a66",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#3a2f2a",
+    "color2": "#26201c",
+    "sole": "#c9a878",
+    "laces": "#e0533a"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#26303f",
+      "size": 1,
+      "color2": "#3f9fc4"
+    },
+    {
+      "kind": "pencils",
+      "color": "#e0533a",
+      "size": 1,
+      "color2": "#f0c040"
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

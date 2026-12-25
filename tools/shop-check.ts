@@ -10,7 +10,7 @@
  * inside and back on outside, and the beat is still there next time.
  * stops, on a phone: goes in at every other side stop's door, slips once, does what is asked, and fails unless it pays once and is saved.
  * look, in every shop on every kind of screen with the safe areas simulated: fails when a control or a pair is outside, small, covered or
- * across the fold of an open Duo. Saves pictures. Takes about three minutes.
+ * across the fold of an open Duo. Saves pictures, twice as sharp with SCALE=2. Takes about three minutes.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -24,7 +24,7 @@ const { defaultBrowserType: _, ...phone } = devices['iPhone 13']!;
 const TIPS = 200;
 
 async function open(options: object, before?: () => void): Promise<Page> {
-  const page = await (await browser.newContext({ ...options, deviceScaleFactor: 1 })).newPage();
+  const page = await (await browser.newContext({ ...options, deviceScaleFactor: Number(process.env.SCALE ?? 1) })).newPage();
   page.setDefaultTimeout(40000);
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   await page.addInitScript('window.__name = (f) => f');
@@ -285,7 +285,7 @@ async function visit(kind: string) {
   await inside(page);
   await page.screenshot({ path: `${out}/${kind}-inside.png` });
   const says = async (line: string, when: string) => {
-    const card = page.locator('.shop-card > p');
+    const card = page.locator('.shop-card > p').first();
     for (let i = 0; i < 60 && (await card.textContent()) !== line; i++) await page.waitForTimeout(100);
     if ((await card.textContent()) !== line) errors.push(`${kind}, ${when}: says ${await card.textContent()}`);
   };
@@ -320,12 +320,87 @@ async function visit(kind: string) {
     await says(stop.says.full, 'with enough taken out');
     await page.screenshot({ path: `${out}/${kind}-going.png` });
     await page.getByRole('button', { name: 'Leave it on' }).tap();
-  } else return errors.push(`${kind}: no check for ${stop.play}`);
-  await says(stop.says.after, 'at the end');
+  } else if (stop.play === 'march') {
+    // Badly first: not on the board. Then well enough, and then nobody is stopped.
+    for (const good of [false, true]) {
+      await page.getByRole('button', { name: good ? 'Play again' : 'Play' }).tap();
+      await page.evaluate(
+        ({ names, goal, good }) => {
+          const w = window as any;
+          const tick = () => {
+            const s = w.__bbMarch;
+            if (!s || s.on !== 'play') return;
+            requestAnimationFrame(tick);
+            const [t, now] = [s.now(), performance.now()];
+            s.course.visitors.forEach((v: { at: number; lane: number }, i: number) => {
+              if (s.march.met[i] || v.at > t + 0.02 || v.at < t - 0.12 || !good || s.march.score >= goal + 60) return;
+              const e = new PointerEvent('pointerdown', { bubbles: true });
+              // The moment it landed, whatever this machine draws at.
+              Object.defineProperty(e, 'timeStamp', { value: now + (v.at - t) * 1000 });
+              document.querySelector(`.shop-peg[aria-label^="${names[v.lane]},"]`)!.dispatchEvent(e);
+            });
+          };
+          tick();
+        },
+        { names: stop.things.map((t) => t.name), goal: stop.goal, good },
+      );
+      await says(stop.says.going, 'playing');
+      if (good) {
+        await page.waitForFunction('window.__bbMarch.march.score > 90');
+        await page.screenshot({ path: `${out}/${kind}-going.png` });
+      }
+      await page.waitForFunction(`window.__bbMarch.on === 'over'`);
+      await says(good ? stop.says.full : stop.says.oops!, 'game over');
+    }
+  } else if (stop.play === 'steps') {
+    /** Once and once more round, `pace` steps a tap. */
+    const dance = (feet: string, pace: number) => drum(page, [...(feet + feet)].map((f, n) => [name(stop.things[f === 'L' ? 0 : 1]!.id), n * step * pace]));
+    await drum(page, [[name('right'), 0], [name('right'), step]]);
+    await says(stop.says.oops!, 'after the wrong foot');
+    for (const [r, { feet }] of stop.rounds.entries()) {
+      if (r === 1) {
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: `${out}/${kind}-going.png` });
+      }
+      await dance(feet, 1.04);
+      await page.waitForTimeout(200);
+    }
+    await says(stop.says.after, 'with the last step learned');
+    // The faster one on a keyboard, a hand to each shoe.
+    await page.evaluate(
+      ({ feet, step }) => {
+        const now = performance.now();
+        [...feet].forEach((f, n) => {
+          const e = new KeyboardEvent('keydown', { key: f === 'L' ? 'f' : 'j', bubbles: true });
+          Object.defineProperty(e, 'timeStamp', { value: now + n * step * 1000 });
+          window.dispatchEvent(e);
+        });
+      },
+      { feet: stop.rounds.at(-1)!.feet.repeat(2), step: 30 / (stop.bpm + stop.faster) },
+    );
+  } else if (stop.play === 'layer') {
+    for (const [i, t] of stop.things.entries()) for (let n = 0; n < 3 + i; n++) {
+      await peg(page, t.name).tap();
+      await page.waitForTimeout(170 + ((n * 230 + i * 90) % 400));
+    }
+    await says(stop.says.full, 'with every ink on');
+    await page.getByRole('button', { name: 'Undo' }).tap();
+    await page.screenshot({ path: `${out}/${kind}-going.png` });
+    await page.getByRole('button', { name: 'Print it' }).tap();
+  } else {
+    // Any three things will do, or four.
+    for (const t of stop.things.slice(0, stop.gaps.length)) await peg(page, t.name).tap();
+    await says(stop.says.full, 'with every gap filled');
+    await page.screenshot({ path: `${out}/${kind}-going.png` });
+    await page.getByRole('button', { name: 'Leave it on' }).tap();
+  }
+  if (stop.play !== 'march') await says(stop.says.after, 'at the end');
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/${kind}-done.png` });
   const purse = (await page.evaluate(`JSON.parse(localStorage.getItem('bb-save-v2')).games[0].purse`)) as { earned: number; stops: Record<string, string[]> };
   if (purse.earned !== TIPS + stop.tips || !purse.stops[kind]) errors.push(`${kind}: saved ${JSON.stringify(purse)}`);
+  if (stop.play === 'march' && !(Number(purse.stops[kind]?.[0]) >= stop.goal)) errors.push(`${kind}: saved ${purse.stops[kind]} on the board`);
+  if (stop.play === 'steps' && purse.stops[kind]?.[1] !== String(stop.bpm + stop.faster)) errors.push(`${kind}: saved ${purse.stops[kind]} as the fastest`);
   await page.getByRole('button', { name: 'Leave', exact: true }).tap();
   await page.waitForFunction('!window.__bb.game().visiting');
   await page.close();

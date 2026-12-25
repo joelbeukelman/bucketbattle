@@ -23,7 +23,7 @@ export type BlockTheme = z.infer<typeof BlockTheme>;
 export const OpenFeature = z.enum(['court', 'skate', 'garden', 'plaza', 'park', 'yard']);
 export type OpenFeature = z.infer<typeof OpenFeature>;
 
-export const LandmarkKind = z.enum(['home', 'school', 'vinyl-shop', 'music-store', 'corner-store', 'laundromat', 'barbershop', 'shoe-repair', 'soup-window', 'showroom']);
+export const LandmarkKind = z.enum(['home', 'school', 'vinyl-shop', 'music-store', 'corner-store', 'laundromat', 'barbershop', 'shoe-repair', 'soup-window', 'showroom', 'arcade', 'thrift-shop', 'print-shop', 'neon-shop', 'theater']);
 export type LandmarkKind = z.infer<typeof LandmarkKind>;
 
 /** Rectangle in tiles, relative to the block interior (inside the sidewalk). [x, z, w, d] */
@@ -88,6 +88,7 @@ export const PropKind = z.enum([
   // Shopfronts of the music store, the record shop and the corner store; placed by the layout, one per bay.
   'music-window', 'music-door', 'vinyl-window', 'vinyl-door', 'deli-window', 'deli-door',
   'wash-window', 'wash-door', 'cuts-window', 'cuts-door', 'shoe-window', 'shoe-door', 'soup-window', 'soup-door', 'white-window', 'white-door',
+  'game-window', 'game-door', 'rag-window', 'rag-door', 'ink-window', 'ink-door', 'tube-window', 'tube-door', 'show-window', 'show-door',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
@@ -120,7 +121,10 @@ export const EncounterDef = z.object({
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
 /** What is behind the door. Each kind has a room of its own in `packages/play/src/places`. */
-export const PlaceKind = z.enum(['drum-shop', 'record-shop', 'corner-store', 'laundromat', 'barbershop', 'shoe-repair', 'soup-window', 'showroom']);
+export const PlaceKind = z.enum([
+  'drum-shop', 'record-shop', 'corner-store', 'laundromat', 'barbershop', 'shoe-repair', 'soup-window', 'showroom',
+  'arcade', 'thrift-shop', 'print-shop', 'neon-shop', 'theater', 'band-room', 'greenhouse',
+]);
 export type PlaceKind = z.infer<typeof PlaceKind>;
 
 /** Somewhere you can go in from the street (ADR-0014): a ring at its door, a marker on the map, and a room inside. */

@@ -1,0 +1,84 @@
+{
+  "id": "20-projection",
+  "name": "Winston",
+  "genre": "Theater",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "behind",
+  "body": {
+    "height": 1.74,
+    "headScale": 1.0,
+    "build": 0.96,
+    "shoulders": 1.0,
+    "legs": 1.0,
+    "earScale": 1.05,
+    "neck": 1.05
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.4,
+    "brow": 1.5,
+    "ear": 0.95,
+    "jaw": 1.05,
+    "mouth": 0.85,
+    "armsOut": 0.03
+  },
+  "skin": "#5a3624",
+  "face": {
+    "brows": "#d8d3c8",
+    "lids": 0.45,
+    "mouth": 0.45,
+    "lips": 0.9,
+    "beard": true,
+    "iris": "#33200f"
+  },
+  "hair": {
+    "kind": "buzz",
+    "color": "#d8d3c8"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "band-jacket",
+    "color": "#a3213a",
+    "color2": "#f0c75a"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#26222e",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#1f1b26",
+    "color2": "#15121a",
+    "sole": "#c9a878",
+    "laces": "#26222e"
+  },
+  "accessories": [],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}
