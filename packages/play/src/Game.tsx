@@ -22,6 +22,7 @@ import { useQuality } from './quality';
 import { audio } from './sound';
 import { useRadio } from './radio/RadioPlayer';
 import { QUALITY } from '@bb/engine';
+import { Visit } from './places/Visit';
 import { Battle } from './battle/Battle';
 import { cut, flyHome, flyToFace, resetCut, useCut } from './battle/transition';
 import { planWalk, stepBattle } from './battle/walk';
@@ -76,6 +77,12 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
   const fighting = play.encounters.find((e) => e.id === battle);
   const busking = useGame((s) => s.busking?.id);
   const busker = play.encounters.find((e) => e.id === busking);
+  const visiting = useGame((s) => s.visiting);
+  const place = play.places.find((p) => p.id === visiting?.id);
+  const equip = (gear: Gear) => {
+    useGame.setState({ gear });
+    onGear?.(gear);
+  };
   const keep = (change: (purse: Purse) => Purse) => {
     const before = useGame.getState().purse;
     const purse = change(before);
@@ -137,13 +144,13 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   // The latest callback, for the listeners below that live as long as the game does.
-  const place = useRef(onPlace);
-  place.current = onPlace;
+  const savePlace = useRef(onPlace);
+  savePlace.current = onPlace;
   useEffect(() => {
     const keep = () => {
       const g = useGame.getState();
       // Next to a musician you would walk straight into a battle on coming back.
-      if (!g.battle && !g.nearbyEncounter) place.current?.({ ...live.player }, [...g.discovered]);
+      if (!g.battle && !g.visiting && !g.nearbyEncounter) savePlace.current?.({ ...live.player }, [...g.discovered]);
     };
     const timer = setInterval(() => !useGame.getState().paused && !document.hidden && keep(), SAVE_EVERY);
     const stop = useGame.subscribe((s, before) => s.paused && !before.paused && keep());
@@ -187,7 +194,7 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
      <div className="bb-fill" {...(paused && { inert: '' })}>
       <Canvas
         // Nothing to draw while the stage covers it.
-        frameloop={street ? 'always' : 'never'}
+        frameloop={street && visiting?.stage !== 'inside' ? 'always' : 'never'}
         shadows={{ type: THREE.PCFSoftShadowMap }}
         dpr={dpr}
         camera={{ fov: play.environment.camera.fov, near: 5, far: 900 }}
@@ -211,7 +218,8 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
       </Canvas>
       <PlayProvider value={play}>
         {street && busker && <Busk key={busker.id} encounter={busker} onTips={(tips) => keep((p) => earn(p, cornerId(busker.id), tips))} />}
-        {street && !busker && <Hud onNext={goOn} away={!!fighting && !leaving} />}
+        {place && <Visit key={place.id} place={place} stage={visiting!.stage} onPurse={keep} onGear={equip} />}
+        {street && !busker && visiting?.stage !== 'inside' && <Hud onNext={goOn} away={(!!fighting && !leaving) || !!place} />}
         {fighting && (
           <Battle
             key={fighting.id}
@@ -222,10 +230,7 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
               onWin?.([...won], best);
             }}
             onFinish={() => keep(refresh)}
-            onGear={(gear) => {
-              useGame.setState({ gear });
-              onGear?.(gear);
-            }}
+            onGear={equip}
             onLeave={flyHome}
             newLessons={allWon && nextTier !== undefined}
             end={end}
@@ -236,7 +241,7 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
      </div>
       {paused && (
         <PlayProvider value={play}>
-          <PauseMenu end={end} busking={busker?.label} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
+          <PauseMenu end={end} busking={busker?.label} visiting={place?.label} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
         </PlayProvider>
       )}
     </div>

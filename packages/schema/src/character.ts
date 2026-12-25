@@ -109,8 +109,8 @@ export const CharacterDef = z.object({
   id: z.string().regex(/^\d{2}-[a-z0-9-]+$/),
   name: z.string(),
   genre: z.string(),
-  /** Exactly one character is the one you play; everyone else is a musician to battle. */
-  role: z.enum(['musician', 'player']).default('musician'),
+  /** Exactly one character is the one you play. Musicians battle you; a shopkeeper stands in a `PlaceDef`. */
+  role: z.enum(['musician', 'player', 'shopkeeper']).default('musician'),
   /**
    * How the battle rendition is built. `sculpted` follows the character's turnaround (docs/characters/SCULPTED.md);
    * New player characters share Pocket's measurements. `classic` is the older look, which nobody in the game uses in battle any more.

@@ -70,7 +70,7 @@ bucketbattle/
 The city is a **grid of blocks**, each block a grid of **tiles** (e.g. 4 m cells).
 
 ```ts
-WorldDef   { id, name, cityKit: 'kit.nyc', blockSize: [w,d] (tiles), blocks: BlockDef[][], spawn, encounters: EncounterDef[],
+WorldDef   { id, name, cityKit: 'kit.nyc', blockSize: [w,d] (tiles), blocks: BlockDef[][], spawn, encounters: EncounterDef[], places: PlaceDef[] (ADR-0014),
              playerInstrument, next? }
 BlockDef   { theme: BlockTheme, seed, lots: LotDef[], landmark? }
 LotDef     { rect: [x,z,w,d] (tiles), kind: 'building'|'open', buildingId?|featureId?, stories?, roofSign? }

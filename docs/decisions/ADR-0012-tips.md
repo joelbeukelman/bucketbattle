@@ -30,5 +30,5 @@ ADR-0009 turned down spending fans: losing what shows how far you came feels wro
 ## Consequences
 - If the marks for a star move, past tips move with them. What you own stays yours, and the balance never shows below zero.
 - `spent` is saved instead of worked out from what you own, so changing a price later doesn't charge or refund anyone.
-- Until the drum shop opens there is nothing to spend tips on.
+- The drum shop is open (ADR-0014) and sells pairs; Tune and Show wait for their effects.
 - Open: whether tips must only ever be earned by playing. The design plan assumes so; the user has not decided.

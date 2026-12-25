@@ -21,6 +21,12 @@ export interface AimOptions<T extends Somebody = Somebody> {
   above?: { cutaway: number };
 }
 
+/** Where to stop in front of somebody, coming from a place. */
+export function upTo([x, z]: readonly [number, number], p: Somebody): [number, number] {
+  const k = Math.min(1, (p.radius * UP_TO) / Math.max(1e-3, Math.hypot(x - p.at[0], z - p.at[1])));
+  return [p.at[0] + (x - p.at[0]) * k, p.at[1] + (z - p.at[1]) * k];
+}
+
 const hit = new THREE.Vector3();
 const box = new THREE.Box3();
 const [feet, head] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -62,8 +68,7 @@ export function pick<T extends Somebody>(ray: THREE.Ray, { from, walls, people, 
       who = p;
       continue;
     }
-    const k = (p.radius * UP_TO) / away;
-    return { at: [p.at[0] + (from.x - p.at[0]) * k, p.at[1] + (from.z - p.at[1]) * k], who: p };
+    return { at: upTo([from.x, from.z], p), who: p };
   }
   if (above) return { at: [x, z], who };
   // Near the horizon a tap lands streets away: walk that way, but not all day.

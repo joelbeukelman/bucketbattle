@@ -1,0 +1,24 @@
+{
+  "id": "08-shopkeeper",
+  "name": "Shopkeeper",
+  "genre": "Drum shop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "belt",
+  "body": { "height": 1.66, "headScale": 1, "build": 1.1, "shoulders": 1.05, "legs": 1, "earScale": 0.95, "neck": 1 },
+  "measured": {
+    "hip": 0.41, "chin": 0.775, "head": 0.215, "headWidth": 0.182, "headForward": 0.03, "stance": 0.014, "eye": 0.112, "eyeX": 0.26,
+    "noseY": 0.33, "mouthY": 0.19, "nose": 1.35, "brow": 1.5, "ear": 0.85, "jaw": 1.15, "mouth": 0.8, "armsOut": 0.03
+  },
+  "skin": "#8a5636",
+  "face": { "brows": "#b9b3a8", "lids": 0.5, "mouth": 0.3, "lips": 0.7, "beard": true, "iris": "#4a2f1c" },
+  "hair": { "kind": "buzz", "color": "#b9b3a8" },
+  "hat": { "kind": "beanie", "color": "#2f6f70", "cuff": true },
+  "top": { "kind": "flannel-open", "color": "#a8432f", "color2": "#33302c", "color3": "#e0b04a", "under": "#e9dcc0" },
+  "bottom": { "kind": "trousers", "color": "#4a3d33", "length": 1 },
+  "socks": { "kind": "none", "color": "#333333" },
+  "shoes": { "kind": "work-boots", "color": "#7a4a2a", "color2": "#5a3620", "sole": "#c9a878", "laces": "#e0b04a" },
+  "accessories": [{ "kind": "pencils", "color": "#f6b91f", "color2": "#ef8fa3", "size": 1 }],
+  "instrument": { "kind": "none", "color": "#f6b91f" },
+  "history": [{ "date": "2026-12-25", "note": "First version, put together from the cast's own parts. No drawing or name yet." }]
+}
