@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { formatData } from './format-data';
 import { saveLesson } from './save-lesson';
 import { saveStick } from './save-stick';
+import { saveStop } from './save-stop';
 
 const dataDir = resolve(__dirname, '../../assets/data');
 
@@ -23,14 +24,15 @@ function saveData(): Plugin {
         req.on('end', async () => {
           try {
             // Load the schema through Vite: the config itself runs in plain Node, which can't import TS packages.
-            const { CharacterDef, EnvironmentDef, LessonDef, StickDef, WorldDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
+            const { CharacterDef, EnvironmentDef, LessonDef, StickDef, StopDef, WorldDef } = (await server.ssrLoadModule('@bb/schema')) as typeof import('@bb/schema');
             const kind = req.url!.slice(1);
-            const schema = { characters: CharacterDef, environments: EnvironmentDef, worlds: WorldDef, lessons: LessonDef, sticks: StickDef }[kind];
+            const schema = { characters: CharacterDef, environments: EnvironmentDef, worlds: WorldDef, lessons: LessonDef, sticks: StickDef, stops: StopDef }[kind];
             if (!schema) return void res.writeHead(404).end(`unknown kind "${kind}"`);
             const parsed = schema.safeParse(JSON.parse(body));
             if (!parsed.success) return void res.writeHead(400).end(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
             if (kind === 'lessons') return void res.writeHead(200).end(saveLesson(`${dataDir}/rudiments`, parsed.data as import('@bb/schema').LessonDef));
             if (kind === 'sticks') return void res.writeHead(200).end(saveStick(`${dataDir}/sticks.json`, parsed.data as import('@bb/schema').StickDef));
+            if (kind === 'stops') return void res.writeHead(200).end(saveStop(`${dataDir}/stops.json`, parsed.data as import('@bb/schema').StopDef));
             const dir = `${dataDir}/${kind}`;
             const file = readdirSync(dir).find((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')).id === parsed.data.id);
             if (!file) return void res.writeHead(404).end(`no file holds "${parsed.data.id}"`);

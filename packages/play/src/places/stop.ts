@@ -1,11 +1,10 @@
-import { StopDef, type PlaceKind, type StopSound } from '@bb/schema';
+import { StopDef, type StopSound } from '@bb/schema';
 import type { Loop } from '@bb/audio';
 import file from '../../../../assets/data/stops.json';
 import type { Purse } from '../purse';
 
 /** What you do in places that sell nothing (ADR-0015). */
 export const stops = StopDef.array().parse(file);
-export const stopOf = (kind: PlaceKind) => stops.find((s) => s.id === kind);
 
 /**
  * What you leave behind: the thing in each gap, the things still on, or `DONE` where there is only one way to finish. The arcade keeps your best

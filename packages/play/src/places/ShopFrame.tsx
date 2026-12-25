@@ -63,6 +63,8 @@ export function Shop({ label, wares, picked, onPick, drums, drag, only = null, r
   useEffect(() => {
     if (!drums) return;
     const onKey = (e: KeyboardEvent) => {
+      // Next to the room in the studio there are fields to type in.
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
       const i = keyOf(e.key.toLowerCase(), wares.length);
       if (i < 0 || i >= wares.length || e.repeat || e.ctrlKey || e.metaKey || e.altKey || useGame.getState().paused) return;
       e.preventDefault();

@@ -1,7 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { winsNeeded } from '@bb/battle';
-import type { BackingDef, BattleConfig, CharacterDef, CurriculumDef, EncounterDef, EnvironmentDef, LessonDef, MusicianDef, PlaceDef, WorldDef } from '@bb/schema';
+import type { BackingDef, BattleConfig, CharacterDef, CurriculumDef, EncounterDef, EnvironmentDef, LessonDef, MusicianDef, PlaceDef, StopDef, WorldDef } from '@bb/schema';
 import { layoutWorld, resolvePoint, type WorldLayout } from '@bb/world';
+import { stops as stopFile } from './places/stop';
 
 /** What a musician battles you with here. */
 export interface Setlist extends BattleConfig {
@@ -31,6 +32,8 @@ export interface PlacedEncounter extends EncounterDef {
 export interface PlacedPlace extends PlaceDef {
   at: [number, number];
   keeper: CharacterDef;
+  /** What you do in it, unless it sells things (ADR-0015). */
+  stop?: StopDef;
 }
 
 /** Everything the scene and HUD read: one map, in one environment, with its cast resolved. */
@@ -56,6 +59,8 @@ export interface PlaySources {
   /** Every lesson of the curriculum, patterns filled in (`lessonsOf`). */
   lessons: LessonDef[];
   backings: BackingDef[];
+  /** What you do at the side stops; `stops.json` if left out. */
+  stops?: StopDef[];
   /** Who you play as; the cast's own player if left out. */
   player?: CharacterDef;
   /** One of `world.tiers`; the first if left out. */
@@ -82,7 +87,7 @@ function layoutOf(world: WorldDef): WorldLayout {
 }
 
 /** Links data files into a PlayWorld. Broken links fail loudly, before anything renders. */
-export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, player = characters.find((c) => c.role === 'player'), tier = world.tiers[0]!, environmentId = world.environment }: PlaySources): PlayWorld {
+export function createPlayWorld({ world, environments, musicians, characters, curriculum, lessons, backings, stops = stopFile, player = characters.find((c) => c.role === 'player'), tier = world.tiers[0]!, environmentId = world.environment }: PlaySources): PlayWorld {
   const environment = environments.find((e) => e.id === environmentId);
   if (!environment) throw new Error(`no environment "${environmentId}"`);
   if (!player) throw new Error('no character has the role "player"');
@@ -111,7 +116,7 @@ export function createPlayWorld({ world, environments, musicians, characters, cu
     places: world.places.map((p) => {
       const keeper = characters.find((c) => c.id === p.keeperId && c.role === 'shopkeeper');
       if (!keeper) throw new Error(`no shopkeeper "${p.keeperId}" for "${p.id}"`);
-      return { ...p, at: resolvePoint(layout, p.position), keeper };
+      return { ...p, at: resolvePoint(layout, p.position), keeper, stop: stops.find((s) => s.id === p.kind) };
     }),
   };
 }

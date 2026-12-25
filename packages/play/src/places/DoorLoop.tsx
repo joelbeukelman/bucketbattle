@@ -4,7 +4,7 @@ import { cut } from '../battle/transition';
 import { usePlay } from '../play-world';
 import { audio } from '../sound';
 import { live, useGame } from '../store';
-import { leftAt, loopOf, stopOf } from './stop';
+import { leftAt, loopOf } from './stop';
 
 /** How far a beat you left behind carries from its door, in metres. */
 const REACH = 18;
@@ -15,8 +15,7 @@ export function DoorLoop() {
   const purse = useGame((s) => s.purse);
   const doors = useMemo(
     () =>
-      places.flatMap(({ kind, at }) => {
-        const stop = stopOf(kind);
+      places.flatMap(({ stop, at }) => {
         const bar = stop && leftAt(stop, purse);
         return bar ? [{ at, loop: loopOf(stop, bar) }] : [];
       }),

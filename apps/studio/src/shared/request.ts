@@ -9,6 +9,7 @@ const FILES: Record<string, string> = {
   environments: 'assets/data/environments',
   lessons: 'assets/data/rudiments (the pattern is in grooves.json or pas-40.json, the tempo in curriculum.json)',
   sticks: 'assets/data/sticks.json',
+  stops: 'assets/data/stops.json',
 };
 
 export interface Edit {
