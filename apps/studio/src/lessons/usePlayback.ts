@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createDrums, playersOf, playTrack, type Drums, type Pad, type Track, type TrackPlayer } from '@bb/battle';
+import { createDrums, heldUp, playersOf, playTrack, type Drums, type Pad, type Track, type TrackPlayer } from '@bb/battle';
 import type { InstrumentKind } from '@bb/schema';
 
 /**
@@ -48,10 +48,8 @@ export function usePlayback(onFrame: (time: number) => void) {
   const hit = useCallback((kit: InstrumentKind, pad: Pad, stamp = performance.now()) => {
     drums.current ??= createDrums();
     void drums.current.resume();
-    drums.current.hit(kit, pad);
-    // When the finger landed, not when a busy page got round to telling us.
-    const late = Math.min(0.1, Math.max(0, (performance.now() - stamp) / 1000));
-    return player.current ? player.current.time() - late : null;
+    drums.current.tap(kit, pad);
+    return player.current ? player.current.time() - heldUp(stamp) : null;
   }, []);
 
   useEffect(() => {

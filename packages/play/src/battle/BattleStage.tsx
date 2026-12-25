@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { addGroove, addStride, applyPose, BONES, buildCharacter, createLife, restArms, playSticks, type Life, type Stroke } from '@bb/characters';
 import { CURB_HEIGHT } from '@bb/world';
-import { LIGHTING } from '@bb/engine';
+import { LIGHTING, QUALITY } from '@bb/engine';
 import { useShallow } from 'zustand/react/shallow';
 import type { CharacterDef } from '@bb/schema';
 import type { Mark, Pad } from '@bb/battle';
 import { PlayProvider, usePlay, type PlacedEncounter } from '../play-world';
 import { palette } from '../palette';
+import { useQuality } from '../quality';
 import { Scenery } from '../scene/Ambient';
 import { City } from '../scene/City';
 import { cityUniforms, CUTAWAY_RADIUS, ownMaterials } from '../scene/city-material';
 import { sunOffset, useToneMapping } from '../scene/Lighting';
 import { Freeze } from '../scene/Freeze';
+import { Pace } from '../scene/Pace';
 import { Stats } from '../scene/Stats';
 import { BattleCorners } from '../scene/Corners';
 import { live, useGame } from '../store';
@@ -358,14 +360,16 @@ export function usePlayerDrums() {
   return useMemo(() => playerDrums(playerInstrument, gear, purse), [playerInstrument, gear, purse]);
 }
 
-/** `asking`: a card is up. */
-export function BattleStage({ encounter, performance, taps, asking = false }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps>; asking?: boolean }) {
+/** `asking`: a card is up. Every tap redraws the battle's own page, which must not go through this whole scene each time. */
+export const BattleStage = memo(function BattleStage({ encounter, performance, taps, asking = false }: { encounter: PlacedEncounter; performance: MutableRefObject<Performance>; taps: MutableRefObject<Taps>; asking?: boolean }) {
   const { player, layout, environment: { light, atmosphere } } = usePlay();
   const drums = usePlayerDrums();
+  // As sharp as the street, which has already found out what this device can draw.
+  const dpr = useQuality((s) => Math.min(window.devicePixelRatio, QUALITY[s.tier].dpr) * s.scale);
   const stage = useMemo(() => battleStage(layout, encounter), [layout, encounter]);
   const you = useMemo((): CharacterDef => ({ ...player, instrument: instrumentOf(drums) }), [player, drums]);
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: FACE_FOV, near: 0.15, far: 240, position: [0, 1.5, 5] }}>
+    <Canvas frameloop="never" shadows dpr={dpr} camera={{ fov: FACE_FOV, near: 0.15, far: 240, position: [0, 1.5, 5] }}>
       <color attach="background" args={[atmosphere.color]} />
       <fog attach="fog" args={[atmosphere.color, ...FOG]} />
       <hemisphereLight args={[light.skyColor, light.groundColor, light.fillIntensity]} />
@@ -379,9 +383,10 @@ export function BattleStage({ encounter, performance, taps, asking = false }: { 
         <FirstPerson performance={performance} stage={stage} taps={taps} asking={asking} />
       </group>
       <Ready />
+      <Pace />
       <Freeze />
-      <Stats />
+      <Stats adapt />
       <ToneMapping />
     </Canvas>
   );
-}
+});

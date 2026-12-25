@@ -35,6 +35,8 @@ battle prototype (phase 3) starts now.
   the same data the studio edits and plays. Rounds carry their own beat and window, because a battle now changes tempo. The order (slow round first, then full tracks) is a first draft by Claude.
 - **Timing and count-off (2026-12-24, user request).** Each round is call, a 4-beat count-off, reply. Instead of a calibration screen, the game works out a player's constant offset
   from their taps (`lagOf`, at most 200 ms either way): it needs no set-up and follows a change of headphones. What is judged is evenness, not the phone.
+- **The metronome and your own drum go around the compressor (2026-12-25).** Through it, every hit turned the click down 2 to 5 dB, and it always sounds 6 ms late.
+  A soft clip that adds no delay keeps the sum from crackling. `pnpm timing-check` holds every lesson to it.
 - Still open: checking that on a real phone, XP, dialogue, editing beats in the studio.
 
 - **Recorded drums (2026-12-23, user request: the synth sounded digital).** Hits are now CC0 recordings in `packages/battle/src/samples`,

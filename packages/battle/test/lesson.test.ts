@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CurriculumDef, GrooveDef, lessonsOf, RudimentDef } from '@bb/schema';
-import { cuesBetween, cycleHand, FLAM, lessonNotes, lessonTrack, loopTrack, playTrack, regrid, withBeats, type Drums, lessonProblems, lessonWindow, planLesson, roundOfHit, scoreRound, type Hit } from '../src';
+import { cuesBetween, cycleHand, FAR_AHEAD, FLAM, heldUp, lessonNotes, lessonTrack, loopTrack, playTrack, regrid, withBeats, type Drums, lessonProblems, lessonWindow, planLesson, roundOfHit, scoreRound, type Hit } from '../src';
 
 const read = (f: string) => JSON.parse(readFileSync(`assets/data/rudiments/${f}.json`, 'utf8'));
 const rudiments = RudimentDef.array().parse(read('pas-40'));
@@ -109,11 +109,35 @@ describe('playing a lesson', () => {
     expect(slack.length).toBeGreaterThan(10);
     expect(Math.min(...slack)).toBeGreaterThan(0);
   });
+  it('sits out a page that hangs for most of a second without a late sound', () => {
+    vi.useFakeTimers();
+    let clock = 10;
+    const slack: number[] = [];
+    const sound = (at: number) => void slack.push(at - clock);
+    const drums = { hit: (_k: string, _p: string, at: number) => sound(at), note: () => {}, click: sound, now: () => clock, clock: () => clock } as unknown as Drums;
+    const player = playTrack(drums, 'snare', lessonTrack(planLesson(get('single-paradiddle-diddle'), tierOf('single-paradiddle-diddle')), true), FAR_AHEAD);
+    for (let i = 0; i < 40; i++) {
+      // Every fifth time the page hangs.
+      clock += i % 5 ? 0.04 : 0.9;
+      vi.advanceTimersByTime(40);
+    }
+    player.stop();
+    vi.useRealTimers();
+    expect(slack.length).toBeGreaterThan(30);
+    expect(Math.min(...slack)).toBeGreaterThan(0);
+  });
+  it('a tap counts from when the finger landed, however long the page took to hear of it', () => {
+    expect(heldUp(1000, 1025)).toBeCloseTo(0.025);
+    expect(heldUp(1000, 1250)).toBeCloseTo(0.25);
+    // A clock that makes no sense changes little.
+    expect(heldUp(2000, 1000)).toBe(0);
+    expect(heldUp(0, 90000)).toBe(0.4);
+  });
   it('changes tempo without losing its place, or playing anything twice', () => {
     vi.useFakeTimers();
     let now = 10;
     const hits: number[] = [];
-    const drums: Drums = { hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, clock: () => now, setMuted: () => {}, pause: () => {}, resume: async () => {}, close: () => {} };
+    const drums: Drums = { tap: () => {}, hit: (_k, _p, at) => void hits.push(at!), click: () => {}, load: async () => {}, note: () => {}, loadBand: async () => {}, now: () => now, clock: () => now, setMuted: () => {}, pause: () => {}, resume: async () => {}, close: () => {} };
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 25; i++) {
         now += 0.04;
