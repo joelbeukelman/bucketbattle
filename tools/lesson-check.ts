@@ -1,11 +1,12 @@
 /**
  * Lesson check. Usage:
  *   pnpm studio   (in another shell)
- *   pnpm lesson-check [url]
+ *   pnpm lesson-check [url] [headphones]
  * Opens the lesson directory, plays a strip, then plays back lessons with triplets, flams and both hands by key press,
- * edits one, asks a stand-in for Claude, and saves nothing. Run it on its own: a busy machine presses the keys late.
+ * sets up wireless headphones and plays as someone who hears 0.28 s late, edits one, asks a stand-in for Claude, and saves nothing. Run it on its own: a busy machine presses the keys late.
  */
 import { chromium, type Page } from 'playwright';
+import { ears } from './ears';
 
 const url = process.argv[2] ?? 'http://localhost:5174';
 const errors: string[] = [];
@@ -113,7 +114,80 @@ async function ask() {
   check(/Make it swing/.test(String(prompt)) && /Deuce, Metal/.test(String(prompt)), 'Claude gets the request, the lesson and the teacher');
 }
 
-await Promise.all([directory(), edit(), ask(), playBack('three-over-two', 0), playBack('flam', 0), playBack('shuffle', 0.05)]);
+/** Headphones that are `late` seconds late, set up here: the playhead goes by what you hear, and so does the score. */
+async function wireless(late: number) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  page.on('pageerror', (e) => errors.push(`headphones: ${e.message}`));
+  await page.addInitScript(ears);
+  await page.goto(`${url}/#lessons-shuffle`);
+  await page.getByRole('button', { name: 'Headphones: off' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.waitForFunction(() => (window as any).__metronome());
+  await page.evaluate((late) => {
+    const w = window as any;
+    const [ctx, clicks] = w.__metronome();
+    clicks.slice(2, 12).forEach((at: number, i: number) => w.__press(ctx, at + late + [0.012, -0.02, 0.004, 0.022, -0.015][i % 5]!, () => {
+      const el = document.querySelector('.phones-pad');
+      return el && { el, x: 0, y: 0 };
+    }));
+  }, late);
+  await page.getByRole('button', { name: 'Turn off' }).waitFor();
+  const measured = Number(/([\d.]+) seconds/.exec((await page.locator('.phones p').textContent()) ?? '')?.[1]);
+  check(Math.abs(measured - late) <= 0.03, `headphones: measured ${measured} s for ${late} s`);
+  await page.getByRole('button', { name: 'Done' }).click();
+  check(await page.getByRole('button', { name: 'Headphones: on' }).isVisible(), 'headphones: the button says so');
+
+  await page.getByRole('button', { name: 'Play it back' }).click();
+  await page.waitForFunction(() => (window as any).__metronome());
+  const { ahead, sounds } = await page.evaluate(async (late) => {
+    const w = window as any;
+    const { plan } = w.__bbLesson;
+    const [ctx, clicks] = w.__metronome();
+    // The first click is the first beat. It is queued 6 ms on, to come out together with the band.
+    const start = clicks[0] - plan.rounds[0].start;
+    const all: Promise<number>[] = [];
+    for (const round of plan.rounds)
+      for (const note of round.notes)
+        if (!note.grace) all.push(w.__press(ctx, start + round.reply + note.time + late, () => ({ el: document.getElementById(`pad-${note.pad}`)!, x: 0, y: 0 })));
+    const offs: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      await new Promise(requestAnimationFrame);
+      offs.push(w.__bbLesson.time - (ctx.currentTime - start - late));
+    }
+    offs.sort((a, b) => a - b);
+    return { ahead: offs[10]!, sounds: await Promise.all(all) };
+  }, late);
+  check(Math.abs(ahead) < 0.04, `headphones: the playhead is ${Math.round(ahead * 1000)} ms from what you hear`);
+  check(!sounds.some(Boolean), `headphones: your own drum is silent (${sounds.length} taps)`);
+  await page.getByText(/^(Passed|Not yet)/).waitFor();
+  const said = await page.locator('.lesson-say p').innerText();
+  check(Number(/(\d+)%/.exec(said)![1]) >= 90 && !/ (late|early)/.test(said), `headphones: ${said}`);
+  // With nothing playing there is nothing to be late for.
+  const played = await page.evaluate(async () => {
+    const w = window as any;
+    const before = w.__played;
+    document.getElementById('pad-low')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 300));
+    return w.__played - before;
+  });
+  check(played > 0, 'headphones: a drum on its own still sounds');
+  // The keys that tap along are not a drum behind the dialog.
+  await page.getByRole('button', { name: 'Headphones: on' }).click();
+  const quiet = await page.evaluate('window.__played');
+  await page.keyboard.press('f');
+  check((await page.evaluate('window.__played')) === quiet, 'headphones: no drum behind the dialog');
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  check(await page.getByRole('button', { name: 'Headphones: off' }).isVisible(), 'headphones: off is remembered');
+}
+
+const wanted = process.argv[3];
+if (wanted === 'headphones') await wireless(0.28);
+else await Promise.all([directory(), edit(), ask(), playBack('three-over-two', 0), playBack('flam', 0), playBack('shuffle', 0.05)]).then(() => wireless(0.28));
 await browser.close();
 if (errors.length) {
   console.error(errors.join('\n'));

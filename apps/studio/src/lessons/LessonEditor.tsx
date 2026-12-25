@@ -10,6 +10,7 @@ import { href } from '../shared/route';
 import { AskClaude } from './AskClaude';
 import { PlayIcon, teacherOf, tierName } from './Directory';
 import { noteKey, Timeline } from './Timeline';
+import { HeadphonesButton } from './Headphones';
 import { usePlayback } from './usePlayback';
 
 const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrowright: 'high' };
@@ -157,6 +158,8 @@ export function LessonEditor({ id }: { id: string }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || busyField(e.target)) return;
+      // The keys are for whatever is open on top.
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === ' ' && !(e.target instanceof HTMLElement && e.target.closest('button, a, summary, input'))) {
         e.preventDefault();
         return playing ? halt() : listen();
@@ -219,6 +222,7 @@ export function LessonEditor({ id }: { id: string }) {
           </button>
           <Check label="Click" checked={click} onChange={toggleClick} />
           {backing && <Check label="Backing" checked={band} onChange={toggleBand} />}
+          <HeadphonesButton onOpen={halt} />
           <span className="stats">
             {def.bpm} bpm, {tier.turn} bar turns
           </span>
