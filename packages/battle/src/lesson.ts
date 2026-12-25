@@ -22,6 +22,8 @@ export interface LessonRound extends Round {
   notes: LessonNote[];
   /** How each bar of this turn differs from the pattern as written (ADR-0016); absent when it is played plain all through. */
   moves?: (Move | null)[];
+  /** The whole turn as a pattern on the lesson's grid, when it is a phrase of its own. */
+  pattern?: string;
 }
 export interface LessonPlan extends BattlePlan {
   rounds: LessonRound[];
@@ -84,12 +86,13 @@ function trade(lesson: Timed, tier: Tier, from: number, varied?: Varied): Lesson
     const round = { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window };
     if (!varied) return { ...round, notes: plain };
     const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others);
-    return { ...round, notes: lessonNotes({ ...lesson, pattern: v.pattern }, turn * 4), moves: v.moves };
+    return { ...round, notes: lessonNotes({ ...lesson, pattern: v.pattern }, turn * 4), moves: v.moves, pattern: v.pattern };
   });
 }
 const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window + LAG_MAX });
 
-export const planLesson = (lesson: Timed, tier: Tier): LessonPlan => planOf(trade(lesson, tier, 0));
+/** With a `seed`, every turn is a phrase of its own, as in a battle (ADR-0016). */
+export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [] }));
 
 /** How much slower a battle's first round is than the lesson it introduces. */
 export const SLOW = 0.75;

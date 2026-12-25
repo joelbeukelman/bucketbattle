@@ -18,3 +18,6 @@ export { waitFor } from './wireless';
 export { useMeasure } from './hud/useMeasure';
 export { fansOf, starCount } from './career';
 export { tipsOf } from './purse';
+export { People, type Look, type Stance } from './scene/people';
+export { Pets, lookOfPet, type PetLook, type PetStance } from './scene/pets';
+export { EXTRAS, lookOfExtra, armsFor, PACE } from './scene/extras';

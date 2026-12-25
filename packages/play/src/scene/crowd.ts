@@ -7,7 +7,10 @@ import { live, useGame } from '../store';
 import { stageSpot, type StageSpot } from '../battle/stage-layout';
 import { cityUniforms, WAKES } from './city-material';
 import { cornerOf, crowdAt, FOLLOWERS, inFront, spareSpots, wakeOf, type Corner } from './corner';
-import { lookOfPerson, type People, type Stance } from './people';
+import { type People, type Stance } from './people';
+import { armsFor, extraFor, handsFull, petFor } from './extras';
+import type { Pets, PetStance } from './pets';
+import { leadOf, loungersOf, roundsOf, stepStreet, walkersOf, type Lounger, type Walker } from './street-life';
 
 /**
  * Everyone who came to listen (ADR-0009). The street and the battle stage are two canvases showing one place, so the people live here,
@@ -15,6 +18,8 @@ import { lookOfPerson, type People, type Stance } from './people';
  */
 interface Fan extends Stance {
   corner: number;
+  /** A dog sitting at their feet, for some. */
+  pet: PetStance | null;
   /** Which place on the corner, and so when they turn up. */
   place: number;
   home: [number, number];
@@ -46,6 +51,9 @@ export const crowd = {
   /** How far each corner has woken up, easing to where it should be. */
   wake: [] as number[],
   trail: [] as { x: number; z: number }[],
+  /** People on the pavements, with their dogs, and animals by the doors (street-life.ts). */
+  walkers: [] as Walker[],
+  loungers: [] as Lounger[],
   /** The battle being played: its beat, or null in between, and whether you won it. */
   battle: null as { corner: number; beats: number | null; cheer: boolean } | null,
   last: 0,
@@ -65,7 +73,10 @@ export function gather(play: PlayWorld) {
   if (!same) {
     crowd.wake = wanted(play);
     crowd.trail = [];
-    crowd.followers = Array.from({ length: FOLLOWERS }, (_, i) => ({ ...still, x: live.player.x, z: live.player.z, heading: 0, look: lookOfPerson(911 + i * 5), mood: i / FOLLOWERS, here: 0 }));
+    crowd.followers = Array.from({ length: FOLLOWERS }, (_, i) => ({ ...still, x: live.player.x, z: live.player.z, heading: 0, look: extraFor('corner', 911 + i * 5), mood: i / FOLLOWERS, here: 0 }));
+    const sources = { layout: play.layout, sidewalk: play.world.sidewalk, keepOut: play.encounters.map((e) => e.at) };
+    crowd.walkers = walkersOf(roundsOf(sources), play.world.id.length * 7 + 1);
+    crowd.loungers = loungersOf(sources, play.world.id.length);
   }
   const before = crowd.fans;
   crowd.fans = crowd.corners.flatMap(({ x, z, spots }, corner) =>
@@ -73,18 +84,30 @@ export function gather(play: PlayWorld) {
       const seed = corner * 31 + place * 7 + 3;
       const was = same ? before.find((f) => f.corner === corner && f.place === place) : undefined;
       const here = was?.here ?? (place < crowdAt(crowd.wake[corner]!) ? 1 : 0);
-      return { ...still, y: heightAt(play, ...home), corner, place, home, x: home[0], z: home[1], heading: Math.atan2(x - home[0], z - home[1]), look: lookOfPerson(seed), mood: (Math.sin(seed * 12.9) + 1) / 2, here };
+      const look = extraFor('corner', seed);
+      const heading = Math.atan2(x - home[0], z - home[1]);
+      // Every third corner has a dog in the crowd, sitting by someone with their hands free.
+      const dog = place === 2 && corner % 3 === 0 && !handsFull(look.activity ?? 'watch');
+      const y = heightAt(play, ...home);
+      const pet = dog ? { x: home[0] + Math.cos(heading) * 0.6, y, z: home[1] - Math.sin(heading) * 0.6, heading, scale: 0, legs: 0, wag: 0, look: 0, pose: 1, pet: petFor('corner', seed) } : null;
+      return { ...still, y, corner, place, home, x: home[0], z: home[1], heading, look, pet, mood: (Math.sin(seed * 12.9) + 1) / 2, here };
     }),
   );
 }
 
 export function disperse() {
-  Object.assign(crowd, { play: null, corners: [], fans: [], followers: [], wake: [], trail: [], battle: null });
+  Object.assign(crowd, { play: null, corners: [], fans: [], followers: [], wake: [], trail: [], walkers: [], loungers: [], battle: null });
   cityUniforms.uBBWake.value.forEach((v) => v.set(0, 0, 0, 0));
 }
 
 /** Arms, knees and bounce to `beats`; `mood` 0 to 1 decides who claps, who sways and who really goes for it. */
 function dance(s: Stance & { mood: number }, ground: number, beats: number | null, cheer: boolean, t: number) {
+  moveTo(s, ground, beats, cheer, t);
+  // Whatever is in their hands stays there: they dance with the other arm.
+  const activity = s.look.activity;
+  if (activity && handsFull(activity)) [s.armL, s.armR] = armsFor(activity, s.armL, s.armR, 0);
+}
+function moveTo(s: Stance & { mood: number }, ground: number, beats: number | null, cheer: boolean, t: number) {
   if (cheer) {
     const hop = Math.abs(Math.sin(t * 7 + s.mood * 9));
     s.y = ground + hop * 0.22;
@@ -148,9 +171,16 @@ export function stepCrowd(grow: boolean, reduced: boolean) {
     f.x += (f.home[0] + (dx / near) * push - f.x) * Math.min(1, dt * 8);
     f.z += (f.home[1] + (dz / near) * push - f.z) * Math.min(1, dt * 8);
     f.legs = push > 0.05 ? Math.sin(now * 11) * 0.4 : 0;
+    if (f.pet) {
+      f.pet.scale = f.scale;
+      const beat = mine ? mine.beats : heard[f.corner]!;
+      f.pet.wag = reduced || beat === null ? 0 : Math.sin(beat * Math.PI * 2) * 0.6;
+      f.pet.look = Math.sin(now * 0.4 + f.mood * 7) * 0.5;
+    }
   }
 
   follow(play, state, dt, now, reduced, heard);
+  stepStreet(crowd.walkers, crowd.loungers, dt, now, you, reduced);
 }
 const grooves = new WeakMap<object, ReturnType<typeof streetGroove>>();
 const streetGrooveOf = (e: PlayWorld['encounters'][number]) => {
@@ -226,11 +256,35 @@ function follow(play: PlayWorld, state: ReturnType<typeof useGame.getState>, dt:
   });
 }
 
+/** Line ends for every lead drawn, three numbers a point. */
+export interface Leads {
+  set(points: Float32Array, count: number): void;
+}
+const ends = new Float32Array(6 * 32);
+
 /** `battle`: leave out whoever would stand in front of it. */
-export function drawCrowd(people: People, battle?: StageSpot) {
+export function drawCrowd(people: People, pets?: Pets, leads?: Leads, battle?: StageSpot) {
   people.begin();
-  const near = (s: Stance) => Math.hypot(s.x - live.player.x, s.z - live.player.z) < FAR;
-  for (const f of crowd.fans) if (near(f) && !(battle && inFront(battle, f.x, f.z))) people.add(f);
+  pets?.begin();
+  const near = (s: { x: number; z: number }) => Math.hypot(s.x - live.player.x, s.z - live.player.z) < FAR;
+  const seen = (s: { x: number; z: number }) => near(s) && !(battle && inFront(battle, s.x, s.z));
+  for (const f of crowd.fans)
+    if (seen(f)) {
+      people.add(f);
+      if (f.pet && f.scale > 0.01) pets?.add(f.pet);
+    }
   for (const f of crowd.followers) people.add(f);
+  let lines = 0;
+  for (const w of crowd.walkers) {
+    if (!seen(w)) continue;
+    people.add(w);
+    if (!w.pet) continue;
+    pets?.add(w.pet);
+    const lead = leadOf(w);
+    if (lead && lines < 32) ends.set(lead, 6 * lines++);
+  }
+  for (const c of crowd.loungers) if (seen(c)) pets?.add(c);
   people.end();
+  pets?.end();
+  leads?.set(ends, lines * 2);
 }

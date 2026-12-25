@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-export type Section = 'hub' | 'playtest' | 'characters' | 'maps' | 'environments' | 'lessons' | 'sticks' | 'rooms';
-const SECTIONS: Section[] = ['playtest', 'characters', 'maps', 'environments', 'lessons', 'sticks', 'rooms'];
+export type Section = 'hub' | 'playtest' | 'characters' | 'maps' | 'environments' | 'lessons' | 'sticks' | 'rooms' | 'extras';
+const SECTIONS: Section[] = ['playtest', 'characters', 'maps', 'environments', 'lessons', 'sticks', 'rooms', 'extras'];
 
 /** Ids carry dots; page links may only hold letters, digits and hyphens (artifact pages pass nothing else through). */
 export const slug = (id: string) => id.replace(/[^a-z0-9]+/gi, '-');

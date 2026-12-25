@@ -22,6 +22,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 68: Wings, phrases and extras
+- User, after playing the first drummers on phone audio: realistic sounds for the birds when they fly; the exercises are repetitive, so vary them but keep the climb; the other people are basic, so make a library of extras with pets and people of every age and activity. And all of it in the studio to test.
+- **Wings** (`packages/audio/src/wings.ts`): no CC0 recording of a pigeon was within reach, so takes are built from how one sounds: claps on the first beats going up, a push of air on every downstroke, nine beats a second easing to seven, darker as it climbs. A startled flock goes up bird by bird, panned to where it is and quieter further off; each bird lands with its own braking flutter. The wings on screen beat at the same rate.
+- **Phrases** (ADR-0016, `packages/battle/src/vary.ts`): every full-speed round says the pattern once, then answers it and lands. Never harder for a thumb than the lesson. A new battle is a new seed. The studio's lessons page has **Battle phrases** to hear and play them, and **New phrases** for another set.
+- **Extras** (ADR-0017): 21 kinds of people and 8 animals in `assets/data/extras.json`. The corners' crowds come from it; people walk round every block with dogs on leads; cats lie by doors. Studio: `#extras`.
+- Open: nothing here has been seen or heard on a phone, and no browser was available to screenshot it; frame rate with the walkers; how the rotated groove bars feel by thumb.
+
 ## 2026-12-25 — Session 67: Headphones in the lessons
 - User: add the headphones mode to the studio's lesson page. The lesson list and each lesson have a Headphones button: tap along as in the game, in the studio's own dialog. It is the same setting as the game's, for this browser.
 - With it on, the playhead, the count and the score go by what you hear. Your own drum is silent while a lesson plays, and sounds when nothing does, so clicking a step is still heard.
