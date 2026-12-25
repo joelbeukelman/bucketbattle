@@ -4,3 +4,4 @@ dist/
 *.log
 .env*
 ios/App/Pods/
+docs/progress/site-loops/
