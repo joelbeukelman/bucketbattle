@@ -201,9 +201,10 @@ export function useStand({ stop, onPurse }: PlayProps) {
   const hits: Hits = useRef({});
   const [picked, setPicked] = useState<number | null>(null);
   const [remark, setRemark] = useState<Remark | null>(HELLO);
-  const strike = (i: number, pitch = 0) => {
+  /** `drumming`: in time with something. Wireless headphones would answer late, so it is seen and not heard. Choosing a thing always sounds. */
+  const strike = (i: number, pitch = 0, drumming = false) => {
     const thing = stop.things[i]!;
-    audio.thing(thing.sound, 0, pitch);
+    if (!drumming || audio.wireless === null) audio.thing(thing.sound, 0, pitch);
     hits.current[thing.id] = performance.now();
     setPicked(i);
     return thing.id;

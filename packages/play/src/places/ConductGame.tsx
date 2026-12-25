@@ -27,7 +27,7 @@ export function ConductGame({ stop, ...rest }: PlayProps<StopOf<'conduct'>>) {
   const beat = (mark: number, at: number) => {
     const w = beatOn(latest.current, mark, at);
     latest.current = w;
-    strike(mark);
+    strike(mark, 0, true);
     stand.setPicked(null);
     if (w.at) {
       // The band comes in on whatever beat you gave.

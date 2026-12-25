@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 65: Wireless headphones
+- User: Bluetooth was what made the timing feel off; build a mode for it. Built on the timing fix of session 58b.
+- Pause menu, Wireless headphones: tap along with a click eight times and the game measures how late you hear (up to about 0.6 s). A web page can't tell that Bluetooth is in use, so it is a switch, remembered on the device with the last measurement.
+- While it is on, the note lane, the judging, busking and the side stops go by what you hear; your own drum is seen and not heard. Teacher, band and metronome play on. In side stops where you choose things instead of drumming, a tap still sounds.
+- `delayOf` (`packages/battle/src/wireless.ts`) has the measuring; `Drums.setWireless` and `StreetAudio.wireless` take it. In both, `now()` is what you hear and `clock()` is what sound is queued by.
+- New `pnpm wireless-check`: plays as someone who hears 280 ms late. With the mode the lane is 5 ms from the sound, without it 249 ms. `WIRELESS=280` does the same for `busk-check` and `shop-check`.
+- Open: not tried on real headphones. In Heel & Toe's "Show me", Second Wind's call and Spin Cycle things still move before you hear them, and the Band room's band answers late. Steps, doors and menu sounds stay late; nothing waits for them. The studio's lesson page has no such mode.
+
 ## 2026-12-25 — Session 64: Rooms in the studio
 - User: are the rooms in the studio? They weren't, only in the playtest. Now `#rooms` lists all 15. Each opens straight away, in a phone frame or full size, and plays as in the game.
 - For the 13 side stops: every line spoken, the speed, the beat (a grid of steps, different for each way to play), the tips and the names of things. A click never leaves a beat the game can't play. Drafts, undo, saving and the pull request button work as for sticks.

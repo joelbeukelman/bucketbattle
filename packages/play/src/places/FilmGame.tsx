@@ -42,8 +42,8 @@ export function FilmGame({ stop, ...rest }: PlayProps<StopOf<'film'>>) {
     const f = film.current;
     if (f.on !== 'play') return;
     f.t = t / step;
-    // He keeps time with his stick on the boards.
-    const beat = Math.floor(f.t / 4);
+    // He keeps time with his stick on the boards. Played early enough to be heard on it.
+    const beat = Math.floor((t + (audio.wireless ?? 0)) / step / 4);
     if (beat !== knocked.current) (knocked.current = beat), audio.thing('knock');
     settle(gone(cues, f.met, f.t, step));
     if (help) {
@@ -64,7 +64,7 @@ export function FilmGame({ stop, ...rest }: PlayProps<StopOf<'film'>>) {
     }
   });
   const tap = (i: number, at: number) => {
-    strike(i);
+    strike(i, 0, true);
     const f = film.current;
     if (f.on !== 'play') {
       f.stray = { id: stop.things[i]!.id, at: performance.now() / 1000 };

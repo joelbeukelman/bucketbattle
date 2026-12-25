@@ -26,7 +26,7 @@ export function TrimGame({ stop, ...rest }: PlayProps<StopOf<'trim'>>) {
   const go = (x: number | null, at: number) => {
     const was = hair.current.trim;
     if (was.tool > 2 || !begun) return;
-    strike(was.tool);
+    strike(was.tool, 0, true);
     const band = x === null ? 0 : Math.max(0, Math.min(BANDS - 1, Math.floor(((x + 1) / 2) * BANDS)));
     const next = stroke(was, band, at, stop.puffs);
     hair.current.trim = next;

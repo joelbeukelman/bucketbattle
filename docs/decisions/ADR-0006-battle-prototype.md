@@ -37,6 +37,9 @@ battle prototype (phase 3) starts now.
   from their taps (`lagOf`, at most 200 ms either way): it needs no set-up and follows a change of headphones. What is judged is evenness, not the phone.
 - **The metronome and your own drum go around the compressor (2026-12-25).** Through it, every hit turned the click down 2 to 5 dB, and it always sounds 6 ms late.
   A soft clip that adds no delay keeps the sum from crackling. `pnpm timing-check` holds every lesson to it.
+- **Wireless headphones (2026-12-25, user request).** They are 0.15 to 0.5 s late: more than `lagOf` may correct, and working out a lag from taps can't move the lane or take away the echo
+  of your own drum. So here there is a calibration after all, in the pause menu, and only for those who need it. The measured delay replaces what the browser reports. The click is slow (0.8 s) so a late tap can't be
+  mistaken for an early one. Your own drum goes silent, because no sound can reach the headphones in time.
 - Still open: checking that on a real phone, XP, dialogue, editing beats in the studio.
 
 - **Recorded drums (2026-12-23, user request: the synth sounded digital).** Hits are now CC0 recordings in `packages/battle/src/samples`,

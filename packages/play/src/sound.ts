@@ -2,9 +2,12 @@ import { StreetAudio } from '@bb/audio';
 import { createKit, type DrumKit, type Pad } from '@bb/battle';
 import type { InstrumentKind } from '@bb/schema';
 import { useGame } from './store';
+import { waitFor } from './wireless';
 
 /** One street mixer per page. Silent until `unlock()`, so editors that show the city stay quiet. */
 export const audio = new StreetAudio();
+audio.wireless = waitFor(useGame.getState());
+useGame.subscribe((s) => void (audio.wireless = waitFor(s)));
 
 export function setMuted(muted: boolean) {
   useGame.setState({ muted });

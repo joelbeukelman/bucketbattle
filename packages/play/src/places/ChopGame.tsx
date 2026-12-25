@@ -41,8 +41,8 @@ export function ChopGame({ stop, ...rest }: PlayProps<StopOf<'chop'>>) {
   const run = useRun(on === 'play', (t) => {
     if (!board.current) return;
     const at = (board.current.t = t / step);
-    // The board goes round on a wooden wheel: that is your beat.
-    const beat = Math.floor(at / 2);
+    // The board goes round on a wooden wheel: that is your beat. Played early enough to be heard on it.
+    const beat = Math.floor((t + (audio.wireless ?? 0)) / step / 2);
     if (beat !== ticked.current) (ticked.current = beat), audio.thing('tick');
     settle(gone(chops, now.current, at, step));
     if (!allMet(chops, now.current) || (at - chops.at(-1)!.at) * step < 0.6) return;
@@ -57,7 +57,7 @@ export function ChopGame({ stop, ...rest }: PlayProps<StopOf<'chop'>>) {
     }
   });
   const tap = (i: number, at: number) => {
-    strike(i);
+    strike(i, 0, true);
     stand.setPicked(null);
     if (!board.current) return;
     const n = cueAt(chops, now.current, i, run.when(at) / step, step);

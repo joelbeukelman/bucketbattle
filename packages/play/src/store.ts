@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { loadStation, saveStation } from './radio/stations';
+import { loadWireless, saveWireless, type Wireless } from './wireless';
 import { PLAIN, type Gear } from './career';
 import { EMPTY, type Purse } from './purse';
 import { CITY_YAW, type View } from './scene/views';
@@ -47,6 +48,9 @@ interface GameState {
   /** Id of the radio station you're tuned to; null is off. Remembered on this device. */
   station: string | null;
   setStation: (id: string | null) => void;
+  /** Remembered on this device; null until measured. */
+  wireless: Wireless | null;
+  setWireless: (wireless: Wireless) => void;
   setTarget: (t: [number, number] | null, asked?: string | null) => void;
   setNearby: (id: string | null) => void;
   win: (id: string, score: number) => void;
@@ -89,6 +93,11 @@ export const useGame = create<GameState>((set, get) => ({
   setStation: (station) => {
     set({ station });
     saveStation(station);
+  },
+  wireless: loadWireless(),
+  setWireless: (wireless) => {
+    set({ wireless });
+    saveWireless(wireless);
   },
   setTarget: (target, asked = null) => set({ target, asked }),
   setNearby: (nearbyEncounter) => {

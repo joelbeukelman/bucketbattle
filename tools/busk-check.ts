@@ -4,7 +4,7 @@
  *   pnpm busk-check [outDir] [url]
  * On a phone, on a corner you have won: busks on the beat and fails unless every listener pays each time, the tips are saved, and the corner
  * then waits for a finished battle. Pauses halfway, and stops once from the menu. A second page looks at the controls on every kind of
- * screen with the safe areas simulated, first person included. Saves pictures. Takes about a minute.
+ * screen with the safe areas simulated, first person included. Saves pictures. Takes about a minute. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -20,6 +20,7 @@ async function open(options: object): Promise<Page> {
   const page = await (await browser.newContext({ ...options, deviceScaleFactor: 1 })).newPage();
   page.setDefaultTimeout(40000);
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
+  if (process.env.WIRELESS) await page.addInitScript(`localStorage.setItem('bb-wireless', '{"on":true,"delay":${Number(process.env.WIRELESS) / 1000}}')`);
   await page.addInitScript('window.__name = (f) => f');
   await page.addInitScript((id) => {
     if (!localStorage.getItem('bb-save-v2')) localStorage.setItem('bb-save-v2', JSON.stringify({ games: [{ id: 'g', who: 'pocket', world: 'world.nyc.level-01', won: [id], best: { [id]: 0.95 } }] }));
