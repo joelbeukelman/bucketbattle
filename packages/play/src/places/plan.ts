@@ -60,8 +60,8 @@ export function fit(width: number, height: number, [tall, wide]: [RoomPlan, Room
 }
 
 type Layout = Omit<RoomPlan, 'walls' | 'rug'> & Partial<RoomPlan>;
-/** A room with a shape of its own: how it is laid out where the screen is tall, and where it is wide. */
-export function planOf(tall: Layout, wide: Layout) {
+/** A room with a shape of its own: how it is laid out where the screen is tall, and where it is wide. `crops`: what to keep of each on the smallest. */
+export function planOf(tall: Layout, wide: Layout, crops?: [tall: View, wide: View]) {
   const t: RoomPlan = { walls: [-1.6, 1.6], rug: [0, 5.2], ...tall, tall: true };
   const w: RoomPlan = { walls: [-3.5, 3.5], rug: [0.6, 5.2], ...wide, tall: false };
   /** Closer in: the things and some room round them. */
@@ -71,7 +71,7 @@ export function planOf(tall: Layout, wide: Layout) {
     const [cw, ch] = p.cell;
     return { ...p, view: between(Math.min(...xs) - cw * 0.6, Math.max(...xs) + cw * 0.6, Math.min(bottom, Math.min(...ys) - ch * 0.6), Math.max(...ys) + ch * 0.6) };
   };
-  return (width: number, height: number) => fit(width, height, [t, w], [close(t, 1), close(w, 0.9)]);
+  return (width: number, height: number) => fit(width, height, [t, w], crops ? [{ ...t, view: crops[0] }, { ...w, view: crops[1] }] : [close(t, 1), close(w, 0.9)]);
 }
 
 /** A shop with a few big things on shelves, for the free part of a screen: over your heads where it is tall, beside you where it is wide. */

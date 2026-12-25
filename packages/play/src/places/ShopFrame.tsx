@@ -15,6 +15,15 @@ export interface Ware {
   /** Written on it instead of a price. */
   tag?: string;
 }
+/** A finger on the room, in metres on its back wall, and when, in seconds. */
+export interface Drag {
+  /** `i` is the thing it landed on. */
+  start: (p: [number, number], at: number, i: number | null) => void;
+  move: (p: [number, number], at: number) => void;
+  end: (at: number) => void;
+}
+/** From a point on the page to one on the wall. */
+export type Ray = MutableRefObject<((x: number, y: number) => [number, number]) | null>;
 export interface ShopProps {
   label: string;
   wares: Ware[];
@@ -23,8 +32,12 @@ export interface ShopProps {
   onPick: (i: number, at: number) => void;
   /** The wares are played, not chosen: answer when the finger lands. */
   drums?: boolean;
+  /** Fingers go across the room instead of tapping the wares. Keys still work, by `drums`. */
+  drag?: Drag;
+  /** Only this ware is on screen. */
+  only?: number | null;
   /** The room behind it all. */
-  room: (refs: { view: RefObject<HTMLElement>; pegs: MutableRefObject<(HTMLElement | null)[]> }) => ReactNode;
+  room: (refs: { view: RefObject<HTMLElement>; pegs: MutableRefObject<(HTMLElement | null)[]>; ray: Ray }) => ReactNode;
   title: string;
   line: string;
   /** Choices for the ware you picked. */
@@ -39,10 +52,12 @@ const KEYS: Record<number, readonly (readonly string[])[]> = { 2: [['f', 'arrowl
 const keyOf = (key: string, count: number) => (/^[1-9]$/.test(key) ? Number(key) - 1 : (KEYS[count]?.findIndex((k) => k.includes(key)) ?? -1));
 
 /** What every shop has on screen: a button over each ware with its price, your tips, and a card about the one you picked. */
-export function Shop({ label, wares, picked, onPick, drums, room, title, line, children, action, onLeave }: ShopProps) {
+export function Shop({ label, wares, picked, onPick, drums, drag, only = null, room, title, line, children, action, onLeave }: ShopProps) {
   const tips = useGame(tipsOf);
   const view = useRef<HTMLDivElement>(null);
   const pegs = useRef<(HTMLElement | null)[]>([]);
+  const ray: Ray = useRef(null);
+  const finger = useRef<number | null>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
   useEffect(() => {
@@ -60,10 +75,27 @@ export function Shop({ label, wares, picked, onPick, drums, room, title, line, c
   }, [drums, wares.length]);
   return (
     <div className="shop" role="region" aria-label={label}>
-      {room({ view, pegs })}
-      <div className="shop-wall">
+      {room({ view, pegs, ray })}
+      <div
+        className={`shop-wall ${drag ? 'drag' : ''}`}
+        onPointerDown={drag && ((e) => {
+          if (finger.current !== null || !ray.current) return;
+          finger.current = e.pointerId;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const i = pegs.current.findIndex((el) => el?.contains(e.target as Node));
+          drag.start(ray.current(e.clientX, e.clientY), e.timeStamp / 1000, i < 0 ? null : i);
+        })}
+        onPointerMove={drag && ((e) => {
+          if (finger.current !== e.pointerId || !ray.current) return;
+          // Every point a fast finger went through, not only the last one before this frame.
+          const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
+          for (const p of all.length ? all : [e.nativeEvent]) drag.move(ray.current(p.clientX, p.clientY), p.timeStamp / 1000);
+        })}
+        onPointerUp={drag && ((e) => finger.current === e.pointerId && ((finger.current = null), drag.end(e.timeStamp / 1000)))}
+        onPointerCancel={drag && ((e) => finger.current === e.pointerId && ((finger.current = null), drag.end(e.timeStamp / 1000)))}
+      >
         {wares.map(({ id, name, price, yours, tag }, i) => (
-          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" aria-pressed={i === picked} aria-label={`${name}, ${tag ?? (yours ? 'yours' : price ? tip(price) : 'not for sale')}`} onPointerDown={drums ? (e) => onPick(i, e.timeStamp / 1000) : undefined} onClick={(e) => (!drums || !e.detail) && onPick(i, e.timeStamp / 1000)}>
+          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" hidden={only !== null && only !== i} aria-pressed={i === picked} aria-label={`${name}, ${tag ?? (yours ? 'yours' : price ? tip(price) : 'not for sale')}`} onPointerDown={drums && !drag ? (e) => onPick(i, e.timeStamp / 1000) : undefined} onClick={(e) => ((!drums && !drag) || !e.detail) && onPick(i, e.timeStamp / 1000)}>
             <span className={yours ? 'yours' : price && price > tips ? 'dear' : ''}>{tag ?? (yours ? 'Yours' : (price ?? 'Ask'))}{drums && <kbd>{wares.length === 2 ? 'FJ'[i] : i + 1}</kbd>}</span>
           </button>
         ))}

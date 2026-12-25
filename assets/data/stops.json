@@ -17,41 +17,40 @@
     }
   },
   {
-    "id": "laundromat", "play": "hold", "bpm": 104, "steps": 6, "tips": 10,
+    "id": "laundromat", "play": "lock", "bpm": 104, "steps": 8, "tips": 10, "turn": 4,
     "rounds": [
-      {"thing": "washer", "every": 3, "taps": 6},
-      {"thing": "dryer", "every": 2, "taps": 8},
-      {"thing": "coins", "every": 6, "taps": 4}
+      [{"thing": "dryer", "per": 1, "drift": 1.13}],
+      [{"thing": "coins", "per": 2, "drift": 0.9}],
+      [{"thing": "dryer", "per": 1, "drift": 0.88}, {"thing": "coins", "per": 2, "drift": 1.1}]
     ],
+    "layers": {"washer": [0, 4], "dryer": [0, 4], "coins": [0, 2, 4, 6]},
     "things": [
       { "id": "washer", "name": "Old washer", "sound": "washer", "word": "Whum" },
-      { "id": "coins", "name": "Change machine", "sound": "coins", "word": "Clink" },
-      { "id": "dryer", "name": "Old dryer", "sound": "dryer", "word": "Dum" }
+      { "id": "dryer", "name": "Old dryer", "sound": "dryer", "word": "Dum" },
+      { "id": "coins", "name": "Change in a dryer", "sound": "coins", "word": "Clink" }
     ],
     "says": {
-      "hello": "“Those two never agree. Help me out: tap along with the washer.”",
-      "going": "“That one’s yours now. The dryer goes quicker. Three of his to two of hers.”",
-      "full": "“Ha! Listen to them. Now just the change, once round.”",
+      "hello": "“The washer keeps good time. The other two never have. Switch it on, you’ll see.”",
+      "going": "“That one’s yours. Get its thump on the washer’s thump, and hold it there.”",
+      "full": "“Oh no, the spin! They’ve both come loose. Both hands!”",
       "after": "“In step, for the first time since I got here.”"
     }
   },
   {
-    "id": "barbershop", "play": "hold", "bpm": 96, "steps": 8, "tips": 10,
-    "rounds": [
-      {"thing": "comb", "every": 4, "taps": 5},
-      {"thing": "scissors", "every": 2, "taps": 8},
-      {"thing": "spray", "every": 4, "from": 3, "taps": 5}
-    ],
+    "id": "barbershop", "play": "trim", "bpm": 96, "steps": 8, "tips": 10, "puffs": 3,
+    "cuts": [{"id": "flat", "name": "Flat top"}, {"id": "crest", "name": "Crest"}, {"id": "cloud", "name": "Cloud"}],
+    "layers": {"comb": [0, 4], "scissors": [1, 2, 3, 5, 7], "spray": [6]},
     "things": [
       { "id": "comb", "name": "Big comb", "sound": "comb", "word": "Zrrp" },
       { "id": "scissors", "name": "Scissors", "sound": "scissors", "word": "Snip" },
       { "id": "spray", "name": "Spray bottle", "sound": "spray", "word": "Psst" }
     ],
     "says": {
-      "hello": "“Sit still, that’s your only job. No? Then keep the comb going for me.”",
-      "going": "“Good hands. Scissors go twice as fast.”",
-      "full": "“Don’t rush it. Now the bottle, in between.”",
-      "after": "“That’s the sound of a good haircut.”"
+      "hello": "“Fell asleep in the chair. Been growing that since spring. What do we give them?”",
+      "going": "“Comb first. Long, even strokes, right over the top.”",
+      "full": "“Good hands. Keep it even. Hair can tell when you’re nervous.”",
+      "oops": "“Easy. Same speed every time, or it springs right back.”",
+      "after": "“That’s the sound of a good haircut. Don’t wake them yet.”"
     }
   },
   {
@@ -74,22 +73,23 @@
     }
   },
   {
-    "id": "soup-window", "play": "answer", "bpm": 108, "steps": 8, "tips": 10,
-    "calls": [
-      [[0, "cleaver"], [2, "knife"], [4, "cleaver"]],
-      [[0, "cleaver"], [2, "knife"], [3, "knife"], [4, "cleaver"]],
-      [[0, "cleaver"], [2, "knife"], [3, "knife"], [4, "cleaver"], [6, "pot"]]
+    "id": "soup-window", "play": "chop", "bpm": 100, "steps": 8, "tips": 10, "across": 8,
+    "courses": [
+      [{"kind": "carrot", "at": 0, "long": 6, "big": [1, 3, 5], "small": []}, {"kind": "cucumber", "at": 9, "long": 6, "big": [2, 4], "small": []}],
+      [{"kind": "leek", "at": 0, "long": 6, "big": [2, 4], "small": [1, 3, 5]}, {"kind": "carrot", "at": 9, "long": 6, "big": [1, 3, 5], "small": [4]}],
+      [{"kind": "aubergine", "at": 0, "long": 6, "big": [2, 4], "small": [3]}, {"kind": "leek", "at": 8, "long": 6, "big": [1, 3, 5], "small": [2, 4]}, {"kind": "cucumber", "at": 16, "long": 6, "big": [2, 4], "small": [1, 3, 5]}]
     ],
+    "layers": {"cleaver": [0, 4], "knife": [2, 3, 5], "pot": [6]},
     "things": [
       { "id": "cleaver", "name": "Big knife", "sound": "cleaver", "word": "Tchk" },
       { "id": "knife", "name": "Small knife", "sound": "knife", "word": "Tik" },
       { "id": "pot", "name": "Pot lid", "sound": "pot", "word": "Bong" }
     ],
     "says": {
-      "hello": "“Two hands, one onion. Nobody cries if you’re quick. Do what I do.”",
-      "going": "“Not bad! The small one goes twice.”",
-      "full": "“Look at you. Now finish on the lid.”",
-      "oops": "“Mind your thumb! Again.”",
+      "hello": "“Cut on the white marks as they go under. Lid down when it’s all in the pot.”",
+      "going": "“Not bad! Yellow marks are for the small knife.”",
+      "full": "“Dinner rush! Three in a row. Don’t look at me, look at the board.”",
+      "oops": "“That’s not soup, that’s a whole carrot. Again!”",
       "after": "“Tuesday’s pot is back on. Sit down, it’s hot.”"
     }
   },
@@ -129,21 +129,22 @@
     }
   },
   {
-    "id": "thrift-shop", "play": "answer", "bpm": 98, "steps": 8, "tips": 10,
+    "id": "thrift-shop", "play": "scratch", "bpm": 98, "steps": 8, "tips": 10,
     "calls": [
-      [[0, "zip"], [4, "stud"], [5, "stud"]],
-      [[0, "zip"], [2, "stud"], [3, "stud"], [4, "zip"]],
-      [[0, "zip"], [2, "stud"], [3, "stud"], [4, "zip"], [6, "hanger"]]
+      [0, 2, 4],
+      [0, 2, 3, 4],
+      [0, 2, 3, 4, 6]
     ],
+    "layers": {"stud": [2, 6], "hanger": [0, 5]},
     "things": [
       { "id": "zip", "name": "Long zip", "sound": "zip", "word": "Zzip" },
       { "id": "stud", "name": "Press studs", "sound": "stud", "word": "Snap" },
       { "id": "hanger", "name": "Coat hanger", "sound": "hanger", "word": "Ting" }
     ],
     "says": {
-      "hello": "“You can tell a good jacket with your eyes shut. Listen, then you do it.”",
-      "going": "“You’ve got an ear. Most people only look at the price.”",
-      "full": "“One more, and hang it back up when you’re done.”",
+      "hello": "“Best zip in the house, this one. Listen, then you do it: down, up, down.”",
+      "going": "“You’ve done this before. It’s all in when you turn round.”",
+      "full": "“One more, and then it’s your jacket. For five minutes.”",
       "oops": "“You caught the lining! Again, slowly.”",
       "after": "“Those striped ones? Sixteen came in at once. Every one still fits somebody.”"
     }
@@ -163,8 +164,8 @@
     }
   },
   {
-    "id": "neon-shop", "play": "quiet", "bpm": 104, "steps": 8, "tips": 10, "leave": 3,
-    "layers": {"bolt": [0, 2, 4, 6], "star": [1, 3, 5, 7], "note": [0, 3, 6], "cup": [2, 5], "moon": [0, 4], "arrow": [0, 1, 2, 3, 4, 5, 6, 7]},
+    "id": "neon-shop", "play": "trace", "bpm": 104, "steps": 8, "tips": 10, "least": 3,
+    "layers": {"bolt": [0, 4], "star": [2, 6], "note": [0, 3, 6], "cup": [2, 5], "moon": [0], "arrow": [1, 3, 5, 7]},
     "things": [
       { "id": "bolt", "name": "Lightning bolt", "sound": "buzz", "word": "Bzz" },
       { "id": "star", "name": "Star", "sound": "fizz", "word": "Tss" },
@@ -174,14 +175,19 @@
       { "id": "arrow", "name": "Arrow", "sound": "flick", "word": "Tik" }
     ],
     "says": {
-      "hello": "“Six signs, six buzzes, one headache. Switch some off for me?”",
-      "going": "“Better. I can nearly hear myself.”",
-      "full": "“Wait. Leave those three. They’re talking to each other.”",
+      "hello": "“Power cut. Six signs, all asleep. Pick one and run your finger round the glass.”",
+      "going": "“There it goes. The gas follows your hand. Wake another one.”",
+      "full": "“Listen to that. They’re talking to each other. Leave them, or wake the rest.”",
       "after": "“The old one came on by itself. It hasn’t lit in years.”"
     }
   },
   {
-    "id": "theater", "play": "build", "bpm": 88, "steps": 8, "knock": [0, 4], "gaps": [2, 5, 6, 7], "tips": 10,
+    "id": "theater", "play": "film", "bpm": 88, "steps": 8, "tips": 10,
+    "reels": [
+      {"help": true, "cues": [[6, "thunder"], [10, "rain"], [14, "door"], [18, "hooves"], [22, "crash"], [26, "whistle"], [30, "thunder"], [34, "door"]]},
+      {"help": false, "cues": [[5, "hooves"], [9, "door"], [12, "whistle"], [15, "crash"], [19, "rain"], [22, "thunder"], [25, "hooves"], [28, "crash"], [31, "whistle"], [34, "thunder"]]}
+    ],
+    "layers": {"thunder": [0], "hooves": [2, 3], "whistle": [7], "crash": [4], "rain": [5], "door": [6]},
     "things": [
       { "id": "thunder", "name": "Thunder sheet", "sound": "thunder", "word": "Krrm" },
       { "id": "hooves", "name": "Coconut shells", "sound": "coconut", "word": "Clop" },
@@ -191,47 +197,49 @@
       { "id": "door", "name": "Squeaky door", "sound": "creak", "word": "Eeek" }
     ],
     "says": {
-      "hello": "“No film tonight. The sound’s gone. I knock, you make me a storm.”",
-      "going": "“Yes! I can smell the sea. What else is out there?”",
-      "full": "“Leave it running. I’ll get the lights.”",
+      "hello": "“I found a film! It has no sound. When a ring closes on something, give it a noise.”",
+      "going": "“Watch the rings. I’ll show you which one to grab.”",
+      "full": "“You’re on your own now. You know what thunder sounds like.”",
+      "oops": "“The horse went meow! They’d have loved it. Shall we go again?”",
       "after": "“Every seat’s empty and I still want to clap.”"
     }
   },
   {
-    "id": "band-room", "play": "hold", "bpm": 104, "steps": 8, "tips": 10,
+    "id": "band-room", "play": "conduct", "bpm": 132, "steps": 6, "tips": 10,
     "rounds": [
-      {"thing": "drum", "every": 4, "taps": 5},
-      {"thing": "tambourine", "every": 2, "taps": 8},
-      {"thing": "triangle", "every": 8, "from": 6, "taps": 4}
+      {"to": "steady", "bars": 3},
+      {"to": "faster", "bars": 4},
+      {"to": "slower", "bars": 4}
     ],
     "things": [
-      { "id": "drum", "name": "Bass drum", "sound": "boom", "word": "Boom" },
-      { "id": "tambourine", "name": "Tambourine", "sound": "jingle", "word": "Chk" },
-      { "id": "triangle", "name": "Triangle", "sound": "triangle", "word": "Tinng" }
+      { "id": "drum", "name": "Bass drum", "sound": "boom", "word": "Down" },
+      { "id": "tambourine", "name": "Tambourine", "sound": "jingle", "word": "Out" },
+      { "id": "triangle", "name": "Triangle", "sound": "triangle", "word": "Up" }
     ],
     "says": {
-      "hello": "“Everyone’s late. Start without them: just the big drum, nice and even.”",
-      "going": "“Lovely. Hand that to the back row. Now you’re the tambourine.”",
-      "full": "“Last chair! The triangle waits, and waits, and then it’s everything.”",
+      "hello": "“They’ll follow anybody who looks sure. Down, out, up. Go on, draw it in the air.”",
+      "going": "“See? They’re watching your hand. Now push them, a little at a time.”",
+      "full": "“Oh, that’s a dance. Now let it die away. Slower. Slower.”",
+      "oops": "“And everyone came in at once! From the top: down, out, up.”",
       "after": "“We had a cup for this once. See the gap in the case?”"
     }
   },
   {
-    "id": "greenhouse", "play": "hold", "bpm": 84, "steps": 6, "tips": 10,
-    "rounds": [
-      {"thing": "can", "every": 3, "taps": 6},
-      {"thing": "pot", "every": 6, "taps": 4},
-      {"thing": "seeds", "every": 3, "from": 2, "taps": 6}
+    "id": "greenhouse", "play": "drip", "bpm": 100, "steps": 12, "tips": 10, "every": [3, 2, 6, 4],
+    "wants": [
+      ["pot", "cup", "jar", "bucket"],
+      ["cup", "jar", "bucket", "pot"]
     ],
     "things": [
-      { "id": "can", "name": "Watering can", "sound": "pour", "word": "Gloop" },
+      { "id": "cup", "name": "Tin cup", "sound": "cup", "word": "Tink" },
       { "id": "pot", "name": "Clay pot", "sound": "flowerpot", "word": "Tonk" },
-      { "id": "seeds", "name": "Seed packet", "sound": "seeds", "word": "Chik" }
+      { "id": "jar", "name": "Glass jar", "sound": "jar", "word": "Ting" },
+      { "id": "bucket", "name": "Bucket", "sound": "bucket", "word": "Tum" }
     ],
     "says": {
-      "hello": "“Plants don’t like a hurry. A drink, a breath, a drink. Go on.”",
-      "going": "“They’re leaning in. Tap the pot once in a while, so they know you’re here.”",
-      "full": "“Now seeds, just before each drink.”",
+      "hello": "“Four leaks, and none of them in time with the others. Swap two pots. It goes like this.”",
+      "going": "“That’s it! There’s another one, from the wet summer. Hum it with me.”",
+      "full": "“Now one of your own. The plants aren’t fussy.”",
       "after": "“That one hasn’t flowered since the big storm. Look at it.”"
     }
   }

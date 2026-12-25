@@ -20,16 +20,15 @@ export function turnBuild(s: StopOf<'build'>, step: number) {
   }
 }
 
-/** One thing on one step of a call, in place of what was there. */
-export function turnCall(s: StopOf<'answer'>, call: number, thing: string, step: number) {
-  const was = s.calls[call]!;
-  const same = was.some(([n, id]) => n === step && id === thing);
-  const rest = was.filter(([n]) => n !== step);
-  if (same && rest.length < 2) return;
-  s.calls[call] = same ? rest : [...rest, [step, thing] as [number, string]].sort((a, b) => a[0] - b[0]);
+/** A stroke of the zip, down and up in turn. */
+export function turnStroke(s: StopOf<'scratch'>, call: number, step: number) {
+  const next = flip(s.calls[call]!, step);
+  if (next.length >= 3) s.calls[call] = next;
 }
 
 export function turnLayer(s: Extract<StopDef, { layers: unknown }>, thing: string, step: number) {
+  // At the thrift shop the zip is yours to play.
+  if (!s.layers[thing]) return;
   const next = flip(s.layers[thing]!, step);
   if (next.length) s.layers[thing] = next;
 }
@@ -48,8 +47,34 @@ export function turnFoot(s: StopOf<'steps'>, round: number, step: number) {
 /** How often something can sound and still fit the bar. */
 export const everies = (steps: number) => Array.from({ length: steps }, (_, i) => i + 1).filter((n) => steps % n === 0);
 
-export function setEvery(s: StopOf<'hold'>, round: number, every: number) {
-  const r = s.rounds[round]!;
-  r.every = every;
-  r.from = Math.min(r.from, every - 1);
+/** Something else in this place; what was there goes where that came from. Never the order you already had, nor the one after. */
+export function swapWant(s: StopOf<'drip'>, want: number, place: number, thing: string) {
+  const order = [...s.wants[want]!];
+  const from = order.indexOf(thing);
+  [order[from], order[place]] = [order[place]!, thing];
+  const same = (other?: string[]) => other?.join() === order.join();
+  if (same(want ? s.wants[want - 1] : s.things.map((t) => t.id)) || same(s.wants[want + 1])) return;
+  s.wants[want] = order;
+}
+
+/** The steps a cue can move to without running into the ones beside it. */
+export function cueSteps(cues: StopOf<'film'>['reels'][number]['cues'], n: number) {
+  const from = n ? cues[n - 1]![0] + 2 : 4;
+  const to = cues[n + 1] ? cues[n + 1]![0] - 2 : cues[n]![0] + 4;
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
+/** A mark to cut on, never right next to another for the same knife. */
+export function turnMark(s: StopOf<'chop'>, course: number, veg: number, knife: 'big' | 'small', mark: number) {
+  const v = s.courses[course]![veg]!;
+  if (mark < 1 || mark >= v.long || v[knife].includes(mark - 1) || v[knife].includes(mark + 1)) return;
+  v[knife] = flip(v[knife], mark);
+}
+
+/** How fast a drum wants to go, as near as it can be without falling into step by itself. */
+export function setDrift(s: StopOf<'lock'>, round: number, drum: number, drift: number) {
+  const d = s.rounds[round]![drum]!;
+  const least = d.per === 1 ? 0.12 : 0.06;
+  const off = drift - 1;
+  d.drift = Math.round((Math.abs(off) >= least ? drift : off < 0 ? 1 - least : 1 + least) * 100) / 100;
 }

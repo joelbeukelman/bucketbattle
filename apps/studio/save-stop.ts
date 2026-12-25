@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { StopDef } from '@bb/schema';
 
-/** The order the file has them in. Everything up to `poster` goes on the first line. */
-const FIRST = ['id', 'play', 'bpm', 'steps', 'knock', 'gaps', 'tips', 'leave', 'faster', 'goal', 'top', 'poster'];
-const REST = ['rounds', 'calls', 'rhythms', 'layers', 'things', 'says'];
+/** The order the file has them in. All of `FIRST` goes on the first line. */
+const FIRST = ['id', 'play', 'bpm', 'steps', 'knock', 'gaps', 'tips', 'leave', 'faster', 'goal', 'top', 'poster', 'least', 'across', 'puffs', 'turn', 'every'];
+const REST = ['reels', 'courses', 'cuts', 'rounds', 'wants', 'calls', 'rhythms', 'layers', 'things', 'says'];
 const SAYS = ['hello', 'going', 'full', 'oops', 'after'];
 
 const flat = (v: unknown, pad = ''): string => {
@@ -22,9 +22,7 @@ function write(stop: StopDef): string {
     const v = all[k];
     if (k === 'says') return lines('{', SAYS.filter((s) => v[s] !== undefined).map((s) => `"${s}": ${JSON.stringify(v[s])}`), '}');
     if (k === 'things') return lines('[', v.map((t: unknown) => flat(t, ' ')), ']');
-    // Starting on the first step goes without saying.
-    if (k === 'rounds') return lines('[', v.map(({ from, ...r }: { from?: number }) => flat('taps' in r && from ? { thing: (r as any).thing, every: (r as any).every, from, taps: r.taps } : r)), ']');
-    if (k === 'calls') return lines('[', v.map((c: unknown) => flat(c)), ']');
+    if (['calls', 'courses', 'reels', 'rounds', 'wants'].includes(k)) return lines('[', v.map((x: unknown) => flat(x)), ']');
     return flat(v);
   };
   const has = (k: string) => all[k] !== undefined;
