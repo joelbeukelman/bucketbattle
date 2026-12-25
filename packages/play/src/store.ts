@@ -12,9 +12,11 @@ interface GameState {
   reach: (m: Milestone) => void;
   /** Tap-to-move destination (world x, z) or null. */
   target: [number, number] | null;
-  /** The musician you tapped, on your way to them: they battle you once you are there, beaten or not. */
+  /** The musician or the door you tapped, on your way there: they battle you once you are there, beaten or not, and doors open. */
   asked: string | null;
   nearbyEncounter: string | null;
+  /** The door you stand at. Never together with a musician: the nearer one counts. */
+  nearbyPlace: string | null;
   /** Encounters walked up to in this run; the edge arrow moves on to the next one. */
   met: Set<string>;
   /** Battles won, by encounter id. Ids are unique across levels, so progress carries over. */
@@ -29,6 +31,8 @@ interface GameState {
   battle: string | null;
   /** Whose corner you are busking on, and whether your drums are out yet. Nobody walks meanwhile. */
   busking: { id: string; on: boolean } | null;
+  /** The place you are going into, are in, or are coming out of. The street is only drawn on the way. */
+  visiting: { id: string; stage: 'in' | 'inside' | 'out' } | null;
   mapOpen: boolean;
   /** Everything stands still behind the pause menu. */
   paused: boolean;
@@ -48,6 +52,8 @@ interface GameState {
   win: (id: string, score: number) => void;
   setBattle: (id: string | null) => void;
   setBusking: (id: string | null) => void;
+  /** Go in at a door. */
+  visit: (id: string) => void;
   toggleMap: (open?: boolean) => void;
   setPaused: (paused: boolean) => void;
   discover: (keys: string[]) => void;
@@ -62,6 +68,7 @@ export const useGame = create<GameState>((set, get) => ({
   target: null,
   asked: null,
   nearbyEncounter: null,
+  nearbyPlace: null,
   met: new Set(),
   won: new Set(),
   best: {},
@@ -69,6 +76,7 @@ export const useGame = create<GameState>((set, get) => ({
   purse: EMPTY,
   battle: null,
   busking: null,
+  visiting: null,
   mapOpen: false,
   paused: false,
   discovered: new Set(),
@@ -99,6 +107,9 @@ export const useGame = create<GameState>((set, get) => ({
     set({ battle, target: null, asked: null, ...(battle && { mapOpen: false }) });
   },
   setBusking: (id) => set({ busking: id ? { id, on: false } : null, target: null, asked: null, mapOpen: false }),
+  visit: (id) => {
+    if (!occupied(get())) set({ visiting: { id, stage: 'in' }, target: null, asked: null, mapOpen: false });
+  },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
     set({ mapOpen });
@@ -119,7 +130,7 @@ export const useGame = create<GameState>((set, get) => ({
 }));
 
 /** Your feet and the camera are not yours to steer. */
-export const occupied = ({ battle, busking }: Pick<GameState, 'battle' | 'busking'>) => !!(battle || busking);
+export const occupied = ({ battle, busking, visiting }: Pick<GameState, 'battle' | 'busking' | 'visiting'>) => !!(battle || busking || visiting);
 
 /**
  * Per-frame values live outside React state so the render loop never triggers re-renders.
@@ -146,7 +157,7 @@ export const live = {
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
 export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN, purse = EMPTY }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear; purse?: Purse } = {}) {
   live.steer = null;
-  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, busking: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, asked: null, nearbyEncounter: null, nearbyPlace: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, busking: null, visiting: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

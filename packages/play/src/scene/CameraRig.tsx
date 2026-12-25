@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
-import { takesYouOn, usePlay, type PlacedEncounter } from '../play-world';
+import { takesYouOn, usePlay, type PlacedEncounter, type PlacedPlace } from '../play-world';
 import { winsNeeded } from '@bb/battle';
 import { live, occupied, useGame } from '../store';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
@@ -31,6 +31,8 @@ const LOOKING = 1200;
 const LEAD = { share: 0.1, most: 6 };
 /** A busk is seen from this close, with the two of you this share of the distance above the middle of the screen, upright and on its side. */
 const BUSK = { distance: 28, over: [0.06, 0.02], /** And how far it looks from you two towards the crowd. */ crowd: 0.3 } as const;
+/** Going in at a door is seen from this close. */
+const DOOR = 20;
 /** Metres you can slide the city view away from yourself. */
 const PAN = 90;
 
@@ -48,7 +50,7 @@ export function isoOffset(cam: EnvironmentDef['camera'], distance = cam.distance
 
 export function CameraRig() {
   const { camera, gl, size, raycaster } = useThree();
-  const { encounters, layout, environment: { camera: framing } } = usePlay();
+  const { encounters, places, layout, environment: { camera: framing } } = usePlay();
   const walls = useMemo(() => layout.blocks.flatMap((b) => b.lots.flatMap((l): Wall[] => (l.kind === 'building' ? [{ ...l.rect, height: l.height }] : []))), [layout]);
   /** The views on the street: how far up or down you look in each, and how far back the camera hangs, as asked and as there is room for. */
   const street = useRef({ bird: BIRD.pitch as number, eyes: EYES.pitch as number, back: BIRD.distance as number, room: BIRD.distance as number });
@@ -67,16 +69,18 @@ export function CameraRig() {
   const lead = useRef(new THREE.Vector3());
   /** How far the camera has come down to a busk, 0 to 1. */
   const close = useRef(0);
+  /** The same for a door. */
+  const door = useRef(0);
 
   useEffect(() => void (dist.current = framing.distance), [framing.distance]);
 
   const gestures = useRef<ReturnType<typeof createGestures> | null>(null);
-  /** The place in the world under a point of the screen, in pixels, and the musician there. */
-  const spot = useRef((_x: number, _y: number): { at: [number, number]; who?: PlacedEncounter } => ({ at: [0, 0] }));
+  /** The place in the world under a point of the screen, in pixels, and the musician or the door there. */
+  const spot = useRef((_x: number, _y: number): { at: [number, number]; who?: PlacedEncounter | PlacedPlace } => ({ at: [0, 0] }));
   spot.current = (x, y) => {
     raycaster.setFromCamera(ndc2.set((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
     const above = useGame.getState().view === 'city' ? { cutaway: CUTAWAY_RADIUS } : undefined;
-    return pick(raycaster.ray, { from: live.player, walls, people: encounters, above });
+    return pick(raycaster.ray, { from: live.player, walls, people: [...encounters, ...places], above });
   };
 
   useEffect(() => {
@@ -124,6 +128,10 @@ export function CameraRig() {
         const game = useGame.getState();
         if (occupied(game)) return;
         const { at, who } = spot.current(x, y);
+        if (who && 'keeper' in who) {
+          live.turned = -Infinity;
+          return who.id === game.nearbyPlace ? game.visit(who.id) : game.setTarget(at, who.id);
+        }
         // Next to them already: a tap on them is all it takes.
         if (who && who.id === game.nearbyEncounter) {
           game.setTarget(null);
@@ -165,7 +173,7 @@ export function CameraRig() {
       window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('blur', onCancel);
     };
-  }, [gl, framing, encounters]);
+  }, [gl, framing, encounters, places]);
 
   useFrame((_, dt) => {
     const p = live.player;
@@ -201,7 +209,9 @@ export function CameraRig() {
     zoom.current += (dist.current - zoom.current) * (1 - Math.exp(-dt * 10));
     // Players who zoomed in already keep their own framing.
     const usual = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 30, 44));
-    const d = THREE.MathUtils.lerp(usual, Math.min(usual, BUSK.distance), close.current);
+    const d = THREE.MathUtils.lerp(THREE.MathUtils.lerp(usual, Math.min(usual, BUSK.distance), close.current), Math.min(usual, DOOR), door.current);
+    const entering = !!useGame.getState().visiting;
+    door.current = useGame.getState().visiting?.stage === 'inside' ? 1 : door.current + ((entering ? 1 : 0) - door.current) * (1 - Math.exp(-dt * 3.2));
     live.cameraDist = d * (size.width < size.height ? PORTRAIT_PULLBACK : 1);
     isoOffset(framing, d, size.width < size.height, offset.current);
     const tall = size.width < size.height;

@@ -31,9 +31,31 @@ function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: n
   );
 }
 
+/** What the markers on the big map mean: only those that are on it. */
+function Legend() {
+  const { encounters, places } = usePlay();
+  const { won, purse } = useGame.getState();
+  const free = encounters.filter((e) => !winsNeeded(encounters, e, won));
+  const rows = [
+    free.some((e) => !won.has(e.id)) && (['battle', 'Battle'] as const),
+    free.some((e) => won.has(e.id) && !purse.busked.includes(cornerId(e.id))) && (['busk', 'Busk'] as const),
+    ...places.map((p) => ['door', p.label] as const),
+  ].filter((r) => !!r);
+  return (
+    <small className="hud-legend">
+      {rows.map(([kind, label]) => (
+        <span key={label}>
+          <i className={`to-${kind}`} />
+          {label}
+        </span>
+      ))}
+    </small>
+  );
+}
+
 /** U4: the street is the interface. Pause, level and map on the top edge, the radio below, and an offer to battle when there is one. */
 export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades out while the camera flies into a battle. */ away?: boolean }) {
-  const { encounters, world, tier } = usePlay();
+  const { encounters, places, world, tier } = usePlay();
   const root = useRef<HTMLDivElement>(null);
   // Sized from the game's own box, not the window: the studio also runs it in a phone-sized frame.
   const [box, setBox] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -43,6 +65,8 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     return () => ro.disconnect();
   }, []);
   const nearby = useGame((s) => s.nearbyEncounter);
+  const at = useGame((s) => s.nearbyPlace);
+  const door = places.find((p) => p.id === at);
   const mapOpen = useGame((s) => s.mapOpen);
   const paused = useGame((s) => s.paused);
   const toast = useGame((s) => s.toast);
@@ -74,7 +98,9 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     if (boss) useGame.getState().showToast(`${boss.label} is ready to battle you`);
   }, [won, encounters]);
 
+  const enter = () => door && useGame.getState().visit(door.id);
   const interact = () => {
+    if (door) return enter();
     if (open && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
 
@@ -93,7 +119,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, open, yours, paid, away, paused]);
+  }, [encounter, door, open, yours, paid, away, paused]);
 
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
@@ -134,7 +160,17 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       </div>
 
       <div className="hud-low">
-        {encounter && (
+        {door && (
+          <div className="hud-prompt">
+            <p>
+              <strong>{door.label}</strong>
+            </p>
+            <button className="hud-battle" onClick={enter}>
+              Go in
+            </button>
+          </div>
+        )}
+        {encounter && !door && (
           <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
             <p>
               <strong>{encounter.label}</strong>{' '}
@@ -176,7 +212,10 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           <div className="hud-fullmap-card" onPointerDown={(e) => e.stopPropagation()}>
             <MapView size={Math.max(120, Math.min(box.w - 56, box.h - 120))} full />
             <div>
-              <p>Tap a place to walk there</p>
+              <p>
+                Tap a place to walk there
+                <Legend />
+              </p>
               <button className="bb-quiet" onClick={() => useGame.getState().toggleMap(false)}>
                 Close
               </button>

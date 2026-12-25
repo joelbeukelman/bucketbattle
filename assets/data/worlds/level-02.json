@@ -129,9 +129,19 @@
       "radius": 5
     }
   ],
+  "places": [
+    {
+      "id": "place.level-02.drum-shop",
+      "kind": "drum-shop",
+      "label": "Drum shop",
+      "position": { "block": [2, 3], "offset": [52.4, 5.2] },
+      "facing": 90,
+      "keeperId": "08-shopkeeper"
+    }
+  ],
   "props": [
     { "kind": "dance-floor", "position": { "block": [2, 3], "offset": [52.5, 9] }, "span": [2.6, 0, 6] },
-    { "kind": "speaker-stack", "position": { "block": [2, 3], "offset": [51.8, 4.9] }, "facing": 90 },
+    { "kind": "speaker-stack", "position": { "block": [2, 3], "offset": [51.8, 14.6] }, "facing": 90 },
     { "kind": "speaker-stack", "position": { "block": [2, 3], "offset": [51.8, 13.1] }, "facing": 90 },
     { "kind": "music-letters", "position": { "block": [2, 3], "offset": [50.88, 9] }, "y": 2.52, "facing": 90 },
     { "kind": "neon-note", "position": { "block": [2, 3], "offset": [50.7, 9] }, "y": 3.9, "facing": 90 },

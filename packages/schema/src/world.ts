@@ -118,6 +118,26 @@ export const EncounterDef = z.object({
 });
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
+/** What is behind the door. Each kind has a room of its own in `packages/play/src/places`. */
+export const PlaceKind = z.enum(['drum-shop']);
+export type PlaceKind = z.infer<typeof PlaceKind>;
+
+/** Somewhere you can go in from the street (ADR-0014): a ring at its door, a marker on the map, and a room inside. */
+export const PlaceDef = z.object({
+  id: z.string(),
+  kind: PlaceKind,
+  /** On the map and at the door. */
+  label: z.string().max(20),
+  /** Where you stand at the door, on the pavement. */
+  position: WorldPoint,
+  /** Which way the door faces, degrees; 0 is +z. You walk in the other way. */
+  facing: z.number().default(0),
+  radius: z.number().positive().default(2),
+  /** Who is behind the counter: a character with the role `shopkeeper`. */
+  keeperId: z.string(),
+});
+export type PlaceDef = z.infer<typeof PlaceDef>;
+
 export const WorldDef = z
   .object({
     id: z.string(),
@@ -137,6 +157,7 @@ export const WorldDef = z
     blocks: z.array(z.array(BlockDef).min(1)).min(1),
     spawn: z.object({ position: WorldPoint, facing: z.number().default(0) }),
     encounters: z.array(EncounterDef).default([]),
+    places: z.array(PlaceDef).default([]),
     props: z.array(PropDef).default([]),
     /** Tiers of the curriculum taught here, in order: everyone battles with their own lessons from one (`CurriculumDef`), and beating them all opens the next. */
     tiers: z

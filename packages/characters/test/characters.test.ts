@@ -11,8 +11,9 @@ const defs = readdirSync(dir)
   .map((f) => CharacterDef.parse(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))));
 
 describe('character data', () => {
-  it('has the seven musicians and one player', () => {
-    expect(defs).toHaveLength(8);
+  it('has the seven musicians, one player and the shopkeeper', () => {
+    expect(defs).toHaveLength(9);
+    expect(defs.filter((d) => d.role === 'musician')).toHaveLength(7);
     expect(defs.filter((d) => d.role === 'player')).toHaveLength(1);
   });
   it.each(defs.map((d) => [d.id, d]))('%s validates', (_, d) => expect(CharacterDef.safeParse(d).success).toBe(true));

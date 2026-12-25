@@ -18,6 +18,8 @@ export const palette = {
   accent: '#ffd23f',
   boss: '#e63946',
   beaten: '#8d8a86',
+  /** A door you can go in by. */
+  door: '#fff1d6',
 } as const;
 
 /** Brick and render families per theme; the lot's seed picks one, so neighbours differ (W3). */

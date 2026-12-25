@@ -20,11 +20,12 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
     else if (layout.colliders.some((c) => inside(c, x, z, 0.5))) issues.push({ level: 'error', message: `${label} is inside a building` });
   };
   spot('The start point', world.spawn.position);
-  for (const e of world.encounters) spot(e.label, e.position);
+  const stops = [...world.encounters, ...world.places];
+  for (const e of stops) spot(e.label, e.position);
 
   // Ramps, fences and railings are solid: make sure nobody is walled in.
   const reach = reachable(layout, resolvePoint(layout, world.spawn.position));
-  for (const e of world.encounters) if (!reach(...resolvePoint(layout, e.position), e.radius)) issues.push({ level: 'error', message: `${e.label} can't be reached on foot` });
+  for (const e of stops) if (!reach(...resolvePoint(layout, e.position), e.radius)) issues.push({ level: 'error', message: `${e.label} can't be reached on foot` });
 
   // Trees have no collider, so nothing else stops one growing through a musician.
   for (const e of world.encounters) {
@@ -46,8 +47,8 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
     else issues.push({ level: 'error', message: `${e.label} can never be unlocked: it takes ${e.boss!.wins} wins and only ${beatable} can come first` });
   }
 
-  const ids = world.encounters.map((e) => e.id);
-  if (new Set(ids).size !== ids.length) issues.push({ level: 'error', message: 'Two encounters share an id' });
+  const ids = stops.map((e) => e.id);
+  if (new Set(ids).size !== ids.length) issues.push({ level: 'error', message: 'Two encounters or places share an id' });
 
   world.blocks.forEach((row, r) =>
     row.forEach((block, c) => {

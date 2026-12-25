@@ -29,6 +29,7 @@
     "lineup": "tsx tools/lineup.ts",
     "stick-sheet": "tsx tools/stick-sheet.ts",
     "busk-check": "tsx tools/busk-check.ts",
+    "shop-check": "tsx tools/shop-check.ts",
     "stick-check": "tsx tools/stick-check.ts",
     "glb": "tsx tools/export-glb.ts",
     "studio:publish": "tsx tools/publish-studio.ts"

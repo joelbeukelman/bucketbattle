@@ -19,7 +19,7 @@ import { useStreetCharacter } from './street-character';
  * drum beside them until they unlock.
  */
 export function Encounters() {
-  const { encounters } = usePlay();
+  const { encounters, places } = usePlay();
   const won = useGame((s) => s.won);
   const pools = useRef<THREE.InstancedMesh>(null!);
   const rings = useRef<THREE.InstancedMesh>(null!);
@@ -27,13 +27,31 @@ export function Encounters() {
     <>
       {/* Warm light pools faked with additive discs, not a real light, which costs every lit pixel. All in one draw, and the rings in another. */}
       <Discs ref={pools} count={encounters.length} geometry={<circleGeometry args={[2.1, 32]} />} blending={THREE.AdditiveBlending} />
-      <Discs ref={rings} count={encounters.length} geometry={<ringGeometry args={[1.7, 1.8, 40]} />} blending={THREE.NormalBlending} />
+      <Discs ref={rings} count={encounters.length + places.length} geometry={<ringGeometry args={[1.7, 1.8, 40]} />} blending={THREE.NormalBlending} />
       {encounters.map((e, i) => (
         // Not by id: that changes with the tier, and the same people keep standing there.
         <Performer key={i} index={i} pools={pools} rings={rings} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
       ))}
+      {places.map((p, i) => (
+        <DoorRing key={p.id} index={encounters.length + i} rings={rings} at={p.at} id={p.id} />
+      ))}
     </>
   );
+}
+
+/** The way in: a small ring on the pavement, in the same draw as the musicians'. */
+function DoorRing({ index, rings, at, id }: { index: number; rings: MutableRefObject<THREE.InstancedMesh>; at: [number, number]; id: string }) {
+  useFrame(({ clock }) => {
+    const near = useGame.getState().nearbyPlace === id;
+    const wave = (clock.elapsedTime * 0.5) % 1;
+    const mesh = rings.current;
+    mesh.setMatrixAt(index, m4.compose(p3.set(at[0], CURB_HEIGHT + 0.1, at[1]), q.setFromEuler(e3.set(-Math.PI / 2, 0, 0)), s3.setScalar(0.38 + wave * (near ? 0.3 : 0.16))));
+    mesh.setColorAt(index, tint.set(palette.door));
+    const alpha = mesh.geometry.attributes.aOpacity as THREE.InstancedBufferAttribute;
+    alpha.setX(index, (1 - wave) * 0.9);
+    for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
+  });
+  return null;
 }
 
 /** Game only: you hear whoever is nearest and playing, louder as you walk up. */

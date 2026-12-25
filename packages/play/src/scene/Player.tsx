@@ -26,6 +26,8 @@ const RADIUS = 0.52; // half the shoulder width as drawn, so it can't clip into 
 const FIDGETS: Gesture[] = ['peek', 'airdrum', 'stretch', 'shoes', 'preen'];
 /** How close a musician has to be to turn the player's head, in metres. */
 const NOTICE = 14;
+/** Metres from where you stand at a door to where you have gone through it. */
+const INSIDE = 1.9;
 /** Metres from your eyes at which the camera no longer sees you, and from the base of the head up to them (as modelled). */
 const CLOSE = 1.7;
 const EYES_UP = 0.13;
@@ -38,7 +40,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 /** The kid you play: the street version of the `role: 'player'` character, walking with the ground. */
 export function Player() {
-  const { encounters, layout, spawn, player: look, world } = usePlay();
+  const { encounters, places, layout, spawn, player: look, world } = usePlay();
   const { gear, purse } = useGame(useShallow(({ gear, purse }) => ({ gear, purse })));
   /** Busking, with your drums out. */
   const drumming = useGame((s) => !!s.busking?.on);
@@ -71,6 +73,7 @@ export function Player() {
         teleport,
         player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, label: e.label, at: e.at })),
+        places: places.map((p) => ({ id: p.id, label: p.label, at: p.at })),
         spawn,
         // Put a battle's camera move at any point: `cut.skip = true` arrives at once.
         cut,
@@ -111,6 +114,8 @@ export function Player() {
     // Face to face with someone, or busking beside them.
     const battle = occupied(game);
     if (game.busking) stepWalk(dt);
+    /** On the way through a door: the feet go on by themselves. */
+    const door = game.visiting?.stage === 'in' ? places.find((e) => e.id === game.visiting!.id) : undefined;
 
     // Keyboard moves relative to the camera: "up" walks away from the camera.
     const yaw = live.cameraYaw;
@@ -149,14 +154,20 @@ export function Player() {
       if (next) dir.set(next[0] - p.x, next[1] - p.z);
       else setTarget(null);
     }
+    if (door) {
+      const out = THREE.MathUtils.degToRad(door.facing);
+      dir.set(door.at[0] - Math.sin(out) * INSIDE - p.x, door.at[1] - Math.cos(out) * INSIDE - p.z);
+      if (dir.length() < 0.1) dir.set(0, 0);
+    }
     const back = dir.x * fwd.x + dir.y * fwd.y < 0 && (keys.has('s') || keys.has('arrowdown'));
 
     let moving = false;
     let turned = 0;
     if (dir.lengthSq() > 0) {
-      dir.normalize().multiplyScalar(SPEED * run * dt);
+      dir.normalize().multiplyScalar(SPEED * (door ? 0.6 : run) * dt);
       const before = [p.x, p.z];
-      [p.x, p.z] = resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
+      // The door is a hole in a solid wall.
+      [p.x, p.z] = door ? [p.x + dir.x, p.z + dir.y] : resolveCircle(p.x + dir.x, p.z + dir.y, RADIUS, layout.colliders, layout.bounds);
       const travelled = Math.hypot(p.x - before[0]!, p.z - before[1]!);
       moving = travelled > 1e-4;
       const steps = Math.floor(gait.phase * 2);
@@ -179,7 +190,7 @@ export function Player() {
     const onBlock = onKerb(layout, p.x, p.z);
     const g = ref.current;
     const was = gait.amount;
-    if (!battle) {
+    if (!battle || game.visiting) {
       gait.amount += ((moving ? 1 : 0) - gait.amount) * Math.min(1, dt * 14);
       gait.run += ((moving && run > 1 ? 1 : 0) - gait.run) * Math.min(1, dt * 8);
     }
@@ -211,8 +222,16 @@ export function Player() {
     g.rotation.y = p.heading;
     live.ground = g.position.y;
 
-    // Nearest encounter in range drives the interact prompt.
-    const near = encounters.find((e) => Math.hypot(e.at[0] - p.x, e.at[1] - p.z) <= e.radius);
+    // Whoever or whatever is nearest and in range drives the prompt: a musician, or a door.
+    const reach = (e: { at: [number, number]; radius: number }) => {
+      const away = Math.hypot(e.at[0] - p.x, e.at[1] - p.z);
+      return away <= e.radius ? away : Infinity;
+    };
+    const someone = encounters.find((e) => reach(e) < Infinity);
+    const entry = places.find((e) => reach(e) < Infinity);
+    const atDoor = entry && (!someone || reach(entry) < reach(someone)) ? entry : undefined;
+    // On your way to a door you walk past whoever plays beside it.
+    const near = atDoor || (game.asked && places.some((e) => e.id === game.asked)) ? undefined : someone;
     // Someone drumming close by is worth a look, unless they are right behind you.
     let look: { yaw: number; pitch: number } | null = null;
     let nearest = NOTICE;
@@ -232,6 +251,11 @@ export function Player() {
       game.setNearby(nearId);
       // Walking up to someone new brings you face to face. Beaten musicians wait to be asked for a rematch: tapping them asks.
       if (near && (game.asked === near.id ? takesYouOn(encounters, near, game.won) : !game.won.has(near.id) && !winsNeeded(encounters, near, game.won))) game.setBattle(near.id);
+    }
+
+    if (!battle) {
+      if (game.nearbyPlace !== (atDoor?.id ?? null)) useGame.setState({ nearbyPlace: atDoor?.id ?? null });
+      if (atDoor && game.asked === atDoor.id) game.visit(atDoor.id);
     }
 
     // Reveal blocks around the player on the map (fog of war, W8).

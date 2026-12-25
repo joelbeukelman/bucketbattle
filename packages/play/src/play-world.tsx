@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { winsNeeded } from '@bb/battle';
-import type { BackingDef, BattleConfig, CharacterDef, CurriculumDef, EncounterDef, EnvironmentDef, LessonDef, MusicianDef, WorldDef } from '@bb/schema';
+import type { BackingDef, BattleConfig, CharacterDef, CurriculumDef, EncounterDef, EnvironmentDef, LessonDef, MusicianDef, PlaceDef, WorldDef } from '@bb/schema';
 import { layoutWorld, resolvePoint, type WorldLayout } from '@bb/world';
 
 /** What a musician battles you with here. */
@@ -27,6 +27,12 @@ export interface PlacedEncounter extends EncounterDef {
   songs: Song[];
 }
 
+/** Somewhere to go in, with its door in metres. */
+export interface PlacedPlace extends PlaceDef {
+  at: [number, number];
+  keeper: CharacterDef;
+}
+
 /** Everything the scene and HUD read: one map, in one environment, with its cast resolved. */
 export interface PlayWorld {
   world: WorldDef;
@@ -36,6 +42,7 @@ export interface PlayWorld {
   layout: WorldLayout;
   spawn: [number, number];
   encounters: PlacedEncounter[];
+  places: PlacedPlace[];
   /** The character you play (`role: 'player'`). */
   player: CharacterDef;
 }
@@ -100,6 +107,11 @@ export function createPlayWorld({ world, environments, musicians, characters, cu
       });
       const { id, battle } = songs.at(-1)!;
       return { ...e, id, at: resolvePoint(layout, e.position), character, battle, songs };
+    }),
+    places: world.places.map((p) => {
+      const keeper = characters.find((c) => c.id === p.keeperId && c.role === 'shopkeeper');
+      if (!keeper) throw new Error(`no shopkeeper "${p.keeperId}" for "${p.id}"`);
+      return { ...p, at: resolvePoint(layout, p.position), keeper };
     }),
   };
 }

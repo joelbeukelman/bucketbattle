@@ -4,8 +4,13 @@ import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { palette } from '../palette';
 import { CITY_YAW } from '../scene/views';
-import { drawMap } from './draw-map';
+import { cornerId, isYours } from '../busk';
+import { drawCoin, drawDoor, drawMap, markOf } from './draw-map';
+import { upTo } from '../scene/aim';
 import { live, useGame } from '../store';
+
+/** How near a tap has to be to a marker to mean it, in pixels. */
+const MARKER = 24;
 
 /**
  * One 2D map renderer for both the minimap and the full map (ARCHITECTURE §4.4). Drawn from
@@ -13,7 +18,7 @@ import { live, useGame } from '../store';
  * which turns the grid into the same diamond the player sees in 3D.
  */
 export function MapView({ size, full = false }: { size: number; full?: boolean }) {
-  const { encounters, layout, environment: { surfaces } } = usePlay();
+  const { encounters, places, layout, environment: { surfaces } } = usePlay();
   const canvas = useRef<HTMLCanvasElement>(null);
   const discovered = useGame((s) => s.discovered);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -26,9 +31,20 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
     c.height = size * dpr;
     const ctx = c.getContext('2d')!;
     ctx.scale(dpr, dpr);
-    drawMap(ctx, proj, layout, surfaces, { discovered, labels: full });
+    drawMap(ctx, proj, layout, surfaces, { discovered, labels: full, named: places.map(markOf) });
     return c;
-  }, [proj, layout, surfaces, discovered, size, dpr, full]);
+  }, [proj, layout, places, surfaces, discovered, size, dpr, full]);
+
+  // For the browser checks, like `__bbScreen`: where a spot of the city is on the big map, in page pixels.
+  useEffect(() => {
+    if (!full) return;
+    const dev = window as unknown as { __bbMap?: (at: [number, number]) => [number, number] };
+    dev.__bbMap = (at) => {
+      const [{ left, top }, [x, y]] = [canvas.current!.getBoundingClientRect(), proj.toMap(...at)];
+      return [left + x, top + y];
+    };
+    return () => void delete dev.__bbMap;
+  }, [full, proj]);
 
   useEffect(() => {
     let raf = 0;
@@ -43,10 +59,17 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       ctx.clearRect(0, 0, size, size);
       ctx.drawImage(staticLayer, 0, 0, size, size);
       const pulse = (performance.now() / 600) % 1;
-      const { won } = useGame.getState();
+      const { won, purse } = useGame.getState();
+      for (const p of places) drawDoor(ctx, ...proj.toMap(...markOf(p)), full ? 10 : 6.5, full ? p.label : undefined);
       for (const e of encounters) {
         const beaten = won.has(e.id);
         const [x, y] = proj.toMap(e.at[0], e.at[1]);
+        const open = !winsNeeded(encounters, e, won);
+        // Beaten, and there is something to earn.
+        if (beaten && open && isYours(e, won) && !purse.busked.includes(cornerId(e.id))) {
+          drawCoin(ctx, x, y, full ? 8 : 4.5);
+          continue;
+        }
         if (!beaten && !winsNeeded(encounters, e, won)) {
           ctx.beginPath();
           ctx.arc(x, y, 4 + pulse * (full ? 12 : 6), 0, Math.PI * 2);
@@ -81,7 +104,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
     };
     draw(performance.now());
     return () => cancelAnimationFrame(raf);
-  }, [staticLayer, proj, encounters, size, dpr, full]);
+  }, [staticLayer, proj, encounters, places, size, dpr, full]);
 
   return (
     <canvas
@@ -95,8 +118,14 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
         e.stopPropagation();
         // Tap on the full map sets a walking target.
         const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
-        const [wx, wz] = proj.toWorld(e.clientX - rect.left, e.clientY - rect.top);
-        useGame.getState().setTarget([wx, wz]);
+        const [mx, my] = [e.clientX - rect.left, e.clientY - rect.top];
+        // On or next to a marker means that: up to a musician, or in at a door.
+        const near = [...places.map((m) => ({ m, at: markOf(m) })), ...encounters.map((m) => ({ m, at: m.at }))].map(({ m, at }) => ({ m, away: Math.hypot(proj.toMap(...at)[0] - mx, proj.toMap(...at)[1] - my) })).sort((a, b) => a.away - b.away)[0];
+        const { m, away } = near ?? { away: Infinity };
+        if (m && away < MARKER) {
+          if ('keeper' in m) useGame.getState().setTarget(m.at, m.id);
+          else useGame.getState().setTarget(upTo([live.player.x, live.player.z], m));
+        } else useGame.getState().setTarget(proj.toWorld(mx, my));
         useGame.getState().toggleMap(false);
       }}
     />

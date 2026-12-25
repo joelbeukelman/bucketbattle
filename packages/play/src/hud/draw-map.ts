@@ -1,15 +1,17 @@
 import type { Surfaces } from '@bb/schema';
 import type { MapProjection, Rect, WorldLayout } from '@bb/world';
-import { landmarkSign, openGround, wallColor } from '../palette';
+import { landmarkSign, openGround, palette, wallColor } from '../palette';
 
 export interface MapOptions {
   /** `row,col` keys of revealed blocks; the rest sit under cloud (W8). Leave out to show everything. */
   discovered?: ReadonlySet<string>;
   labels?: boolean;
+  /** Spots that carry a name of their own: the sign of that building is left out. */
+  named?: readonly [number, number][];
 }
 
 /** The one 2D drawing of a city: minimap, full map, studio plan and hub previews (U3). */
-export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layout: WorldLayout, surfaces: Surfaces, { discovered, labels }: MapOptions = {}) {
+export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layout: WorldLayout, surfaces: Surfaces, { discovered, labels, named = [] }: MapOptions = {}) {
   const poly = (r: Rect, fill: string) => {
     const pts = [proj.toMap(r.x, r.z), proj.toMap(r.x + r.w, r.z), proj.toMap(r.x + r.w, r.z + r.d), proj.toMap(r.x, r.z + r.d)];
     ctx.beginPath();
@@ -34,6 +36,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layo
   ctx.lineJoin = 'round';
   for (const lot of layout.blocks.flatMap((b) => b.lots)) {
     if (lot.kind !== 'building' || !lot.roofSign) continue;
+    if (named.some(([x, z]) => x > lot.rect.x && x < lot.rect.x + lot.rect.w && z > lot.rect.z && z < lot.rect.z + lot.rect.d)) continue;
     const [x, y] = proj.toMap(lot.rect.x + lot.rect.w / 2, lot.rect.z + lot.rect.d / 2);
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = '#1d1d22';
@@ -41,6 +44,58 @@ export function drawMap(ctx: CanvasRenderingContext2D, proj: MapProjection, layo
     ctx.strokeText(lot.roofSign, x, y - 10);
     ctx.fillText(lot.roofSign, x, y - 10);
   }
+}
+
+/** Where a place is marked: on its building, clear of whoever plays at the door. */
+export const markOf = ({ at: [x, z], facing }: { at: [number, number]; facing: number }): [number, number] => {
+  const out = (facing * Math.PI) / 180;
+  return [x - Math.sin(out) * 7, z - Math.cos(out) * 7];
+};
+
+/** A door on the map: a pair of crossed sticks on cream, with its name on the full map. */
+export function drawDoor(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, label?: string) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = palette.door;
+  ctx.strokeStyle = '#1d1d22';
+  ctx.lineWidth = r * 0.2;
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = r * 0.24;
+  const k = r * 0.46;
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    ctx.moveTo(x - k * s, y + k);
+    ctx.lineTo(x + k * s, y - k);
+  }
+  ctx.stroke();
+  if (!label) return;
+  ctx.font = "15px 'Bucket Cut', system-ui, sans-serif";
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.fillStyle = palette.door;
+  // Kept on the map when the door is at its edge.
+  const half = ctx.measureText(label).width / 2 + 6;
+  const at = Math.max(half, Math.min(ctx.canvas.width / ctx.getTransform().a - half, x));
+  ctx.strokeText(label, at, y + r + 16);
+  ctx.fillText(label, at, y + r + 16);
+}
+
+/** A coin: a corner that pays you for busking. */
+export function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = palette.accent;
+  ctx.strokeStyle = '#1d1d22';
+  ctx.lineWidth = r * 0.28;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 0.42);
+  ctx.lineTo(x, y + r * 0.42);
+  ctx.stroke();
 }
 
 function shade(hex: string, stories: number) {

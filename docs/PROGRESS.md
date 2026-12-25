@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects; then the shop on level 2, with Tune and Show. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 (ADR-0014): user review, and a name and drawing for the shopkeeper. Then the record shop and the bodega, once it is decided what you do there. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,14 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 55: The drum shop, and doors
+- User: the drum shop and other things to do between battles happen on the street or inside buildings, and show on the map. New: places (ADR-0014). The first is the drum shop, in the MUSIC store on level 2.
+- Walk to the door, or tap it on the street or the map. Inside, every pair hangs on the wall with its price. Try colours, buy with tips, and it is in your hands. Tune and Show are not sold yet.
+- User sent photos of a drum shop, a record shop and a bodega. The room was rebuilt after the first; the other two are described in ADR-0014 for later.
+- Maps: a marker with a name for the shop, a coin on corners that pay for busking, and a line that explains the markers. Tapping a marker walks up to it.
+- One of Click's speakers moved to the other side of the dance floor to clear the door.
+- `pnpm shop-check` buys a pair by touch, checks the save, and looks at the shop on ten screens. Open: speed on a real phone; the shopkeeper has no name.
 
 ## 2026-12-25 — Session 54: Busking
 - On a corner you have won, **Busk** stands next to Rematch (B on a keyboard, which used to open the map as well as M). You walk over, your drums come out, and after a count of four you play what you like over the musician's groove, on two pads. No notes to read, nothing to lose.

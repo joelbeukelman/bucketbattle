@@ -16,7 +16,7 @@ export const PauseButton = () => (
 );
 
 /** Global navigation: everything that isn't playing is one tap away from here. */
-export function PauseMenu({ fighting, busking, end, onLeave, onHome, onChangeLook }: { /** Who you are battling. */ fighting?: string; /** Whose corner you are busking on. */ busking?: string; /** Everyone is beaten: the stars you have, and what the next level asks for. */ end?: { stars: number; needed: number }; onLeave: () => void; onHome?: () => void; onChangeLook?: () => void }) {
+export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, onChangeLook }: { /** Who you are battling. */ fighting?: string; /** Whose corner you are busking on. */ busking?: string; /** The place you are in. */ visiting?: string; /** Everyone is beaten: the stars you have, and what the next level asks for. */ end?: { stars: number; needed: number }; onLeave: () => void; onHome?: () => void; onChangeLook?: () => void }) {
   const { player, world } = usePlay();
   const muted = useGame((s) => s.muted);
   const view = useGame((s) => s.view);
@@ -38,7 +38,7 @@ export function PauseMenu({ fighting, busking, end, onLeave, onHome, onChangeLoo
       <div className="pause-card" ref={card}>
         <h2>Paused</h2>
         <p>
-          {player.name}, {fighting ? `battling ${fighting}` : busking ? `busking with ${busking}` : world.name}
+          {player.name}, {fighting ? `battling ${fighting}` : busking ? `busking with ${busking}` : visiting ? visiting : world.name}
           <br />
           <b>{RANKS[rankAt(fans)]!.name}</b>, {fans} {fans === 1 ? 'fan' : 'fans'}, {stars} {stars === 1 ? 'star' : 'stars'}, {tips} {tips === 1 ? 'tip' : 'tips'}
           {next && (
@@ -79,7 +79,7 @@ export function PauseMenu({ fighting, busking, end, onLeave, onHome, onChangeLoo
             Stop busking
           </button>
         )}
-        {!fighting && !busking && (
+        {!fighting && !busking && !visiting && (
           <div className="pause-views" role="group" aria-label="View">
             {VIEWS.map((v) => (
               <button
@@ -97,7 +97,7 @@ export function PauseMenu({ fighting, busking, end, onLeave, onHome, onChangeLoo
             ))}
           </div>
         )}
-        {onChangeLook && !fighting && !busking && (
+        {onChangeLook && !fighting && !busking && !visiting && (
           <button className="bb-big" onClick={onChangeLook}>
             Your look and drums
           </button>
