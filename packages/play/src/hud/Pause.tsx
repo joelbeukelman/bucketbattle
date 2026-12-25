@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePlay } from '../play-world';
 import { play, setMuted } from '../sound';
 import { useGame } from '../store';
+import { Headphones } from './Headphones';
 import { PauseIcon, ViewIcon } from './icons';
 import { look } from './look';
 import { VIEW_LABELS, VIEWS } from '../scene/views';
@@ -20,6 +21,8 @@ export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, o
   const { player, world } = usePlay();
   const muted = useGame((s) => s.muted);
   const view = useGame((s) => s.view);
+  const wireless = useGame((s) => !!s.wireless?.on);
+  const [phones, setPhones] = useState(false);
   const career = useGame();
   const fans = fansOf(career);
   const stars = starCount(career);
@@ -33,6 +36,12 @@ export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, o
     card.current?.querySelector('button')?.focus();
     return () => play('close');
   }, []);
+  if (phones)
+    return (
+      <div className="pause" role="dialog" aria-modal="true" aria-label="Wireless headphones">
+        <Headphones onBack={() => setPhones(false)} />
+      </div>
+    );
   return (
     <div className="pause" role="dialog" aria-modal="true" aria-label="Paused" onClick={(e) => e.target === e.currentTarget && resume()}>
       <div className="pause-card" ref={card}>
@@ -104,6 +113,9 @@ export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, o
         )}
         <button className="bb-big" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
           {muted ? 'Turn sound on' : 'Turn sound off'}
+        </button>
+        <button className="bb-big" onClick={() => setPhones(true)}>
+          Wireless headphones: {wireless ? 'on' : 'off'}
         </button>
         {onHome && (
           <button className="bb-big" onClick={onHome}>

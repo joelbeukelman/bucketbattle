@@ -264,8 +264,15 @@
 .pause-views button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 62px; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
 .pause-views [aria-pressed=true] { background: rgba(255,241,216,.14); color: var(--bb-accent); }
 .pause-card small { display: block; margin-top: 14px; font-size: var(--t-text); line-height: 1.35; }
-@media (max-height: 480px) { .pause-card { width: min(560px, 100%); } .pause-card { display: flex; flex-wrap: wrap; justify-content: center; padding: 16px 20px 12px; } .pause-card :is(h2, p, small, .pause-views) { width: 100%; } .pause-card :is(.pause-views, small) { order: 1; } .pause-card small { margin-top: 4px; } .pause-card p { margin: 6px 0 10px; } .pause-views { margin: 4px 3px; } .pause-views button { display: flex; justify-content: center; align-items: center; min-height: 44px; } .pause-card .bb-big { width: calc(50% - 6px); min-height: 48px; margin: 0 3px 4px !important; } }
+@media (max-height: 480px) { .pause-card { width: min(560px, 100%); } .pause-card { display: flex; flex-wrap: wrap; justify-content: center; padding: 12px 20px 10px; } .pause-card :is(h2, p, small, .pause-views) { width: 100%; } .pause-card :is(.pause-views, small) { order: 1; } .pause-card small { margin-top: 4px; } .pause-card p { margin: 6px 0 10px; } .pause-views { margin: 4px 3px; } .pause-views button { display: flex; justify-content: center; align-items: center; min-height: 44px; } .pause-card .bb-big { width: calc(50% - 6px); min-height: 44px; margin: 0 3px 3px !important; } }
 @media (prefers-reduced-motion: reduce) { .pause, .pause-card { animation: none; } }
+
+.phones-pad { display: grid; place-content: center; width: 132px; aspect-ratio: 1; margin: 0 auto; padding: 0; border: 7px solid color-mix(in srgb, var(--main), #1c140e 32%); border-radius: 50%; background: var(--main); color: var(--main-ink); font: 400 var(--t-title)/1.1 var(--display); letter-spacing: .04em; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.phones-pad:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 4px; }
+.phones-taps { display: flex; justify-content: center; gap: 8px; width: 100%; margin: 16px 0 10px; }
+.phones p { text-wrap: balance; }
+.phones-taps i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,241,216,.45); }
+.phones-taps .got { background: var(--bb-accent); box-shadow: none; }
 
 /* Stars and fans (ADR-0009). */
 .stars { display: inline-flex; gap: 1px; vertical-align: -0.16em; }
@@ -310,13 +317,13 @@
  */
 @container game (orientation: portrait) and (min-width: 560px) and (min-height: 800px) {
   .pause { place-items: end center; }
-  .pause-card { width: min(560px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 24px 20px 18px; }
+  .pause-card { width: min(560px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 18px 20px 14px; }
   .pause-card :is(h2, p, small, .pause-views) { width: 100%; }
   .pause-card :is(.pause-views, small) { order: 1; }
-  .pause-card p { margin: 6px 0 12px; }
+  .pause-card p { margin: 4px 0 8px; }
   .pause-card .bb-big { width: calc(50% - 4px); min-height: 54px; margin: 0 !important; }
   .pause-views { margin: 8px 0 0; }
-  .pause-card small { margin-top: 8px; }
+  .pause-card small { margin-top: 4px; }
   .battle-card { width: min(560px, calc(100% - 32px)); max-height: calc(50cqh - var(--bottom) - 8px); }
 }
 @container game (orientation: landscape) and (min-width: 800px) and (min-height: 481px) {

@@ -39,7 +39,7 @@ const LOAD_WAIT_MS = 1500;
 const soon = (job: Promise<unknown>) => Promise.race([job, new Promise((r) => setTimeout(r, LOAD_WAIT_MS))]).then(() => {});
 
 export interface Drums extends DrumKit {
-  /** The player's own hit, right now: the shortest way to the speaker. */
+  /** The player's own hit, right now: the shortest way to the speaker. Silent through wireless headphones. */
   tap: (kit: InstrumentKind, pad: Pad) => void;
   /** A note of the backing, `length` seconds long. */
   note: (voice: BackingVoice, midi: number, at: number, length: number) => void;
@@ -49,6 +49,8 @@ export interface Drums extends DrumKit {
   now: () => number;
   /** What is being played right now, before it reaches the speaker. Queue sound by this one. */
   clock: () => number;
+  /** Seconds before wireless headphones let the player hear what is played, as measured (`delayOf`); null without them. */
+  setWireless: (delay: number | null) => void;
   setMuted: (muted: boolean) => void;
   pause: () => void;
   resume: () => Promise<void>;
@@ -163,13 +165,14 @@ export function createMix(ctx: BaseAudioContext, muted = false) {
 }
 
 /** Call from a tap or key press: browsers keep audio off until then. */
-export function createDrums(muted = false): Drums {
+export function createDrums(muted = false, wireless: number | null = null): Drums {
   const ctx = new AudioContext({ latencyHint: 'interactive' });
   const { master, ...mix } = createMix(ctx, muted);
   // The audio clock moves in steps, a whole buffer at a time. Follow it with the page's own even one, so a tap isn't judged by a stale step.
   let ahead: number | null = null;
   const now = () => {
-    const heard = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - LOOKS_AHEAD;
+    // A measured delay has all of it in there, what the browser owns up to as well.
+    const heard = ctx.currentTime - (wireless ?? (ctx.outputLatency || ctx.baseLatency || 0) + LOOKS_AHEAD);
     if (ctx.state !== 'running') {
       ahead = null;
       return heard;
@@ -184,6 +187,9 @@ export function createDrums(muted = false): Drums {
     loadBand: (voices) => soon(loadBand(ctx, voices)),
     now,
     clock: () => ctx.currentTime,
+    // Through wireless headphones your own drum would come as an echo.
+    tap: (kit, pad) => void (wireless === null && mix.tap(kit, pad)),
+    setWireless: (delay) => void (wireless = delay),
     setMuted: (m) => void master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02),
     pause: () => void ctx.suspend(),
     resume: () => ctx.resume(),

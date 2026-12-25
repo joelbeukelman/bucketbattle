@@ -35,7 +35,7 @@ export function ArcadeGame({ stop, ...rest }: PlayProps<StopOf<'march'>>) {
   const begin = () => {
     const course = courseOf(stop, Math.floor(performance.now()) + 1);
     Object.assign(show, { on: 'play', course, march: FRESH, hit: { lane: 1, at: -9 }, record: false });
-    run.current = { start: audio.now() + (ROWS + COUNT) * course.waves[0]!.step, thump: -(ROWS + COUNT), lags: [], ahead: null };
+    run.current = { start: audio.clock() + (ROWS + COUNT) * course.waves[0]!.step, thump: -(ROWS + COUNT), lags: [], ahead: null };
     setSeen({ score: 0, lives: LIVES });
     setOn('play');
     stand.setPicked(null);
@@ -63,7 +63,7 @@ export function ArcadeGame({ stop, ...rest }: PlayProps<StopOf<'march'>>) {
       // The march itself: two feet, a thump every other step, quicker every wave.
       const r = run.current;
       for (; ; r.thump += 2) {
-        const wait = r.start + stepTime(show.course, r.thump) - audio.now();
+        const wait = r.start + stepTime(show.course, r.thump) - audio.clock();
         if (wait > AHEAD) break;
         if (wait > -0.05) audio.thing(r.thump % 4 ? 'stamp' : 'stomp', Math.max(0, wait));
       }
@@ -86,7 +86,7 @@ export function ArcadeGame({ stop, ...rest }: PlayProps<StopOf<'march'>>) {
   }, []);
 
   const tap = (i: number, at: number) => {
-    strike(i);
+    strike(i, true);
     if (show.on !== 'play' || !audio.steady) return;
     const r = run.current;
     const lean = r.lags.length < 4 ? 0 : Math.max(-0.08, Math.min(0.08, r.lags.reduce((a, b) => a + b, 0) / r.lags.length));

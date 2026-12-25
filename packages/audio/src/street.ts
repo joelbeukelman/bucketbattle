@@ -137,13 +137,22 @@ export class StreetAudio {
     this.radio?.hold(on || this.paused);
   }
 
+  /** Seconds before wireless headphones let you hear what is played, as measured (`delayOf`); null without them. */
+  wireless: number | null = null;
+
+  /** Groove time as you hear it. Everything you see, and every tap, goes by this. */
   now(): number {
+    return this.clock() - (this.ctx?.state === 'running' ? (this.wireless ?? 0) : 0);
+  }
+
+  /** Groove time as the sound card has it: what is queued goes by this. */
+  clock(): number {
     return this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime + this.offset : performance.now() / 1000;
   }
 
-  /** Seconds before what is played is heard: a speaker is always a little behind. */
+  /** Seconds before what is played is heard: a speaker is always a little behind. What was measured is in `now()` already. */
   get late(): number {
-    return this.ctx ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0;
+    return this.ctx && this.wireless === null ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0;
   }
 
   /** False while the sound is held or waking up: `now()` jumps when it comes back. */
@@ -181,7 +190,7 @@ export class StreetAudio {
     this.duck();
     this.radio.hold(this.radioHeld || this.paused);
     this.radio.tune(this.songs);
-    this.scheduledTo = this.now();
+    this.scheduledTo = this.clock();
     this.timer = window.setInterval(() => this.pump(), 30);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
@@ -247,7 +256,7 @@ export class StreetAudio {
   private pump() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    const now = this.now();
+    const now = this.clock();
     // After a suspend, skip what was missed instead of playing it all at once.
     const from = Math.max(this.scheduledTo, now);
     const to = now + LOOKAHEAD;
@@ -305,7 +314,8 @@ export class StreetAudio {
   }
   /** Your own drums out on the street, right now. */
   strike(drum: InstrumentKind, pad: 'low' | 'high') {
-    if (this.ready() !== null) this.yours.hit(drum, pad);
+    // Through wireless headphones it would come as an echo.
+    if (this.wireless === null && this.ready() !== null) this.yours.hit(drum, pad);
   }
   /** Get those drums' recordings ready. */
   tune(drum: InstrumentKind) {

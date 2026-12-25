@@ -45,7 +45,7 @@ export function DanceGame({ stop, ...rest }: PlayProps<StopOf<'steps'>>) {
   }, [shown, paused, round]);
 
   const tap = (i: number, at: number) => {
-    strike(i);
+    strike(i, true);
     // The next one to hit is marked, not the last.
     stand.setPicked(null);
     setShown(null);
@@ -55,7 +55,7 @@ export function DanceGame({ stop, ...rest }: PlayProps<StopOf<'steps'>>) {
     const d = tapFoot(step.feet, beat, latest.current, foot, at);
     latest.current = d;
     // A tick for every other tap, from where your feet are: something to lean on, never something to chase.
-    if (d.at % 2 === 1) audio.thing('knock', Math.max(0, beat * 2 - since(at)));
+    if (d.at % 2 === 1) audio.thing('knock', Math.max(0, beat * 2 - since(at) - (audio.wireless ?? 0)));
     if (d.slip && d.at < 2) setSlip(true);
     else if (d.at > 1) setSlip(false);
     if (!learned(step.feet, d)) return setDance(d);

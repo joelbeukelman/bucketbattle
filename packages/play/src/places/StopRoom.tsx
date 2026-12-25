@@ -108,7 +108,7 @@ function Hold({ stop, ...rest }: PlayProps<StopOf<'hold'>>) {
     if (now) stand.setPicked(stop.things.findIndex((t) => t.id === now.thing));
   }, [round]);
   const tap = (i: number, at: number) => {
-    const id = strike(i);
+    const id = strike(i, true);
     if (id !== now?.thing) return;
     const between = at - last.current;
     last.current = at;
@@ -163,16 +163,19 @@ function Answer({ stop, ...rest }: PlayProps<StopOf<'answer'>>) {
     if (turn !== 'call' || paused || !call) return;
     taps.current = [];
     setAt(0);
-    const timers = call.map(([step, id], n) => {
+    const late = audio.wireless ?? 0;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    call.forEach(([step, id], n) => {
       const wait = 0.7 + (step - call[0]![0]) * stepOf(stop);
-      return setTimeout(() => {
-        audio.thing(soundOf(stop, id)!);
+      timers.push(setTimeout(() => audio.thing(soundOf(stop, id)!), wait * 1000));
+      // Seen when it is heard.
+      timers.push(setTimeout(() => {
         stand.hits.current[id] = performance.now();
         stand.setPicked(stop.things.findIndex((t) => t.id === id));
         setAt(n + 1);
-      }, wait * 1000);
+      }, (wait + late) * 1000));
     });
-    const over = 0.7 + (call.at(-1)![0] - call[0]![0] + 1.5) * stepOf(stop);
+    const over = 0.7 + late + (call.at(-1)![0] - call[0]![0] + 1.5) * stepOf(stop);
     timers.push(setTimeout(() => (setTurn('yours'), setAt(0), stand.setPicked(null)), over * 1000));
     return () => timers.forEach(clearTimeout);
   }, [turn, round, paused]);
@@ -184,7 +187,7 @@ function Answer({ stop, ...rest }: PlayProps<StopOf<'answer'>>) {
   const tap = (i: number, when: number) => {
     // Let them finish.
     if (turn === 'call') return;
-    const id = strike(i);
+    const id = strike(i, true);
     if (turn !== 'yours' || !call) return;
     taps.current.push({ id, at: when });
     const said = echo(call, stepOf(stop), taps.current);

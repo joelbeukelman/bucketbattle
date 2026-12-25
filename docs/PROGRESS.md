@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 63: Wireless headphones
+- User: Bluetooth was what made the timing feel off; build a mode for it. Built on the timing fix of session 58b.
+- Pause menu, Wireless headphones: tap along with a click eight times and the game measures how late you hear (up to about 0.6 s). A web page can't tell that Bluetooth is in use, so it is a switch, remembered on the device with the last measurement.
+- While it is on, the note lane, the judging, busking and the side stops go by what you hear; your own drum is seen and not heard. Teacher, band and metronome play on. In side stops where you choose things instead of drumming, a tap still sounds.
+- `delayOf` (`packages/battle/src/wireless.ts`) has the measuring; `Drums.setWireless` and `StreetAudio.wireless` take it. In both, `now()` is what you hear and `clock()` is what sound is queued by.
+- New `pnpm wireless-check`: plays as someone who hears 280 ms late. With the mode the lane is 5 ms from the sound, without it 249 ms. `WIRELESS=280` does the same for `busk-check` and `shop-check`.
+- Open: not tried on real headphones. In Heel & Toe's "Show me" the shoes still move before you hear them. Steps, doors and menu sounds stay late; nothing waits for them. The studio's lesson page has no such mode.
+
 ## 2026-12-25 — Session 61: A game each for three places
 - User: the games in the stores look very derivative. True: four games over twelve rooms. Agreed: one action per room. First Extra Life, Heel & Toe and Bold Type, then the rest after the user has played these.
 - Extra Life: visitors in three lanes on seven rhythms, 30 waves up to 1.6 times as fast, lives, streaks, a best score (`march.ts`). The screen is a 96 pixel wide picture drawn every frame, one call.

@@ -4,6 +4,7 @@ import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
 import { play } from '../sound';
+import { waitFor } from '../wireless';
 import { atRest, BattleStage, usePlayerDrums, type Performance } from './BattleStage';
 import { starsOf, type Gear } from '../career';
 import { Stars } from '../hud/Stars';
@@ -19,6 +20,8 @@ const percent = (s: number) => `${Math.round(s * 100)}%`;
 
 /** How far off this player's taps sit on this phone (see `lagOf`). Kept from battle to battle. */
 let lag = 0;
+/** The delay of the wireless headphones that `lag` came on top of. */
+let lagWith: number | null = null;
 
 interface Run {
   drums: Drums;
@@ -114,7 +117,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
   const start = async (practise: number | null = null) => {
     stop();
     show.current = atRest();
-    const drums = createDrums(useGame.getState().muted);
+    const drums = createDrums(useGame.getState().muted, waitFor(useGame.getState()));
     const mine: Run = { drums, player: null, hits: [] };
     run.current = mine;
     setAwake(false);
@@ -193,6 +196,16 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
     return () => void run.current?.drums.resume().catch(() => {});
   }, [paused]);
   useEffect(() => run.current?.drums.setMuted(muted), [muted]);
+  // Headphones on or off, from the pause menu. The clock jumps by the difference; what you already played moves along.
+  const wireless = useGame(waitFor);
+  useEffect(() => {
+    if (wireless !== lagWith) [lag, lagWith] = [0, wireless];
+    const r = run.current;
+    const was = r?.player?.time() ?? 0;
+    r?.drums.setWireless(wireless);
+    const jump = (r?.player?.time() ?? 0) - was;
+    if (r && jump) r.hits = r.hits.map((h) => ({ ...h, time: h.time + jump }));
+  }, [wireless]);
   useEffect(() => {
     const onHide = () => document.hidden && run.current && useGame.getState().setPaused(true);
     document.addEventListener('visibilitychange', onHide);

@@ -1,8 +1,8 @@
 /**
  * Where the controls are, on every kind of screen. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm ui-check [outDir] [url] [home|street|ask]
- * Home, the character creator, the street, the radio, the map, the pause menu, a rematch and the battle cards, with the camera, corners and home bar of each
+ *   pnpm ui-check [outDir] [url] [home|street|phones|ask]
+ * Home, the character creator, the street, the radio, the map, the pause menu and its wireless headphones, a rematch and the battle cards, with the camera, corners and home bar of each
  * device simulated: fails when a control is outside its safe area, smaller than 44 px, or on top of another one, and when a control or
  * a panel lies across the fold of an open iPhone Duo (always the middle of the long side).
  * Also taps a musician you have beaten: you walk over and are asked to battle. The iPhone Duo's sizes are not confirmed by Apple.
@@ -11,7 +11,7 @@ import { chromium, type Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const [out = 'docs/progress/ui', base = 'http://localhost:5173/'] = process.argv.slice(2);
-/** Only some of it: home, street or ask. */
+/** Only some of it: home, street, phones or ask. */
 const only = process.argv[4];
 mkdirSync(out, { recursive: true });
 type Insets = [top: number, right: number, bottom: number, left: number];
@@ -119,6 +119,26 @@ async function street() {
   await page.close();
 }
 
+/** Setting up wireless headphones, from the pause menu. */
+async function phones() {
+  const { page, everywhere } = await open('&map=level-02');
+  await page.waitForFunction('window.__bb && window.__bbStats');
+  await page.getByRole('button', { name: 'Pause' }).tap();
+  await page.getByRole('button', { name: 'Wireless headphones: off' }).tap();
+  await everywhere('phones', '.pause');
+  await page.getByRole('button', { name: 'Start' }).tap();
+  await page.locator('.phones-pad').waitFor();
+  await everywhere('phones-tap', '.pause');
+  // Nobody tapped: it gives up and says so.
+  await page.getByRole('button', { name: 'Try again' }).waitFor();
+  await page.getByRole('button', { name: 'Back' }).tap();
+  await page.evaluate(`window.__bb.game().setWireless({ on: true, delay: 0.24 })`);
+  await everywhere('phones-on', '.pause');
+  await page.getByRole('button', { name: 'Turn off' }).tap();
+  await page.getByRole('button', { name: 'Back' }).tap();
+  await page.close();
+}
+
 /** Stand by the first musician, so many metres away. */
 const near = (page: Page, away: number) => page.evaluate(`{ const { encounters, teleport } = window.__bb; const { at } = encounters.find((e) => e.label === 'Deuce'); teleport(at[0] + ${away}, at[1] + ${away}); }`);
 
@@ -156,7 +176,7 @@ async function ask() {
 }
 
 const want = (part: string) => !only || only === part;
-await Promise.all([want('home') && home(), (async () => (want('street') && (await street()), want('ask') && (await ask())))()]);
+await Promise.all([want('home') && home(), want('phones') && phones(), (async () => (want('street') && (await street()), want('ask') && (await ask())))()]);
 await browser.close();
 if (errors.length) {
   console.error(`UI CHECK FAILED\n- ${[...new Set(errors)].join('\n- ')}`);

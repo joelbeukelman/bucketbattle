@@ -10,7 +10,7 @@
  * inside and back on outside, and the beat is still there next time.
  * stops, on a phone: goes in at every other side stop's door, slips once, does what is asked, and fails unless it pays once and is saved.
  * look, in every shop on every kind of screen with the safe areas simulated: fails when a control or a pair is outside, small, covered or
- * across the fold of an open Duo. Saves pictures, twice as sharp with SCALE=2. Takes about three minutes.
+ * across the fold of an open Duo. Saves pictures, twice as sharp with SCALE=2. Takes about three minutes. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -27,6 +27,7 @@ async function open(options: object, before?: () => void): Promise<Page> {
   const page = await (await browser.newContext({ ...options, deviceScaleFactor: Number(process.env.SCALE ?? 1) })).newPage();
   page.setDefaultTimeout(40000);
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
+  if (process.env.WIRELESS) await page.addInitScript(`localStorage.setItem('bb-wireless', '{"on":true,"delay":${Number(process.env.WIRELESS) / 1000}}')`);
   await page.addInitScript('window.__name = (f) => f');
   await page.addInitScript((earned) => {
     if (!localStorage.getItem('bb-save-v2')) localStorage.setItem('bb-save-v2', JSON.stringify({ games: [{ id: 'g', who: 'pocket', world: 'world.nyc.level-02', purse: { earned } }] }));

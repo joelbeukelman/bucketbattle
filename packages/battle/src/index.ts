@@ -6,3 +6,4 @@ export * from './lesson';
 export * from './player';
 export * from './tap';
 export * from './stars';
+export * from './wireless';
