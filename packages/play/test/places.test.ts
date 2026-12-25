@@ -114,7 +114,7 @@ describe('what the other stops ask (ADR-0015)', () => {
 
 describe('the room', () => {
   it.each([[370, 520], [343, 330], [434, 320], [480, 360], [634, 400], [440, 560], [800, 520], [570, 700], [690, 780]])('has wares big enough to tap on %i by %i, all in view and none over another', (w, h) => {
-    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things]] as const) {
+    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things], ...stops.flatMap((stop) => (SETS[stop.kind]?.plan ? [[SETS[stop.kind]!.plan!(w, h), stop.things] as const] : []))]) {
       const { pegs, cell, view } = plan;
       expect(Math.min(...cell) * Math.min(w / view.width, h / view.height)).toBeGreaterThanOrEqual(44);
       expect(pegs).toHaveLength(wares.length);

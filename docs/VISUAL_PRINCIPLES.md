@@ -114,6 +114,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   facet strays slightly in value, metal catches the light in patches, shadows gather in violet where things meet the floor, and big walls darken into their corners.
   Shapes come from their outline (a boot, a pot, a cleaver), not from two boxes. All of it is in `RoomKit` (`places/sets/craft.ts`), so no room does it by itself. The Constant's
   showroom is the exception on purpose: `MACHINE_MADE`, everything identical, until somebody tapes a poster over the screen (W9). — check: a character and the counter in one close-up look made by the same hand.
+- **F8 No two rooms share a layout** (user, 2026-12-25: rooms different from each other, with more detail). Covered up, words and colours aside, you should still know which room it is: each has one big thing that is only there, its own way of showing what you tap, its own light, floor and side walls. Repeat a prop from another room only if that is the joke.
 
 ## UI (HUD, map, studio)
 - **U1 Tokens only.** Colors, radii, spacing, type come from `packages/ui` tokens.
@@ -139,6 +140,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
 
 ## Change log
 - 2026-12-25: F7 added: rooms at the characters' level of finish (user).
+- 2026-12-25: F8 added: no two rooms share a layout (user).
 - 2026-12-25: U7 added: layouts for iPad and iPhone Duo.
 - 2026-12-24: U2, U4 and U6 made quieter for iOS, in the spirit of Monument Valley: no A and B, fewer things on the street, flat cream button, six text sizes, safe areas on every side (user).
 - 2026-12-24: U6 added: glass UI in the game's colours, titles in the wordmark's lettering (user, from a reference kit).

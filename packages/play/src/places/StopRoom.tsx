@@ -22,7 +22,7 @@ import type { RoomProps } from './Visit';
 type Hits = MutableRefObject<Record<string, number>>;
 
 /** One thing on its shelf. It jumps each time it sounds, in the loop or under your finger. */
-function Thing({ id, def, hand, at, hits, off }: { id: string; def: Model; hand: StopSet['hand']; at: [number, number]; hits: Hits; off?: boolean }) {
+function Thing({ id, def, hand, at, out = 0, size = 1, hits, off }: { id: string; def: Model; hand: StopSet['hand']; at: [number, number]; out?: number; size?: number; hits: Hits; off?: boolean }) {
   const { body, moving, part } = useMemo(() => ({ body: model(def.body, hand), moving: def.part && model(def.part.draw, hand), part: def.part }), [def, hand]);
   useEffect(() => () => [body, moving].forEach((g) => (g?.lit.dispose(), g?.glow?.dispose())), [body, moving]);
   const all = useRef<THREE.Group>(null!);
@@ -55,7 +55,7 @@ function Thing({ id, def, hand, at, hits, off }: { id: string; def: Model; hand:
     </>
   );
   return (
-    <group position={[at[0], at[1] - 0.27, 0.11]}>
+    <group position={[at[0], at[1] - 0.27 * size, 0.11 + out]} scale={size}>
       <group ref={all}>
         {paint(body)}
         {moving && (
@@ -83,7 +83,7 @@ function Set({ plan, set, stop, loop, done, hits, off }: { plan: RoomPlan; set: 
     <>
       <Furniture plan={plan} furnish={set.furnish} />
       {stop.things.map(({ id }, i) => (
-        <Thing key={id} id={id} def={set.things[id]!} hand={set.hand} at={plan.pegs[i]!} hits={hits} off={off?.has(id)} />
+        <Thing key={id} id={id} def={set.things[id]!} hand={set.hand} at={plan.pegs[i]!} out={plan.out} size={plan.size} hits={hits} off={off?.has(id)} />
       ))}
       {Extra && <Extra plan={plan} step={stepOf(stop)} done={done} />}
     </>
@@ -108,6 +108,7 @@ function Stand({ props: { place, stop, onLeave, onReady }, used, loop, hits, rem
   const { gear, purse } = useGame(useShallow((s) => ({ gear: s.gear, purse: s.purse })));
   const you = useMemo(() => carrying(player, sticksOf(gear, purse)), [player, gear, purse.sticks]);
   const set = SETS[place.kind]!;
+  const planFor = useMemo(() => set.plan ?? ((w: number, h: number) => planShelves(stop.things.length, w, h)), [set, stop]);
   // No radio in here: that is the point.
   useEffect(() => {
     audio.holdRadio(true);
@@ -132,7 +133,7 @@ function Stand({ props: { place, stop, onLeave, onReady }, used, loop, hits, rem
       title={place.label}
       wares={stop.things.map(({ id, name, word }) => ({ id, name, yours: used(id), tag: word }))}
       room={(refs) => (
-        <RoomStage {...refs} keeper={place.keeper} you={you} picked={shop.picked} remark={remark} planFor={(w, h) => planShelves(stop.things.length, w, h)} light={set.light} onReady={onReady}>
+        <RoomStage {...refs} keeper={place.keeper} you={you} picked={shop.picked} remark={remark} planFor={planFor} light={set.light} onReady={onReady}>
           {(plan) => <Set plan={plan} set={set} stop={stop} loop={loop} done={done} hits={hits} off={off} />}
         </RoomStage>
       )}

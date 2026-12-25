@@ -34,12 +34,22 @@ export interface RoomStageProps {
   children: (plan: RoomPlan) => ReactNode;
   onReady: () => void;
   /** The colour of the lamps. */
-  light?: 'warm' | 'cool';
+  light?: Light;
 }
+/** `key` is the lamp that throws the shadows; `from` is where it hangs. */
 const LAMPS = {
-  warm: { back: '#3a2418', sky: '#fff2dc', ground: '#8a5a3c', key: '#ffe6c2', fill: '#fff1e0' },
-  cool: { back: '#c9d6df', sky: '#f2f7ff', ground: '#a9b7c4', key: '#eaf3ff', fill: '#eef5ff' },
-};
+  warm: { back: '#3a2418', sky: '#fff2dc', ground: '#8a5a3c', key: '#ffe6c2', fill: '#fff1e0', from: [1.6, 6, 8], power: 2.3, sun: 1.5, dust: '#fff3cf' },
+  /** Strip lights on wet tiles. */
+  bright: { back: '#7fb9b6', sky: '#f2fffb', ground: '#7fb0a8', key: '#fffbe8', fill: '#e2fbff', from: [-1.5, 7, 7], power: 2.2, sun: 1.75, dust: null },
+  /** Bulbs round mirrors. */
+  rosy: { back: '#3a1a1c', sky: '#fff0dc', ground: '#a0584c', key: '#ffe9c4', fill: '#ffdcd0', from: [0.4, 4.5, 9], power: 2.3, sun: 1.5, dust: null },
+  /** One lamp in a dark den. */
+  amber: { back: '#160e0a', sky: '#ffeed6', ground: '#6a4a3a', key: '#ffe3b8', fill: '#e8c0a0', from: [-2.2, 4.5, 8], power: 2.7, sun: 1.25, dust: '#ffd98a' },
+  /** Fire below, lanterns above. */
+  ember: { back: '#0f2224', sky: '#fff0dc', ground: '#8a5a48', key: '#ffe9cc', fill: '#ffc9a0', from: [2.8, 5, 8], power: 2.4, sun: 1.4, dust: null },
+  cool: { back: '#c9d6df', sky: '#f2f7ff', ground: '#a9b7c4', key: '#eaf3ff', fill: '#eef5ff', from: [1.6, 6, 8], power: 2.1, sun: 1.6, dust: null },
+} satisfies Record<string, { back: string; sky: string; ground: string; key: string; fill: string; from: [number, number, number]; power: number; sun: number; dust: string | null }>;
+export type Light = keyof typeof LAMPS;
 
 /** The free part of the screen, in the canvas's own pixels. */
 interface Free {
@@ -88,7 +98,8 @@ function ShopCamera({ plan, pegs, free }: { plan: RoomPlan; pegs: RoomStageProps
     const { x, y, width, height } = plan.view;
     const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const far = Math.max((height * size.height) / free.h, (width * size.height) / free.w) / 2 / half;
-    pose.current.position.set(x, y + far * 0.03, far);
+    const [right, up] = plan.eye ?? [0, 0.03];
+    pose.current.position.set(x + far * right, y + far * up, far);
     pose.current.target.set(x, y, 0);
     pose.current.fov = FOV;
     aimCamera(camera, pose.current);
@@ -98,7 +109,7 @@ function ShopCamera({ plan, pegs, free }: { plan: RoomPlan; pegs: RoomStageProps
       const el = pegs.current[i];
       if (!el) return;
       const corner = (sx: number, sy: number) => {
-        p3.set(px + (sx * plan.cell[0]) / 2, py + (sy * plan.cell[1]) / 2, 0).project(camera);
+        p3.set(px + (sx * plan.cell[0]) / 2, py + (sy * plan.cell[1]) / 2, plan.out ?? 0).project(camera);
         return [((p3.x + 1) / 2) * size.width, ((1 - p3.y) / 2) * size.height] as const;
       };
       const [[l, t], [r, b]] = [corner(-1, 1), corner(1, -1)];
@@ -129,7 +140,7 @@ function People({ keeper, you, picked, remark, plan }: Pick<RoomStageProps, 'kee
 }
 
 /** Dust in the lamplight. */
-function Motes({ plan: { walls, view } }: { plan: RoomPlan }) {
+function Motes({ plan: { walls, view }, color }: { plan: RoomPlan; color: string }) {
   const ref = useRef<THREE.InstancedMesh>(null!);
   const m4 = useMemo(() => new THREE.Matrix4(), []);
   useFrame(({ clock }) => {
@@ -145,7 +156,7 @@ function Motes({ plan: { walls, view } }: { plan: RoomPlan }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, 30]} frustumCulled={false}>
       <octahedronGeometry args={[1, 0]} />
-      <meshBasicMaterial color="#fff3cf" transparent opacity={0.6} />
+      <meshBasicMaterial color={color} transparent opacity={0.6} />
     </instancedMesh>
   );
 }
@@ -190,11 +201,11 @@ export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', childr
     <Canvas shadows dpr={[1, 2]} camera={{ fov: FOV, near: 1, far: 80 }}>
       <PlayProvider value={world}>
         <color attach="background" args={[LAMPS[light].back]} />
-        <hemisphereLight args={[LAMPS[light].sky, LAMPS[light].ground, 1.5]} />
-        <directionalLight position={[1.6, 6, 8]} color={LAMPS[light].key} intensity={2.3} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-far={24} shadow-bias={-0.0005} shadow-normalBias={0.02} />
+        <hemisphereLight args={[LAMPS[light].sky, LAMPS[light].ground, LAMPS[light].sun]} />
+        <directionalLight position={LAMPS[light].from} color={LAMPS[light].key} intensity={LAMPS[light].power} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-far={24} shadow-bias={-0.0005} shadow-normalBias={0.02} />
         <directionalLight position={[-3, 2.5, 9]} color={LAMPS[light].fill} intensity={0.8} />
         {children(plan)}
-        {light === 'warm' && <Motes plan={plan} />}
+        {LAMPS[light].dust && <Motes plan={plan} color={LAMPS[light].dust!} />}
         <People {...people} plan={plan} />
         <ShopCamera plan={plan} pegs={pegs} free={free!} />
         <Drawn onReady={onReady} />

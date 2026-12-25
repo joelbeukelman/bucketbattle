@@ -41,6 +41,7 @@ All are in level 1 and level 2.
 - `purse.stops` holds the beat left at each stop. Being there means it has paid.
 - Sounds are synthesised (`THINGS` in `packages/audio/src/street.ts`) and go round on the street's clock (`setLoop`), so what moves follows the sound. Each time they come out a little different, except the Constant's, which never vary.
 - `places/stop.ts` has the rules, `places/sets/` the rooms: one file each, with its furniture, the things you play and what moves. `sets/craft.ts` gives them their finish (F7). `DoorLoop.tsx` is the beat at the door.
+- **Every room has a shape of its own** (user, 2026-12-25). A set gives its own `plan` (`planOf`: where the things hang, how big and how far out, where people stand, where you look from, for a tall and a wide screen), its own `light` and its own floor. There is no shared counter or shelf board: Spin Cycle is a wall of machines and an ironing board, Marlow's a chair between round mirrors, Heel & Toe a den of pigeonholes with lit arches, Board & Broth a bar in front of an open kitchen, the Constant a ring of speakers in an empty white tunnel. Nino's keeps the shelves and the counter.
 - **A new stop** is an entry in `stops.json`, a file in `sets/`, a shopkeeper in `assets/data/characters`, a front in `shop-props.ts` with its `FRONTS` line in `packages/world/src/dressing.ts`, a marker in `hud/draw-map.ts`, and a lot and a place in the level. If it plays one of the four ways, no other code.
 - `pnpm shop-check` with `stops` plays every one of them by touch, `look` photographs them on ten screens.
 

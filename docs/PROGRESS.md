@@ -22,6 +22,13 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 59: Five rooms, five shapes
+- User, before merging: make the rooms different from each other and more detailed, so each feels unique. Side by side they shared one skeleton: counter left, shelf board, shelves down both sides, one light.
+- Each of the five now has its own layout, viewpoint, light, floor and side walls (F8, `planOf`), and its own big thing: a wall of washers under a washing line, a chair between mirrors in bulbs, pigeonholes full of shoes with a sewing machine at work, a copper hood over fire, a ring of speakers round one wave. The plays and words did not change.
+- Rooms cost 54k to 92k triangles and 30 to 47 calls. Nothing outdoors changed.
+- Scored against REF-009 from screenshots (0 to 3): light 3, hero 3, surfaces 3, motion 3, feedback 2 (nobody has listened to it), robust 3.
+- Open: Nino's and the record shop still share the older layout with each other; upright iPads show a lot of floor.
+
 ## 2026-12-25 — Session 58: Five more rooms, and a better finish for all of them
 - User: build as many rooms as possible overnight, the pull request waits for the morning. Then, midway: use the Art Department so the rooms match the fidelity of the characters and objects, all of them.
 - New: Spin Cycle, Marlow's Barbershop, Heel & Toe, Board & Broth and the Constant's showroom, on both levels, with four ways to play from one screen (ADR-0015).
