@@ -86,7 +86,7 @@ export function ArcadeGame({ stop, ...rest }: PlayProps<StopOf<'march'>>) {
   }, []);
 
   const tap = (i: number, at: number) => {
-    strike(i, true);
+    strike(i, 0, true);
     if (show.on !== 'play' || !audio.steady) return;
     const r = run.current;
     const lean = r.lags.length < 4 ? 0 : Math.max(-0.08, Math.min(0.08, r.lags.reduce((a, b) => a + b, 0) / r.lags.length));

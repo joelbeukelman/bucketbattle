@@ -393,6 +393,36 @@
 .stop-inks .now { box-shadow: 0 0 0 1.5px #f6efe0; }
 .stop-inks .bb-quiet { min-width: 66px; margin-right: -10px; padding: 0 8px; }
 .stop-inks .bb-quiet:disabled { opacity: .4; }
+.shop-wall.drag, .shop-wall.drag .shop-peg { touch-action: none; cursor: grab; }
+.shop-wall.drag:active, .shop-wall.drag:active .shop-peg { cursor: grabbing; }
+/* The waltz: how far through it you are, how fast, and the speed she is after. */
+.stop-bar.tempo { position: relative; overflow: hidden; }
+.stop-bar.tempo b { position: absolute; inset: 0; background: rgba(247,201,72,.26); transform-origin: left; transition: transform .2s; }
+.stop-bar.tempo span { position: relative; min-width: 0; font-variant-numeric: tabular-nums; }
+.stop-bar.tempo span:nth-of-type(2) { font-size: var(--t-button); color: #fff; }
+.stop-bar.tempo :is(s, u) { position: absolute; bottom: 5px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: #f6efe0; transition: left .2s; }
+.stop-bar.tempo u { bottom: 2px; width: 3px; height: 15px; margin-left: -1px; border-radius: 2px; background: var(--bb-accent); }
+/* Three drums: how far from in step, and how long they have held it. */
+.stop-bar.tempo.dial u { left: 50%; bottom: 0; top: 0; height: auto; width: 19%; margin-left: -9.5%; border-radius: 0; background: rgba(247,201,72,.2); }
+.stop-bar.tempo.dial s { bottom: calc(50% - 8px); width: 16px; height: 16px; margin-left: -8px; background: #7fe0d0; box-shadow: 0 0 0 2px rgba(30,22,18,.6); transition: none; z-index: 1; }
+.stop-bar.tempo.dial s.other { background: var(--bb-accent); }
+.stop-bar.strokes em { flex: none; width: 24px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: rgba(255,241,216,.16); font: 700 17px/1 var(--quiet); }
+.stop-bar.strokes em.got { background: #f6efe0; color: var(--main-ink); }
+.stop-bar.strokes.yours em.got { background: var(--bb-accent); }
+/* What lands when: a row for each pot, outlined where she hums it. */
+.stop-drips { display: flex; gap: 8px; margin-top: 10px; padding: 7px 10px; border-radius: 13px; background: var(--well); box-shadow: var(--well-edge); }
+.stop-drips > div:first-child { display: grid; grid-template-rows: repeat(4, 14px); gap: 2px; }
+.stop-drips b { font: 600 11px/14px var(--quiet); opacity: .75; }
+.stop-drips b.right { opacity: 1; color: var(--bb-accent); }
+.stop-drips > div:last-child { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.stop-drips span { display: grid; grid-template-rows: repeat(4, 14px); gap: 2px; border-radius: 5px; }
+.stop-drips span.now { background: rgba(255,241,216,.2); }
+.stop-drips i { align-self: center; justify-self: center; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; }
+.stop-drips i.want { box-shadow: 0 0 0 1.5px rgba(255,241,216,.75); }
+.stop-drips .pot0.on { background: #f3c13f; }
+.stop-drips .pot1.on { background: #ee8a5a; }
+.stop-drips .pot2.on { background: #74c4e4; }
+.stop-drips .pot3.on { background: #6cc07e; }
 .shop-peg kbd { display: none; margin-left: 5px; font: inherit; opacity: .55; }
 @media (hover: hover) { .shop-peg kbd { display: inline; } }
 .stop-bar .now { background: var(--bb-accent); color: var(--main-ink); }

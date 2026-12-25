@@ -45,7 +45,7 @@ export function DanceGame({ stop, ...rest }: PlayProps<StopOf<'steps'>>) {
   }, [shown, paused, round]);
 
   const tap = (i: number, at: number) => {
-    strike(i, true);
+    strike(i, 0, true);
     // The next one to hit is marked, not the last.
     stand.setPicked(null);
     setShown(null);

@@ -1,9 +1,12 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type { PropKit } from '../../scene/props';
 import type { RoomPlan } from '../plan';
 import type { Light } from '../RoomStage';
+import type { Course } from '../board';
+import type { Film } from '../film';
 import type { Inks } from '../poster';
+import type { Trim } from '../trim';
 import type { MarchShow } from './arcade-screen';
 import { HANDMADE, RoomKit, type Hand } from './craft';
 
@@ -18,6 +21,18 @@ export interface Show {
   march?: MarchShow;
   /** What is on the sheet, and which step is going by. */
   poster?: { inks: Inks; title: string; printed: boolean; now: () => number };
+  /** Chalk that follows your hand, and the beat it goes to next. */
+  chalk?: MutableRefObject<{ trail: { x: number; y: number; at: number }[]; next: number }>;
+  /** The sign you are following, and how much of it is lit, from 0 to 1. */
+  glass?: MutableRefObject<{ id: string | null; lit: number }>;
+  /** A drip over each place, every so many steps, and the time in steps. */
+  drips?: { every: readonly number[]; now: () => number };
+  /** The film on the sheet. */
+  film?: Film;
+  /** What is coming along the board, how far in we are, and what has been cut. */
+  board?: MutableRefObject<{ course: Course; across: number; t: number; cut: (veg: number, mark: number, who: number) => boolean } | null>;
+  /** The hair, and how it will end up. */
+  hair?: MutableRefObject<{ trim: Trim; cut: string }>;
 }
 /** How a side stop looks. What you do there is in stops.json. */
 export interface StopSet {

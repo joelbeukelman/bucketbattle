@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyPose, buildCharacter, createLife, type Gesture, type Mood } from '@bb/characters';
 import type { CharacterDef } from '@bb/schema';
@@ -11,6 +11,7 @@ import { ownMaterials } from '../scene/city-material';
 import { Freeze } from '../scene/Freeze';
 import { Stats } from '../scene/Stats';
 import type { RoomPlan, View } from './plan';
+import type { Ray } from './ShopFrame';
 
 /** Something the shopkeeper answers. A new object every time. */
 export interface Remark {
@@ -31,6 +32,8 @@ export interface RoomStageProps {
   view: RefObject<HTMLElement>;
   /** One button per thing on the wall, laid over it every frame. */
   pegs: MutableRefObject<(HTMLElement | null)[]>;
+  /** Filled in here: where on the wall a finger is. */
+  ray?: Ray;
   /** The room for the free part of the screen, in pixels. */
   planFor: (width: number, height: number) => RoomPlan;
   /** The room itself and what is on the wall. */
@@ -38,8 +41,8 @@ export interface RoomStageProps {
   onReady: () => void;
   /** The colour of the lamps. */
   light?: Light;
-  /** Go in close, where the room has something to watch. */
-  near?: boolean;
+  /** Go in close, where the room has something to watch, or to this part of it. */
+  near?: boolean | ((plan: RoomPlan) => View);
   /** Somebody is tap dancing. */
   dance?: Dancing;
 }
@@ -126,12 +129,23 @@ function Standing({ def, seed, at, turn, looks, remark, feet }: { def: Character
 }
 
 /** Keeps the room inside the free part of the screen and the buttons on what is for sale. */
-function ShopCamera({ plan, pegs, free, near }: { plan: RoomPlan; pegs: RoomStageProps['pegs']; free: Free; near?: boolean }) {
+function ShopCamera({ plan, pegs, ray, free, near }: Pick<RoomStageProps, 'pegs' | 'ray' | 'near'> & { plan: RoomPlan; free: Free }) {
   const seen = useRef<{ plan: RoomPlan; view: View }>();
   const pose = useRef(cameraPose());
   const p3 = useMemo(() => new THREE.Vector3(), []);
+  const { camera: eye, gl } = useThree();
+  useEffect(() => {
+    if (!ray) return;
+    ray.current = (px, py) => {
+      const box = gl.domElement.getBoundingClientRect();
+      p3.set(((px - box.left) / box.width) * 2 - 1, 1 - ((py - box.top) / box.height) * 2, 0.5).unproject(eye).sub(eye.position);
+      const t = ((plan.out ?? 0) + 0.12 - eye.position.z) / p3.z;
+      return [eye.position.x + p3.x * t, eye.position.y + p3.y * t];
+    };
+    return () => void (ray.current = null);
+  }, [plan, eye, gl, ray]);
   useFrame(({ camera, size }, dt) => {
-    const want = (near && plan.close) || plan.view;
+    const want = typeof near === 'function' ? near(plan) : (near && plan.close) || plan.view;
     // There at once when the room is new, or for anybody who would rather not be moved about.
     if (seen.current?.plan !== plan || reducedMotion()) seen.current = { plan, view: { ...want } };
     const view = seen.current!.view;
@@ -223,7 +237,7 @@ export function Furniture({ plan, furnish }: { plan: RoomPlan; furnish: (plan: R
 }
 
 /** A room from inside: its own small scene, so the street's budget (ADR-0008) is not touched. */
-export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', near, children, ...people }: RoomStageProps) {
+export function RoomStage({ view, pegs, ray, onReady, planFor, light = 'warm', near, children, ...people }: RoomStageProps) {
   const world = usePlay();
   const [free, setFree] = useState<Free | null>(null);
   useEffect(() => {
@@ -249,7 +263,7 @@ export function RoomStage({ view, pegs, onReady, planFor, light = 'warm', near, 
         {children(plan)}
         {LAMPS[light].dust && <Motes plan={plan} color={LAMPS[light].dust!} />}
         <People {...people} plan={plan} />
-        <ShopCamera plan={plan} pegs={pegs} free={free!} near={near} />
+        <ShopCamera plan={plan} pegs={pegs} ray={ray} free={free!} near={near} />
         <Drawn onReady={onReady} />
         <Freeze />
         <Stats />

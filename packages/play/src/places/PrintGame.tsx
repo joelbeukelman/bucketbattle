@@ -27,7 +27,7 @@ export function PrintGame({ stop, ...rest }: PlayProps<StopOf<'layer'>>) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const tap = (i: number, at: number) => {
-    strike(i, true);
+    strike(i, 0, true);
     if (!audio.steady) return;
     const step = stepOf(stop);
     const t = audio.now() - audio.late - since(at);
