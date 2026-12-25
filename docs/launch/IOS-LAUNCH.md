@@ -63,7 +63,7 @@ The plan was always Capacitor (ARCHITECTURE.md §1 and §8): the same web build,
 | What | Cost | Who pays |
 |---|---|---|
 | Apple Developer Program | US$99 a year | Joel |
-| Domain (top pick playbucketbattle.com) | $10 first year, then $22 a year (Squarespace, 2026-12-25) | Joel |
+| Domain (for example playbucketbattle.com) | $10 first year, then $22 a year (Squarespace, 2026-12-25) | Joel |
 | Squarespace site plan | shown at checkout; Basic has no custom code, Core and up do | Joel |
 | A Mac with Xcode, or a hosted Mac build service | if you don't have one | Joel |
 | Lawyer review of the legal pages | optional, recommended | Joel |

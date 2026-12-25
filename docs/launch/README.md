@@ -12,7 +12,7 @@ Started 2026-12-25 (task from Joel: a domain, a one-screen download page on Squa
 ## Domain options (Squarespace, checked 2026-12-25)
 | Domain | First year | Renewal | Note |
 |---|---|---|---|
-| playbucketbattle.com | $10 | $22/yr | Top pick: a .com, and it says what to do |
+| playbucketbattle.com | $10 | $22/yr | A .com, and it says what to do |
 | bucketbattle.app | $30 | $30/yr | Short and fits an app; .app sites must use HTTPS (Squarespace does) |
 | bucketbattles.com | $10 | $22/yr | Plural is easy to mistype |
 | bucketbattle.com | taken | | |
