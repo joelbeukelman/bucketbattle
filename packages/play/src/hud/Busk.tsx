@@ -91,7 +91,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
     let last = 0;
     raf = requestAnimationFrame(frame);
     // For tools: when the beats are, and who has paid.
-    if (import.meta.env.DEV) (window as any).__bbBusk = { plan: () => plan, step, listeners, paid: counted, now: () => audio.now(), steady: () => audio.steady, steady: () => audio.steady };
+    if (import.meta.env.DEV) (window as any).__bbBusk = { plan: () => plan, step, listeners, paid: counted, now: () => audio.now(), steady: () => audio.steady };
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(last);
