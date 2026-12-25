@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { reducedMotion } from '../battle/transition';
 import { RECORDS } from '../radio/stations';
-import { PropKit } from '../scene/props';
+import { RoomKit } from './sets/craft';
 import { coverOf } from './covers';
 import type { RoomPlan } from './plan';
 import { Furniture } from './RoomStage';
@@ -22,8 +22,8 @@ const SHELF = ['#c9563f', '#2f6f9a', '#e0b060', '#3f8a6a', '#6a5a8a'];
  * above them, posters up to a red ceiling edge, grey carpet and one tube light. Nothing on the walls is a real record or band.
  */
 function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
-  const solid = new PropKit();
-  const calm = new PropKit();
+  const solid = new RoomKit();
+  const calm = new RoomKit();
   const [west, east] = walls;
   const [xs, ys] = [pegs.map((p) => p[0]), pegs.map((p) => p[1])];
   const [left, right] = [Math.min(...xs) - cell[0] * 0.5, Math.max(...xs) + cell[0] * 0.5];
@@ -38,8 +38,8 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   calm.box(room, 0.02, DEEP, CARPET, [middle, -0.02, DEEP / 2]);
   // Lit by the tube below it, not by the lamps out here.
   calm.box(room, 0.05, DEEP, CEILING, [middle, top, DEEP / 2], undefined, 0.8);
-  calm.box(room, top, 0.1, PLASTER, [middle, 0, -0.12]);
-  for (const x of walls) calm.box(0.1, top, DEEP, PLASTER, [x, 0, DEEP / 2]);
+  calm.sheet(room, top, PLASTER, [middle, top / 2, -0.07]);
+  for (const [x, turn] of [[west + 0.05, 1], [east - 0.05, -1]] as const) calm.sheet(DEEP, top, PLASTER, [x, top / 2, DEEP / 2], [0, (turn * Math.PI) / 2, 0]);
   calm.box(room, 0.12, 0.08, TRIM, [middle, top - 0.12, -0.04]);
   for (const x of walls) calm.box(0.18, 0.12, DEEP, TRIM, [x, top - 0.12, DEEP / 2]);
   // One tube light, running into the room.
@@ -47,7 +47,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   calm.box(0.1, 0.06, 2.4, '#fff6e0', [middle, top - 0.14, 2.6], undefined, 1.6);
 
   /** A bin of sleeves, front to the room, `w` wide along its wall. */
-  const bin = (k: PropKit, x: number, y: number, z: number, w: number, d: number, h: number, sign: string) => {
+  const bin = (k: RoomKit, x: number, y: number, z: number, w: number, d: number, h: number, sign: string) => {
     k.box(w, h, 0.04, PINE, [x, y, z + d]);
     k.box(w, 0.05, 0.06, PINE_DARK, [x, y + h - 0.02, z + d]);
     for (const s of [-1, 1]) k.box(0.04, h, d, PINE_DARK, [x + (s * w) / 2, y, z + d / 2]);
@@ -60,7 +60,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
       k.box(w - 0.1, h + (divider ? 0.12 : pick(3) * 0.012), 0.026, divider ? CREAM : i === n - 1 ? SHELF[pick(SHELF.length)]! : PAPER[pick(PAPER.length)]!, [x + (pick(3) - 1) * 0.008, y + 0.03, z + 0.04 + i * 0.05], [-0.1, 0, 0]);
     }
   };
-  const tapes = (k: PropKit, x: number, y: number, w: number, h: number) => {
+  const tapes = (k: RoomKit, x: number, y: number, w: number, h: number) => {
     k.box(w, h, 0.05, RACK, [x, y, 0.02]);
     for (const s of [-1, 1]) k.box(0.05, h + 0.04, 0.16, PINE_DARK, [x + (s * w) / 2, y, 0.07]);
     for (const at of [0, h]) k.box(w + 0.05, 0.04, 0.16, PINE_DARK, [x, y + at, 0.07]);
@@ -69,7 +69,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
       for (let r = 0; r < rows; r++) if (pick(9)) k.box(w / cols - 0.03, 0.042, 0.06, PAPER[pick(PAPER.length)]!, [x - w / 2 + (c + 0.5) * (w / cols), y + 0.03 + r * ((h - 0.03) / rows), 0.07]);
   };
   /** Made-up gigs: a flat ground and one simple shape. */
-  const poster = (k: PropKit, x: number, y: number, w: number, h: number, z = 0) => {
+  const poster = (k: RoomKit, x: number, y: number, w: number, h: number, z = 0) => {
     const [ground, a, b] = ([['#c23b3b', '#f6efe0', '#e6b64a'], [TEAL, '#e6b64a', '#f6efe0'], [INK, '#d98fa8', '#e6b64a'], ['#e6b64a', '#2b3a4a', '#c23b3b'], ['#efe2c4', PLUM, '#c9563f'], [PLUM, '#e6b64a', '#f6efe0']] as const)[pick(6)]!;
     k.box(w, h, 0.02, ground, [x, y, z + 0.02]);
     const cx = x;
@@ -190,7 +190,7 @@ function Sleeve({ at, on, cover, color, disc }: { at: [number, number]; on: bool
 /** The record shop: its walls, its bins and the records for sale. */
 export function RecordRoom({ plan, picked }: { plan: RoomPlan; picked: number | null }) {
   const { covers, disc } = useMemo(() => {
-    const k = new PropKit();
+    const k = new RoomKit();
     k.add(new THREE.CylinderGeometry(0.285, 0.285, 0.008, 36).rotateX(Math.PI / 2), INK);
     const { lit, glow } = k.build();
     glow.dispose();

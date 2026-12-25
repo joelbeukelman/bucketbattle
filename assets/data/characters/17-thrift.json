@@ -1,0 +1,98 @@
+{
+  "id": "17-thrift",
+  "name": "Dolores",
+  "genre": "Thrift shop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.6,
+    "headScale": 1.02,
+    "build": 1.05,
+    "shoulders": 1.0,
+    "legs": 0.96,
+    "earScale": 0.95,
+    "neck": 0.95
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.05,
+    "ear": 0.85,
+    "jaw": 1.02,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#c98f68",
+  "face": {
+    "brows": "#8f8a86",
+    "lids": 0.5,
+    "mouth": 0.5,
+    "lips": 1.0,
+    "beard": false,
+    "iris": "#4a3a2a"
+  },
+  "hair": {
+    "kind": "tied-back",
+    "color": "#c9c4bc"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "flannel-open",
+    "color": "#d9822b",
+    "color2": "#7a2f4c",
+    "color3": "#f0c75a",
+    "under": "#f6efe0"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#2f6f70",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#7a2f4c",
+    "color2": "#5a2038",
+    "sole": "#c9a878",
+    "laces": "#f0c75a"
+  },
+  "accessories": [
+    {
+      "kind": "earrings",
+      "color": "#e6b64a",
+      "size": 1
+    },
+    {
+      "kind": "glasses",
+      "color": "#d8433a",
+      "size": 1,
+      "color2": "#e9dcc0"
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

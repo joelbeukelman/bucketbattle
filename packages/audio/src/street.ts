@@ -9,8 +9,83 @@ const LOOKAHEAD = 0.12;
 export interface Loop {
   /** Seconds a step. */
   step: number;
-  sounds: readonly (StopSound | null)[];
+  sounds: readonly (StopSound | null | readonly StopSound[])[];
 }
+export const soundsOf = (s: Loop['sounds'][number] | undefined) => (!s ? [] : typeof s === 'string' ? [s] : s);
+
+type Part = [kind: 'noise', at: number, freq: number, q: number, gain: number, decay: number] | [kind: 'tone', at: number, from: number, to: number, gain: number, decay: number, type?: OscillatorType];
+/** What each thing in a shop is made of. Each has a knock a phone speaker can play, not only a low thump. */
+const THINGS: Record<StopSound, readonly Part[]> = {
+  knock: [['tone', 0, 230, 130, 0.5, 0.13], ['noise', 0, 900, 1.4, 0.45, 0.05]],
+  fridge: [['tone', 0, 150, 62, 0.7, 0.26], ['noise', 0, 420, 0.8, 0.6, 0.1], ['noise', 0.03, 1700, 2, 0.14, 0.07]],
+  register: [['noise', 0, 2600, 1.2, 0.3, 0.05], ['tone', 0.045, 2093, 2090, 0.16, 0.42, 'triangle'], ['tone', 0.045, 3136, 3130, 0.1, 0.34, 'triangle']],
+  can: [['tone', 0, 1250, 1020, 0.24, 0.09, 'triangle'], ['noise', 0, 3400, 3, 0.36, 0.04]],
+  bell: [['tone', 0, 1568, 1566, 0.26, 0.7], ['tone', 0, 4220, 4210, 0.07, 0.4], ['noise', 0, 5200, 2, 0.1, 0.02]],
+  slicer: [['noise', 0, 5200, 0.9, 0.3, 0.16], ['noise', 0.02, 2900, 5, 0.34, 0.2]],
+  bag: [['noise', 0, 1500, 0.8, 0.4, 0.05], ['noise', 0.028, 2600, 0.8, 0.3, 0.05], ['noise', 0.06, 1900, 0.8, 0.34, 0.05], ['noise', 0.1, 3000, 0.8, 0.16, 0.05]],
+  // Laundromat: a wet slosh with a thump in it, a zip going round a dry drum, change in the tray.
+  washer: [['tone', 0, 170, 70, 0.7, 0.24], ['noise', 0, 520, 0.8, 0.5, 0.16], ['noise', 0.09, 900, 0.9, 0.22, 0.2]],
+  dryer: [['tone', 0, 310, 190, 0.34, 0.12, 'triangle'], ['noise', 0, 1300, 1.6, 0.4, 0.06], ['noise', 0.05, 4200, 4, 0.14, 0.05]],
+  coins: [['tone', 0, 2640, 2630, 0.12, 0.16, 'triangle'], ['tone', 0.05, 3320, 3310, 0.12, 0.2, 'triangle'], ['noise', 0, 5200, 3, 0.14, 0.04]],
+  // Barbershop.
+  scissors: [['noise', 0, 5600, 3, 0.3, 0.05], ['noise', 0.05, 7200, 4, 0.34, 0.06], ['tone', 0.05, 3900, 3800, 0.05, 0.09, 'triangle']],
+  comb: [['noise', 0, 2100, 6, 0.4, 0.025], ['noise', 0.022, 2400, 6, 0.4, 0.025], ['noise', 0.044, 2750, 6, 0.4, 0.025], ['noise', 0.066, 3100, 6, 0.36, 0.03], ['noise', 0.088, 3500, 6, 0.3, 0.03]],
+  spray: [['tone', 0, 420, 260, 0.2, 0.05], ['noise', 0.02, 4600, 0.6, 0.3, 0.2]],
+  // Shoe repair: a wooden counter under a heel and a steel toe.
+  heel: [['tone', 0, 260, 120, 0.6, 0.15], ['noise', 0, 700, 1.3, 0.55, 0.06]],
+  toe: [['tone', 0, 1450, 1180, 0.2, 0.06, 'triangle'], ['noise', 0, 3000, 2.4, 0.45, 0.035]],
+  brush: [['noise', 0, 2600, 0.7, 0.24, 0.1], ['noise', 0.07, 3600, 0.7, 0.2, 0.12]],
+  // Soup counter: the big knife, the small one, and the lid of the pot.
+  cleaver: [['tone', 0, 240, 110, 0.55, 0.12], ['noise', 0, 1100, 1, 0.55, 0.06]],
+  knife: [['tone', 0, 900, 620, 0.2, 0.06, 'triangle'], ['noise', 0, 2700, 1.8, 0.42, 0.035]],
+  pot: [['tone', 0, 830, 826, 0.2, 0.5, 'triangle'], ['tone', 0, 1990, 1980, 0.12, 0.35], ['noise', 0, 3600, 2, 0.22, 0.04]],
+  // The Constant showroom: clean, tuned, and nobody in it.
+  hum: [['tone', 0, 196, 195, 0.34, 0.3], ['tone', 0, 392, 391, 0.14, 0.26]],
+  blip: [['tone', 0, 784, 784, 0.2, 0.12]],
+  tick: [['noise', 0, 8200, 3, 0.26, 0.025]],
+  chime: [['tone', 0, 1175, 1175, 0.16, 0.4], ['tone', 0, 2350, 2350, 0.05, 0.3]],
+  clap: [['noise', 0, 1900, 1.6, 0.5, 0.09]],
+  swell: [['tone', 0, 587, 587, 0.13, 0.34, 'triangle'], ['tone', 0.04, 988, 988, 0.1, 0.34, 'triangle']],
+  // Arcade: three things an old cabinet can do.
+  zap: [['tone', 0, 1320, 180, 0.16, 0.16, 'sawtooth'], ['noise', 0, 3200, 1, 0.12, 0.04]],
+  hop: [['tone', 0, 260, 620, 0.17, 0.12, 'square'], ['noise', 0, 1200, 1.2, 0.14, 0.03]],
+  'one-up': [['tone', 0, 988, 988, 0.12, 0.07, 'square'], ['tone', 0.07, 1319, 1319, 0.12, 0.26, 'square']],
+  // Thrift shop: a zip run up fast, a press stud, a wire hanger on a rail.
+  zip: [['noise', 0, 1500, 3, 0.3, 0.04], ['noise', 0.03, 2300, 3, 0.32, 0.04], ['noise', 0.06, 3300, 3, 0.34, 0.04], ['noise', 0.09, 4700, 3, 0.34, 0.06]],
+  stud: [['tone', 0, 640, 320, 0.3, 0.05], ['noise', 0, 2300, 2.4, 0.5, 0.03]],
+  hanger: [['tone', 0, 2217, 2210, 0.14, 0.3, 'triangle'], ['tone', 0, 3400, 3390, 0.08, 0.2, 'triangle'], ['noise', 0, 4200, 3, 0.16, 0.03]],
+  // Print shop: the platen coming down, ink rolling out, the knife.
+  press: [['tone', 0, 180, 66, 0.72, 0.24], ['noise', 0, 480, 0.9, 0.55, 0.12], ['noise', 0.12, 1500, 1, 0.24, 0.08]],
+  roller: [['noise', 0, 900, 0.8, 0.26, 0.12], ['noise', 0.06, 1500, 0.8, 0.28, 0.14]],
+  trimmer: [['noise', 0, 4800, 1.4, 0.26, 0.09], ['tone', 0.07, 520, 240, 0.3, 0.07], ['noise', 0.07, 2200, 1.6, 0.42, 0.05]],
+  // Neon: gas in a tube, each at its own pitch, all from one low note.
+  buzz: [['tone', 0, 220, 219, 0.11, 0.2, 'sawtooth'], ['noise', 0, 2400, 3, 0.1, 0.12]],
+  fizz: [['noise', 0, 6200, 1.2, 0.22, 0.12]],
+  plink: [['tone', 0, 1320, 1318, 0.16, 0.3, 'triangle'], ['noise', 0, 5200, 3, 0.14, 0.02]],
+  glint: [['tone', 0, 1980, 1978, 0.11, 0.34, 'triangle'], ['tone', 0.03, 2640, 2638, 0.06, 0.26]],
+  drone: [['tone', 0, 110, 109, 0.34, 0.4, 'triangle'], ['tone', 0, 330, 329, 0.14, 0.34, 'triangle']],
+  flick: [['noise', 0, 3000, 3, 0.4, 0.025], ['tone', 0, 880, 700, 0.12, 0.04, 'square']],
+  // The Majestic: everything a storm at sea is really made of.
+  thunder: [['noise', 0, 180, 0.7, 0.8, 0.34], ['noise', 0.05, 620, 0.8, 0.4, 0.3], ['tone', 0, 120, 58, 0.5, 0.3]],
+  coconut: [['tone', 0, 720, 520, 0.36, 0.07, 'triangle'], ['noise', 0, 1300, 2.4, 0.34, 0.04]],
+  whistle: [['tone', 0, 700, 1500, 0.15, 0.24], ['noise', 0, 2800, 2, 0.05, 0.16]],
+  crash: [['noise', 0, 3600, 0.7, 0.42, 0.24], ['tone', 0.02, 1600, 1500, 0.08, 0.14, 'triangle'], ['noise', 0.06, 5200, 1, 0.2, 0.2]],
+  rain: [['noise', 0, 5200, 0.8, 0.16, 0.16], ['noise', 0.05, 6400, 0.8, 0.16, 0.18], ['noise', 0.1, 4600, 0.8, 0.12, 0.16]],
+  creak: [['tone', 0, 190, 310, 0.12, 0.16, 'sawtooth'], ['noise', 0, 900, 5, 0.26, 0.14]],
+  // Band room.
+  boom: [['tone', 0, 160, 58, 0.85, 0.3], ['noise', 0, 700, 1, 0.34, 0.05]],
+  triangle: [['tone', 0, 2794, 2792, 0.13, 0.8], ['tone', 0, 4699, 4695, 0.07, 0.6], ['noise', 0, 6400, 3, 0.08, 0.02]],
+  jingle: [['noise', 0, 7600, 1.8, 0.24, 0.07], ['noise', 0.045, 8600, 1.8, 0.2, 0.09], ['tone', 0, 420, 300, 0.12, 0.04]],
+  // Glasshouse: water into dry earth, a packet of seeds, a clay pot.
+  pour: [['tone', 0, 380, 760, 0.13, 0.12], ['noise', 0, 1700, 0.8, 0.26, 0.2], ['tone', 0.08, 520, 900, 0.09, 0.1]],
+  seeds: [['noise', 0, 5600, 1.6, 0.26, 0.04], ['noise', 0.05, 6400, 1.6, 0.2, 0.05]],
+  flowerpot: [['tone', 0, 587, 580, 0.3, 0.2, 'triangle'], ['tone', 0, 1490, 1480, 0.12, 0.12], ['noise', 0, 1900, 2, 0.24, 0.03]],
+  // Extra Life's own march, left foot and right, and the coin door.
+  stomp: [['tone', 0, 110, 70, 0.42, 0.13, 'triangle'], ['noise', 0, 480, 1, 0.16, 0.03]],
+  stamp: [['tone', 0, 147, 98, 0.36, 0.12, 'triangle'], ['noise', 0, 620, 1, 0.13, 0.03]],
+  zonk: [['tone', 0, 233, 82, 0.13, 0.26, 'square'], ['noise', 0, 300, 1, 0.3, 0.12]],
+};
+const MACHINE: ReadonlySet<StopSound> = new Set<StopSound>(['hum', 'blip', 'tick', 'chime', 'clap', 'swell']);
 /** Which step of a loop it is at a time on `now()`'s clock, counting from its very first. */
 export const stepAt = (loop: Loop, time: number) => Math.floor(time / loop.step + 1e-6);
 
@@ -64,6 +139,11 @@ export class StreetAudio {
 
   now(): number {
     return this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime + this.offset : performance.now() / 1000;
+  }
+
+  /** Seconds before what is played is heard: a speaker is always a little behind. */
+  get late(): number {
+    return this.ctx ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0;
   }
 
   /** False while the sound is held or waking up: `now()` jumps when it comes back. */
@@ -155,10 +235,10 @@ export class StreetAudio {
     if (this.ctx) this.loopGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
     this.duck();
   }
-  /** One of its sounds, now. */
-  thing(sound: StopSound) {
+  /** One of its sounds, `wait` seconds from now. */
+  thing(sound: StopSound, wait = 0) {
     const t = this.ready();
-    if (t !== null) this.make(sound, this.master, t, 1);
+    if (t !== null) this.make(sound, this.master, t + wait, 1);
   }
   private duck() {
     this.radio?.duck(Math.max(this.level, this.loopLevel));
@@ -175,9 +255,8 @@ export class StreetAudio {
     if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
     if (this.loop && this.loopLevel > 0.01)
       for (let n = Math.ceil(from / this.loop.step - 1e-6); n * this.loop.step < to; n++) {
-        const sound = this.loop.sounds[n % this.loop.sounds.length];
         // The first beat of the bar leans a little.
-        if (sound) this.make(sound, this.loopGain, Math.max(ctx.currentTime, n * this.loop.step - this.offset), n % this.loop.sounds.length ? 0.85 : 1);
+        for (const sound of soundsOf(this.loop.sounds[n % this.loop.sounds.length])) this.make(sound, this.loopGain, Math.max(ctx.currentTime, n * this.loop.step - this.offset), n % this.loop.sounds.length ? 0.85 : 1);
       }
     this.scheduledTo = to;
   }
@@ -211,34 +290,14 @@ export class StreetAudio {
     o.stop(at + decay + 0.02);
   }
 
-  /** The things in a shop. Each has a knock a phone speaker can play, not only a low thump. */
+  /** One of the things in a shop. */
   private make(sound: StopSound, out: AudioNode, t: number, loud: number) {
-    const g = (v: number) => v * loud;
-    switch (sound) {
-      case 'knock':
-        this.tone(out, t, 230, 130, g(0.5), 0.13);
-        return this.burst(out, t, 900, 1.4, g(0.45), 0.05);
-      case 'fridge':
-        this.tone(out, t, 150, 62, g(0.7), 0.26);
-        this.burst(out, t, 420, 0.8, g(0.6), 0.1);
-        return this.burst(out, t + 0.03, 1700, 2, g(0.14), 0.07);
-      case 'register':
-        this.burst(out, t, 2600, 1.2, g(0.3), 0.05);
-        this.tone(out, t + 0.045, 2093, 2090, g(0.16), 0.42, 'triangle');
-        return this.tone(out, t + 0.045, 3136, 3130, g(0.1), 0.34, 'triangle');
-      case 'can':
-        this.tone(out, t, 1250, 1020, g(0.24), 0.09, 'triangle');
-        return this.burst(out, t, 3400, 3, g(0.36), 0.04);
-      case 'bell':
-        this.tone(out, t, 1568, 1566, g(0.26), 0.7);
-        this.tone(out, t, 4220, 4210, g(0.07), 0.4);
-        return this.burst(out, t, 5200, 2, g(0.1), 0.02);
-      case 'slicer':
-        this.burst(out, t, 5200, 0.9, g(0.3), 0.16);
-        return this.burst(out, t + 0.02, 2900, 5, g(0.34), 0.2);
-      case 'bag':
-        for (const [at, f, v] of [[0, 1500, 0.4], [0.028, 2600, 0.3], [0.06, 1900, 0.34], [0.1, 3000, 0.16]] as const) this.burst(out, t + at, f, 0.8, g(v), 0.05);
-    }
+    // No two alike, or a loop grates: a little louder or softer, and the knocks a little higher or lower. Notes stay in tune. The Constant never varies.
+    const by = (range: number) => (MACHINE.has(sound) ? 1 : 1 + (Math.random() - 0.5) * range);
+    const [strength, pitch, bend] = [loud * by(0.24), by(0.16), by(0.012)];
+    for (const part of THINGS[sound])
+      if (part[0] === 'noise') this.burst(out, t + part[1], part[2] * pitch, part[3], part[4] * strength, part[5]);
+      else this.tone(out, t + part[1], part[2] * bend, part[3] * bend, part[4] * strength, part[5], part[6]);
   }
 
   private ready() {

@@ -1,0 +1,84 @@
+{
+  "id": "15-showroom",
+  "name": "Wren",
+  "genre": "Showroom",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.7,
+    "headScale": 1.0,
+    "build": 0.88,
+    "shoulders": 0.94,
+    "legs": 1.05,
+    "earScale": 0.85,
+    "neck": 1.1
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 0.95,
+    "brow": 0.95,
+    "ear": 0.8,
+    "jaw": 0.95,
+    "mouth": 0.85,
+    "armsOut": 0.03
+  },
+  "skin": "#e0b48e",
+  "face": {
+    "brows": "#4a3428",
+    "lids": 0.5,
+    "mouth": 0.25,
+    "lips": 0.8,
+    "beard": false,
+    "iris": "#5a7a8a"
+  },
+  "hair": {
+    "kind": "long-straight",
+    "color": "#4a3428"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#eef4f8",
+    "color2": "#eef4f8"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#b9c9d4",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "chunky-sneakers",
+    "color": "#ffffff",
+    "color2": "#dfe9ef",
+    "sole": "#ffffff",
+    "laces": "#cfdde6"
+  },
+  "accessories": [],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The user's side stops doc gives only the name; the look is a placeholder. No drawing yet."
+    }
+  ]
+}

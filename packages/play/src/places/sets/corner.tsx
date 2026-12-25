@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { stepAt, type Loop } from '@bb/audio';
-import type { StopDef } from '@bb/schema';
-import { reducedMotion } from '../battle/transition';
-import { PropKit } from '../scene/props';
-import { audio } from '../sound';
-import type { RoomPlan } from './plan';
-import { Furniture } from './RoomStage';
+import { reducedMotion } from '../../battle/transition';
+import { RoomKit } from './craft';
+import type { PropKit } from '../../scene/props';
+import { audio } from '../../sound';
+import type { RoomPlan } from '../plan';
+import { model, type StopSet } from './kit';
 
 const [WALL, TIN, TIN_EDGE, SHELF, STEEL, STEEL_DARK, CREAM, INK, GREEN, YELLOW, RED, WOOD] = ['#ead9b4', '#332c2a', '#4a4240', '#3a312d', '#b9bcc0', '#80858c', '#f6efe0', '#2b2836', '#1f7a4f', '#f0b83a', '#c8323a', '#b98a5a'] as const;
 const TILES = ['#c4714a', '#cb7c54', '#b96842', '#c4714a', '#d08a62', '#bf6d47'];
@@ -20,8 +19,8 @@ const BOTTLES = ['#2f6a3a', '#7a3a24', '#e07a3a', '#2f5a9a', '#2f6a3a', '#c8323a
  * No real brands, and the boards say nothing you can read.
  */
 function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
-  const solid = new PropKit();
-  const calm = new PropKit();
+  const solid = new RoomKit();
+  const calm = new RoomKit();
   const [west, east] = walls;
   const [xs, ys] = [pegs.map((p) => p[0]), pegs.map((p) => p[1])];
   const [left, right] = [Math.min(...xs) - cell[0] * 0.5, Math.max(...xs) + cell[0] * 0.5];
@@ -158,8 +157,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   return { lit, around, glow };
 }
 
-/** Everything you can play, standing on y = 0. `part` is the bit that moves when it sounds. */
-const THINGS: Record<string, { body: (k: PropKit) => void; part?: { at: [number, number, number]; swing: [number, number, number]; draw: (k: PropKit) => void } }> = {
+const things: StopSet['things'] = {
   register: {
     body(k) {
       k.box(0.5, 0.13, 0.32, '#7a2c34', [0, 0, 0]);
@@ -221,7 +219,8 @@ const THINGS: Record<string, { body: (k: PropKit) => void; part?: { at: [number,
     },
     part: {
       at: [-0.2, 0.03, 0.17],
-      swing: [0, 0, 0],
+      // Swings open and thunks shut.
+      turn: [0, -0.9, 0],
       draw(k) {
         for (const y of [0, 0.44]) k.box(0.4, 0.035, 0.025, CREAM, [0.2, y, 0]);
         for (const x of [0.018, 0.382]) k.box(0.036, 0.47, 0.025, CREAM, [x, 0, 0]);
@@ -251,62 +250,11 @@ const THINGS: Record<string, { body: (k: PropKit) => void; part?: { at: [number,
   },
 };
 
-const built = (draw: (k: PropKit) => void) => {
-  const k = new PropKit();
-  draw(k);
-  const { lit, glow } = k.build();
-  // Only some have anything that shines.
-  return { lit, glow: glow.attributes.position ? glow : (glow.dispose(), null) };
-};
-
-/** One thing on its shelf. It jumps each time it sounds, in the bar or under your finger. */
-function Thing({ id, at, hits }: { id: string; at: [number, number]; hits: { current: Record<string, number> } }) {
-  const { body, moving, part } = useMemo(() => {
-    const { body, part } = THINGS[id]!;
-    return { body: built(body), moving: part && built(part.draw), part };
-  }, [id]);
-  useEffect(() => () => [body, moving].forEach((g) => (g?.lit.dispose(), g?.glow?.dispose())), [body, moving]);
-  const all = useRef<THREE.Group>(null!);
-  const bit = useRef<THREE.Mesh>(null);
-  useFrame(() => {
-    const age = (performance.now() - (hits.current[id] ?? -1e6)) / 1000;
-    const k = age > 0.6 ? 0 : Math.exp(-age * 7);
-    const still = reducedMotion();
-    all.current.scale.set(1 + k * (still ? 0.03 : 0.07), 1 + k * (still ? 0.03 : 0.12) * Math.cos(age * 26), 1);
-    all.current.rotation.z = still ? 0 : k * 0.09 * Math.sin(age * 30);
-    if (!bit.current || !part) return;
-    const [x, y, z] = part.at;
-    const [sx, sy, sz] = part.swing;
-    bit.current.position.set(x + sx * k, y + sy * k, z + sz * k);
-    // The fridge door swings open and thunks shut.
-    if (id === 'fridge') bit.current.rotation.y = -k * 0.9;
-  });
-  return (
-    <group position={[at[0], at[1] - 0.27, 0.11]}>
-      <group ref={all}>
-        <mesh geometry={body.lit}>
-          <meshStandardMaterial vertexColors flatShading roughness={0.65} />
-        </mesh>
-        {body.glow && (
-          <mesh geometry={body.glow}>
-            <meshBasicMaterial vertexColors />
-          </mesh>
-        )}
-        {moving && (
-          <mesh ref={bit} geometry={moving.lit} position={part!.at}>
-            <meshStandardMaterial vertexColors flatShading roughness={0.65} />
-          </mesh>
-        )}
-      </group>
-    </group>
-  );
-}
-
 /** Asleep on the glass, except for the tail, which keeps time. */
-function Cat({ x, loop }: { x: number; loop: Loop }) {
+function Cat({ x, step }: { x: number; step: number }) {
   const { body, tail } = useMemo(
     () => ({
-      body: built((k) => {
+      body: model((k) => {
         k.add(new THREE.SphereGeometry(0.13, 12, 8).scale(1.45, 0.72, 0.9), INK, [0, 0.085, 0]);
         k.add(new THREE.SphereGeometry(0.085, 10, 8), INK, [-0.17, 0.12, 0.05]);
         for (const s of [-1, 1]) {
@@ -315,7 +263,7 @@ function Cat({ x, loop }: { x: number; loop: Loop }) {
         }
         k.box(0.018, 0.014, 0.01, '#e58aa8', [-0.17, 0.1, 0.137]);
       }),
-      tail: built((k) => {
+      tail: model((k) => {
         for (let i = 0; i < 5; i++) k.add(new THREE.SphereGeometry(0.032 - i * 0.002, 7, 6).scale(1, 1.5, 1), INK, [Math.sin(i * 0.5) * 0.03, -i * 0.058, 0]);
       }),
     }),
@@ -325,7 +273,7 @@ function Cat({ x, loop }: { x: number; loop: Loop }) {
   const ref = useRef<THREE.Mesh>(null!);
   useFrame(() => {
     // One swing a beat, turning on it.
-    ref.current.rotation.z = Math.cos((audio.now() / loop.step / 2) * Math.PI) * (reducedMotion() ? 0.12 : 0.5);
+    ref.current.rotation.z = Math.cos((audio.now() / step / 2) * Math.PI) * (reducedMotion() ? 0.12 : 0.5);
   });
   return (
     <group position={[x, 0.9, 0.96]}>
@@ -339,30 +287,15 @@ function Cat({ x, loop }: { x: number; loop: Loop }) {
   );
 }
 
-/** The corner store. Once you have left a beat (`quiet`), the white speaker is gone and only its pale square is left on the wall. */
-export function CornerRoom({ plan, stop, loop, quiet, picked }: { plan: RoomPlan; stop: StopDef; loop: Loop; quiet: boolean; /** The last thing you tapped; a new object each time. */ picked: { id: string } | null }) {
-  const { counter, pegs, cell } = plan;
-  const tallRoom = Math.min(...pegs.map((p) => p[1])) > 2;
-  /** When each thing last sounded. */
-  const hits = useRef<Record<string, number>>({});
-  const last = useRef(-1);
-  useEffect(() => {
-    if (picked) hits.current[picked.id] = performance.now();
-  }, [picked]);
-  useFrame(() => {
-    const now = stepAt(loop, audio.now());
-    if (now === last.current) return;
-    last.current = now;
-    const sound = loop.sounds[now % loop.sounds.length];
-    const thing = sound && stop.things.find((t) => t.sound === sound);
-    if (thing) hits.current[thing.id] = performance.now();
-  });
+/** Once you have left a beat the white speaker is gone, and only its pale square is left on the wall. */
+const Extra: StopSet['Extra'] = ({ plan: { counter, pegs, cell }, step, done }) => {
+  const tall = Math.min(...pegs.map((p) => p[1])) > 2;
   const speaker = useMemo(
     () =>
-      built((k) => {
+      model((k) => {
         // The clean patch behind it shows on the bare wall only.
-        if (tallRoom) k.box(0.3, 0.42, 0.03, '#f6e7c0', [0, 0, 0]);
-        if (quiet) return;
+        if (tall) k.box(0.3, 0.42, 0.03, '#f6e7c0', [0, 0, 0]);
+        if (done) return;
         k.box(0.26, 0.38, 0.16, '#f4f6f8', [0, 0.02, 0.09]);
         k.add(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 20).rotateX(Math.PI / 2), '#cfd6dd', [0, 0.14, 0.175]);
         k.add(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 16).rotateX(Math.PI / 2), '#aeb8c2', [0, 0.31, 0.175]);
@@ -370,19 +303,19 @@ export function CornerRoom({ plan, stop, loop, quiet, picked }: { plan: RoomPlan
         k.box(0.012, 0.3, 0.012, '#f4f6f8', [0.06, -0.28, 0.05], [0, 0, 0.08]);
         k.box(0.04, 0.05, 0.03, '#f4f6f8', [0.075, -0.32, 0.05]);
       }),
-    [quiet, tallRoom],
+    [done, tall],
   );
   useEffect(() => () => speaker.lit.dispose(), [speaker]);
   return (
     <>
-      <Furniture plan={plan} furnish={furnish} />
-      {stop.things.map(({ id }, i) => (
-        <Thing key={id} id={id} at={pegs[i]!} hits={hits} />
-      ))}
-      <Cat x={counter.x + counter.width / 2 - 0.26} loop={loop} />
-      {speaker.lit.attributes.position && <mesh geometry={speaker.lit} position={tallRoom ? [Math.max(...pegs.map((p) => p[0])) - cell[0] * 0.1, 1.5, 0.3] : [counter.x - 0.2, 2.1, 0.3]}>
-        <meshStandardMaterial vertexColors flatShading roughness={0.7} />
-      </mesh>}
+      <Cat x={counter.x + counter.width / 2 - 0.26} step={step} />
+      {speaker.lit.attributes.position && (
+        <mesh geometry={speaker.lit} position={tall ? [Math.max(...pegs.map((p) => p[0])) - cell[0] * 0.1, 1.5, 0.3] : [counter.x - 0.2, 2.1, 0.3]}>
+          <meshStandardMaterial vertexColors flatShading roughness={0.7} />
+        </mesh>
+      )}
     </>
   );
-}
+};
+
+export const corner: StopSet = { furnish, things, Extra };

@@ -5,7 +5,7 @@ import { usePlay } from '../play-world';
 import { palette } from '../palette';
 import { CITY_YAW } from '../scene/views';
 import { cornerId, isYours } from '../busk';
-import { drawCoin, drawDoor, drawMap, markOf } from './draw-map';
+import { drawCoin, drawDoor, drawMap, markOf, spread } from './draw-map';
 import { upTo } from '../scene/aim';
 import { live, useGame } from '../store';
 
@@ -24,6 +24,12 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const proj = useMemo(() => createMapProjection(layout.bounds, { w: size, h: size }, CITY_YAW, full ? 24 : 6), [layout, size, full]);
 
+  /** Where each door's marker is: on the big map, clear of its neighbours. */
+  const doors = useMemo(() => {
+    const at = places.map((p) => proj.toMap(...markOf(p)) as [number, number]);
+    return full ? spread(at, encounters.map((e) => proj.toMap(...e.at) as [number, number]), 24) : at;
+  }, [places, encounters, proj, full]);
+
   // Static layer: redrawn only when the discovered set changes.
   const staticLayer = useMemo(() => {
     const c = document.createElement('canvas');
@@ -35,16 +41,16 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
     return c;
   }, [proj, layout, places, surfaces, discovered, size, dpr, full]);
 
-  // For the browser checks, like `__bbScreen`: where a spot of the city is on the big map, in page pixels.
+  // For the browser checks, like `__bbScreen`: where a spot of the city, or the marker of a place, is on the big map, in page pixels.
   useEffect(() => {
     if (!full) return;
-    const dev = window as unknown as { __bbMap?: (at: [number, number]) => [number, number] };
+    const dev = window as unknown as { __bbMap?: (at: [number, number] | string) => [number, number] };
     dev.__bbMap = (at) => {
-      const [{ left, top }, [x, y]] = [canvas.current!.getBoundingClientRect(), proj.toMap(...at)];
+      const [{ left, top }, [x, y]] = [canvas.current!.getBoundingClientRect(), typeof at === 'string' ? doors[places.findIndex((p) => p.id === at)]! : proj.toMap(...at)];
       return [left + x, top + y];
     };
     return () => void delete dev.__bbMap;
-  }, [full, proj]);
+  }, [full, proj, doors, places]);
 
   useEffect(() => {
     let raf = 0;
@@ -60,8 +66,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       ctx.drawImage(staticLayer, 0, 0, size, size);
       const pulse = (performance.now() / 600) % 1;
       const { won, purse } = useGame.getState();
-      const doors = places.map((p) => proj.toMap(...markOf(p)));
-      places.forEach((p, i) => drawDoor(ctx, p.kind, ...doors[i]!, full ? 10 : 6.5, full ? p.label : undefined, doors));
+      places.forEach((p, i) => drawDoor(ctx, p.kind, ...doors[i]!, full ? 9 : 5.5));
       for (const e of encounters) {
         const beaten = won.has(e.id);
         const [x, y] = proj.toMap(e.at[0], e.at[1]);
@@ -105,7 +110,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
     };
     draw(performance.now());
     return () => cancelAnimationFrame(raf);
-  }, [staticLayer, proj, encounters, places, size, dpr, full]);
+  }, [staticLayer, proj, encounters, places, doors, size, dpr, full]);
 
   return (
     <canvas
@@ -121,7 +126,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
         const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
         const [mx, my] = [e.clientX - rect.left, e.clientY - rect.top];
         // On or next to a marker means that: up to a musician, or in at a door.
-        const near = [...places.map((m) => ({ m, at: markOf(m) })), ...encounters.map((m) => ({ m, at: m.at }))].map(({ m, at }) => ({ m, away: Math.hypot(proj.toMap(...at)[0] - mx, proj.toMap(...at)[1] - my) })).sort((a, b) => a.away - b.away)[0];
+        const near = [...places.map((m, i) => ({ m, at: doors[i]! })), ...encounters.map((m) => ({ m, at: proj.toMap(...m.at) }))].map(({ m, at }) => ({ m, away: Math.hypot(at[0] - mx, at[1] - my) })).sort((a, b) => a.away - b.away)[0];
         const { m, away } = near ?? { away: Infinity };
         if (m && away < MARKER) {
           if ('keeper' in m) useGame.getState().setTarget(m.at, m.id);

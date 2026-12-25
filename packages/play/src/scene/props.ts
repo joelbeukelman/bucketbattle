@@ -11,7 +11,7 @@ type V3 = [number, number, number];
 
 /** Collects coloured primitives and bakes them into one lit and one glowing mesh: two draws for all props. */
 export class PropKit {
-  private lit: THREE.BufferGeometry[] = [];
+  protected lit: THREE.BufferGeometry[] = [];
   private glow: THREE.BufferGeometry[] = [];
   private base = new THREE.Matrix4();
   private m = new THREE.Matrix4();
@@ -22,6 +22,8 @@ export class PropKit {
 
   /** Height of the ground the piece stands on. Faces lying on it are never seen, so `add` leaves them out. */
   private ground = NaN;
+  /** The piece stands in a shop window: only seen from the front, so `add` leaves out the backs. */
+  backed = false;
 
   at(x: number, y: number, z: number, facing = 0, scale = 1, grounded = false) {
     this.ground = grounded ? y : NaN;
@@ -34,7 +36,7 @@ export class PropKit {
     this.m.compose(new THREE.Vector3(...pos), this.q.setFromEuler(this.e.set(...rot)), new THREE.Vector3(1, 1, 1)).premultiply(this.base);
     g.applyMatrix4(this.m);
     g.deleteAttribute('uv');
-    g = dropUnderside(g, this.ground);
+    g = dropUnseen(g, this.ground, this.backed ? new THREE.Vector3().setFromMatrixColumn(this.base, 2).normalize() : null);
     this.c.set(color);
     if (glow) this.c.multiplyScalar(glow);
     const n = g.attributes.position!.count;
@@ -53,6 +55,10 @@ export class PropKit {
   blob(r: number, color: string, pos: V3, rot?: V3) {
     return this.add(new THREE.IcosahedronGeometry(r, 0), color, pos, rot);
   }
+  /** A blossom: a blob too small for anyone to count its sides. */
+  bud(r: number, color: string, pos: V3, rot?: V3) {
+    return this.add(new THREE.OctahedronGeometry(r, 0), color, pos, rot);
+  }
   /** Vertices added so far that will be in `lit`. */
   get litCount() {
     return this.lit.reduce((n, g) => n + g.attributes.position!.count, 0);
@@ -68,14 +74,15 @@ export class PropKit {
   }
 }
 
-/** Leave out triangles that face down and lie on (or under) the ground. */
-function dropUnderside(g: THREE.BufferGeometry, ground: number): THREE.BufferGeometry {
+/** Leave out triangles that face down and lie on (or under) the ground, and those that face away from `front`. */
+function dropUnseen(g: THREE.BufferGeometry, ground: number, front: THREE.Vector3 | null): THREE.BufferGeometry {
   const pos = g.attributes.position!;
   const nor = g.attributes.normal!;
   const keep: number[] = [];
   for (let i = 0; i < pos.count; i += 3) {
     const lying = [i, i + 1, i + 2].every((j) => pos.getY(j) < ground + 0.02 && nor.getY(j) < -0.9);
-    if (!lying) keep.push(i, i + 1, i + 2);
+    const behind = front && [i, i + 1, i + 2].every((j) => nor.getX(j) * front.x + nor.getY(j) * front.y + nor.getZ(j) * front.z < -0.95);
+    if (!lying && !behind) keep.push(i, i + 1, i + 2);
   }
   if (keep.length === pos.count) return g;
   const out = new THREE.BufferGeometry();
@@ -98,6 +105,7 @@ const HANDLED: Partial<Record<PlacedProp['kind'], number>> = { boombox: 1.7, 'ti
 export function buildProp(k: PropKit, p: PlacedProp) {
   // Things hung on a wall can be seen from below; everything else stands on the road or the pavement.
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind], p.y < 0.35);
+  k.backed = p.kind.endsWith('-window');
   if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p) || buildGardenProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
@@ -167,7 +175,7 @@ export function buildProp(k: PropKit, p: PlacedProp) {
       k.box(1.38, 0.08, 0.64, '#c09070', [0, 0.4, 0]);
       for (let i = 0; i < 5; i++) {
         k.blob(0.2 + ((i * 7) % 3) * 0.04, i % 2 ? '#7d9a4c' : '#64854a', [-0.5 + i * 0.25, 0.6, ((i * 5) % 3) * 0.1 - 0.1], [i, i * 2, 0]);
-        k.blob(0.09, pick(['#e07a90', '#f0b04a', '#d9667a'], (v + i * 0.31) % 1), [-0.48 + i * 0.24, 0.8, ((i * 3) % 3) * 0.12 - 0.08], [i, 0, i]);
+        k.bud(0.1, pick(['#e07a90', '#f0b04a', '#d9667a'], (v + i * 0.31) % 1), [-0.48 + i * 0.24, 0.8, ((i * 3) % 3) * 0.12 - 0.08], [i, 0, i]);
       }
       break;
     case 'bench':

@@ -1,0 +1,96 @@
+{
+  "id": "22-gardener",
+  "name": "Ama",
+  "genre": "Greenhouse",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "belt",
+  "body": {
+    "height": 1.64,
+    "headScale": 1.0,
+    "build": 1.06,
+    "shoulders": 0.98,
+    "legs": 1.05,
+    "earScale": 0.9,
+    "neck": 1.05
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.15,
+    "ear": 0.9,
+    "jaw": 0.98,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#4e2f20",
+  "face": {
+    "brows": "#1d1613",
+    "lids": 0.45,
+    "mouth": 0.6,
+    "lips": 1.0,
+    "beard": false,
+    "iris": "#33200f"
+  },
+  "hair": {
+    "kind": "afro",
+    "color": "#2b1f1a"
+  },
+  "hat": {
+    "kind": "headband",
+    "color": "#f0c040"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#f3b48a",
+    "color2": "#f3b48a"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#5a7a9a",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#e0b030",
+    "color2": "#b8861e",
+    "sole": "#c9a878",
+    "laces": "#f6efe0"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#3f7a44",
+      "size": 1,
+      "color2": "#8fc46a"
+    },
+    {
+      "kind": "earrings",
+      "color": "#e6b64a",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The name and the look are placeholders until the story settles. No drawing yet."
+    }
+  ]
+}

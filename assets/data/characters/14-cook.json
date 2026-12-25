@@ -1,0 +1,96 @@
+{
+  "id": "14-cook",
+  "name": "Inez",
+  "genre": "Soup window",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.62,
+    "headScale": 1.02,
+    "build": 1.08,
+    "shoulders": 1.0,
+    "legs": 0.96,
+    "earScale": 0.9,
+    "neck": 0.95
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.05,
+    "ear": 0.85,
+    "jaw": 1.02,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#a86f48",
+  "face": {
+    "brows": "#2b1d16",
+    "lids": 0.35,
+    "mouth": 0.55,
+    "lips": 1.0,
+    "beard": false,
+    "iris": "#3a2417"
+  },
+  "hair": {
+    "kind": "tied-back",
+    "color": "#2b1d16"
+  },
+  "hat": {
+    "kind": "headband",
+    "color": "#d8433a"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#f6efe0",
+    "color2": "#f6efe0"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#3a3a44",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#33302c",
+    "color2": "#26231f",
+    "sole": "#8a6a4a",
+    "laces": "#f6efe0"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#c25a1e",
+      "color2": "#f0c07a",
+      "size": 1
+    },
+    {
+      "kind": "earrings",
+      "color": "#e6b64a",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The user's side stops doc gives only the name; the look is a placeholder. No drawing yet."
+    }
+  ]
+}

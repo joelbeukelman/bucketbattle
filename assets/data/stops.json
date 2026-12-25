@@ -1,7 +1,6 @@
 [
   {
-    "id": "corner-store",
-    "bpm": 92, "steps": 8, "knock": [0, 4], "gaps": [2, 5, 6], "tips": 10,
+    "id": "corner-store", "play": "build", "bpm": 92, "steps": 8, "knock": [0, 4], "gaps": [2, 5, 6], "tips": 10,
     "things": [
       { "id": "register", "name": "Cash register", "sound": "register", "word": "Ching" },
       { "id": "bell", "name": "Counter bell", "sound": "bell", "word": "Ding" },
@@ -15,6 +14,225 @@
       "going": "“Yeah, like that. What else have we got?”",
       "full": "“Now it sounds like a shop. Leave that on.”",
       "after": "“Everybody hums it on the way out.”"
+    }
+  },
+  {
+    "id": "laundromat", "play": "hold", "bpm": 104, "steps": 6, "tips": 10,
+    "rounds": [
+      {"thing": "washer", "every": 3, "taps": 6},
+      {"thing": "dryer", "every": 2, "taps": 8},
+      {"thing": "coins", "every": 6, "taps": 4}
+    ],
+    "things": [
+      { "id": "washer", "name": "Old washer", "sound": "washer", "word": "Whum" },
+      { "id": "coins", "name": "Change machine", "sound": "coins", "word": "Clink" },
+      { "id": "dryer", "name": "Old dryer", "sound": "dryer", "word": "Dum" }
+    ],
+    "says": {
+      "hello": "“Those two never agree. Help me out: tap along with the washer.”",
+      "going": "“That one’s yours now. The dryer goes quicker. Three of his to two of hers.”",
+      "full": "“Ha! Listen to them. Now just the change, once round.”",
+      "after": "“In step, for the first time since I got here.”"
+    }
+  },
+  {
+    "id": "barbershop", "play": "hold", "bpm": 96, "steps": 8, "tips": 10,
+    "rounds": [
+      {"thing": "comb", "every": 4, "taps": 5},
+      {"thing": "scissors", "every": 2, "taps": 8},
+      {"thing": "spray", "every": 4, "from": 3, "taps": 5}
+    ],
+    "things": [
+      { "id": "comb", "name": "Big comb", "sound": "comb", "word": "Zrrp" },
+      { "id": "scissors", "name": "Scissors", "sound": "scissors", "word": "Snip" },
+      { "id": "spray", "name": "Spray bottle", "sound": "spray", "word": "Psst" }
+    ],
+    "says": {
+      "hello": "“Sit still, that’s your only job. No? Then keep the comb going for me.”",
+      "going": "“Good hands. Scissors go twice as fast.”",
+      "full": "“Don’t rush it. Now the bottle, in between.”",
+      "after": "“That’s the sound of a good haircut.”"
+    }
+  },
+  {
+    "id": "shoe-repair", "play": "steps", "bpm": 88, "steps": 8, "tips": 10, "faster": 8,
+    "rounds": [
+      {"name": "The walk", "feet": "RLRLRLRL"},
+      {"name": "The double", "feet": "RRLLRRLL"},
+      {"name": "The paradiddle", "feet": "RLRRLRLL"}
+    ],
+    "things": [
+      { "id": "left", "name": "Left shoe", "sound": "heel", "word": "Tok" },
+      { "id": "right", "name": "Right shoe", "sound": "toe", "word": "Tik" }
+    ],
+    "says": {
+      "hello": "“Two shoes, two thumbs. Right, left, right, left. Twice round and you can walk.”",
+      "going": "“Good. Two on each now, and don’t let the second one drag.”",
+      "full": "“This one has a name. Every drummer on the street started here.”",
+      "oops": "“Ha! That was a limp. From the top.”",
+      "after": "“Now those will take somebody home. Again, a bit quicker?”"
+    }
+  },
+  {
+    "id": "soup-window", "play": "answer", "bpm": 108, "steps": 8, "tips": 10,
+    "calls": [
+      [[0, "cleaver"], [2, "knife"], [4, "cleaver"]],
+      [[0, "cleaver"], [2, "knife"], [3, "knife"], [4, "cleaver"]],
+      [[0, "cleaver"], [2, "knife"], [3, "knife"], [4, "cleaver"], [6, "pot"]]
+    ],
+    "things": [
+      { "id": "cleaver", "name": "Big knife", "sound": "cleaver", "word": "Tchk" },
+      { "id": "knife", "name": "Small knife", "sound": "knife", "word": "Tik" },
+      { "id": "pot", "name": "Pot lid", "sound": "pot", "word": "Bong" }
+    ],
+    "says": {
+      "hello": "“Two hands, one onion. Nobody cries if you’re quick. Do what I do.”",
+      "going": "“Not bad! The small one goes twice.”",
+      "full": "“Look at you. Now finish on the lid.”",
+      "oops": "“Mind your thumb! Again.”",
+      "after": "“Tuesday’s pot is back on. Sit down, it’s hot.”"
+    }
+  },
+  {
+    "id": "showroom", "play": "quiet", "bpm": 112, "steps": 8, "tips": 10, "leave": 2,
+    "layers": {"hum": [0, 2, 4, 6], "blip": [0, 1, 2, 3, 4, 5, 6, 7], "tick": [1, 3, 5, 7], "chime": [0, 3, 6], "clap": [2, 6], "swell": [0, 4]},
+    "things": [
+      { "id": "hum", "name": "Unit one", "sound": "hum", "word": "Mmm" },
+      { "id": "blip", "name": "Unit two", "sound": "blip", "word": "Bip" },
+      { "id": "tick", "name": "Unit three", "sound": "tick", "word": "Tss" },
+      { "id": "chime", "name": "Unit four", "sound": "chime", "word": "Ping" },
+      { "id": "clap", "name": "Unit five", "sound": "clap", "word": "Clap" },
+      { "id": "swell", "name": "Unit six", "sound": "swell", "word": "Aah" }
+    ],
+    "says": {
+      "hello": "“It does two million songs a day. I’ve never once tapped my foot. Turn some off?”",
+      "going": "“Keep going. There’s a gap in there somewhere.”",
+      "full": "“Oh. That. Leave it like that.”",
+      "after": "“Somebody hummed along today. I wrote it down.”"
+    }
+  },
+  {
+    "id": "arcade", "play": "march", "bpm": 112, "steps": 8, "tips": 10, "goal": 250, "top": 1200,
+    "rhythms": ["x...x...", "x.x.x.x.", "x.x.xxx.", "x..x..x.", "xxx.xxx.", "x.xxx.xx", "xx.xx.xx"],
+    "layers": {"zap": [0, 3], "hop": [2, 6], "one-up": [4]},
+    "things": [
+      { "id": "zap", "name": "Red button", "sound": "zap", "word": "Pew" },
+      { "id": "hop", "name": "Yellow button", "sound": "hop", "word": "Boing" },
+      { "id": "one-up", "name": "Blue button", "sound": "one-up", "word": "Bling" }
+    ],
+    "says": {
+      "hello": "“Oldest machine in the place. Hit each one just as it lands. 250 gets you on the board.”",
+      "going": "“They march on the beat. Clear a wave and you get a life back.”",
+      "full": "“That’s your best yet! I’m writing it up in pen.”",
+      "oops": "“Not on the board yet. Don’t watch the buttons, listen to their feet.”",
+      "after": "“That score at the top? Always set on a Tuesday. No idea who.”"
+    }
+  },
+  {
+    "id": "thrift-shop", "play": "answer", "bpm": 98, "steps": 8, "tips": 10,
+    "calls": [
+      [[0, "zip"], [4, "stud"], [5, "stud"]],
+      [[0, "zip"], [2, "stud"], [3, "stud"], [4, "zip"]],
+      [[0, "zip"], [2, "stud"], [3, "stud"], [4, "zip"], [6, "hanger"]]
+    ],
+    "things": [
+      { "id": "zip", "name": "Long zip", "sound": "zip", "word": "Zzip" },
+      { "id": "stud", "name": "Press studs", "sound": "stud", "word": "Snap" },
+      { "id": "hanger", "name": "Coat hanger", "sound": "hanger", "word": "Ting" }
+    ],
+    "says": {
+      "hello": "“You can tell a good jacket with your eyes shut. Listen, then you do it.”",
+      "going": "“You’ve got an ear. Most people only look at the price.”",
+      "full": "“One more, and hang it back up when you’re done.”",
+      "oops": "“You caught the lining! Again, slowly.”",
+      "after": "“Those striped ones? Sixteen came in at once. Every one still fits somebody.”"
+    }
+  },
+  {
+    "id": "print-shop", "play": "layer", "bpm": 160, "steps": 16, "tips": 10, "poster": "TONIGHT",
+    "things": [
+      { "id": "press", "name": "Big press", "sound": "press", "word": "Ka-chk" },
+      { "id": "roller", "name": "Ink roller", "sound": "roller", "word": "Shlup" },
+      { "id": "trimmer", "name": "Paper trimmer", "sound": "trimmer", "word": "Shhk" }
+    ],
+    "says": {
+      "hello": "“She keeps whatever you play and brings it round again. Lean on the big press.”",
+      "going": "“See it land on the sheet? Now another ink on top.”",
+      "full": "“All three colours. Print it, or keep going till you love it.”",
+      "after": "“I’d hang that. Found an old one stuck in the rollers. For a Tuesday.”"
+    }
+  },
+  {
+    "id": "neon-shop", "play": "quiet", "bpm": 104, "steps": 8, "tips": 10, "leave": 3,
+    "layers": {"bolt": [0, 2, 4, 6], "star": [1, 3, 5, 7], "note": [0, 3, 6], "cup": [2, 5], "moon": [0, 4], "arrow": [0, 1, 2, 3, 4, 5, 6, 7]},
+    "things": [
+      { "id": "bolt", "name": "Lightning bolt", "sound": "buzz", "word": "Bzz" },
+      { "id": "star", "name": "Star", "sound": "fizz", "word": "Tss" },
+      { "id": "note", "name": "Music note", "sound": "plink", "word": "Plink" },
+      { "id": "cup", "name": "Coffee cup", "sound": "glint", "word": "Tinng" },
+      { "id": "moon", "name": "Moon", "sound": "drone", "word": "Mmm" },
+      { "id": "arrow", "name": "Arrow", "sound": "flick", "word": "Tik" }
+    ],
+    "says": {
+      "hello": "“Six signs, six buzzes, one headache. Switch some off for me?”",
+      "going": "“Better. I can nearly hear myself.”",
+      "full": "“Wait. Leave those three. They’re talking to each other.”",
+      "after": "“The old one came on by itself. It hasn’t lit in years.”"
+    }
+  },
+  {
+    "id": "theater", "play": "build", "bpm": 88, "steps": 8, "knock": [0, 4], "gaps": [2, 5, 6, 7], "tips": 10,
+    "things": [
+      { "id": "thunder", "name": "Thunder sheet", "sound": "thunder", "word": "Krrm" },
+      { "id": "hooves", "name": "Coconut shells", "sound": "coconut", "word": "Clop" },
+      { "id": "whistle", "name": "Slide whistle", "sound": "whistle", "word": "Fwip" },
+      { "id": "crash", "name": "Crash box", "sound": "crash", "word": "Kssh" },
+      { "id": "rain", "name": "Rain stick", "sound": "rain", "word": "Tsshh" },
+      { "id": "door", "name": "Squeaky door", "sound": "creak", "word": "Eeek" }
+    ],
+    "says": {
+      "hello": "“No film tonight. The sound’s gone. I knock, you make me a storm.”",
+      "going": "“Yes! I can smell the sea. What else is out there?”",
+      "full": "“Leave it running. I’ll get the lights.”",
+      "after": "“Every seat’s empty and I still want to clap.”"
+    }
+  },
+  {
+    "id": "band-room", "play": "hold", "bpm": 104, "steps": 8, "tips": 10,
+    "rounds": [
+      {"thing": "drum", "every": 4, "taps": 5},
+      {"thing": "tambourine", "every": 2, "taps": 8},
+      {"thing": "triangle", "every": 8, "from": 6, "taps": 4}
+    ],
+    "things": [
+      { "id": "drum", "name": "Bass drum", "sound": "boom", "word": "Boom" },
+      { "id": "tambourine", "name": "Tambourine", "sound": "jingle", "word": "Chk" },
+      { "id": "triangle", "name": "Triangle", "sound": "triangle", "word": "Tinng" }
+    ],
+    "says": {
+      "hello": "“Everyone’s late. Start without them: just the big drum, nice and even.”",
+      "going": "“Lovely. Hand that to the back row. Now you’re the tambourine.”",
+      "full": "“Last chair! The triangle waits, and waits, and then it’s everything.”",
+      "after": "“We had a cup for this once. See the gap in the case?”"
+    }
+  },
+  {
+    "id": "greenhouse", "play": "hold", "bpm": 84, "steps": 6, "tips": 10,
+    "rounds": [
+      {"thing": "can", "every": 3, "taps": 6},
+      {"thing": "pot", "every": 6, "taps": 4},
+      {"thing": "seeds", "every": 3, "from": 2, "taps": 6}
+    ],
+    "things": [
+      { "id": "can", "name": "Watering can", "sound": "pour", "word": "Gloop" },
+      { "id": "pot", "name": "Clay pot", "sound": "flowerpot", "word": "Tonk" },
+      { "id": "seeds", "name": "Seed packet", "sound": "seeds", "word": "Chik" }
+    ],
+    "says": {
+      "hello": "“Plants don’t like a hurry. A drink, a breath, a drink. Go on.”",
+      "going": "“They’re leaning in. Tap the pot once in a while, so they know you’re here.”",
+      "full": "“Now seeds, just before each drink.”",
+      "after": "“That one hasn’t flowered since the big storm. Look at it.”"
     }
   }
 ]

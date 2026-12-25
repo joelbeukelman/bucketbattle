@@ -12,6 +12,17 @@ const WOOD = '#a8703f';
 const MUSIC = { back: '#d98a45', pool: '#ffd596', side: '#a8603a', floor: '#8a3f4a', base: '#2f6f70', panel: '#3f8a88' };
 const VINYL = { back: '#35827e', pool: '#ffdc96', side: '#28605f', floor: '#6a3a34', base: '#7a2c4c', panel: '#98405f' };
 const DELI = { back: '#e2a94e', pool: '#ffe3a6', side: '#b07a34', floor: '#8a5a34', base: '#1f6a48', panel: '#2f8a5e' };
+const WASH = { back: '#7fd0cf', pool: '#eafff6', side: '#3f9a9c', floor: '#e08a70', base: '#e0735c', panel: '#ee8c74' };
+const CUTS = { back: '#d9a05a', pool: '#ffe0a8', side: '#8a4a34', floor: '#5a3a30', base: '#7a2430', panel: '#96313e' };
+const SHOE = { back: '#c98f4f', pool: '#ffd996', side: '#7a5230', floor: '#5a4030', base: '#27402f', panel: '#33543f' };
+const SOUP = { back: '#f0a04a', pool: '#ffe2a0', side: '#b5602c', floor: '#7a4a2c', base: '#a8431c', panel: '#c25a2a' };
+const WHITE = { back: '#e6f0f6', pool: '#ffffff', side: '#cfdde6', floor: '#eef4f7', base: '#dfe9ef', panel: '#eef4f8' };
+const GAME = { back: '#3a2a78', pool: '#7a5ad8', side: '#2a2058', floor: '#26203f', base: '#2a2058', panel: '#4a3a9a' };
+const RAG = { back: '#e8b46a', pool: '#fff0c4', side: '#b57a3a', floor: '#a8643a', base: '#a85a24', panel: '#c9752f' };
+const INK = { back: '#e9dfc6', pool: '#fff8e2', side: '#b9ac90', floor: '#6a6460', base: '#26303f', panel: '#3a4a60' };
+const TUBE = { back: '#2f2048', pool: '#57306a', side: '#241a38', floor: '#241c30', base: '#3a2450', panel: '#553270' };
+const SHOW = { back: '#7a1f2a', pool: '#e8a05a', side: '#5a1620', floor: '#5a2a24', base: '#6a1a24', panel: '#8f2a34' };
+const LOOKS: Record<string, typeof MUSIC> = { wash: WASH, cuts: CUTS, shoe: SHOE, soup: SOUP, white: WHITE, game: GAME, rag: RAG, ink: INK, tube: TUBE, show: SHOW };
 type Look = typeof MUSIC;
 /** Which strokes make each sign letter. */
 const GLYPHS: Record<string, string> = { M: 'lrvV', U: 'lrb', S: 'tmbud', I: 'c', C: 'ltb', R: 'ltmUk', E: 'ltmb', O: 'lrtb', D: 'loOq' };
@@ -303,6 +314,211 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
         for (let i = 0; i < 3; i++) k.box(0.44 - i * 0.08, 0.06, 0.02, s > 0 ? '#c8323a' : FRAME, [s * 1.24 - 0.06, 1.18 - i * 0.18, -0.06]);
         facing(0.13, 0.03, s > 0 ? '#1f6a48' : BRASS, [s * 1.24 + 0.12, 0.62, -0.06]);
       }
+      return true;
+    case 'wash-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, WASH);
+      /** A front loader: ring, dark glass, something bright going round. */
+      const machine = (x: number, y: number, wash: string) => {
+        k.box(0.62, 0.7, 0.3, FRAME, [x, y, 0.22]);
+        facing(0.23, 0.04, CHROME, [x, y + 0.31, 0.38], 14);
+        facing(0.18, 0.02, '#2f5a6a', [x, y + 0.31, 0.405], 12);
+        k.blob(0.1, wash, [x + 0.03, y + 0.27, 0.38]);
+        k.box(0.4, 0.05, 0.02, '#e0735c', [x - 0.06, y + 0.6, 0.38]);
+      };
+      if (p.v < 0.5) for (const [i, c] of ['#f0b83a', '#e58aa8', '#3d5f9a'].entries()) machine((i - 1) * w * 0.31, 0.08, c);
+      else {
+        // Folded towels, and a basket.
+        machine(w * 0.3, 0.08, '#d8433a');
+        machine(w * 0.3, 0.82, '#f6efe0');
+        for (let i = 0; i < 4; i++) for (const s of [0, 1]) k.box(0.42 - s * 0.03, 0.1, 0.3, ['#e58aa8', '#f0c75a', '#4fb8a8', '#f6efe0'][(i + s * 2) % 4]!, [-w * 0.36 + s * 0.52, 0.09 + i * 0.105, 0.26]);
+      }
+      return true;
+    }
+    case 'cuts-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, CUTS);
+      if (p.v < 0.5) {
+        // The chair, and the pole by the door.
+        k.cyl(0.24, 0.28, 0.07, CHROME, [-0.2, 0.08, 0.28], undefined, 12);
+        k.cyl(0.06, 0.06, 0.24, CHROME, [-0.2, 0.14, 0.28]);
+        k.box(0.56, 0.14, 0.4, '#a8323c', [-0.2, 0.38, 0.28]);
+        k.box(0.52, 0.62, 0.12, '#a8323c', [-0.2, 0.52, 0.12]);
+        for (const s of [-1, 1]) k.box(0.07, 0.06, 0.36, CHROME, [-0.2 + s * 0.31, 0.62, 0.28]);
+        const x = w * 0.36;
+        k.cyl(0.13, 0.13, 0.96, FRAME, [x, 0.34, 0.3], undefined, 12);
+        for (let i = 0; i < 5; i++) k.box(0.29, 0.075, 0.27, i % 2 ? '#2f5a9a' : '#d8333f', [x, 0.42 + i * 0.18, 0.3], [0, 0, 0.45]);
+        for (const y of [0.24, 1.3]) k.cyl(0.17, 0.17, 0.1, BRASS, [x, y, 0.3], undefined, 12);
+      } else {
+        // Bottles in front of a round mirror.
+        facing(0.44, 0.03, BRASS, [0, 1.02, 0.05], 20);
+        facing(0.38, 0.03, '#cfe6ea', [0, 1.02, 0.06], 20);
+        for (let i = 0; i < 9; i++) {
+          const h = 0.24 + (i % 3) * 0.08;
+          k.cyl(0.07, 0.08, h, ['#4fb8a8', '#d8433a', '#f0c75a', '#3d5f9a'][i % 4]!, [(i - 4) * w * 0.1, 0.08, 0.26 + (i % 2) * 0.1], undefined, 8);
+          k.cyl(0.025, 0.025, 0.08, DARK, [(i - 4) * w * 0.1, 0.08 + h, 0.26 + (i % 2) * 0.1], undefined, 6);
+        }
+      }
+      return true;
+    }
+    case 'shoe-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, SHOE);
+      const boot = (x: number, y: number, z: number, s: number, c: string, sole = '#3a2a22', heel = false) => {
+        k.box(0.44 * s, 0.05 * s, 0.2 * s, sole, [x + 0.05 * s, y + (heel ? 0.05 * s : 0), z]);
+        if (heel) k.box(0.12 * s, 0.07 * s, 0.18 * s, sole, [x - 0.1 * s, y, z]);
+        k.box(0.4 * s, 0.15 * s, 0.19 * s, c, [x + 0.05 * s, y + 0.05 * s, z]);
+        k.box(0.2 * s, (heel ? 0.12 : 0.36) * s, 0.18 * s, c, [x - 0.06 * s, y + 0.18 * s, z]);
+      };
+      if (p.v < 0.5) {
+        // The big wooden boot.
+        boot(-0.1, 0.08, 0.28, 2.3, '#b5713a', '#6a3f22');
+        for (let i = 0; i < 4; i++) k.box(0.2, 0.035, 0.03, FRAME, [-0.12, 0.62 + i * 0.13, 0.5]);
+        boot(w * 0.35, 0.08, 0.28, 1, '#26242e', CHROME, true);
+      } else {
+        for (const [i, c] of ['#8a3f2c', '#26242e', '#d9b48a'].entries()) {
+          const x = (i - 1) * w * 0.3;
+          k.box(0.62, 0.3 + (i % 2) * 0.26, 0.34, WOOD, [x, 0.08, 0.24]);
+          boot(x - 0.06, 0.38 + (i % 2) * 0.26, 0.26, 1.05, c, i === 1 ? CHROME : '#3a2a22', i > 0);
+        }
+      }
+      return true;
+    }
+    case 'soup-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, SOUP);
+      // Lanterns over everything.
+      for (const s of [-1, 0, 1]) {
+        k.cyl(0.012, 0.012, 0.2, DARK, [s * w * 0.32, 1.5, 0.26], undefined, 5);
+        k.add(new THREE.SphereGeometry(0.15, 10, 7).scale(1, 0.8, 1), '#ffb04a', [s * w * 0.32, 1.38, 0.26], undefined, 1.3);
+      }
+      const pot = (x: number, r: number, h: number, c: string) => {
+        k.cyl(r, r * 0.92, h, c, [x, 0.08, 0.27], undefined, 14);
+        k.cyl(r * 1.06, r * 1.06, 0.04, CHROME, [x, 0.08 + h, 0.27], undefined, 14);
+        k.cyl(r * 0.92, r * 0.92, 0.02, '#e8a63a', [x, 0.11 + h, 0.27], undefined, 14);
+      };
+      if (p.v < 0.5) {
+        pot(-w * 0.2, 0.3, 0.5, '#a8432f');
+        pot(w * 0.22, 0.22, 0.36, '#3f7a6a');
+        k.cyl(0.02, 0.02, 0.5, WOOD, [-w * 0.2 + 0.12, 0.5, 0.27], [0, 0, -0.35], 6);
+      } else
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - (i % 2); j++) k.cyl(0.18, 0.09, 0.12, j % 2 ? FRAME : ['#d8533a', '#3f7a6a'][i % 2]!, [(i - 1.5) * w * 0.22, 0.09 + j * 0.09, 0.27], undefined, 10);
+      return true;
+    }
+    case 'game-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, GAME);
+      // Two cabinets, screens to the street.
+      for (const [i, c] of (p.v < 0.5 ? ['#ff5fa8', '#ffd23f'] : ['#4fe3c8', '#ff8a3f']).entries()) {
+        const x = (i - 0.5) * w * 0.46;
+        k.box(0.78, 1.42, 0.3, '#4a3fb4', [x, 0.08, 0.2]);
+        k.box(0.7, 0.18, 0.02, c, [x, 1.28, 0.36], undefined, 1.5);
+        k.box(0.6, 0.44, 0.02, '#14122a', [x, 0.76, 0.36]);
+        for (let n = 0; n < 4; n++) k.box(0.08, 0.08, 0.01, n % 2 ? '#7df3ff' : c, [x - 0.2 + n * 0.13, 0.84 + (n % 2) * 0.16, 0.375], undefined, 1.7);
+        k.box(0.7, 0.06, 0.16, c, [x, 0.6, 0.42], [0.3, 0, 0]);
+      }
+      return true;
+    }
+    case 'rag-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, RAG);
+      if (p.v < 0.5) {
+        // Somebody without a head, in the best jacket.
+        pool(0, 0.9, 0.62, RAG);
+        k.cyl(0.03, 0.03, 0.4, DARK, [0, 0.08, 0.28]);
+        k.box(0.5, 0.62, 0.24, '#d8433a', [0, 0.46, 0.28]);
+        for (const s of [-1, 1]) k.box(0.14, 0.56, 0.18, '#d8433a', [s * 0.32, 0.5, 0.28], [0, 0, s * 0.16]);
+        for (let i = 0; i < 3; i++) k.box(0.4, 0.05, 0.02, BRASS, [0, 0.62 + i * 0.13, 0.41]);
+        k.cyl(0.07, 0.08, 0.1, WOOD, [0, 1.08, 0.28]);
+        for (const s of [-1, 1]) k.box(0.5, 0.36, 0.3, s > 0 ? '#2f6f70' : '#7a2f4c', [s * w * 0.35, 0.08, 0.26]);
+      } else {
+        // A rail, red to blue.
+        k.box(w * 0.86, 0.035, 0.035, CHROME, [0, 1.42, 0.26]);
+        for (let i = 0; i < 9; i++) k.box(0.13, 0.7 + ((i * 5) % 3) * 0.12, 0.3, ['#c8323a', '#e0733a', '#f0b040', '#e8d060', '#7aa84a', '#3f9a7a', '#3a8aa8', '#3d5f9a', '#7a4a8a'][i]!, [-w * 0.36 + i * w * 0.09, 0.66 - ((i * 5) % 3) * 0.12, 0.26]);
+      }
+      return true;
+    }
+    case 'ink-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, INK);
+      // Posters: one shape, two inks.
+      const inks = ['#e0533a', '#26303f', '#3f9fc4', '#f0c040'];
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * w * 0.29;
+        const c = (i + (p.v < 0.5 ? 0 : 2)) % 4;
+        k.box(0.62, 0.86, 0.02, '#fbf4e0', [x, 0.66, 0.05], [0, 0, (i - 1) * 0.03]);
+        if (i % 2) k.box(0.4, 0.4, 0.012, inks[c]!, [x, 0.98, 0.068], [0, 0, 0.7]);
+        else facing(0.21, 0.012, inks[c]!, [x, 1.16, 0.07], 12);
+        k.box(0.46, 0.1, 0.012, inks[(c + 1) % 4]!, [x, 0.76, 0.068]);
+      }
+      if (p.v < 0.5) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(0.5 - i * 0.04, 0.09, 0.32, ['#fbf4e0', '#3f9fc4', '#fbf4e0'][i]!, [s * w * 0.28, 0.09 + i * 0.09, 0.28], [0, i * 0.12, 0]);
+      else for (const [i, c] of inks.entries()) k.cyl(0.13, 0.13, 0.26, c, [(i - 1.5) * w * 0.2, 0.09, 0.28], undefined, 9);
+      return true;
+    }
+    case 'tube-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, TUBE);
+      const line = (x: number, y: number, long: number, turn: number, c: string) => k.box(0.05, long, 0.04, c, [x - Math.sin(turn) * -long * 0.5, y - Math.cos(turn) * long * 0.5, 0.12], [0, 0, -turn], 1.9);
+      const ring = (x: number, y: number, r: number, c: string, arc = Math.PI * 2, turn = 0) => k.add(new THREE.TorusGeometry(r, 0.026, 4, 16, arc), c, [x, y, 0.12], [0, 0, turn], 1.9);
+      if (p.v < 0.5) {
+        ring(-w * 0.26, 0.98, 0.34, '#ff6ac1');
+        ring(-w * 0.26, 0.98, 0.2, '#7df3ff');
+        for (const [x, y, t] of [[0.62, 1.26, 0.5], [0.62, 0.98, Math.PI / 2], [0.62, 0.7, 0.5]] as const) line(x, y, 0.42, t, '#ffe25a');
+      } else {
+        ring(-w * 0.24, 1, 0.32, '#ffe25a', Math.PI * 1.3, 0.9);
+        ring(w * 0.22, 0.86, 0.13, '#7df3ff');
+        line(w * 0.22 + 0.13, 1.12, 0.52, 0, '#7df3ff');
+        line(w * 0.22 + 0.25, 1.32, 0.26, Math.PI / 2, '#7df3ff');
+      }
+      return true;
+    }
+    case 'show-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, SHOW);
+      // One old poster in a gold frame, bulbs all round it.
+      const tall = 1.42;
+      k.box(1.12, tall, 0.04, BRASS, [0, 0.16, 0.05]);
+      k.box(0.98, tall - 0.14, 0.02, p.v < 0.5 ? '#1f3f5a' : '#e8a04a', [0, 0.23, 0.08]);
+      if (p.v < 0.5) {
+        facing(0.24, 0.012, '#fff0c4', [0.12, 1.14, 0.1], 14);
+        for (let i = 0; i < 3; i++) k.box(0.92, 0.12, 0.012, i % 2 ? '#3f8aa8' : '#2f6a8a', [0, 0.34 + i * 0.13, 0.1], [0, 0, i % 2 ? 0.05 : -0.05]);
+      } else {
+        facing(0.3, 0.012, '#b3263a', [0, 0.98, 0.1], 9);
+        k.box(0.7, 0.12, 0.012, '#3a1a24', [0, 0.42, 0.1]);
+      }
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 4; i++) k.box(0.07, 0.07, 0.03, '#ffe9a8', [s * 0.53, 0.28 + i * 0.36, 0.09], undefined, 1.5);
+        if (w > 2) for (let i = 0; i < 3; i++) k.box(0.13, 1.6, 0.1, i % 2 ? '#8f2030' : '#b32a3c', [s * (w / 2 - 0.1 - i * 0.13), 0.08, 0.12]);
+      }
+      return true;
+    }
+    case 'white-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, WHITE);
+      if (p.v < 0.5) {
+        k.box(w * 0.6, 0.72, 0.05, '#cfdde6', [0, 0.5, 0.12]);
+        k.box(w * 0.56, 0.64, 0.02, '#8fd0f0', [0, 0.54, 0.15], undefined, 1.25);
+        k.box(w * 0.2, 0.06, 0.02, '#ffffff', [0, 0.84, 0.17], undefined, 1.3);
+      } else
+        // The same small speaker, over and over.
+        for (let i = 0; i < 5; i++) {
+          const x = (i - 2) * w * 0.17;
+          k.box(0.2, 0.3, 0.2, '#ffffff', [x, 0.09, 0.26]);
+          facing(0.06, 0.02, '#b4c4d0', [x, 0.2, 0.365], 10);
+        }
+      return true;
+    }
+    case 'wash-door':
+    case 'cuts-door':
+    case 'shoe-door':
+    case 'soup-door':
+    case 'white-door':
+    case 'game-door':
+    case 'rag-door':
+    case 'ink-door':
+    case 'tube-door':
+    case 'show-door':
+      doorway(LOOKS[p.kind.split('-')[0]!]!);
       return true;
     case 'music-letters':
     case 'vinyl-letters': {
