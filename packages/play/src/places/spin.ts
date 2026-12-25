@@ -8,6 +8,8 @@ export interface Drum {
   per: number;
 }
 const wrap = (x: number) => x - Math.round(x);
+/** Does it thump on the way from `was` to `now`? Asked `early` turns of the first drum ahead, for a sound that is a while on its way. */
+export const thumps = (was: Drum, now: Drum, early = 0) => Math.floor(now.phase + early * now.per * now.rate) > Math.floor(was.phase + early * was.per * was.rate);
 /** How far ahead of the first drum it is, in turns of its own, from -0.5 to 0.5. `lead` is how far that one has gone. */
 export const ahead = (d: Drum, lead: number) => wrap(d.phase - lead * d.per);
 /** Close enough to sound like one machine, and too narrow to drift through slowly enough to count. */

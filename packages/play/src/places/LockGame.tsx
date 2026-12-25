@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StopOf } from '@bb/schema';
 import { audio, play } from '../sound';
-import { ahead, CLOSE, HELD, kick, letGo, push, type Drum } from './spin';
+import { ahead, CLOSE, HELD, kick, letGo, push, thumps, type Drum } from './spin';
 import { Stand, THRILLED, useStand, type OnWall, type PlayProps } from './Stand';
 import { DONE, stepOf } from './stop';
 import { useRun } from './useRun';
@@ -46,20 +46,29 @@ export function LockGame({ stop, ...rest }: PlayProps<StopOf<'lock'>>) {
   };
   if (on && round === stop.rounds.length && !Object.keys(drums.current).length) for (const t of stop.things.slice(1)) drums.current[t.id] = { per: perOf(t.id), rate: 1, phase: lead.current * perOf(t.id) };
 
-  const thump = (id: string) => {
-    audio.thing(stop.things.find((t) => t.id === id)!.sound);
-    stand.hits.current[id] = performance.now();
+  /** When each was last heard to thump, in turns of the first. */
+  const played = useRef<Record<string, number>>({});
+  const seen = (id: string) => void (stand.hits.current[id] = performance.now());
+  const sound = (id: string) => audio.thing(stop.things.find((t) => t.id === id)!.sound);
+  /** A drum goes round on its own, so its thump is known beforehand: wireless headphones get it that much earlier, and it reaches you as you see it. */
+  const turned = (id: string, was: Drum, now: Drum) => {
+    if (thumps(was, now)) seen(id);
+    if (audio.wireless === null) return void (thumps(was, now) && sound(id));
+    // A kick or a push may bring back a thump that is on its way already. Once is enough.
+    if (!thumps(was, now, audio.wireless / turn) || lead.current - (played.current[id] ?? -9) < 0.5 / now.per) return;
+    played.current[id] = lead.current;
+    sound(id);
   };
   useRun(true, (_t, dt) => {
     const was = lead.current;
     lead.current += Math.min(dt, 0.25) / turn;
-    if (Math.floor(lead.current) > Math.floor(was)) thump(first);
+    turned(first, { phase: was, rate: 1, per: 1 }, { phase: lead.current, rate: 1, per: 1 });
     held.current.pull[first] = lead.current % 1;
     let worst = 0;
     for (const [id, d] of Object.entries(drums.current)) {
       const pushed = hand.current?.id === id && hand.current.moved;
       const next = loose.has(id) ? { ...d, phase: d.phase + (Math.min(dt, 0.25) / turn) * d.per * d.rate } : { ...d, phase: lead.current * d.per };
-      if (Math.floor(next.phase) > Math.floor(d.phase)) thump(id);
+      turned(id, d, next);
       drums.current[id] = next;
       held.current.pull[id] = next.phase - Math.floor(next.phase);
       if (!loose.has(id)) continue;
@@ -89,7 +98,9 @@ export function LockGame({ stop, ...rest }: PlayProps<StopOf<'lock'>>) {
   }, []);
   const hit = (i: number) => {
     const { id } = stop.things[i]!;
-    thump(id);
+    seen(id);
+    // Your own foot would come late through wireless headphones.
+    if (audio.wireless === null) sound(id);
     if (!on || !loose.has(id)) return;
     drums.current[id] = kick(drums.current[id]!, lead.current);
   };

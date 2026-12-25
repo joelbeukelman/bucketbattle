@@ -6,9 +6,9 @@ import { courseOf, FRESH, isOver, passTo, stepTime, strikeAt, waveAt, type March
 import { allInks, blank, isBlank, marked, numberOf } from '../src/places/poster';
 import { alongAt, chopsOf } from '../src/places/board';
 import { allMet, cueAt, fine, gone, type Met } from '../src/places/cues';
-import { ahead, CLOSE, HELD, kick, letGo, push, type Drum } from '../src/places/spin';
+import { ahead, CLOSE, HELD, kick, letGo, push, thumps, type Drum } from '../src/places/spin';
 import { BANDS, SHAGGY, stroke, type Trim } from '../src/places/trim';
-import { along, beatOn, conducted, RESTING, wanted, type Round, type Waltz } from '../src/places/conduct';
+import { ahead as bandAhead, along, beatOn, conducted, RESTING, wanted, type Round, type Waltz } from '../src/places/conduct';
 import { flip, pull, SHUT, strokes, teeth, type Zip } from '../src/places/scratch';
 import { LINES } from '../src/places/sets/neon-shop';
 import { follow, lengths, passed, placeAt } from '../src/places/trace';
@@ -321,5 +321,34 @@ describe('Spin Cycle (lock)', () => {
   it('a hand on it does the same, if you let go in the right place', () => {
     expect(letGo({ per: 1, rate: 1.13, phase: 3.05 }, 3).rate).toBeCloseTo(1.039);
     expect(letGo({ per: 1, rate: 1.13, phase: 3.4 }, 3).rate).toBe(1.13);
+  });
+});
+
+describe('through wireless headphones', () => {
+  it('a drum in Spin Cycle is heard exactly as long before its thump as the headphones are late', () => {
+    for (const per of [1, 2]) for (const rate of [0.88, 1, 1.13]) {
+      const [early, step] = [0.12, 0.004];
+      const [played, seen]: [number[], number[]] = [[], []];
+      for (let n = 0; n < 1500; n++) {
+        const [was, now]: Drum[] = [n, n + 1].map((k) => ({ per, rate, phase: 0.35 + k * step * per * rate })) as [Drum, Drum];
+        if (thumps(was!, now!, early)) played.push(n * step);
+        if (thumps(was!, now!)) seen.push(n * step);
+      }
+      expect(seen.length).toBeGreaterThan(4);
+      seen.forEach((at, i) => expect(Math.abs(at - played[i]! - early)).toBeLessThanOrEqual(step * 1.01));
+    }
+  });
+  it('the band aims at the next beat it can make, however late they are', () => {
+    // No speed yet: nothing to go by.
+    expect(bandAhead(0, 0.3)).toBeNull();
+    for (const late of [0, 0.15, 0.28, 0.5]) for (let pace = 0.2; pace < 1.6; pace += 0.05) {
+      const { beats, wait } = bandAhead(pace, late)!;
+      expect(beats).toBeGreaterThan(0);
+      expect(wait).toBeGreaterThanOrEqual(0);
+      // Played then, it arrives on that beat, or so little after it that nobody minds.
+      expect(Math.abs(wait + late - beats * pace)).toBeLessThanOrEqual(0.0801);
+      // Never two of them under way at once.
+      expect(wait).toBeLessThanOrEqual(pace);
+    }
   });
 });
