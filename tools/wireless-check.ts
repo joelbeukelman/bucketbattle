@@ -100,6 +100,8 @@ if (!part || part === 'setup') {
 if (part === 'setup') await end('the setup');
 if (!part || part === 'rooms') await rooms();
 if (part === 'rooms') await end('what you see is what you hear in four rooms');
+// Back out on the street.
+if (!part) await open();
 await page.evaluate(() => {
   const { encounters, teleport } = (window as any).__bb;
   const { at } = encounters.find((e: any) => e.label === 'Deuce');
@@ -158,13 +160,15 @@ async function rooms() {
       audio.thing = (sound, wait = 0, pitch = 0) => (audio.steady && window.__heard.push({ sound, at: performance.now() / 1000 + wait + ${late} }), thing(sound, wait, pitch));
     })`);
   const root = `/@fs${fileURLToPath(new URL('../packages/play/src/sound.ts', import.meta.url))}`;
-  type Heard = { sound: string; at: number };
+  type Heard = { sound: string; at: number; note?: string };
   /** How far each move is from the nearest sound that goes with it. */
   const judge = (room: string, seen: Heard[], heard: Heard[], least: number, close = 0.06) => {
     const offs = seen.map((s) => heard.filter((h) => h.sound === s.sound).map((h) => h.at - s.at).sort((a, b) => Math.abs(a) - Math.abs(b))[0] ?? 9);
     const sorted = offs.map(Math.abs).sort((a, b) => a - b);
     const middle = sorted[sorted.length >> 1] ?? 9;
     console.log(`${room}: ${seen.length} seen, heard ${(middle * 1000).toFixed(0)} ms off, at worst ${((sorted.at(-1) ?? 9) * 1000).toFixed(0)}`);
+    // Which ones, so a stray can be explained.
+    seen.forEach((s, i) => Math.abs(offs[i]!) > 0.1 && console.log(`  ${s.sound || 'move'} ${i + 1} of ${seen.length}: ${(offs[i]! * 1000).toFixed(0)} ms${s.note ?? ''}`));
     if (seen.length < least) errors.push(`${room}: only ${seen.length} moves seen`);
     // One slow frame of this machine is no fault; most of them being off is.
     if (middle > close || (sorted[Math.floor(sorted.length * 0.8)] ?? 9) > close * 2) errors.push(`${room}: heard ${(middle * 1000).toFixed(0)} ms from when it is seen`);
@@ -236,12 +240,14 @@ async function rooms() {
     const seen: Heard[] = [];
     let was: Record<string, number> = {};
     let kicked = 0;
+    const born: Record<string, number> = {};
     while (performance.now() / 1000 - from < 13) {
       await new Promise(requestAnimationFrame);
       const at = performance.now() / 1000;
       const now: Record<string, number> = { washer: w.__bbSpin.lead() };
       for (const [id, d] of Object.entries<any>(w.__bbSpin.drums())) now[id] = d.phase;
-      for (const [sound, n] of Object.entries(now)) if (Math.floor(n) > Math.floor(was[sound] ?? n)) seen.push({ sound, at });
+      for (const [sound, n] of Object.entries(now)) if (Math.floor(n) > Math.floor(was[sound] ?? n)) seen.push({ sound, at, note: `, ${(at - from).toFixed(2)} s in, kicked at ${kicked ? (kicked - from).toFixed(2) : '-'}, first seen ${(at - (born[sound] ??= at)).toFixed(2)} s before` });
+      for (const sound of Object.keys(now)) born[sound] ??= at;
       was = now;
       // One kick, wherever it is: what is already on its way to your ears can't be called back, so give it a moment.
       if (!kicked && at - from > 6) {
