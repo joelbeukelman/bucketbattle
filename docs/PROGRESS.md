@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 (ADR-0014): user review, and a name and drawing for the shopkeeper. Then the record shop and the bodega, once it is decided what you do there. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. Then the bodega. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,13 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 56: The record shop
+- User: build it, with records that add radio stations. It is in the VINYL store, where level 2 starts, drawn from the user's photo: bins of sleeves, tapes, posters, a red ceiling edge.
+- The radio now starts with four stations; the other six are records at 20 tips. Tapping one plays it for free. The dial shows the ones you don't have yet as faint marks, and follows your finger to the nearest one you do.
+- Found the user's docs "Bucket Battle side stops" and "Bucket Battle stick shop". Odette and the price come from there. New accessory: round `glasses`.
+- The drum shop's room, card and layout are now shared by both shops.
+- `pnpm shop-check` also buys a record and listens to what plays. Open: how it sounds and runs on a real phone.
 
 ## 2026-12-25 — Session 55: The drum shop, and doors
 - User: the drum shop and other things to do between battles happen on the street or inside buildings, and show on the map. New: places (ADR-0014). The first is the drum shop, in the MUSIC store on level 2.

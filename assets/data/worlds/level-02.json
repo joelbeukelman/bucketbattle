@@ -137,6 +137,14 @@
       "position": { "block": [2, 3], "offset": [52.4, 5.2] },
       "facing": 90,
       "keeperId": "08-shopkeeper"
+    },
+    {
+      "id": "place.level-02.record-shop",
+      "kind": "record-shop",
+      "label": "Record shop",
+      "position": { "block": [2, 1], "offset": [12.3, 28.5] },
+      "facing": 0,
+      "keeperId": "09-record-keeper"
     }
   ],
   "props": [

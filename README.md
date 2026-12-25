@@ -23,7 +23,7 @@ pnpm typecheck
 pnpm build
 pnpm touch-check      # with `pnpm dev` running: walking and looking by touch, in all three views
 pnpm busk-check       # with `pnpm dev` running: busks on a won corner, checks the tips and the save
-pnpm shop-check       # with `pnpm dev` running: goes into the drum shop, buys sticks, checks the save
+pnpm shop-check       # with `pnpm dev` running: goes into both shops, buys sticks and a record, checks the save
 pnpm ui-check         # with `pnpm dev` running: every control on nine screen sizes, inside its safe area
 pnpm career-check     # with `pnpm dev` running: stars, practice, fans and rewards, on three screens
 pnpm flow-check       # with `pnpm dev` running: home, character creator, saves and pause, by tapping through them

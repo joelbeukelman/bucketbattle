@@ -119,7 +119,7 @@ export const EncounterDef = z.object({
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
 /** What is behind the door. Each kind has a room of its own in `packages/play/src/places`. */
-export const PlaceKind = z.enum(['drum-shop']);
+export const PlaceKind = z.enum(['drum-shop', 'record-shop']);
 export type PlaceKind = z.infer<typeof PlaceKind>;
 
 /** Somewhere you can go in from the street (ADR-0014): a ring at its door, a marker on the map, and a room inside. */

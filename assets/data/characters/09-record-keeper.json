@@ -1,0 +1,94 @@
+{
+  "id": "09-record-keeper",
+  "name": "Odette",
+  "genre": "Record shop",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.74,
+    "headScale": 0.96,
+    "build": 1,
+    "shoulders": 1,
+    "legs": 1.05,
+    "earScale": 0.85,
+    "neck": 1.1
+  },
+  "measured": {
+    "hip": 0.43,
+    "chin": 0.785,
+    "head": 0.21,
+    "headWidth": 0.176,
+    "stance": 0.012,
+    "eye": 0.125,
+    "eyeX": 0.265,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.05,
+    "brow": 1,
+    "ear": 0.8,
+    "jaw": 1.05,
+    "mouth": 0.85
+  },
+  "skin": "#5e3a28",
+  "face": {
+    "brows": "#a7a3a8",
+    "lids": 0.45,
+    "mouth": 0.35,
+    "lips": 1,
+    "beard": false,
+    "iris": "#3a2417"
+  },
+  "hair": {
+    "kind": "braids",
+    "color": "#bdb9c0"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#6a3a5e"
+  },
+  "top": {
+    "kind": "raglan",
+    "color": "#6a3a5e",
+    "color2": "#6a3a5e"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#2b2836",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#3a2a33",
+    "color2": "#2b2027",
+    "sole": "#8a6a4a",
+    "laces": "#e6b64a"
+  },
+  "accessories": [
+    {
+      "kind": "glasses",
+      "color": "#e6b64a",
+      "color2": "#e9dcc0",
+      "size": 1
+    },
+    {
+      "kind": "earrings",
+      "color": "#e6b64a",
+      "size": 1.2
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version, from the description in the user's side stops doc: tall, sixties, silver locs, plum turtleneck, big round glasses. Made of the cast's own parts. No drawing yet."
+    }
+  ]
+}

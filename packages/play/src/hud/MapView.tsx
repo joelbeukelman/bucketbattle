@@ -60,7 +60,7 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       ctx.drawImage(staticLayer, 0, 0, size, size);
       const pulse = (performance.now() / 600) % 1;
       const { won, purse } = useGame.getState();
-      for (const p of places) drawDoor(ctx, ...proj.toMap(...markOf(p)), full ? 10 : 6.5, full ? p.label : undefined);
+      for (const p of places) drawDoor(ctx, p.kind, ...proj.toMap(...markOf(p)), full ? 10 : 6.5, full ? p.label : undefined);
       for (const e of encounters) {
         const beaten = won.has(e.id);
         const [x, y] = proj.toMap(e.at[0], e.at[1]);

@@ -1,49 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { applyPose, buildCharacter, buildStick, createLife, STICK_LENGTH, stickMaterial, type Gesture, type Mood } from '@bb/characters';
-import type { CharacterDef, StickLook } from '@bb/schema';
-import { aimCamera, cameraPose, reducedMotion } from '../battle/transition';
-import { Drawn } from '../Game';
-import { PlayProvider, usePlay } from '../play-world';
-import { ownMaterials } from '../scene/city-material';
-import { Freeze } from '../scene/Freeze';
+import { buildStick, STICK_LENGTH, stickMaterial } from '@bb/characters';
+import type { StickLook } from '@bb/schema';
+import { reducedMotion } from '../battle/transition';
 import { PropKit } from '../scene/props';
-import { ToneMapping } from '../battle/BattleStage';
-import { Stats } from '../scene/Stats';
-import { planRoom, type RoomPlan } from './shop';
+import type { RoomPlan } from './plan';
+import { Furniture } from './RoomStage';
 
-/** Something the shopkeeper answers. A new object every time. */
-export interface Remark {
-  gesture?: Gesture;
-  mood?: Mood;
-}
-export interface ShopRoomProps {
-  keeper: CharacterDef;
-  /** You, with the sticks in your hands. */
-  you: CharacterDef;
-  /** The pairs on the wall, in the colours they are shown in. */
-  looks: StickLook[];
-  /** Which one is picked. */
-  picked: number | null;
-  remark: Remark | null;
-  /** The part of the screen no panel covers. */
-  view: RefObject<HTMLElement>;
-  /** One button per pair, laid over it every frame. */
-  pegs: MutableRefObject<(HTMLElement | null)[]>;
-  onReady: () => void;
-}
-
-/** The free part of the screen, in the canvas's own pixels. */
-interface Free {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-const FOV = 28;
 /** How long a pair on the wall is, in metres. */
 const LONG = 0.56;
 /** Thicker than life, to tell them apart from across the room. */
@@ -198,24 +163,6 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   return { lit, around, glow };
 }
 
-function Room({ plan }: { plan: RoomPlan }) {
-  const { lit, around, glow } = useMemo(() => furnish(plan), [plan]);
-  useEffect(() => () => [lit, around, glow].forEach((g) => g.dispose()), [lit, around, glow]);
-  return (
-    <>
-      <mesh geometry={lit} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.82} />
-      </mesh>
-      <mesh geometry={around} receiveShadow>
-        <meshStandardMaterial vertexColors flatShading roughness={0.82} />
-      </mesh>
-      <mesh geometry={glow}>
-        <meshBasicMaterial vertexColors />
-      </mesh>
-    </>
-  );
-}
-
 /** Crossed on its peg. The one you pick comes off the wall. */
 function Pair({ look, at, on, material }: { look: StickLook; at: [number, number]; on: boolean; material: THREE.Material }) {
   const ref = useRef<THREE.Mesh>(null!);
@@ -239,121 +186,16 @@ function Pair({ look, at, on, material }: { look: StickLook; at: [number, number
   return <mesh ref={ref} geometry={geometry} material={material} castShadow />;
 }
 
-function useHero(def: CharacterDef) {
-  const made = useMemo(() => {
-    const built = buildCharacter(def, 'hero', 'idle');
-    return { ...built, release: ownMaterials(built.root, () => {}) };
-  }, [def]);
-  useEffect(() => () => {
-    made.release();
-    made.dispose();
-  }, [made]);
-  return made;
-}
-
-/** Somebody standing in the shop, looking at the other one, at the pair you picked, or at you behind the glass. */
-function Standing({ def, seed, at, turn, looks, remark }: { def: CharacterDef; seed: string; at: [number, number]; turn: number; /** Where to look, off straight ahead. */ looks: { yaw: number; pitch: number }; remark?: Remark | null }) {
-  const { root, rig } = useHero(def);
-  const life = useRef<ReturnType<typeof createLife>>();
-  life.current ??= createLife(rig, seed);
-  life.current.wear(rig);
-  life.current.mood = 'happy';
-  useEffect(() => {
-    if (remark?.gesture) life.current!.play(remark.gesture);
-    if (remark?.mood) life.current!.flash(remark.mood, 1.4);
-  }, [remark]);
-  useFrame(({ clock }, dt) => {
-    applyPose(rig, 'idle', clock.elapsedTime);
-    life.current!.step(Math.min(dt, 0.05), { look: looks });
-  });
-  return <primitive object={root} dispose={null} position={[at[0], 0, at[1]]} rotation-y={turn} />;
-}
-
-/** Keeps the room inside the free part of the screen and the buttons on their pairs. */
-function ShopCamera({ plan, pegs, free }: { plan: RoomPlan; pegs: ShopRoomProps['pegs']; free: Free }) {
-  const pose = useRef(cameraPose());
-  const p3 = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, size }) => {
-    const { x, y, width, height } = plan.view;
-    const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const far = Math.max((height * size.height) / free.h, (width * size.height) / free.w) / 2 / half;
-    pose.current.position.set(x, y + far * 0.03, far);
-    pose.current.target.set(x, y, 0);
-    pose.current.fov = FOV;
-    aimCamera(camera, pose.current);
-    (camera as THREE.PerspectiveCamera).setViewOffset(size.width, size.height, size.width / 2 - (free.x + free.w / 2), size.height / 2 - (free.y + free.h / 2), size.width, size.height);
-    camera.updateMatrixWorld();
-    plan.pegs.forEach(([px, py], i) => {
-      const el = pegs.current[i];
-      if (!el) return;
-      const corner = (sx: number, sy: number) => {
-        p3.set(px + (sx * plan.cell[0]) / 2, py + (sy * plan.cell[1]) / 2, 0).project(camera);
-        return [((p3.x + 1) / 2) * size.width, ((1 - p3.y) / 2) * size.height] as const;
-      };
-      const [[l, t], [r, b]] = [corner(-1, 1), corner(1, -1)];
-      const box = [l, t, r - l, b - t].map((n) => n.toFixed(1)).join();
-      if (el.dataset.box === box) return;
-      el.dataset.box = box;
-      Object.assign(el.style, { left: `${l}px`, top: `${t}px`, width: `${r - l}px`, height: `${b - t}px` });
-    });
-  });
-  return null;
-}
-
-function Inside({ keeper, you, looks, picked, remark, pegs, plan, free }: Omit<ShopRoomProps, 'view' | 'onReady'> & { plan: RoomPlan; free: Free }) {
+/** The drum shop's walls, wares and pairs of sticks, in the colours they are shown in. */
+export function DrumRoom({ plan, looks, picked }: { plan: RoomPlan; looks: StickLook[]; picked: number | null }) {
   const material = useMemo(() => stickMaterial(), []);
   useEffect(() => () => material.dispose(), [material]);
-  const left = plan.you[0] < plan.keeper[0];
-  const [turn, back] = left ? [-0.35, 0.95] : [0.35, -0.95];
-  /** From somebody to the pair you picked, as they would turn their head. */
-  const towards = ([x]: readonly [number, number], turned: number) => {
-    if (picked === null) return { yaw: turned * -0.4 + (turned > 0 ? 0.3 : -0.3) * (Math.abs(turned) > 0.5 ? -1 : 1), pitch: 0 };
-    const [px, py] = plan.pegs[picked]!;
-    return { yaw: Math.sign(px - x) * 0.45, pitch: Math.min(0.35, (py - 1.4) * 0.2) };
-  };
   return (
     <>
-      <Room plan={plan} />
+      <Furniture plan={plan} furnish={furnish} />
       {looks.map((look, i) => (
         <Pair key={i} look={look} at={plan.pegs[i]!} on={i === picked} material={material} />
       ))}
-      <Standing def={keeper} seed={keeper.id} at={plan.keeper} turn={turn} looks={towards(plan.keeper, turn)} remark={remark} />
-      <Standing def={you} seed="player" at={plan.you} turn={back} looks={towards(plan.you, back)} />
-      <ShopCamera plan={plan} pegs={pegs} free={free} />
     </>
-  );
-}
-
-/** The drum shop from inside: its own small scene, so the street's budget (ADR-0008) is not touched. */
-export function ShopRoom({ view, onReady, ...props }: ShopRoomProps) {
-  const world = usePlay();
-  const [free, setFree] = useState<Free | null>(null);
-  useEffect(() => {
-    const el = view.current!;
-    const measure = () => {
-      const [r, box] = [el.getBoundingClientRect(), el.closest('.shop')!.getBoundingClientRect()];
-      setFree({ x: r.left - box.left, y: r.top - box.top, w: Math.max(80, r.width), h: Math.max(80, r.height) });
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    ro.observe(el.closest('.shop')!);
-    return () => ro.disconnect();
-  }, []);
-  const plan = useMemo(() => free && planRoom(free.w, free.h), [free]);
-  if (!plan) return null;
-  return (
-    <Canvas shadows dpr={[1, 2]} camera={{ fov: FOV, near: 1, far: 80 }}>
-      <PlayProvider value={world}>
-        <color attach="background" args={['#3a2418']} />
-        <hemisphereLight args={['#fff2dc', '#8a5a3c', 1.5]} />
-        <directionalLight position={[1.6, 6, 8]} color="#ffe6c2" intensity={2.3} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={7} shadow-camera-bottom={-6} shadow-camera-far={24} shadow-bias={-0.0005} shadow-normalBias={0.02} />
-        <directionalLight position={[-3, 2.5, 9]} color="#fff1e0" intensity={0.8} />
-        <Inside {...props} plan={plan} free={free!} />
-        <Drawn onReady={onReady} />
-        <Freeze />
-        <Stats />
-        <ToneMapping />
-      </PlayProvider>
-    </Canvas>
   );
 }

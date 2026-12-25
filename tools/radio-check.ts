@@ -42,13 +42,13 @@ const set = (await page.locator('.radio-set').boundingBox())!;
 if (set.x > 0 || set.y > 0 || set.width < 390 || set.height < 844) errors.push(`the radio does not fill a phone screen: ${JSON.stringify(set)}`);
 await shot('radio-open');
 await page.getByRole('button', { name: 'Next station' }).tap();
-await expectPlaying('block-party-a', 'next station');
+await expectPlaying('stoop-stroll-a', 'next station');
 await page.waitForFunction(() => (window as any).__radio.duration > 0);
 await page.evaluate(() => {
   const a = (window as any).__radio as HTMLAudioElement;
   a.currentTime = a.duration - 0.2;
 });
-await expectPlaying('block-party-b', 'when a song ends');
+await expectPlaying('stoop-stroll-b', 'when a song ends');
 await page.getByRole('button', { name: 'Previous station' }).tap();
 await page.getByRole('button', { name: 'Previous station' }).tap();
 await expectPlaying('streetlights-on-a', 'round the end of the dial');
@@ -95,7 +95,7 @@ await expectPlaying('bucket-line-a', 'on the home screen');
 if ((await page.evaluate(() => (window as any).__radio.currentTime as number)) < before) errors.push('going home started the song again');
 await page.locator('.radio-pill').tap();
 await page.getByRole('button', { name: 'Next station' }).tap();
-await expectPlaying('block-party-a', 'next station at home');
+await expectPlaying('stoop-stroll-a', 'next station at home');
 await page.waitForTimeout(400);
 await shot('radio-home');
 await page.keyboard.press('Escape');
@@ -103,7 +103,7 @@ if (await page.locator('.radio-set').count()) errors.push('Escape did not put th
 await page.getByRole('button', { name: /^Continue/ }).click();
 await page.waitForSelector('.hud-pause');
 await page.waitForSelector('.curtain.open', { state: 'attached' });
-await expectPlaying('block-party-a', 'back in the game');
+await expectPlaying('stoop-stroll-a', 'back in the game');
 // Nothing in the corners of the street sits on anything else.
 const clash = await page.evaluate(() => {
   const all = [...document.querySelectorAll('.hud-pause, .hud-chip, .hud-ring, .hud-minimap, .radio-pill')].map((el) => ({ name: el.className, r: el.getBoundingClientRect() })).filter((a) => a.r.width);

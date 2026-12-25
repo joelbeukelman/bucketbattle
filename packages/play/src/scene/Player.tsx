@@ -73,7 +73,7 @@ export function Player() {
         teleport,
         player: () => ({ ...live.player }),
         encounters: encounters.map((e) => ({ id: e.id, label: e.label, at: e.at })),
-        places: places.map((p) => ({ id: p.id, label: p.label, at: p.at })),
+        places: places.map((p) => ({ id: p.id, kind: p.kind, label: p.label, at: p.at })),
         spawn,
         // Put a battle's camera move at any point: `cut.skip = true` arrives at once.
         cut,

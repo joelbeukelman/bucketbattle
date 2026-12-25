@@ -3,7 +3,7 @@ import type { CharacterDef } from '@bb/schema';
 import type { Weigh } from '../consolidate';
 import type { Dims, Rig } from '../rig';
 import { add, box, cyl, loft, lump, mat, mix, noise, plate, rect, rng, shade, torus, type LoftOpts, type Ring } from '../geometry';
-import { buildHair } from './body';
+import { buildHair, eyeLayout } from './body';
 import { buildAccessories } from './props';
 import { buildHat, chestLocal, onTorso, print, stick, strap, strapAcross, zip } from './wear';
 import { elbowed, hide, SIDES, step, yoke, type Put } from './sculpted';
@@ -491,6 +491,16 @@ export function trinkets(def: CharacterDef, d: Dims, rig: Rig) {
         add(rig.Head, box(h * 0.035, h * 0.075, h * 0.62), mat(shade(a.color, 0.05), 'gloss'), [sx * w * 0.505, y + lh * 0.36, z - h * 0.29], [0, sx * 0.03, 0]);
       }
       add(rig.Head, box(w * 0.1, h * 0.05, h * 0.05), mat(shade(a.color, 0.05), 'gloss'), [0, y + lh * 0.4, z + h * 0.025]);
+    } else if (a.kind === 'glasses') {
+      // Big round wire frames, open, so the eyes do the talking.
+      const eye = eyeLayout(d);
+      const r = eye.r * 1.32;
+      const z = eye.z + eye.r * 0.95 - d.headZ;
+      for (const sx of [1, -1]) {
+        add(rig.Head, torus(r, h * 0.014, { radial: 5, tubular: 22 }), mat(a.color, 'metal'), [sx * eye.x * 1.04, eye.y, z], [0, sx * 0.12, 0]);
+        add(rig.Head, box(h * 0.022, h * 0.03, h * 0.6), mat(a.color, 'metal'), [sx * w * 0.505, eye.y + r * 0.25, z - h * 0.3]);
+      }
+      add(rig.Head, box(w * 0.1, h * 0.026, h * 0.026), mat(a.color, 'metal'), [0, eye.y + r * 0.2, z + h * 0.01]);
     } else if (a.kind === 'earrings') {
       // Hoops through the lobe, hanging clear below it.
       const e = d.earScale;

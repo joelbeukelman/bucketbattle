@@ -1,3 +1,4 @@
+import type { PlaceKind } from '@bb/schema';
 import type { Surfaces } from '@bb/schema';
 import type { MapProjection, Rect, WorldLayout } from '@bb/world';
 import { landmarkSign, openGround, palette, wallColor } from '../palette';
@@ -52,24 +53,32 @@ export const markOf = ({ at: [x, z], facing }: { at: [number, number]; facing: n
   return [x - Math.sin(out) * 7, z - Math.cos(out) * 7];
 };
 
-/** A door on the map: a pair of crossed sticks on cream, with its name on the full map. */
-export function drawDoor(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, label?: string) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = palette.door;
+/** A door on the map: crossed sticks for the drum shop, a record for the record shop, with its name on the full map. */
+export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number, label?: string) {
+  const disc = (radius: number, fill: string) => {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
   ctx.strokeStyle = '#1d1d22';
+  disc(r, palette.door);
   ctx.lineWidth = r * 0.2;
-  ctx.fill();
   ctx.stroke();
-  ctx.lineCap = 'round';
-  ctx.lineWidth = r * 0.24;
-  const k = r * 0.46;
-  ctx.beginPath();
-  for (const s of [-1, 1]) {
-    ctx.moveTo(x - k * s, y + k);
-    ctx.lineTo(x + k * s, y - k);
+  if (kind === 'record-shop') {
+    disc(r * 0.72, '#1d1d22');
+    disc(r * 0.32, '#ff6b6b');
+  } else {
+    ctx.lineCap = 'round';
+    ctx.lineWidth = r * 0.24;
+    const k = r * 0.46;
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(x - k * s, y + k);
+      ctx.lineTo(x + k * s, y - k);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   if (!label) return;
   ctx.font = "15px 'Bucket Cut', system-ui, sans-serif";
   ctx.textAlign = 'center';

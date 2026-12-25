@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { FM } from '@bb/schema';
 import { audio } from '../sound';
 import { useGame } from '../store';
-import { songsOf, stations } from './stations';
+import { heard, songsOf, stations, tunedTo } from './stations';
 
 const along = (frequency: number) => `${((frequency - FM[0]) / (FM[1] - FM[0])) * 100}%`;
 
@@ -29,9 +29,9 @@ function useFrame(root: RefObject<HTMLElement>, open: boolean) {
   return frame;
 }
 
-/** Keeps the station you chose playing, except while it is held. For whatever fills the screen. */
-export function useRadio(held = false) {
-  const station = useGame((s) => s.station);
+/** Keeps the station you chose playing, except while it is held. For whatever fills the screen. `records` you own, if not those of the game being played. */
+export function useRadio(held = false, records?: readonly string[]) {
+  const station = useGame((s) => tunedTo(s.station, records ?? s.purse.records)?.id ?? null);
   useEffect(() => audio.setStation(songsOf(station)), [station]);
   useEffect(() => {
     audio.holdRadio(held);
@@ -40,8 +40,10 @@ export function useRadio(held = false) {
 }
 
 /** The radio you carry: tap the pill, then turn the dial or step through the stations. `compact` is a round button, for a top right corner. */
-export function RadioPlayer({ compact = false }: { compact?: boolean }) {
-  const tuned = useGame((s) => s.station);
+export function RadioPlayer({ compact = false, records }: { compact?: boolean; records?: readonly string[] }) {
+  const owned = useGame((s) => records ?? s.purse.records);
+  const list = heard(owned);
+  const tuned = useGame((s) => tunedTo(s.station, owned));
   const root = useRef<HTMLDivElement>(null);
   const set = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -51,16 +53,18 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
   const full = low || frame.w <= 520;
   const on = tuned !== null;
   // Switched off, the set still shows where the needle was left.
-  const [at, setAt] = useState(() => Math.max(0, stations.findIndex((s) => s.id === tuned)));
-  const station = stations[at];
+  const [left, setLeft] = useState(tuned?.id);
+  const station = tuned ?? list.find((s) => s.id === left) ?? list[0];
+  const at = station ? list.indexOf(station) : 0;
 
   const tune = (i: number) => {
-    const next = (i + stations.length) % stations.length;
-    setAt(next);
-    useGame.getState().setStation(stations[next]!.id);
+    const next = list[(i + list.length) % list.length]!;
+    setLeft(next.id);
+    useGame.getState().setStation(next.id);
     audio.static();
   };
   const power = () => {
+    setLeft(station!.id);
     useGame.getState().setStation(on ? null : station!.id);
     audio.tap();
   };
@@ -116,10 +120,30 @@ export function RadioPlayer({ compact = false }: { compact?: boolean }) {
             </span>
             <div className="radio-dial">
               {stations.map((s) => (
-                <i key={s.id} style={{ left: along(s.frequency) }} />
+                <i key={s.id} className={list.includes(s) ? '' : 'silent'} style={{ left: along(s.frequency) }} />
               ))}
               <b style={{ left: along(station.frequency) }} />
-              <input type="range" min={0} max={stations.length - 1} value={at} onChange={(e) => tune(Number(e.target.value))} aria-label="Station" aria-valuetext={station.name} />
+              <input
+                type="range"
+                min={FM[0]}
+                max={FM[1]}
+                step={0.1}
+                value={station.frequency}
+                aria-label="Station"
+                aria-valuetext={station.name}
+                // Under a finger the dial snaps to the nearest station; the arrow keys go one along.
+                onChange={(e) => {
+                  const f = Number(e.target.value);
+                  const near = list.reduce((a, b) => (Math.abs(b.frequency - f) < Math.abs(a.frequency - f) ? b : a));
+                  if (near !== station) tune(list.indexOf(near));
+                }}
+                onKeyDown={(e) => {
+                  const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+                  if (!by) return;
+                  e.preventDefault();
+                  tune(at + by);
+                }}
+              />
             </div>
           </div>
           <div className="radio-keys">
