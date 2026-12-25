@@ -6,7 +6,7 @@ import { audio } from '../sound';
 import { live, useGame } from '../store';
 import { stageSpot, type StageSpot } from '../battle/stage-layout';
 import { cityUniforms, WAKES } from './city-material';
-import { cornerOf, crowdAt, FOLLOWERS, inFront, wakeOf, type Corner } from './corner';
+import { cornerOf, crowdAt, FOLLOWERS, inFront, spareSpots, wakeOf, type Corner } from './corner';
 import { lookOfPerson, type People, type Stance } from './people';
 
 /**
@@ -178,7 +178,7 @@ function follow(play: PlayWorld, state: ReturnType<typeof useGame.getState>, dt:
   }
   const many = rankAt(fansOf(state));
   const corner = battle && crowd.corners[battle.corner];
-  const free = corner ? corner.spots.slice(crowdAt(crowd.wake[battle.corner]!)).filter(([x, z]) => !inFront(stageSpot(play.encounters[battle.corner]!), x, z)) : [];
+  const free = corner ? spareSpots(corner, crowd.wake[battle.corner]!, stageSpot(play.encounters[battle.corner]!)) : [];
   followers.forEach((f, i) => {
     // Nobody squeezes in where there is no room to watch.
     const spot = free[i];

@@ -56,8 +56,9 @@ export function StreetBand() {
       playing.current = best.id;
       audio.setBand(grooves.get(best.id)!, best.character.instrument.kind);
     }
-    // They stop playing to face you.
-    audio.setBandLevel(Math.max(0, 1 - nearest / 38) ** 1.6 * (1 - ramp(cut.zoom, 0, 0.5)));
+    // They stop playing to face you, and play under you when you busk with them.
+    const under = useGame.getState().busking ? 0.6 : 1;
+    audio.setBandLevel(Math.max(0, 1 - nearest / 38) ** 1.6 * (1 - ramp(cut.zoom, 0, 0.5)) * under);
   });
   return null;
 }

@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects; then busking on corners you have won; then the shop on level 2, with Tune and Show.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects; then the shop on level 2, with Tune and Show. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,14 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 54: Busking
+- On a corner you have won, **Busk** stands next to Rematch (B on a keyboard, which used to open the map as well as M). You walk over, your drums come out, and after a count of four you play what you like over the musician's groove, on two pads. No notes to read, nothing to lose.
+- Pay as decided in ADR-0012: 1 tip per listener every 8 beats, about 30 seconds in whole phrases, and the corner pays again after your next finished battle, won or lost. New here: how many of them pay follows how steadily you play. The listeners are the people of the corner and your followers.
+- Steady, not early or late: a phone's delay is the same every time, so hits are measured against the player's own average (`leanOf` in `busk.ts`).
+- It stays on the street, seen from above whatever view you chose. The crowd dances to the beat, throws coins, and cheers when everyone pays.
+- `purse.busked` in the save lists the corners that have paid. Tips are saved as they land, so leaving halfway keeps them.
+- `pnpm busk-check` plays a busk by touch, pauses it, checks the save, and looks at the controls on nine screens. Open: the feel and the timing on a real phone.
 
 ## 2026-12-25 — Session 53: iPad and iPhone Duo layouts
 - One rule for every roomy screen (U7): people on one half, words on the other. Upright the words take the lower half, on its side the right one, so nothing to read or press lies across the Duo's fold, and nothing has to know there is one. By the game's own size (`@container game` in `play.css`), so the studio's phone frame stays a phone.

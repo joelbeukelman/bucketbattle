@@ -22,6 +22,8 @@ export class StreetAudio {
   private level = 0;
   private playing: { groove: Groove; drum: InstrumentKind } | null = null;
   private drums!: DrumKit;
+  /** Yours, at full strength next to the band. */
+  private yours!: DrumKit;
   private radio: Radio | null = null;
   private songs: readonly string[] = [];
   private radioHeld = false;
@@ -52,6 +54,11 @@ export class StreetAudio {
     return this.ctx && this.ctx.state === 'running' ? this.ctx.currentTime + this.offset : performance.now() / 1000;
   }
 
+  /** False while the sound is held or waking up: `now()` jumps when it comes back. */
+  get steady(): boolean {
+    return !this.ctx || this.ctx.state === 'running';
+  }
+
   /** Call from a user gesture. Safe to call repeatedly. */
   unlock() {
     if (this.ctx) {
@@ -70,6 +77,7 @@ export class StreetAudio {
     this.bandGain.gain.value = this.level;
     this.bandGain.connect(this.master);
     this.drums = createKit(ctx, this.bandGain);
+    this.yours = createKit(ctx, this.master);
     if (this.playing) void this.drums.load(this.playing.drum);
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
@@ -162,6 +170,14 @@ export class StreetAudio {
 
   private ready() {
     return this.ctx?.state === 'running' ? this.ctx.currentTime : null;
+  }
+  /** Your own drums out on the street, right now. */
+  strike(drum: InstrumentKind, pad: 'low' | 'high') {
+    if (this.ready() !== null) this.yours.hit(drum, pad);
+  }
+  /** Get those drums' recordings ready. */
+  tune(drum: InstrumentKind) {
+    if (this.ctx) void this.yours.load(drum);
   }
   footstep() {
     const t = this.ready();

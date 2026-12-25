@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { winsNeeded } from '@bb/battle';
 import { takesYouOn, usePlay } from '../play-world';
-import { live, useGame } from '../store';
+import { live, occupied, useGame } from '../store';
 import { PauseButton } from './Pause';
 import { MapView } from './MapView';
 import { nextView } from '../scene/views';
@@ -11,6 +11,7 @@ import { FansIcon, TipsIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
 import { tipsOf } from '../purse';
+import { cornerId, isYours } from '../busk';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -57,6 +58,10 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const old = !!encounter && encounter.songs.length > 1;
   const open = !!encounter && takesYouOn(encounters, encounter, won);
 
+  /** Their corner is yours, and they are there to play along with. */
+  const yours = !!encounter && !needed && isYours(encounter, won);
+  const paid = yours && purse.busked.includes(cornerId(encounter.id));
+
   // Coming back from a win that opened a boss: say so once.
   const wins = useRef(announced);
   useEffect(() => {
@@ -73,17 +78,22 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     if (open && !useGame.getState().battle) useGame.getState().setBattle(encounter.id);
   };
 
+  const busk = () => {
+    if (yours && !paid && !occupied(useGame.getState())) useGame.getState().setBusking(encounter.id);
+  };
+
   useEffect(() => {
     if (away || paused) return;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
+      if (k === 'b' && !e.repeat) busk();
       if (k === 'v' && !e.repeat && !useGame.getState().battle) look(nextView(useGame.getState().view));
-      if (k === 'm' || k === 'b') useGame.getState().toggleMap();
+      if (k === 'm') useGame.getState().toggleMap();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, open, away, paused]);
+  }, [encounter, open, yours, paid, away, paused]);
 
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
@@ -132,12 +142,17 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
                 `is a boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
               ) : won.has(encounter.id) ? (
                 <>
-                  <Stars n={starsOf(encounter.id, { won, best })} /> wants a rematch
+                  <Stars n={starsOf(encounter.id, { won, best })} /> {paid ? 'has tipped you. Busk again after a battle.' : !yours && 'wants a rematch'}
                 </>
               ) : (
                 'is ready when you are'
               )}
             </p>
+            {yours && !paid && (
+              <button className="bb-quiet" onClick={busk}>
+                Busk
+              </button>
+            )}
             {open && (
               <button className="hud-battle" onClick={interact}>
                 {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}

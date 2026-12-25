@@ -31,6 +31,8 @@ export interface BattleProps {
   encounter: PlacedEncounter;
   /** `id` is the battle's: it may be one from an earlier tier. */
   onWin: (id: string, r: BattleResult) => void;
+  /** A battle was played to its end, won or lost. */
+  onFinish: () => void;
   onGear: (gear: Gear) => void;
   onLeave: () => void;
   onNext?: () => void;
@@ -44,7 +46,7 @@ export interface BattleProps {
  * over their band (Setlist → BattleResult, ARCHITECTURE §6; the camera moves are in transition.ts).
  * The audio clock is the only clock: sound, notes, animation and scoring all read it.
  */
-export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons = false, end }: BattleProps) {
+export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, newLessons = false, end }: BattleProps) {
   const { encounters } = usePlay();
   const { character, label, boss, songs } = encounter;
   const { kit, colors } = usePlayerDrums();
@@ -209,6 +211,7 @@ export function Battle({ encounter, onWin, onGear, onLeave, onNext, newLessons =
       setResult(res);
       setStage('done');
       if (drill !== null) return;
+      onFinish();
       show.current.winner = res.won ? 'you' : 'them';
       if (!res.won) return;
       setWon(winnings(id, res, useGame.getState()));

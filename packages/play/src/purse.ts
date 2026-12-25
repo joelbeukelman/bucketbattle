@@ -12,6 +12,8 @@ export interface Purse {
   spent: number;
   /** Pairs bought, by id, and the plain pair once its colour is changed. */
   sticks: Readonly<Record<string, OwnedSticks>>;
+  /** Corners that have paid you for busking since your last finished battle (busk.ts). */
+  busked: readonly string[];
 }
 export interface OwnedSticks {
   /** Plays its own sound. */
@@ -21,7 +23,7 @@ export interface OwnedSticks {
   /** Id of the colours it is in; null is how it comes. */
   color: string | null;
 }
-export const EMPTY: Purse = { earned: 0, spent: 0, sticks: {} };
+export const EMPTY: Purse = { earned: 0, spent: 0, sticks: {}, busked: [] };
 
 export const TIPS_PER_STAR = 10;
 /** What you can spend. Never below nothing, should the marks for a star ever move up. */
@@ -33,11 +35,12 @@ const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v 
 
 /** From a save, keeping whatever makes sense. A pair this version doesn't know stays: it was paid for. */
 export function purseFrom(v: unknown): Purse {
-  const { earned, spent, sticks } = object(v);
+  const { earned, spent, sticks, busked } = object(v);
   const pairs = Object.entries(object(sticks)).filter(([key, pair]) => id(key) && pair && typeof pair === 'object');
   return {
     earned: count(earned),
     spent: count(spent),
     sticks: Object.fromEntries(pairs.map(([key, p]): [string, OwnedSticks] => [key, { tune: p.tune === true, show: p.show === true, color: id(p.color) ? p.color : null }])),
+    busked: (Array.isArray(busked) ? busked : []).filter((c) => typeof c === 'string'),
   };
 }

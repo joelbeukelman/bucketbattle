@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import type { EnvironmentDef } from '@bb/schema';
 import { takesYouOn, usePlay, type PlacedEncounter } from '../play-world';
 import { winsNeeded } from '@bb/battle';
-import { live, useGame } from '../store';
+import { live, occupied, useGame } from '../store';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
 import { gait } from '../battle/walk';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
 import { createGestures } from './gestures';
 import { pick } from './aim';
+import { crowd } from './crowd';
 import { BIRD, birdPose, CITY_YAW, EYES, eyesPose, freeWay, STREET_HAZE, type Stand, type View, type Wall } from './views';
 
 /** W5: fixed isometric-style follow camera. Narrow FOV, high pitch, pinch/scroll zoom. The two views on the street are in views.ts. */
@@ -28,6 +29,8 @@ const FOLLOW = { pull: 2.8, most: 2.4, start: 9 };
 const LOOKING = 1200;
 /** The city view looks this far ahead of a walker, as a share of its distance, and no further than so many metres. */
 const LEAD = { share: 0.1, most: 6 };
+/** A busk is seen from this close, with the two of you this share of the distance above the middle of the screen, upright and on its side. */
+const BUSK = { distance: 28, over: [0.06, 0.02], /** And how far it looks from you two towards the crowd. */ crowd: 0.3 } as const;
 /** Metres you can slide the city view away from yourself. */
 const PAN = 90;
 
@@ -62,6 +65,8 @@ export function CameraRig() {
   const spin = useRef(0);
   const pan = useRef(new THREE.Vector3());
   const lead = useRef(new THREE.Vector3());
+  /** How far the camera has come down to a busk, 0 to 1. */
+  const close = useRef(0);
 
   useEffect(() => void (dist.current = framing.distance), [framing.distance]);
 
@@ -95,8 +100,9 @@ export function CameraRig() {
       zoomBy(Math.exp(e.deltaY * 0.001));
     };
     const look = (dx: number, dy: number) => {
-      const { view, battle } = useGame.getState();
-      if (battle) return;
+      const game = useGame.getState();
+      const { view } = game;
+      if (occupied(game)) return;
       live.turned = performance.now();
       if (view === 'city') {
         // Slide the city under your fingers.
@@ -116,7 +122,7 @@ export function CameraRig() {
     const g = createGestures({
       tap: (x, y) => {
         const game = useGame.getState();
-        if (game.battle) return;
+        if (occupied(game)) return;
         const { at, who } = spot.current(x, y);
         // Next to them already: a tap on them is all it takes.
         if (who && who.id === game.nearbyEncounter) {
@@ -163,7 +169,7 @@ export function CameraRig() {
 
   useFrame((_, dt) => {
     const p = live.player;
-    const held = useGame.getState().battle ? null : gestures.current?.steering(performance.now());
+    const held = occupied(useGame.getState()) ? null : gestures.current?.steering(performance.now());
     if (held) {
       if (!live.steer) {
         useGame.getState().setTarget(null);
@@ -176,22 +182,33 @@ export function CameraRig() {
     stage.current += ((near ? 1 : 0) - stage.current) * (1 - Math.exp(-dt * 2.6));
     tmp.current.set(p.x, 0, p.z);
     if (near) tmp.current.lerp(stagePoint.set(near.at[0], 0, near.at[1]), 0.55);
+    const busking = !!useGame.getState().busking;
+    if (busking && near) {
+      const people = crowd.fans.filter((f) => f.here && encounters[f.corner] === near);
+      for (const f of people) {
+        tmp.current.x += ((f.home[0] - near.at[0]) * BUSK.crowd) / people.length;
+        tmp.current.z += ((f.home[1] - near.at[1]) * BUSK.crowd) / people.length;
+      }
+    }
+    close.current += ((busking ? 1 : 0) - close.current) * (1 - Math.exp(-dt * 2.6));
     // See more of where you are going than of where you were.
     const ahead = live.walking && !near ? Math.min(LEAD.most, dist.current * LEAD.share) : 0;
     lead.current.lerp(leadTo.set(Math.sin(p.heading) * ahead, 0, Math.cos(p.heading) * ahead), 1 - Math.exp(-dt * 1.8));
     tmp.current.add(lead.current);
     // Set off, and the camera comes back from wherever you slid it.
-    if ((live.walking && performance.now() - live.turned > LOOKING) || useGame.getState().battle || useGame.getState().view !== 'city') pan.current.multiplyScalar(Math.exp(-dt * 3));
+    if ((live.walking && performance.now() - live.turned > LOOKING) || occupied(useGame.getState()) || useGame.getState().view !== 'city') pan.current.multiplyScalar(Math.exp(-dt * 3));
     focus.current.lerp(tmp.current, 1 - Math.exp(-dt * (near ? 3 : 6)));
     zoom.current += (dist.current - zoom.current) * (1 - Math.exp(-dt * 10));
     // Players who zoomed in already keep their own framing.
-    const d = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 30, 44));
+    const usual = zoom.current * THREE.MathUtils.lerp(1, CAMERA.lean, stage.current * THREE.MathUtils.smoothstep(zoom.current, 30, 44));
+    const d = THREE.MathUtils.lerp(usual, Math.min(usual, BUSK.distance), close.current);
     live.cameraDist = d * (size.width < size.height ? PORTRAIT_PULLBACK : 1);
     isoOffset(framing, d, size.width < size.height, offset.current);
     const tall = size.width < size.height;
     const c = change.current;
     const game = useGame.getState();
-    const { view: chosen } = game;
+    // The crowd stands round you, so a busk is always seen from above.
+    const chosen = game.busking ? 'city' : game.view;
     if (chosen !== c.view) {
       // Go from wherever the camera is now, even halfway through the last change.
       Object.assign(c.from, { fov: cut.street.fov });
@@ -203,8 +220,11 @@ export function CameraRig() {
     c.k = reducedMotion() ? 1 : Math.min(1, c.k + dt / CHANGE);
     if (chosen === 'city') {
       live.cameraYaw = CAMERA.yaw;
-      c.to.target.set(focus.current.x + pan.current.x, 1, focus.current.z + pan.current.z);
-      c.to.position.set(focus.current.x + pan.current.x + offset.current.x, offset.current.y, focus.current.z + pan.current.z + offset.current.z);
+      // The two of you stay clear of the pads: over them upright, between them on its side.
+      const low = close.current * d * (tall ? BUSK.over[0] : BUSK.over[1]);
+      const [x, z] = [focus.current.x + pan.current.x + Math.sin(CAMERA.yaw) * low, focus.current.z + pan.current.z + Math.cos(CAMERA.yaw) * low];
+      c.to.target.set(x, 1, z);
+      c.to.position.set(x + offset.current.x, offset.current.y, z + offset.current.z);
       c.to.fov = framing.fov;
     } else {
       // Unseen behind a battle: be looking at the musician again by the time it is over.

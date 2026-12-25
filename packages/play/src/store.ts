@@ -27,6 +27,8 @@ interface GameState {
   purse: Purse;
   /** The musician you are face to face with, or battling. Nobody walks meanwhile. */
   battle: string | null;
+  /** Whose corner you are busking on, and whether your drums are out yet. Nobody walks meanwhile. */
+  busking: { id: string; on: boolean } | null;
   mapOpen: boolean;
   /** Everything stands still behind the pause menu. */
   paused: boolean;
@@ -45,6 +47,7 @@ interface GameState {
   setNearby: (id: string | null) => void;
   win: (id: string, score: number) => void;
   setBattle: (id: string | null) => void;
+  setBusking: (id: string | null) => void;
   toggleMap: (open?: boolean) => void;
   setPaused: (paused: boolean) => void;
   discover: (keys: string[]) => void;
@@ -65,6 +68,7 @@ export const useGame = create<GameState>((set, get) => ({
   gear: PLAIN,
   purse: EMPTY,
   battle: null,
+  busking: null,
   mapOpen: false,
   paused: false,
   discovered: new Set(),
@@ -94,6 +98,7 @@ export const useGame = create<GameState>((set, get) => ({
   setBattle: (battle) => {
     set({ battle, target: null, asked: null, ...(battle && { mapOpen: false }) });
   },
+  setBusking: (id) => set({ busking: id ? { id, on: false } : null, target: null, asked: null, mapOpen: false }),
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
     set({ mapOpen });
@@ -112,6 +117,9 @@ export const useGame = create<GameState>((set, get) => ({
     setTimeout(() => get().toast === toast && set({ toast: null }), 2500);
   },
 }));
+
+/** Your feet and the camera are not yours to steer. */
+export const occupied = ({ battle, busking }: Pick<GameState, 'battle' | 'busking'>) => !!(battle || busking);
 
 /**
  * Per-frame values live outside React state so the render loop never triggers re-renders.
@@ -138,7 +146,7 @@ export const live = {
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
 export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN, purse = EMPTY }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear; purse?: Purse } = {}) {
   live.steer = null;
-  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, asked: null, nearbyEncounter: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, busking: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */

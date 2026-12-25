@@ -164,6 +164,34 @@
 .hud-low > .hud-dock { pointer-events: none; }
 .hud-dock > * { pointer-events: auto; }
 
+/* Busking (ADR-0012): the street, and a drum under each thumb. */
+.busk { position: absolute; inset: 0; pointer-events: none; color: var(--cream); animation: hud-in .35s ease-out; }
+.busk-purse { display: grid; justify-items: end; gap: 7px; }
+.busk-purse p { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 48px; box-sizing: border-box; padding: 0 18px 0 13px; border-radius: 999px; background: var(--pane); box-shadow: var(--chip-shadow); font: 400 var(--t-name)/1 var(--display); font-variant-numeric: tabular-nums; }
+.busk-purse svg:nth-of-type(2) { margin-left: 8px; }
+/* One bar for each time they can pay, filled by how many did. */
+.busk-purse ol { display: flex; gap: 4px; margin: 0; padding: 4px; list-style: none; border-radius: 999px; background: var(--pane); }
+.busk-purse li { position: relative; width: 20px; height: 8px; border-radius: 999px; background: rgba(255,241,216,.22); overflow: hidden; }
+.busk-purse li::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--bb-accent); transform-origin: 0 50%; transform: scaleX(var(--paid)); transition: transform .3s ease-out; }
+.busk-purse .now { box-shadow: inset 0 0 0 1.5px var(--cream); }
+.busk-low { position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); display: grid; grid-template-columns: repeat(2, auto); justify-content: center; justify-items: center; gap: 16px 22px; }
+.busk-say { grid-column: 1 / -1; margin: 0; padding: 11px 22px 10px; border-radius: 24px; background: var(--plate); box-shadow: var(--chip-shadow); font: 600 var(--t-button)/1.25 var(--quiet); text-align: center; text-wrap: balance; animation: battle-up .22s ease-out; }
+.busk-say.ready { font: 400 var(--t-title)/1.2 var(--display); }
+.busk-say span { display: inline-block; min-width: 1ch; margin-left: 8px; color: var(--bb-accent); }
+.busk-pad { pointer-events: auto; display: grid; place-content: center; justify-items: center; width: min(calc((100cqw - var(--left) - var(--right) - 22px) / 2), 23cqh, 250px); aspect-ratio: 1; padding: 0; border: 7px solid color-mix(in srgb, var(--c), #1c140e 32%); border-radius: 50%; background: var(--c); color: var(--bb-ink); font: 400 var(--t-title)/1.1 var(--display); letter-spacing: .04em; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; animation: battle-up .3s ease-out; }
+.busk-pad.low { --c: var(--low); } .busk-pad.high { --c: var(--high); }
+.busk-pad kbd { display: none; font: 600 var(--t-text)/1.2 var(--quiet); }
+@media (hover: hover) { .busk-pad kbd { display: block; } }
+.busk-pad:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 4px; }
+/* On its side: one drum in each corner, and the words beside them, off the middle. */
+@container game (orientation: landscape) {
+  .busk-low { justify-content: space-between; align-items: end; }
+  .busk-pad { width: min(38cqh, 19cqw, 250px); }
+  .busk-say { grid-column: 2; justify-self: end; max-width: calc(50cqw - 16px - var(--right)); box-sizing: border-box; }
+  .busk-pad.low { grid-area: 2 / 1; } .busk-pad.high { grid-area: 2 / 2; justify-self: end; }
+}
+@media (prefers-reduced-motion: reduce) { .busk, .busk-say, .busk-pad { animation: none; } }
+
 /* The radio: a pill that says what's on, opening into a set with a tuning dial. Lit in the station's colour. */
 .radio { position: relative; }
 .radio-pill { display: flex; align-items: center; gap: 9px; max-width: 220px; min-height: 48px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); font: 400 var(--t-text)/1.1 var(--display); text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }

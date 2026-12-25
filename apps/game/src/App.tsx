@@ -101,6 +101,7 @@ function Session({ game, onHome, onChangeLook, onReady }: { game: SavedGame; onH
       gear={game.gear}
       onGear={(gear) => save({ gear })}
       purse={game.purse}
+      onPurse={(purse) => save({ purse })}
       start={game}
       onWin={(won, best) => save({ won, best })}
       // The old map says goodbye after the next level has begun: that spot is not on the new one.

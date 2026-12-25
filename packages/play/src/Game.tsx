@@ -12,6 +12,9 @@ import { Hud } from './hud/Hud';
 import { PauseMenu } from './hud/Pause';
 import { PlayProvider, type PlayWorld } from './play-world';
 import { enableCutaway } from './scene/city-material';
+import { Busking } from './scene/Busking';
+import { Busk } from './hud/Busk';
+import { cornerId, earn, refresh } from './busk';
 import { Corners } from './scene/Corners';
 import { Ambient } from './scene/Ambient';
 import { Effects } from './scene/Effects';
@@ -40,6 +43,8 @@ export interface GameProps {
   onGear?: (gear: Gear) => void;
   /** Tips earned and spent before now, and what they bought. */
   purse?: Purse;
+  /** The purse after every tip you busk for, and after a finished battle opens the corners again. */
+  onPurse?: (purse: Purse) => void;
   /** Every battle won so far and the best score in each, after each win. */
   onWin?: (won: string[], best: Record<string, number>) => void;
   /** Everybody here is beaten and the player is back on the street: play the next of `world.tiers`. */
@@ -66,9 +71,18 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement;
  * The whole playable game for one PlayWorld. `apps/game` ships it full-screen; the studio's
  * playtest mounts the same component. Mount one at a time: input and per-frame state are shared.
  */
-export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
+export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onTier, onNext, start, onPlace, onHome, onChangeLook, onReady }: GameProps) {
   const battle = useGame((s) => s.battle);
   const fighting = play.encounters.find((e) => e.id === battle);
+  const busking = useGame((s) => s.busking?.id);
+  const busker = play.encounters.find((e) => e.id === busking);
+  const keep = (change: (purse: Purse) => Purse) => {
+    const before = useGame.getState().purse;
+    const purse = change(before);
+    if (purse === before) return;
+    useGame.setState({ purse });
+    onPurse?.(purse);
+  };
   const allWon = useGame((s) => play.encounters.every((e) => s.won.has(e.id)));
   const { world, spawn, tier } = play;
   const nextTier = world.tiers[world.tiers.indexOf(tier) + 1];
@@ -141,7 +155,7 @@ export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNe
       keep();
     };
   }, []);
-  useRadio(!!battle);
+  useRadio(!!battle || !!busking);
   // Fly in when someone faces you, and give the street back once the camera is home again.
   const facing = !!fighting;
   useEffect(() => {
@@ -184,6 +198,7 @@ export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNe
           <City />
           <Encounters />
           <Corners />
+          <Busking />
           <StreetBand />
           <Player />
           <Ambient />
@@ -195,7 +210,8 @@ export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNe
         </PlayProvider>
       </Canvas>
       <PlayProvider value={play}>
-        {street && <Hud onNext={goOn} away={!!fighting && !leaving} />}
+        {street && busker && <Busk key={busker.id} encounter={busker} onTips={(tips) => keep((p) => earn(p, cornerId(busker.id), tips))} />}
+        {street && !busker && <Hud onNext={goOn} away={!!fighting && !leaving} />}
         {fighting && (
           <Battle
             key={fighting.id}
@@ -205,6 +221,7 @@ export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNe
               const { won, best } = useGame.getState();
               onWin?.([...won], best);
             }}
+            onFinish={() => keep(refresh)}
             onGear={(gear) => {
               useGame.setState({ gear });
               onGear?.(gear);
@@ -219,7 +236,7 @@ export function Game({ play, won, best, gear, onGear, purse, onWin, onTier, onNe
      </div>
       {paused && (
         <PlayProvider value={play}>
-          <PauseMenu end={end} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
+          <PauseMenu end={end} busking={busker?.label} fighting={fighting && !leaving ? fighting.label : undefined} onLeave={flyHome} onHome={onHome} onChangeLook={onChangeLook} />
         </PlayProvider>
       )}
     </div>
