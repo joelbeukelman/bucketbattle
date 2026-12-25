@@ -20,3 +20,6 @@ Delete Squarespace's default records first (the four `@` A records 198.185.159.1
 ## Later
 - `play.bucketbattle.app` for the public web game: add it to the `bucketbattle` project, open the sign-in lock (`middleware.js` OPEN or no lock), and add a `play` CNAME in Squarespace.
 - Smart App Banner: add `<meta name="apple-itunes-app" content="app-id=…">` to `apps/site/index.html` at launch.
+
+## Legal pages (filled in 2026-12-25)
+Publisher Underscore Final, 5358 Waddell Hollow Rd, Franklin, TN 37064 (Joel), effective December 25, 2026, Tennessee law. Not yet reviewed by a lawyer. The support address support@bucketbattle.app has to exist (a mailbox or a forward) before launch. Update the privacy page before adding analytics, accounts, purchases, ads or crash reports. The site self-hosts its font, so it makes no third-party requests.

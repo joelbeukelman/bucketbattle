@@ -21,7 +21,7 @@ For Joel to edit. Character limits are Apple's.
 >
 > Play it on iPhone, or in your browser at bucketbattle.app.
 
-**Copyright:** © 2026 [Publisher name]
+**Copyright:** © 2026 Underscore Final
 **Review notes:** see IOS-LAUNCH.md §3.
 
 Check against the game before submitting: every claim above should be true in the build you send ("no ads" only if there are none; "real drum patterns" refers to `docs/RUDIMENTS.md`).
