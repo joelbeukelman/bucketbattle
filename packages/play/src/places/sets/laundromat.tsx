@@ -161,34 +161,23 @@ const drum = (body: string, trim: string, wash: [string, string, string]): StopS
     for (const i of [0, 1, 2]) k.add(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 8).rotateX(Math.PI / 2), [trim, YELLOW, INK][i]!, [0.05 + i * 0.075, 0.54, 0.115]);
     k.add(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 22).rotateX(Math.PI / 2), trim, [0, 0.25, 0.11]);
     k.add(new THREE.CylinderGeometry(0.175, 0.175, 0.02, 22).rotateX(Math.PI / 2), GLASS, [0, 0.25, 0.135]);
+    // The top, where it thumps.
+    k.add(new THREE.ConeGeometry(0.034, 0.055, 3).rotateX(Math.PI).scale(1, 1, 0.4), INK, [0, 0.468, 0.145]);
   },
   part: {
     at: [0, 0.25, 0.14],
-    turn: [0, 0, 1.6],
+    turn: [0, 0, -Math.PI * 2],
     draw(k) {
-      for (const [i, c] of wash.entries()) k.add(new THREE.SphereGeometry(0.066, 8, 6).scale(1.2, 0.9, 0.4), c, [Math.cos(i * 2.1) * 0.08, Math.sin(i * 2.1) * 0.08, 0.01]);
+      // One heavy thing at the top, that is what you hear, and the small stuff opposite.
+      k.add(new THREE.SphereGeometry(0.07, 9, 7).scale(1.25, 0.95, 0.42), wash[0], [0, 0.085, 0.014]);
+      for (const [i, c] of [wash[1], wash[2]].entries()) k.add(new THREE.SphereGeometry(0.046, 8, 6).scale(1.2, 0.9, 0.4), c, [(i - 0.5) * 0.15, -0.075, 0.006]);
     },
   },
 });
 const things: StopSet['things'] = {
-  washer: drum('#ffffff', CORAL, ['#3d5f9a', '#f6efe0', '#e58aa8']),
-  dryer: drum('#f3e2b8', TEAL_DARK, ['#d8433a', '#f0c75a', '#7a4a8a']),
-  coins: {
-    body(k) {
-      k.box(0.42, 0.62, 0.2, CORAL, [0, 0, -0.03]);
-      k.box(0.34, 0.2, 0.01, CREAM, [0, 0.36, 0.075]);
-      for (const i of [0, 1, 2]) k.add(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 12).rotateX(Math.PI / 2), YELLOW, [-0.1 + i * 0.1, 0.46, 0.085]);
-      k.box(0.24, 0.12, 0.012, INK, [0, 0.09, 0.075]);
-      k.box(0.28, 0.03, 0.09, STEEL, [0, 0.07, 0.11]);
-    },
-    part: {
-      at: [0, 0.1, 0.12],
-      swing: [0, 0.14, 0.02],
-      draw(k) {
-        for (const i of [0, 1, 2]) k.cyl(0.042, 0.042, 0.014, YELLOW, [-0.06 + i * 0.06, i * 0.01, 0], [0.2, 0, 0.1], 12);
-      },
-    },
-  },
+  washer: drum('#ffffff', CORAL, ['#ff8f7a', '#f6efe0', '#7fb4d8']),
+  dryer: drum('#f3e2b8', TEAL_DARK, ['#7fe0d0', '#f6efe0', '#b58ac4']),
+  coins: drum('#e9836c', '#8a3a34', [YELLOW, '#e8a83a', '#f6efe0']),
 };
 
 /** What hangs on the line, from the pegs down. */
