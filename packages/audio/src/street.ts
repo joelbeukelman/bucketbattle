@@ -84,6 +84,14 @@ const THINGS: Record<StopSound, readonly Part[]> = {
   stomp: [['tone', 0, 110, 70, 0.42, 0.13, 'triangle'], ['noise', 0, 480, 1, 0.16, 0.03]],
   stamp: [['tone', 0, 147, 98, 0.36, 0.12, 'triangle'], ['noise', 0, 620, 1, 0.13, 0.03]],
   zonk: [['tone', 0, 233, 82, 0.13, 0.26, 'square'], ['noise', 0, 300, 1, 0.3, 0.12]],
+  // The band behind you: a tuba, and everybody else. Both are in C, for `pitch` to move.
+  oom: [['tone', 0, 131, 129, 0.5, 0.26, 'triangle'], ['tone', 0, 262, 260, 0.16, 0.2, 'triangle'], ['noise', 0, 420, 1.2, 0.12, 0.05]],
+  toot: [['tone', 0, 523, 522, 0.15, 0.26, 'triangle'], ['tone', 0.01, 1047, 1045, 0.05, 0.2, 'triangle'], ['tone', 0, 784, 783, 0.05, 0.2]],
+  tooth: [['noise', 0, 3000, 5, 0.34, 0.022], ['tone', 0, 900, 760, 0.05, 0.018, 'square']],
+  // A drop in enamel, in glass, in a bucket.
+  cup: [['tone', 0, 1175, 1168, 0.2, 0.16, 'triangle'], ['tone', 0.02, 1500, 1900, 0.08, 0.05]],
+  jar: [['tone', 0, 1568, 1564, 0.18, 0.34], ['tone', 0, 3140, 3130, 0.07, 0.2], ['tone', 0.02, 900, 1500, 0.08, 0.06]],
+  bucket: [['tone', 0, 294, 286, 0.36, 0.26, 'triangle'], ['tone', 0, 730, 715, 0.12, 0.16, 'triangle'], ['noise', 0, 1100, 1.4, 0.24, 0.05]],
 };
 const MACHINE: ReadonlySet<StopSound> = new Set<StopSound>(['hum', 'blip', 'tick', 'chime', 'clap', 'swell']);
 /** Which step of a loop it is at a time on `now()`'s clock, counting from its very first. */
@@ -235,10 +243,10 @@ export class StreetAudio {
     if (this.ctx) this.loopGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
     this.duck();
   }
-  /** One of its sounds, `wait` seconds from now. */
-  thing(sound: StopSound, wait = 0) {
+  /** One of its sounds, `wait` seconds from now, `pitch` semitones up. */
+  thing(sound: StopSound, wait = 0, pitch = 0) {
     const t = this.ready();
-    if (t !== null) this.make(sound, this.master, t + wait, 1);
+    if (t !== null) this.make(sound, this.master, t + wait, 1, 2 ** (pitch / 12));
   }
   private duck() {
     this.radio?.duck(Math.max(this.level, this.loopLevel));
@@ -291,10 +299,10 @@ export class StreetAudio {
   }
 
   /** One of the things in a shop. */
-  private make(sound: StopSound, out: AudioNode, t: number, loud: number) {
+  private make(sound: StopSound, out: AudioNode, t: number, loud: number, up = 1) {
     // No two alike, or a loop grates: a little louder or softer, and the knocks a little higher or lower. Notes stay in tune. The Constant never varies.
     const by = (range: number) => (MACHINE.has(sound) ? 1 : 1 + (Math.random() - 0.5) * range);
-    const [strength, pitch, bend] = [loud * by(0.24), by(0.16), by(0.012)];
+    const [strength, pitch, bend] = [loud * by(0.24), by(0.16) * up, by(0.012) * up];
     for (const part of THINGS[sound])
       if (part[0] === 'noise') this.burst(out, t + part[1], part[2] * pitch, part[3], part[4] * strength, part[5]);
       else this.tone(out, t + part[1], part[2] * bend, part[3] * bend, part[4] * strength, part[5], part[6]);

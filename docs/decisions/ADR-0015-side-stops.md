@@ -18,12 +18,16 @@ Each stop picks one in `stops.json` (`play`); one screen serves them all (`StopR
 | `play` | What you do | Where |
 |---|---|---|
 | `build` | somebody knocks, you fill the gaps with anything | Nino's Corner, The Majestic |
-| `hold` | keep one thing going, steadily, until it carries on by itself under the next | Spin Cycle, Marlow's Barbershop, Band room, The Glasshouse |
-| `answer` | hear a short phrase, tap it back; the last one stays on | Board & Broth, Second Wind |
-| `quiet` | everything is on; take things out until it breathes | The Constant's showroom, Glow & Co. |
+| `hold` | keep one thing going, steadily, until it carries on by itself under the next | Spin Cycle, Marlow's Barbershop |
+| `answer` | hear a short phrase, tap it back; the last one stays on | Board & Broth |
+| `quiet` | everything is on; take things out until it breathes | The Constant's showroom |
 | `march` | an arcade game: visitors march down three lanes on the beat, hit each as it lands; three lives, quicker every wave, a best score to come back for | Extra Life |
 | `steps` | two shoes, two thumbs: three stickings, ending on the paradiddle, then as fast as you can | Heel & Toe |
 | `layer` | a bar goes round while you add to it in three inks; what you play is printed as a poster | Bold Type |
+| `conduct` | draw down, out, up with a finger: the band goes as fast as your hand; keep it even, push it on, let it die away | Band room |
+| `trace` | the signs are dark: follow the glass of one and the light follows you; each lit sign joins the beat | Glow & Co. |
+| `scratch` | a zip like a record: hear three rhythms, do them back, then play over a beat | Second Wind |
+| `drip` | four leaks at four speeds: what you stand under each is the beat; find two she hums, then your own | The Glasshouse |
 
 **Every place gets a game of its own** (user, 2026-12-25: the stores "look very derivative"). `march`, `steps` and `layer` are the first three; the rest follow once the user has played them. A new one is a kind in `StopDef`, its rules as plain functions next to `stop.ts` (`march.ts`, `dance.ts`, `poster.ts`), and a screen that uses `Stand`.
 
@@ -32,6 +36,8 @@ Each stop picks one in `stops.json` (`play`); one screen serves them all (`StopR
 - Only the arcade keeps score. A score under its goal is not saved, so you are paid for the goal, once. A button that hits nothing sticks for a moment, so hitting all three gets you nowhere.
 - Heel & Toe never plays a track to chase: each tap is judged from the one before it, and a tick follows your feet.
 - Bold Type puts a tap on the nearest of 16 steps. The mark sounds under your finger, and joins the loop from the next time round.
+- Where you drag (`Stand`'s `drag`), a tap and a key do the same: the next beat, the next bend, one whole pull, or pick two pots to swap them.
+- The band room and the zip never play a track to chase either. A stroke counts from the moment your hand turns round, not from where it ends.
 - Whatever is played also has keys: `1` to `9`, and for two things `F` and `J`, for three the arrows.
 
 ## The rooms

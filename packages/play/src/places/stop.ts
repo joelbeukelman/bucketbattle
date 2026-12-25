@@ -9,7 +9,8 @@ export const stopOf = (kind: PlaceKind) => stops.find((s) => s.id === kind);
 
 /**
  * What you leave behind: the thing in each gap, the things still on, or `DONE` where there is only one way to finish. The arcade keeps your best
- * score, Heel & Toe `DONE` and your best speed, and Bold Type a row of ones and noughts for each ink.
+ * score, Heel & Toe `DONE` and your best speed, Bold Type a row of ones and noughts for each ink, and the Glasshouse
+ * what stands under each drip.
  */
 export type Bar = readonly (string | null)[];
 export const DONE = ['done'] as const;
@@ -20,6 +21,8 @@ function fits(stop: StopDef, bar: Bar): bar is readonly string[] {
   if (stop.play === 'quiet') return bar.length > 0 && bar.length <= stop.leave && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
   if (stop.play === 'march') return bar.length === 1 && /^\d{1,7}$/.test(bar[0] ?? '') && Number(bar[0]) >= stop.goal;
   if (stop.play === 'steps') return bar[0] === DONE[0] && (bar.length === 1 || (bar.length === 2 && /^\d{2,3}$/.test(bar[1] ?? '')));
+  if (stop.play === 'trace') return bar.length >= stop.least && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
+  if (stop.play === 'drip') return bar.length === stop.things.length && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
   if (stop.play === 'layer') return bar.length === stop.things.length && bar.every((row) => row?.length === stop.steps && /^0*1[01]*$/.test(row));
   return bar.join() === DONE.join();
 }
@@ -49,6 +52,13 @@ export function loopOf(stop: StopDef, bar: Bar): Loop {
         return [stop.things[stop.rounds.at(-1)!.feet[step % 8] === 'L' ? 0 : 1]!.sound];
       case 'layer':
         return stop.things.map((t, i) => (bar[i]?.[step] === '1' ? t.sound : null));
+      case 'conduct':
+        return [step % 2 ? null : stop.things[step / 2]!.sound];
+      case 'scratch':
+        return stop.things.map((t, i) => ((i ? stop.layers[t.id] : stop.calls.at(-1))?.includes(step) ? t.sound : null));
+      case 'drip':
+        return bar.map((id, i) => (step % stop.every[i]! ? null : soundOf(stop, id)));
+      case 'trace':
       case 'quiet':
         return bar.map((id) => (stop.layers[id!]?.includes(step) ? soundOf(stop, id) : null));
     }

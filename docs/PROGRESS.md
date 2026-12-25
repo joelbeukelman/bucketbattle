@@ -22,6 +22,12 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 62: Four games you play by dragging
+- User: start on the other rooms' games. First the four that share a finger on the wall: Band room (`conduct.ts`), Glow & Co. (`trace.ts`), Second Wind (`scratch.ts`), The Glasshouse (`DripGame.tsx`).
+- `ShopFrame` turns a finger into metres on the back wall (`Ray`), and a room can go in close on one thing.
+- Open: how each feels under a real thumb, above all the speeds the band room asks for and how closely the light in Glow & Co. follows. The sounds have not been judged by ear.
+- Next: The Majestic, Board & Broth, Marlow's, Spin Cycle.
+
 ## 2026-12-25 — Session 61: A game each for three places
 - User: the games in the stores look very derivative. True: four games over twelve rooms. Agreed: one action per room. First Extra Life, Heel & Toe and Bold Type, then the rest after the user has played these.
 - Extra Life: visitors in three lanes on seven rhythms, 30 waves up to 1.6 times as fast, lives, streaks, a best score (`march.ts`). The screen is a 96 pixel wide picture drawn every frame, one call.

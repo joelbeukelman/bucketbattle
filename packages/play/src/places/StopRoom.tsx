@@ -4,8 +4,12 @@ import type { StopOf } from '@bb/schema';
 import { audio, play } from '../sound';
 import { useGame } from '../store';
 import { ArcadeGame } from './ArcadeGame';
+import { ConductGame } from './ConductGame';
 import { DanceGame } from './DanceGame';
+import { DripGame } from './DripGame';
 import { PrintGame } from './PrintGame';
+import { ScratchGame } from './ScratchGame';
+import { TraceGame } from './TraceGame';
 import { Stand, THRILLED, useNow, useStand, type PlayProps } from './Stand';
 import { DONE, echo, loopOf, soundOf, steady, stepOf, stopOf, type Bar, type Tap } from './stop';
 import type { RoomProps } from './Visit';
@@ -250,5 +254,13 @@ export function StopRoom(props: RoomProps) {
       return <DanceGame {...props} stop={stop} />;
     case 'layer':
       return <PrintGame {...props} stop={stop} />;
+    case 'conduct':
+      return <ConductGame {...props} stop={stop} />;
+    case 'trace':
+      return <TraceGame {...props} stop={stop} />;
+    case 'scratch':
+      return <ScratchGame {...props} stop={stop} />;
+    case 'drip':
+      return <DripGame {...props} stop={stop} />;
   }
 }

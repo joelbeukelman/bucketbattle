@@ -18,6 +18,8 @@ export const StopSound = z.enum([
   'pour', 'seeds', 'flowerpot',
   // The march at the arcade, and somebody getting past you.
   'stomp', 'stamp', 'zonk',
+  // The back row of the band; one tooth of a zip; what stands under a leak.
+  'oom', 'toot', 'tooth', 'cup', 'jar', 'bucket',
 ]);
 export type StopSound = z.infer<typeof StopSound>;
 
@@ -57,6 +59,14 @@ export const StopDef = z
     z.object({ ...base, play: z.literal('steps'), rounds: z.array(z.object({ name: z.string().max(18), feet: z.string().regex(/^[LR]{8}$/) }).strict()).min(2), faster: z.number().int().positive() }).strict(),
     /** A bar that goes round while you add to it, an ink for each thing, and a poster of it with this on it. */
     z.object({ ...base, play: z.literal('layer'), poster: z.string().max(12) }).strict(),
+    /** Conduct a waltz: the things are its three beats, and the band goes as fast as your hand does. Each round asks for a speed. */
+    z.object({ ...base, play: z.literal('conduct'), rounds: z.array(z.object({ to: z.enum(['steady', 'faster', 'slower']), bars: z.number().int().min(2).max(8) }).strict()).min(2) }).strict(),
+    /** Everything is dark. Follow the line of a thing to light it, and it joins in; `least` of them is enough. */
+    z.object({ ...base, play: z.literal('trace'), least: z.number().int().min(2), layers: z.record(thing, z.array(step).min(1)) }).strict(),
+    /** The first thing is pulled down and up, a stroke at each of these steps: hear it and do it back. `layers` is what the others play under you after that. */
+    z.object({ ...base, play: z.literal('scratch'), calls: z.array(z.array(step).min(3)).min(2), layers: z.record(thing, z.array(step).min(1)) }).strict(),
+    /** A drip over each place, every so many steps, and something to stand under each. `wants` are the orders she hums, easiest first; after that, your own. */
+    z.object({ ...base, play: z.literal('drip'), every: z.array(z.number().int().min(1)), wants: z.array(z.array(thing)).min(1) }).strict(),
   ])
   .superRefine((s, ctx) => {
     const no = (message: string) => ctx.addIssue({ code: 'custom', message: `${s.id}: ${message}` });
@@ -70,7 +80,19 @@ export const StopDef = z
     if (s.play === 'march') s.says.oops || no('needs something to say to a score that is not enough');
     if (s.play === 'steps') (s.things.length === 2 && s.says.oops) || no('two feet, and something to say after a slip');
     if (s.play === 'layer') (s.steps === 16 && s.things.length === 3) || no('a poster is sixteen steps in three inks');
-    if (s.play === 'quiet' || s.play === 'march') {
+    if (s.play === 'conduct') (s.steps === 6 && s.things.length === 3 && s.says.oops) || no('a waltz has three beats, and something to say after a slip');
+    if (s.play === 'trace') s.things.length >= s.least || no('fewer things than it asks for');
+    if (s.play === 'scratch') {
+      s.calls.forEach((c) => (inBar(c), c.some((n, i) => i && n <= c[i - 1]!) && no('a call goes forwards')));
+      Object.entries(s.layers).forEach(([id, steps]) => (known(id), inBar(steps), id === s.things[0]!.id && no('the first thing is yours to play')));
+      s.says.oops || no('needs something to say after a slip');
+    }
+    if (s.play === 'drip') {
+      const all = (order: readonly string[]) => [...order].sort().join() === [...ids].sort().join();
+      (s.every.length === s.things.length && s.every.every((n) => s.steps % n === 0)) || no('a drip for each thing, that fits the bar');
+      (s.wants.every(all) && s.wants.every((w, i) => w.join() !== (s.wants[i - 1] ?? s.things.map((t) => t.id)).join())) || no('every order has everything in it, and is a change');
+    }
+    if (s.play === 'quiet' || s.play === 'march' || s.play === 'trace') {
       Object.entries(s.layers).forEach(([id, steps]) => (known(id), inBar(steps)));
       if (s.things.some((t) => !s.layers[t.id])) no('everything here has something to play');
     }

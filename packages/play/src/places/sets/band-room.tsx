@@ -5,14 +5,14 @@ import { reducedMotion } from '../../battle/transition';
 import type { PropKit } from '../../scene/props';
 import { between, planOf, type RoomPlan } from '../plan';
 import { RoomKit } from './craft';
-import { cut, dice, disc, made, measure, model, picture, rod, shell, sides, type StopSet } from './kit';
+import { cut, dice, disc, made, measure, model, picture, rod, shell, sides, type Show, type StopSet } from './kit';
 
 type V3 = [number, number, number];
 const [CREAM, GREEN, GREEN_DARK, BOARD, CHALK, BRASS, BRASS_DARK, WOOD, WOOD_DARK, INK, RED, BLUE, STEEL] = ['#f6e8c4', '#5a9a74', '#2f6a50', '#23483f', '#e6f0e4', '#e6b64a', '#c9953a', '#c98f58', '#8a5a38', '#2b2836', '#d8503c', '#3d6fa8', '#c3c9ce'] as const;
 
 const plan = planOf(
-  { pegs: [[-0.7, 2.36], [0.14, 2.6], [0.94, 2.84]], cell: [0.8, 0.84], size: 1.24, out: 0.16, counter: { x: -0.7, width: 0.8 }, keeper: [-0.66, 0.95], you: [0.74, 1.5], walls: [-2, 2], view: between(-1.3, 1.36, 0, 3.72), eye: [-0.03, 0.05] },
-  { pegs: [[0.36, 1.5], [1.4, 1.76], [2.42, 2.02]], cell: [1, 0.98], size: 1.44, out: 0.16, counter: { x: -1.1, width: 0.9 }, keeper: [-1.05, 0.95], you: [-2.35, 1.5], view: between(-2.95, 3, 0, 2.95), eye: [-0.05, 0.05] },
+  { pegs: [[-0.5, 2.16], [0.86, 2.5], [0.02, 3.02]], cell: [0.8, 0.84], size: 1.24, out: 0.16, counter: { x: -0.7, width: 0.8 }, keeper: [-0.66, 0.95], you: [0.74, 1.5], walls: [-2, 2], view: between(-1.3, 1.36, 0, 3.72), eye: [-0.03, 0.05] },
+  { pegs: [[0.72, 1.4], [2.4, 1.72], [1.3, 2.4]], cell: [1, 0.98], size: 1.44, out: 0.16, counter: { x: -1.1, width: 0.9 }, keeper: [-1.05, 0.95], you: [-2.35, 1.5], view: between(-2.95, 3, 0, 2.95), eye: [-0.05, 0.05] },
 );
 /** The board and its five lines. */
 function stave({ pegs, tall }: RoomPlan) {
@@ -222,7 +222,57 @@ const things: StopSet['things'] = {
 };
 
 /** A metronome that has never stopped, and notes that get up and dance along the stave once the class is together. */
-const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
+/** Chalk that comes off your hand, the way round drawn faintly on the board, and a ring round the beat it goes to next. */
+const DUST = 90;
+function Chalk({ plan, show }: { plan: RoomPlan; show: NonNullable<Show['chalk']> }) {
+  const z = (plan.out ?? 0) + 0.3;
+  const way = useMemo(() => model((k) => {
+    // Dashes from each to the next, bowed outwards, as somebody draws it on a board.
+    const [cx, cy] = [0, 1].map((a) => plan.pegs.reduce((sum, p) => sum + p[a]!, 0) / 3) as [number, number];
+    plan.pegs.forEach(([ax, ay], i) => {
+      const [bx, by] = plan.pegs[(i + 1) % 3]!;
+      const [mx, my] = [(ax + bx) / 2, (ay + by) / 2];
+      const out = 0.24;
+      const [qx, qy] = [mx + (mx - cx) * out, my + (my - cy) * out];
+      const at = (t: number): [number, number] => [(1 - t) ** 2 * ax + 2 * t * (1 - t) * qx + t * t * bx, (1 - t) ** 2 * ay + 2 * t * (1 - t) * qy + t * t * by];
+      for (let n = 0; n < 7; n++) {
+        const [[x0, y0], [x1, y1]] = [at(0.29 + n * 0.062), at(0.29 + n * 0.062 + 0.034)];
+        k.box(Math.hypot(x1 - x0, y1 - y0), 0.022, 0.01, CHALK, [(x0 + x1) / 2, (y0 + y1) / 2 - 0.011, 0.075], [0, 0, Math.atan2(y1 - y0, x1 - x0)]);
+        if (n === 6) for (const s of [-1, 1]) k.box(0.1, 0.022, 0.01, CHALK, [x1 - Math.cos(Math.atan2(y1 - y0, x1 - x0) + s * 0.6) * 0.045, y1 - Math.sin(Math.atan2(y1 - y0, x1 - x0) + s * 0.6) * 0.045 - 0.011, 0.075], [0, 0, Math.atan2(y1 - y0, x1 - x0) + s * 0.6]);
+      }
+    });
+  }), [plan]);
+  useEffect(() => () => way.lit.dispose(), [way]);
+  const [dust, ring] = [useRef<THREE.InstancedMesh>(null!), useRef<THREE.Mesh>(null!)];
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(({ clock }) => {
+    const { trail, next } = show.current;
+    const now = performance.now() / 1000;
+    for (let i = 0; i < DUST; i++) {
+      const p = trail[trail.length - 1 - i];
+      const age = p ? Math.max(0, now - p.at) : 1;
+      const s = Math.max(0, 1 - age / 0.8) * 0.032;
+      m4.makeScale(s, s, s * 0.4).setPosition(p?.x ?? 0, (p?.y ?? 0) - age * age * 0.12, z);
+      dust.current.setMatrixAt(i, m4);
+    }
+    dust.current.instanceMatrix.needsUpdate = true;
+    const [x, y] = plan.pegs[next]!;
+    ring.current.position.set(x, y, z - 0.1);
+    ring.current.scale.setScalar(Math.min(...plan.cell) * (0.47 + (reducedMotion() ? 0 : 0.025 * Math.sin(clock.elapsedTime * 6))));
+  });
+  return (
+    <>
+      <mesh geometry={way.lit}><meshBasicMaterial vertexColors transparent opacity={0.75} /></mesh>
+      <instancedMesh ref={dust} args={[undefined, undefined, DUST]} frustumCulled={false}>
+        <sphereGeometry args={[1, 8, 6]} />
+        <meshBasicMaterial color="#fffdf2" />
+      </instancedMesh>
+      <mesh ref={ring}><torusGeometry args={[1, 0.035, 6, 40]} /><meshBasicMaterial color="#f7c948" /></mesh>
+    </>
+  );
+}
+
+const Extra: StopSet['Extra'] = ({ plan, step, done, show }) => {
   const b = stave(plan);
   const parts = useMemo(() => ({
     box: model((k) => {
@@ -258,6 +308,7 @@ const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
   const paint = <meshStandardMaterial vertexColors flatShading roughness={0.75} />;
   return (
     <>
+      {show?.chalk && <Chalk plan={plan} show={show.chalk} />}
       <group position={plan.tall ? [-1.32, 0.78, 1.25] : [-0.32, 0.86, 1.2]}>
         <mesh geometry={parts.box.lit} castShadow receiveShadow>{paint}</mesh>
         <group ref={arm} position={[0, 0.08, 0.1]}><mesh geometry={parts.arm.lit}>{paint}</mesh></group>
