@@ -4,6 +4,10 @@ import { EMPTY, purseFrom } from '../src/purse';
 import { learned, STILL, tapFoot, type Dance, type Foot } from '../src/places/dance';
 import { courseOf, FRESH, isOver, passTo, stepTime, strikeAt, waveAt, type March } from '../src/places/march';
 import { allInks, blank, isBlank, marked, numberOf } from '../src/places/poster';
+import { alongAt, chopsOf } from '../src/places/board';
+import { allMet, cueAt, fine, gone, type Met } from '../src/places/cues';
+import { ahead, CLOSE, HELD, kick, letGo, push, type Drum } from '../src/places/spin';
+import { BANDS, SHAGGY, stroke, type Trim } from '../src/places/trim';
 import { along, beatOn, conducted, RESTING, wanted, type Round, type Waltz } from '../src/places/conduct';
 import { flip, pull, SHUT, strokes, teeth, type Zip } from '../src/places/scratch';
 import { LINES } from '../src/places/sets/neon-shop';
@@ -231,5 +235,90 @@ describe('the Glasshouse (drip)', () => {
     const old = purseFrom({ earned: 10, stops: { greenhouse: ['done'] } });
     expect(leftAt(stop, old)).toBeNull();
     expect(leaveBeat(old, stop, start)).toMatchObject({ earned: 10, stops: { greenhouse: start } });
+  });
+});
+
+describe('cues: the Majestic (film) and Board & Broth (chop)', () => {
+  const cues = [{ at: 4, who: 0 }, { at: 6, who: 1 }, { at: 7, who: 0 }];
+  it('takes the nearest one of its kind, once, and only near its moment', () => {
+    expect(cueAt(cues, {}, 0, 4.4, 0.3)).toBe(0);
+    expect(cueAt(cues, {}, 0, 5.4, 0.3)).toBeNull();
+    expect(cueAt(cues, {}, 1, 4, 0.3)).toBeNull();
+    expect(cueAt(cues, { 0: true }, 0, 4.1, 0.3)).toBeNull();
+    expect(cueAt([{ at: 4, who: 0 }, { at: 5, who: 0 }], {}, 0, 4.6, 0.3)).toBe(1);
+  });
+  it('one that went by is missed; seven in ten is fine', () => {
+    const met: Met = gone(cues, { 0: true }, 6.9, 0.3);
+    expect(met).toEqual({ 0: true, 1: false });
+    expect(gone(cues, met, 6.9, 0.3)).toBe(met);
+    expect(allMet(cues, met)).toBe(false);
+    expect(fine(cues, { 0: true, 1: true, 2: true })).toBe(true);
+    expect(fine(cues, { 0: true, 1: true, 2: false })).toBe(false);
+  });
+  it('no two cuts with one hand are too close to tell apart, and each is under its knife then', () => {
+    const stop = stopOf('chop');
+    for (const course of stop.courses) {
+      const chops = chopsOf(course, stop.across);
+      for (const who of [0, 1, 2]) {
+        const mine = chops.filter((c) => c.who === who);
+        mine.forEach((c, i) => i && expect((c.at - mine[i - 1]!.at) * (30 / stop.bpm)).toBeGreaterThan(0.5));
+        for (const c of mine.filter(() => who < 2)) expect(alongAt(course[c.veg]!, c.mark, c.at, stop.across)).toBeCloseTo(who);
+      }
+    }
+  });
+});
+
+describe("Marlow's (trim)", () => {
+  const go = (n: number, gap: number, t: Trim = SHAGGY, from = 10) => {
+    for (let i = 0; i < n; i++) t = stroke(t, i % BANDS, from + i * gap, 3);
+    return t;
+  };
+  it('six down, six up, three puffs, at any even speed', () => {
+    for (const gap of [0.25, 0.6, 1.4]) {
+      let t = go(BANDS, gap);
+      expect(t).toMatchObject({ tool: 1, slip: false });
+      t = go(BANDS, gap, t, 40);
+      expect(t.tool).toBe(2);
+      expect(go(3, gap, t, 80).tool).toBe(3);
+    }
+  });
+  it('a lurch does not take, and nothing is lost', () => {
+    const t = stroke(go(3, 0.5), 3, 10 + 1 + 1.4, 3);
+    expect(t.slip).toBe(true);
+    expect(t.comb.filter(Boolean)).toHaveLength(3);
+    expect(stroke(t, 3, 12.9, 3)).toMatchObject({ slip: false });
+  });
+  it('a stroke where you have been does the nearest strip instead, and stopping to look is fine', () => {
+    const t = stroke(stroke(SHAGGY, 2, 1, 3), 2, 30, 3);
+    expect(t.comb.filter(Boolean)).toHaveLength(2);
+    expect(t.slip).toBe(false);
+  });
+});
+
+describe('Spin Cycle (lock)', () => {
+  /** Turn by turn, a kick on each of the first drum's thumps, `late` turns behind it. Then hands off. */
+  const run = (d: Drum, kicks: number, late: number) => {
+    let lead = 0;
+    let stay = 0;
+    let longest = 0;
+    const each = 1 / 100;
+    for (let n = 0; n < 1400; n++) {
+      lead += each;
+      d = push(d, each * d.per * d.rate);
+      if (kicks && Math.floor(lead - late) > Math.floor(lead - late - each)) (d = kick(d, lead)), kicks--;
+      stay = Math.abs(ahead(d, lead)) <= CLOSE ? stay + each : 0;
+      longest = Math.max(longest, stay);
+    }
+    return longest;
+  };
+  const all = stopOf('lock').rounds.flat();
+  it.each(all.map((d) => [`${d.thing} at ${d.drift}`, d] as const))('%s never locks by itself, and does after a few kicks, a little late or not', (_, { per, drift }) => {
+    const loose: Drum = { per, rate: drift, phase: 0.35 };
+    expect(run(loose, 0, 0)).toBeLessThan(HELD);
+    for (const late of [0, 0.04, -0.04]) expect(run(loose, 4, late)).toBeGreaterThan(HELD);
+  });
+  it('a hand on it does the same, if you let go in the right place', () => {
+    expect(letGo({ per: 1, rate: 1.13, phase: 3.05 }, 3).rate).toBeCloseTo(1.039);
+    expect(letGo({ per: 1, rate: 1.13, phase: 3.4 }, 3).rate).toBe(1.13);
   });
 });

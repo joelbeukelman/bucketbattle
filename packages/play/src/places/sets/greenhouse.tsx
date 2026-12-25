@@ -12,7 +12,7 @@ const [IRON, BRICK, CLAY, CLAY_DARK, LEAF, LEAF_DARK, LEAF_PALE, SOIL, WOOD, ROP
 const BLOOMS = ['#f0607a', '#f6b93a', '#f6f0e0', '#e8804a', '#9a6ac0'];
 
 const plan = planOf(
-  { pegs: [[-0.98, 2.3], [-0.33, 2.52], [0.33, 2.34], [0.98, 2.56]], cell: [0.65, 0.8], size: 0.92, out: 0.7, counter: { x: -0.66, width: 1.1 }, keeper: [-0.7, 0.9], you: [0.7, 1.35], walls: [-1.8, 1.8], view: between(-1.3, 1.3, 0, 3.72), eye: [0.03, 0.02] },
+  { pegs: [[-0.97, 2.3], [-0.325, 2.52], [0.325, 2.34], [0.97, 2.56]], cell: [0.64, 0.8], size: 0.92, out: 0.7, counter: { x: -0.66, width: 1.1 }, keeper: [-0.7, 0.9], you: [0.7, 1.35], walls: [-1.8, 1.8], view: between(-1.3, 1.3, 0, 3.72), eye: [0.03, 0.02] },
   { pegs: [[0.12, 1.66], [0.93, 1.9], [1.74, 1.7], [2.55, 1.94]], cell: [0.8, 0.96], size: 1.14, out: 0.7, counter: { x: 1.4, width: 3 }, keeper: [-1.2, 0.9], you: [-2.4, 1.35], walls: [-3.4, 3.4], view: between(-2.95, 3, 0, 2.95), eye: [-0.03, 0.02] },
 );
 /** The roof: where it leaves the walls and where it meets. */

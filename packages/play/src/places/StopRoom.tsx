@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { soundsOf } from '@bb/audio';
 import type { StopOf } from '@bb/schema';
-import { audio, play } from '../sound';
-import { useGame } from '../store';
 import { ArcadeGame } from './ArcadeGame';
+import { ChopGame } from './ChopGame';
 import { ConductGame } from './ConductGame';
 import { DanceGame } from './DanceGame';
 import { DripGame } from './DripGame';
+import { FilmGame } from './FilmGame';
+import { LockGame } from './LockGame';
 import { PrintGame } from './PrintGame';
 import { ScratchGame } from './ScratchGame';
 import { TraceGame } from './TraceGame';
+import { TrimGame } from './TrimGame';
 import { Stand, THRILLED, useNow, useStand, type PlayProps } from './Stand';
-import { DONE, echo, loopOf, soundOf, steady, stepOf, stopOf, type Bar, type Tap } from './stop';
+import { loopOf, stopOf, type Bar } from './stop';
 import type { RoomProps } from './Visit';
 
 /** Fill the gaps between somebody's knocks. */
@@ -98,154 +100,12 @@ function Quiet({ stop, ...rest }: PlayProps<StopOf<'quiet'>>) {
   );
 }
 
-/** Keep one thing going at a time, until it carries on by itself under the next. */
-function Hold({ stop, ...rest }: PlayProps<StopOf<'hold'>>) {
-  const props = { stop, ...rest };
-  const { left, strike, leave, setRemark, ...stand } = useStand(props);
-  const [round, setRound] = useState(left ? stop.rounds.length : 0);
-  const [good, setGood] = useState(0);
-  const last = useRef(0);
-  const now = stop.rounds[round];
-  const loop = useMemo(() => loopOf({ ...stop, rounds: stop.rounds.slice(0, round + 1) }, DONE), [round]);
-  // What to keep going is marked on the wall from the start.
-  useEffect(() => {
-    if (now) stand.setPicked(stop.things.findIndex((t) => t.id === now.thing));
-  }, [round]);
-  const tap = (i: number, at: number) => {
-    const id = strike(i);
-    if (id !== now?.thing) return;
-    const between = at - last.current;
-    last.current = at;
-    const next = steady(between, now.every * stepOf(stop)) ? good + 1 : Math.max(1, good - 1);
-    if (next < now.taps) return setGood(next);
-    setGood(0);
-    last.current = 0;
-    setRound(round + 1);
-    if (round + 1 === stop.rounds.length) leave(DONE);
-    else {
-      play('pick');
-      setRemark({ ...THRILLED });
-    }
-  };
-  return (
-    <Stand
-      {...stand}
-      props={props}
-      drums
-      used={(id) => stop.rounds.slice(0, round).some((r) => r.thing === id)}
-      loop={loop}
-      done={!!left}
-      onPick={tap}
-      line={!now ? stop.says.after : [stop.says.hello, stop.says.going, stop.says.full][Math.min(round, 2)]!}
-      action={now ? undefined : { label: 'Once more', onClick: () => (setRound(0), setGood(0)) }}
-    >
-      {now && (
-        <div className="stop-bar pips" role="progressbar" aria-label="In step" aria-valuemax={now.taps} aria-valuenow={good}>
-          {Array.from({ length: now.taps }, (_, i) => <i key={i} className={i < good ? 'knock got' : 'knock'} />)}
-          <span>{round + 1} of {stop.rounds.length}</span>
-        </div>
-      )}
-    </Stand>
-  );
-}
-
-/** Hear it, then tap it back. */
-function Answer({ stop, ...rest }: PlayProps<StopOf<'answer'>>) {
-  const props = { stop, ...rest };
-  const { left, strike, leave, setRemark, ...stand } = useStand(props);
-  const paused = useGame((s) => s.paused);
-  const [round, setRound] = useState(left ? stop.calls.length : 0);
-  /** `call`: they are playing. `yours`: your turn. */
-  const [turn, setTurn] = useState<'idle' | 'call' | 'yours'>('idle');
-  const [slip, setSlip] = useState(false);
-  /** How many of the call have sounded, or been tapped back. */
-  const [at, setAt] = useState(0);
-  const taps = useRef<Tap[]>([]);
-  const call = stop.calls[round];
-  const loop = useMemo(() => (call ? null : loopOf(stop, DONE)), [!call]);
-  useEffect(() => {
-    if (turn !== 'call' || paused || !call) return;
-    taps.current = [];
-    setAt(0);
-    const timers = call.map(([step, id], n) => {
-      const wait = 0.7 + (step - call[0]![0]) * stepOf(stop);
-      return setTimeout(() => {
-        audio.thing(soundOf(stop, id)!);
-        stand.hits.current[id] = performance.now();
-        stand.setPicked(stop.things.findIndex((t) => t.id === id));
-        setAt(n + 1);
-      }, wait * 1000);
-    });
-    const over = 0.7 + (call.at(-1)![0] - call[0]![0] + 1.5) * stepOf(stop);
-    timers.push(setTimeout(() => (setTurn('yours'), setAt(0), stand.setPicked(null)), over * 1000));
-    return () => timers.forEach(clearTimeout);
-  }, [turn, round, paused]);
-  const again = (slipped: boolean) => {
-    setSlip(slipped);
-    setTurn('idle');
-    setTimeout(() => setTurn('call'), 60);
-  };
-  const tap = (i: number, when: number) => {
-    // Let them finish.
-    if (turn === 'call') return;
-    const id = strike(i);
-    if (turn !== 'yours' || !call) return;
-    taps.current.push({ id, at: when });
-    const said = echo(call, stepOf(stop), taps.current);
-    setAt(taps.current.length);
-    if (said === 'more') return;
-    if (said === 'no') {
-      setRemark({ mood: 'happy' });
-      return again(true);
-    }
-    setSlip(false);
-    setAt(0);
-    setRound(round + 1);
-    if (round + 1 === stop.calls.length) {
-      setTurn('idle');
-      leave(DONE);
-    } else {
-      play('pick');
-      setRemark({ ...THRILLED });
-      again(false);
-    }
-  };
-  const begun = turn !== 'idle' || round > 0;
-  return (
-    <Stand
-      {...stand}
-      props={props}
-      drums
-      used={(id) => !!call?.some(([, t], n) => t === id && turn === 'yours' && n < at)}
-      loop={loop}
-      done={!!left}
-      onPick={tap}
-      line={!call ? stop.says.after : slip ? stop.says.oops! : !begun ? stop.says.hello : round + 1 === stop.calls.length ? stop.says.full : stop.says.going}
-      action={!call ? { label: 'Once more', onClick: () => (setRound(0), setTurn('call')) } : { label: turn === 'call' ? 'Listen…' : !begun ? 'Play one' : 'Hear it again', onClick: turn === 'call' ? undefined : () => again(false) }}
-    >
-      {call && (
-        <div className={`stop-bar pips ${turn}`} aria-hidden>
-          {Array.from({ length: stop.steps }, (_, step) => {
-            const n = call.findIndex(([s]) => s === step);
-            return <i key={step} className={n < 0 ? '' : n < at ? 'knock got' : 'knock'} />;
-          })}
-          <span>{turn === 'yours' ? 'Your turn' : `${round + 1} of ${stop.calls.length}`}</span>
-        </div>
-      )}
-    </Stand>
-  );
-}
-
 /** A place where you do something small with a beat (ADR-0015). What, is in stops.json; how it looks, in `sets/`. */
 export function StopRoom(props: RoomProps) {
   const stop = stopOf(props.place.kind)!;
   switch (stop.play) {
     case 'build':
       return <Build {...props} stop={stop} />;
-    case 'hold':
-      return <Hold {...props} stop={stop} />;
-    case 'answer':
-      return <Answer {...props} stop={stop} />;
     case 'quiet':
       return <Quiet {...props} stop={stop} />;
     case 'march':
@@ -262,5 +122,13 @@ export function StopRoom(props: RoomProps) {
       return <ScratchGame {...props} stop={stop} />;
     case 'drip':
       return <DripGame {...props} stop={stop} />;
+    case 'film':
+      return <FilmGame {...props} stop={stop} />;
+    case 'chop':
+      return <ChopGame {...props} stop={stop} />;
+    case 'trim':
+      return <TrimGame {...props} stop={stop} />;
+    case 'lock':
+      return <LockGame {...props} stop={stop} />;
   }
 }

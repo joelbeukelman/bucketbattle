@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { reducedMotion } from '../../battle/transition';
 import type { PropKit } from '../../scene/props';
+import { drawFilm, FILM, type Film } from '../film';
 import { between, planOf, type RoomPlan } from '../plan';
 import { RoomKit } from './craft';
 import { cut, dice, disc, made, measure, model, rod, sides, type StopSet } from './kit';
@@ -10,9 +11,12 @@ import { cut, dice, disc, made, measure, model, rod, sides, type StopSet } from 
 const [CURTAIN, CURTAIN_DARK, GOLD, GOLD_DARK, NIGHT, INK, WOOD, WOOD_DARK, CREAM, STEEL, ROPE] = ['#c02a3c', '#8f1c30', '#e6b64a', '#b07f2c', '#243a6a', '#1f1a28', '#b8784a', '#6a4130', '#f6efe0', '#aeb6bf', '#d9bf8a'] as const;
 
 const plan = planOf(
-  { pegs: [[-0.78, 2.92], [0, 2.92], [0.78, 2.92], [-0.78, 2.12], [0, 2.12], [0.78, 2.12]], cell: [0.76, 0.76], size: 1.06, out: 0.45, counter: { x: -0.7, width: 0.9 }, keeper: [-0.7, 1.1], you: [0.68, 1.5], walls: [-2, 2], view: between(-1.3, 1.3, 0, 3.95), eye: [0, -0.02] },
-  { pegs: [[0.4, 2.12], [1.34, 2.12], [2.28, 2.12], [0.4, 1.2], [1.34, 1.2], [2.28, 1.2]], cell: [0.92, 0.86], size: 1.16, out: 0.45, counter: { x: -1.3, width: 0.9 }, keeper: [-1.25, 1.1], you: [-2.3, 1.5], walls: [-3.6, 3.6], view: between(-3, 3, 0, 3), eye: [0, 0] },
+  { pegs: [[-1.07, 2.08], [-0.642, 2.08], [-0.214, 2.08], [0.214, 2.08], [0.642, 2.08], [1.07, 2.08]], cell: [0.428, 0.62], size: 0.66, out: 0.45, counter: { x: -0.7, width: 0.9 }, keeper: [-0.7, 1.1], you: [0.68, 1.5], walls: [-2, 2], view: between(-1.3, 1.3, 0, 3.95), eye: [0, -0.02] },
+  { pegs: [[0.04, 1.24], [0.56, 1.24], [1.08, 1.24], [1.6, 1.24], [2.12, 1.24], [2.64, 1.24]], cell: [0.52, 0.72], size: 0.8, out: 0.45, counter: { x: -1.3, width: 0.9 }, keeper: [-1.25, 1.1], you: [-2.3, 1.5], walls: [-3.6, 3.6], view: between(-3, 3, 0, 3), eye: [0, 0] },
+  [between(-1.3, 1.3, 0.66, 3.62), between(-0.3, 2.98, 0.8, 2.86)],
 );
+/** The sheet the film is shown on: its middle, and how wide. */
+const sheet = ({ tall }: RoomPlan) => (tall ? { x: 0, y: 2.98, w: 1.86 } : { x: 1.34, y: 2.21, w: 2.06 });
 /** The opening: how wide, how high, and where the sea begins. */
 const opening = ({ walls: [w, e], tall }: RoomPlan) => (tall ? { x: 0, w: e - w - 0.5, top: 3.62, sea: 1.35 } : { x: 0, w: e - w - 0.9, top: 2.82, sea: 0.62 });
 
@@ -96,11 +100,18 @@ const furnish: StopSet['furnish'] = (plan) => {
   for (const y of [...m.rows]) {
     const xs = plan.pegs.map(([x]) => x);
     const [a, b] = [Math.min(...xs) - 0.36, Math.max(...xs) + 0.36];
-    const bar = y + plan.cell[1] * 0.47;
+    const bar = y + 0.34 * plan.size! + 0.06;
     calm.add(new THREE.CylinderGeometry(0.02, 0.02, b - a, 8).rotateZ(Math.PI / 2), WOOD_DARK, [(a + b) / 2, bar, 0.5]);
     for (const x of [a + 0.08, b - 0.08]) calm.box(0.014, top - bar, 0.014, ROPE, [x, bar, 0.5]);
-    for (const [x, py] of plan.pegs) if (py === y) for (const s of [-1, 1]) calm.box(0.01, 0.09, 0.01, ROPE, [x + s * 0.13, bar - 0.09, 0.5]);
+    for (const [x, py] of plan.pegs) if (py === y) for (const s of [-1, 1]) calm.box(0.01, 0.09, 0.01, ROPE, [x + s * 0.13 * plan.size!, bar - 0.09, 0.5]);
   }
+  // A bed sheet on two lines, with pegs along the top. It is a cinema again.
+  const s = sheet(plan);
+  const [sw, sh] = [s.w + 0.14, (s.w * FILM[1]) / FILM[0] + 0.14];
+  solid.box(sw, sh, 0.02, '#fbf6e8', [s.x, s.y - sh / 2, 0.555]);
+  calm.add(new THREE.CylinderGeometry(0.018, 0.018, sw + 0.3, 8).rotateZ(Math.PI / 2), WOOD_DARK, [s.x, s.y + sh / 2 + 0.01, 0.56]);
+  for (const d of [-1, 1]) calm.box(0.014, top - s.y, 0.014, ROPE, [s.x + d * (sw / 2 + 0.1), s.y + sh / 2, 0.55]);
+  for (let i = 0; i < 6; i++) calm.box(0.03, 0.09, 0.03, i % 2 ? GOLD : CURTAIN, [s.x - sw / 2 + 0.1 + (i * (sw - 0.2)) / 5, s.y + sh / 2 - 0.045, 0.58]);
   sides(calm, m, (at, left) => {
     // The wings: brick in the dark, ropes on cleats, flats leaning where they were left.
     for (let i = 0; i < 9; i++) {
@@ -234,8 +245,35 @@ const things: StopSet['things'] = {
   },
 };
 
+/** The film, drawn on the sheet as it runs. */
+function Projection({ plan, film }: { plan: RoomPlan; film: Film }) {
+  const { map, pen } = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [...FILM];
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    return { map, pen: canvas.getContext('2d')! };
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  const n = useRef(0);
+  useFrame(() => {
+    // Between reels nothing much moves.
+    if (film.on !== 'play' && n.current++ % 3) return;
+    drawFilm(pen, film, reducedMotion() ? 1 : performance.now() / 1000);
+    map.needsUpdate = true;
+  });
+  const { x, y, w } = sheet(plan);
+  return (
+    <mesh position={[x, y, 0.572]}>
+      <planeGeometry args={[w, (w * FILM[1]) / FILM[0]]} />
+      <meshBasicMaterial map={map} toneMapped={false} />
+    </mesh>
+  );
+}
+
 /** Three cut-out waves, a boat, and a moon that comes on when there is a storm worth lighting. */
-const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
+const Extra: StopSet['Extra'] = ({ plan, step, done, show }) => {
   const o = opening(plan);
   const span = plan.walls[1] - plan.walls[0] + 1;
   const parts = useMemo(() => {
@@ -276,6 +314,7 @@ const Extra: StopSet['Extra'] = ({ plan, step, done }) => {
   const paint = <meshStandardMaterial vertexColors flatShading roughness={0.9} />;
   return (
     <>
+      {show?.film && <Projection plan={plan} film={show.film} />}
       {parts.waves.map((g, i) => (
         <group key={i} ref={(el) => void (waves.current[i] = el)} position={[0, o.sea - i * 0.16, 0.02 + i * 0.12]}>
           <mesh geometry={g.lit} receiveShadow>{paint}</mesh>

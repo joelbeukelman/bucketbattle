@@ -22,11 +22,15 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 63: The last four games
+- The Majestic is a silent film you give its sound (`film.ts`, `cues.ts`), Board & Broth a board of vegetables to cut on the marks (`board.ts`), Marlow's a haircut that comes out from under your strokes (`trim.ts`), Spin Cycle drums to push into step (`spin.ts`). Every place now has a game of its own; `hold` and `answer` are gone.
+- The test for tap sizes in `places.test.ts` looked rooms up by the wrong key and tested nothing for most of them. It does now: only the Glasshouse was over the edge, by 5 mm.
+- Open: how they feel under a real thumb, above all the film's 0.22 seconds and how hard Spin Cycle's last round is; nobody has listened to the sounds.
+
 ## 2026-12-25 — Session 62: Four games you play by dragging
 - User: start on the other rooms' games. First the four that share a finger on the wall: Band room (`conduct.ts`), Glow & Co. (`trace.ts`), Second Wind (`scratch.ts`), The Glasshouse (`DripGame.tsx`).
 - `ShopFrame` turns a finger into metres on the back wall (`Ray`), and a room can go in close on one thing.
 - Open: how each feels under a real thumb, above all the speeds the band room asks for and how closely the light in Glow & Co. follows. The sounds have not been judged by ear.
-- Next: The Majestic, Board & Broth, Marlow's, Spin Cycle.
 
 ## 2026-12-25 — Session 61: A game each for three places
 - User: the games in the stores look very derivative. True: four games over twelve rooms. Agreed: one action per room. First Extra Life, Heel & Toe and Bold Type, then the rest after the user has played these.

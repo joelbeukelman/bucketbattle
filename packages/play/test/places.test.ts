@@ -9,7 +9,7 @@ import { planShelves } from '../src/places/plan';
 import { buyRecord, planRecords } from '../src/places/records';
 import { heard, RECORDS, stations, tunedTo } from '../src/radio/stations';
 import { SETS } from '../src/places/sets';
-import { DONE, echo, leaveBeat, leftAt, loopOf, steady, stops } from '../src/places/stop';
+import { DONE, echo, leaveBeat, leftAt, loopOf, stops } from '../src/places/stop';
 import { resetGame, useGame } from '../src/store';
 import { spread } from '../src/hud/draw-map';
 
@@ -97,12 +97,8 @@ describe('what the other stops ask (ADR-0015)', () => {
     expect(say([0, 2], 0.3, ['heel', 'toe'])).toBe('no');
     expect(say([0, 2, 3, 6], 0.7)).toBe('no');
   });
-  it('steady is within a quarter', () => {
-    expect([0.5, 0.6, 0.41].map((s) => steady(s, 0.5))).toEqual([true, true, true]);
-    expect([0.7, 0.3, 90].map((s) => steady(s, 0.5))).toEqual([false, false, false]);
-  });
   it.each(stops.map((s) => [s.id, s] as const))('%s pays once and has something to play at its door', (id, stop) => {
-    const bar = stop.play === 'build' ? stop.gaps.map(() => stop.things[0]!.id) : stop.play === 'quiet' ? [stop.things[0]!.id] : stop.play === 'march' ? [String(stop.goal)] : stop.play === 'trace' ? stop.things.slice(0, stop.least).map((t) => t.id) : stop.play === 'drip' ? stop.wants[0]! : stop.play === 'layer' ? stop.things.map(() => '1000100010001000') : DONE;
+    const bar = stop.play === 'build' ? stop.gaps.map(() => stop.things[0]!.id) : stop.play === 'quiet' ? [stop.things[0]!.id] : stop.play === 'march' ? [String(stop.goal)] : stop.play === 'trace' ? stop.things.slice(0, stop.least).map((t) => t.id) : stop.play === 'drip' ? stop.wants[0]! : stop.play === 'trim' ? [stop.cuts[0]!.id] : stop.play === 'layer' ? stop.things.map(() => '1000100010001000') : DONE;
     const after = leaveBeat(EMPTY, stop, bar);
     expect(after.earned).toBe(stop.tips);
     expect(leaveBeat(after, stop, bar)).toBe(after);
@@ -114,7 +110,7 @@ describe('what the other stops ask (ADR-0015)', () => {
 
 describe('the room', () => {
   it.each([[370, 520], [343, 330], [434, 320], [480, 360], [634, 400], [440, 560], [800, 520], [570, 700], [690, 780]])('has wares big enough to tap on %i by %i, all in view and none over another', (w, h) => {
-    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things], ...stops.flatMap((stop) => (SETS[stop.kind]?.plan ? [[SETS[stop.kind]!.plan!(w, h), stop.things] as const] : []))]) {
+    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things], ...stops.flatMap((stop) => (SETS[stop.id]?.plan ? [[SETS[stop.id]!.plan!(w, h), stop.things] as const] : []))]) {
       const { pegs, cell, view } = plan;
       expect(Math.min(...cell) * Math.min(w / view.width, h / view.height)).toBeGreaterThanOrEqual(44);
       expect(pegs).toHaveLength(wares.length);

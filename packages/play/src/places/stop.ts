@@ -9,8 +9,8 @@ export const stopOf = (kind: PlaceKind) => stops.find((s) => s.id === kind);
 
 /**
  * What you leave behind: the thing in each gap, the things still on, or `DONE` where there is only one way to finish. The arcade keeps your best
- * score, Heel & Toe `DONE` and your best speed, Bold Type a row of ones and noughts for each ink, and the Glasshouse
- * what stands under each drip.
+ * score, Heel & Toe `DONE` and your best speed, Bold Type a row of ones and noughts for each ink, the Glasshouse
+ * what stands under each drip, and Marlow's the cut.
  */
 export type Bar = readonly (string | null)[];
 export const DONE = ['done'] as const;
@@ -23,6 +23,7 @@ function fits(stop: StopDef, bar: Bar): bar is readonly string[] {
   if (stop.play === 'steps') return bar[0] === DONE[0] && (bar.length === 1 || (bar.length === 2 && /^\d{2,3}$/.test(bar[1] ?? '')));
   if (stop.play === 'trace') return bar.length >= stop.least && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
   if (stop.play === 'drip') return bar.length === stop.things.length && new Set(bar).size === bar.length && bar.every((id) => isThing(stop, id));
+  if (stop.play === 'trim') return bar.length === 1 && stop.cuts.some((c) => c.id === bar[0]);
   if (stop.play === 'layer') return bar.length === stop.things.length && bar.every((row) => row?.length === stop.steps && /^0*1[01]*$/.test(row));
   return bar.join() === DONE.join();
 }
@@ -42,11 +43,11 @@ export function loopOf(stop: StopDef, bar: Bar): Loop {
     switch (stop.play) {
       case 'build':
         return [stop.knock.includes(step) ? 'knock' : soundOf(stop, bar[stop.gaps.indexOf(step)])];
-      case 'hold':
-        return stop.rounds.map((r) => (step % r.every !== r.from ? null : soundOf(stop, r.thing)));
-      case 'answer':
-        return stop.calls.at(-1)!.map(([at, id]) => (at === step ? soundOf(stop, id) : null));
       case 'march':
+      case 'film':
+      case 'chop':
+      case 'trim':
+      case 'lock':
         return stop.things.map((t) => (stop.layers[t.id]!.includes(step) ? t.sound : null));
       case 'steps':
         return [stop.things[stop.rounds.at(-1)!.feet[step % 8] === 'L' ? 0 : 1]!.sound];
@@ -91,5 +92,3 @@ export function echo(call: readonly (readonly [step: number, id: string])[], ste
   if (pace < step * 0.55 || pace > step * 1.8) return 'no';
   return taps.every((t, i) => Math.abs((t.at - taps[0]!.at) / pace - (call[i]![0] - first)) <= LOOSE) ? 'yes' : 'no';
 }
-/** Is the time between two taps close enough to `every` seconds? */
-export const steady = (between: number, every: number) => Math.abs(between / every - 1) <= 0.25;

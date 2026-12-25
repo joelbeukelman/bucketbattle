@@ -15,6 +15,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
 import type { StopDef } from '../packages/schema/src/stop';
+import { chopsOf } from '../packages/play/src/places/board';
 import { LINES, neonShop } from '../packages/play/src/places/sets/neon-shop';
 
 const [out = 'docs/progress/shop', url = 'http://localhost:5173/?q=clean&map=level-02', only, names] = process.argv.slice(2);
@@ -312,31 +313,72 @@ async function visit(kind: string) {
     if ((await card.textContent()) !== line) errors.push(`${kind}, ${when}: says ${await card.textContent()}`);
   };
   await says(stop.says.hello, 'coming in');
-  if (stop.play === 'hold')
-    for (const [r, { thing, every, taps }] of stop.rounds.entries()) {
-      // Unsteady first: that gets you nowhere.
-      if (!r) await drum(page, Array.from({ length: taps + 2 }, (_, i) => [name(thing), i * every * step * (i % 2 ? 1.5 : 0.8)]));
-      if (!r) await says(stop.says.hello, 'after tapping all over the place');
-      // In a few goes, as fingers do.
-      for (let i = 0; i <= taps + 2 && (await page.locator('.stop-bar span').textContent().catch(() => '')) === `${r + 1} of ${stop.rounds.length}`; i++) await drum(page, [[name(thing), 20 + i * every * step - (i ? (await page.evaluate('performance.now() / 1000 - window.__t0')) as number : ((await page.evaluate('window.__t0 = performance.now() / 1000')), 0))]]);
+  if (stop.play === 'film' || stop.play === 'chop') {
+    const names = ['Roll the film', 'Next reel', 'Roll it again', 'Start chopping', 'Next one', 'Again'];
+    const start = page.getByRole('button', { name: new RegExp(`^(${names.join('|')})$`) });
+    const parts = stop.play === 'film' ? stop.reels.map((r) => r.cues.map(([at, id]) => ({ at, name: name(id) }))) : stop.courses.map((c) => chopsOf(c, stop.across).map((x) => ({ at: x.at, name: stop.things[x.who]!.name })));
+    // Badly the first time, then every part of it, each tap a bit off.
+    for (const [n, cues] of [parts[0]!, ...parts].entries()) {
+      await start.tap();
       await page.waitForTimeout(200);
-      if (r === 0) await page.screenshot({ path: `${out}/${kind}-going.png` });
-    }
-  else if (stop.play === 'answer') {
-    await page.getByRole('button', { name: 'Play one' }).tap();
-    for (const [r, call] of stop.calls.entries()) {
-      const yours = page.locator('.stop-bar.yours');
-      await yours.waitFor();
-      if (!r) {
-        await drum(page, [[name(stop.things.find((t) => t.id !== call[0]![1])!.id), 0]]);
-        await says(stop.says.oops!, 'after a slip');
-        await yours.waitFor({ state: 'detached' }).catch(() => {});
-        await yours.waitFor();
+      const from = await page.evaluate(() => (window as unknown as { __bbRun: { when: (s: number) => number } }).__bbRun.when(performance.now() / 1000));
+      const taps = drum(page, cues.filter((_, i) => n || i % 2).map((c, i) => [c.name, c.at * step - from + (i % 3) * 0.05 - 0.05]));
+      // In the middle of things: just before the third.
+      if (n === 1) {
+        await page.waitForTimeout(Math.max(0, (cues[2]!.at * step - from) * 1000 - 500));
         await page.screenshot({ path: `${out}/${kind}-going.png` });
       }
-      for (const [at, id] of call) await drum(page, [[name(id), 20 + at * step * 1.1 - ((await page.evaluate(at === call[0]![0] ? '((window.__t0 = performance.now() / 1000), 0)' : 'performance.now() / 1000 - window.__t0')) as number)]]);
-      await yours.waitFor({ state: 'detached' });
+      await taps;
+      await start.or(page.getByRole('button', { name: 'Once more' })).waitFor({ timeout: 60_000 });
+      if (!n) await says(stop.says.oops!, 'after missing half');
     }
+  } else if (stop.play === 'trim') {
+    await page.getByRole('button', { name: stop.cuts[1]!.name }).tap();
+    await page.getByRole('button', { name: 'Sit them up' }).tap();
+    await page.waitForTimeout(1300);
+    // A lurch first.
+    await drum(page, [[name('comb'), 0], [name('comb'), 0.4], [name('comb'), 1.3]], '.shop-wall');
+    await says(stop.says.oops!, 'after a lurch');
+    // Then by hand: down across the head, back up, and on. The head is under the middle tool.
+    const [mid] = await middles(page, [name('scissors')]);
+    const box = (await page.locator('.shop-wall').boundingBox())!;
+    const [top, low] = [mid![1] + (box.y + box.height - mid![1]) * 0.28, mid![1] + (box.y + box.height - mid![1]) * 0.72];
+    const strokes = (n: number, a: number, b: number) => Array.from({ length: n }, (_, i) => [0, 1, 2, 3, 4, 5, 6, 7].map((k): Point => [mid![0] - 40 + i * 16, k < 5 ? a + ((b - a) * k) / 4 : b + ((a - b) * (k - 4)) / 4, i * 0.5 + k * 0.05])).flat();
+    await page.waitForTimeout(2400);
+    await swipe(page, strokes(4, top, low));
+    await page.waitForTimeout(500);
+    await swipe(page, strokes(3, low, top));
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${out}/${kind}-going.png` });
+    await page.waitForTimeout(2600);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('2', { delay: 60 }), await page.waitForTimeout(500);
+    await page.waitForTimeout(2300);
+    await drum(page, [[name('spray'), 0], [name('spray'), 0.5], [name('spray'), 1]], '.shop-wall');
+  } else if (stop.play === 'lock') {
+    await page.getByRole('button', { name: 'Switch it on' }).tap();
+    await page.waitForTimeout(1500);
+    const [a] = await middles(page, [name('dryer')]);
+    await page.screenshot({ path: `${out}/${kind}-going.png` });
+    // Push it to where it should be, once; the rest is kicks on the thump.
+    await swipe(page, [[a![0], a![1], 0], [a![0] + 12, a![1], 0.05], [a![0] + 30, a![1], 0.1]]);
+    await page.evaluate(() => {
+      type Spin = { lead: () => number; drums: () => Record<string, { rate: number; phase: number; per: number }> };
+      const dev = window as unknown as { __bbSpin?: Spin };
+      const pegs = [...document.querySelectorAll('.shop-peg')];
+      let turn = Math.floor(dev.__bbSpin!.lead());
+      const timer = setInterval(() => {
+        if (!dev.__bbSpin) return clearInterval(timer);
+        const now = Math.floor(dev.__bbSpin.lead());
+        if (now === turn) return;
+        turn = now;
+        Object.values(dev.__bbSpin.drums()).forEach((d, i) => {
+          if (Math.abs(d.rate - 1) < 0.004) return;
+          pegs[i + 1]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          pegs[i + 1]!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        });
+      }, 8);
+    });
+    await page.getByRole('button', { name: 'Once more' }).waitFor({ timeout: 60_000 });
   } else if (stop.play === 'quiet') {
     for (const t of stop.things.slice(0, stop.things.length - stop.leave)) await peg(page, t.name).tap();
     await says(stop.says.full, 'with enough taken out');
