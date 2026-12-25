@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildStick, STICK_LENGTH, stickMaterial } from '@bb/characters';
 import type { StickLook } from '@bb/schema';
 import { reducedMotion } from '../battle/transition';
-import { PropKit } from '../scene/props';
+import { RoomKit } from './sets/craft';
 import type { RoomPlan } from './plan';
 import { Furniture } from './RoomStage';
 
@@ -23,8 +23,8 @@ const SHELLS = ['#d9983c', '#2f6f9a', '#a83a34', '#efe6d2', '#3f8a6a', '#8a4f2c'
  * apart from the rest: nothing may darken the pairs.
  */
 function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
-  const solid = new PropKit();
-  const calm = new PropKit();
+  const solid = new RoomKit();
+  const calm = new RoomKit();
   const [xs, ys] = [pegs.map((p) => p[0]), pegs.map((p) => p[1])];
   const [left, right] = [Math.min(...xs) - cell[0] * 0.6, Math.max(...xs) + cell[0] * 0.6];
   const [low, high] = [Math.min(...ys) - cell[1] * 0.58, Math.max(...ys) + cell[1] * 0.58];
@@ -35,14 +35,14 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   let seed = 7;
   const pick = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
 
-  const tom = (k: PropKit, r: number, h: number, shell: string, x: number, y: number, z: number) => {
+  const tom = (k: RoomKit, r: number, h: number, shell: string, x: number, y: number, z: number) => {
     k.cyl(r, r, h, shell, [x, y, z], undefined, 12);
     for (const at of [0, h - 0.03]) k.cyl(r * 1.05, r * 1.05, 0.03, CHROME, [x, y + at, z], undefined, 12);
     k.cyl(r * 0.96, r * 0.96, 0.012, CREAM, [x, y + h, z], undefined, 12);
     for (let i = 0; i < 5; i++) k.box(0.022, h * 0.55, 0.022, CHROME, [x + Math.sin(i * 1.26 + 0.3) * r * 1.02, y + h * 0.22, z + Math.cos(i * 1.26 + 0.3) * r * 1.02]);
   };
   /** On its side, head to the room. */
-  const bass = (k: PropKit, r: number, d: number, shell: string, x: number, y: number, z: number, hole = false) => {
+  const bass = (k: RoomKit, r: number, d: number, shell: string, x: number, y: number, z: number, hole = false) => {
     const disc = (r: number, d: number, color: string, z: number, seg = 18) => k.add(new THREE.CylinderGeometry(r, r, d, seg).rotateX(Math.PI / 2), color, [x, y, z]);
     disc(r, d, shell, z);
     disc(r * 1.04, 0.04, hole ? shell : CHROME, z + d / 2);
@@ -50,7 +50,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
     if (hole) disc(r * 0.3, 0.01, INK, z + d / 2 + 0.03, 14);
   };
   /** Shelves along a stretch of wall, in the wall's own directions, and whatever is for sale on them. */
-  const shelves = (k: PropKit, from: number, to: number, first: number, last: number, big: boolean) => {
+  const shelves = (k: RoomKit, from: number, to: number, first: number, last: number, big: boolean) => {
     const [n, mid] = [Math.max(1, Math.round((to - from) / 1.5)), (from + to) / 2];
     const rows = Math.max(1, Math.round((last - first) / 0.62));
     const gap = (last - first) / rows;
@@ -90,7 +90,7 @@ function furnish({ pegs, cell, counter, walls, rug }: RoomPlan) {
   calm.box(room, 0.02, DEEP, '#4a2c1c', [middle, top + 0.06, DEEP / 2]);
   for (let z = 1.4; z < DEEP; z += 1.9) calm.box(room, 0.14, 0.16, '#5c3724', [middle, top - 0.12, z]);
   calm.box(room, top + 0.2, 0.1, PLASTER, [middle, -0.1, -0.12]);
-  for (const x of walls) calm.box(0.1, top + 0.2, DEEP, PLASTER, [x, -0.1, DEEP / 2]);
+  for (const [x, turn] of [[west + 0.05, 1], [east - 0.05, -1]] as const) calm.sheet(DEEP, top, PLASTER, [x, top / 2, DEEP / 2], [0, (turn * Math.PI) / 2, 0]);
   calm.box(room, 0.16, 0.05, WOOD, [middle, 0, -0.04]);
 
   // The pegboard, in a honey frame.

@@ -8,10 +8,21 @@ import { buy, planRoom, WALL } from '../src/places/shop';
 import { planShelves } from '../src/places/plan';
 import { buyRecord, planRecords } from '../src/places/records';
 import { heard, RECORDS, stations, tunedTo } from '../src/radio/stations';
-import { barOf, leaveBeat, loopOf, stops } from '../src/places/stop';
+import { SETS } from '../src/places/sets';
+import { DONE, echo, leaveBeat, leftAt, loopOf, steady, stops } from '../src/places/stop';
 import { resetGame, useGame } from '../src/store';
+import { spread } from '../src/hud/draw-map';
 
 const world = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
+
+describe('markers on the big map', () => {
+  it('move apart, off the musicians, and no further than they must', () => {
+    const [a, b, c] = spread([[0, 0], [6, 0], [100, 100]], [[3, 4]], 20);
+    expect(Math.hypot(a![0] - b![0], a![1] - b![1])).toBeGreaterThan(19.5);
+    for (const m of [a!, b!]) expect(Math.hypot(m[0] - 3, m[1] - 4)).toBeGreaterThan(19.5);
+    expect(c).toEqual([100, 100]);
+  });
+});
 
 describe('buying sticks (ADR-0012)', () => {
   it('takes the price once and keeps the colours you chose', () => {
@@ -59,22 +70,51 @@ describe('leaving a beat at the corner store (ADR-0015)', () => {
     expect(leaveBeat(one, stop, ['fridge', 'can', 'bell'])).toBe(one);
     const two = leaveBeat(one, stop, ['bag', 'can', 'can']);
     expect(two.earned).toBe(10);
-    expect(barOf(stop, purseFrom(JSON.parse(JSON.stringify(two))))).toEqual(['bag', 'can', 'can']);
+    expect(leftAt(stop, purseFrom(JSON.parse(JSON.stringify(two))))).toEqual(['bag', 'can', 'can']);
   });
   it('is not done with a gap left, or with something not in the shop', () => {
     expect(leaveBeat(EMPTY, stop, ['fridge', null, 'bell'])).toBe(EMPTY);
     expect(leaveBeat(EMPTY, stop, ['fridge', 'piano', 'bell'])).toBe(EMPTY);
-    expect(barOf(stop, purseFrom({ stops: { 'corner-store': ['fridge', 'piano', 'bell'] } }))).toEqual([null, null, null]);
+    expect(leftAt(stop, purseFrom({ stops: { 'corner-store': ['fridge', 'piano', 'bell'] } }))).toBeNull();
     expect(purseFrom({ stops: { 'corner-store': 'x', a: [1], b: [] } }).stops).toEqual({});
   });
   it('puts your things between the knocks', () => {
-    expect(loopOf(stop, ['fridge', null, 'bell']).sounds).toEqual(['knock', null, 'fridge', null, 'knock', null, 'bell', null]);
+    expect(loopOf(stop, ['fridge', null, 'bell']).sounds).toEqual([['knock'], [], ['fridge'], [], ['knock'], [], ['bell'], []]);
+  });
+});
+
+describe('what the other stops ask (ADR-0015)', () => {
+  const call = [[0, 'heel'], [2, 'heel'], [3, 'toe'], [6, 'toe']] as const;
+  const say = (steps: number[], pace = 0.3, ids = ['heel', 'heel', 'toe', 'toe'], from = 100) => echo(call, 0.3, steps.map((s, i) => ({ id: ids[i]!, at: from + s * pace })));
+  it('hears a call tapped back at any time and near any speed', () => {
+    expect(say([0, 2, 3, 6])).toBe('yes');
+    expect(say([0, 2, 3, 6], 0.42)).toBe('yes');
+    expect(say([0, 2.3, 3.2, 6], 0.3)).toBe('yes');
+    expect(say([0, 2, 3])).toBe('more');
+  });
+  it('and not another rhythm, another thing, or one far too slow', () => {
+    expect(say([0, 1, 4, 6])).toBe('no');
+    expect(say([0, 2], 0.3, ['heel', 'toe'])).toBe('no');
+    expect(say([0, 2, 3, 6], 0.7)).toBe('no');
+  });
+  it('steady is within a quarter', () => {
+    expect([0.5, 0.6, 0.41].map((s) => steady(s, 0.5))).toEqual([true, true, true]);
+    expect([0.7, 0.3, 90].map((s) => steady(s, 0.5))).toEqual([false, false, false]);
+  });
+  it.each(stops.map((s) => [s.id, s] as const))('%s pays once and has something to play at its door', (id, stop) => {
+    const bar = stop.play === 'build' ? stop.gaps.map(() => stop.things[0]!.id) : stop.play === 'quiet' ? [stop.things[0]!.id] : DONE;
+    const after = leaveBeat(EMPTY, stop, bar);
+    expect(after.earned).toBe(stop.tips);
+    expect(leaveBeat(after, stop, bar)).toBe(after);
+    expect(leftAt(stop, purseFrom(JSON.parse(JSON.stringify(after))))).toEqual([...bar]);
+    expect(loopOf(stop, bar).sounds.flat().length).toBeGreaterThan(1);
+    expect(Object.keys(SETS[id]!.things).sort()).toEqual(stop.things.map((t) => t.id).sort());
   });
 });
 
 describe('the room', () => {
   it.each([[370, 520], [343, 330], [434, 320], [480, 360], [634, 400], [440, 560], [800, 520], [570, 700], [690, 780]])('has wares big enough to tap on %i by %i, all in view and none over another', (w, h) => {
-    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things]] as const) {
+    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things], ...stops.flatMap((stop) => (SETS[stop.kind]?.plan ? [[SETS[stop.kind]!.plan!(w, h), stop.things] as const] : []))]) {
       const { pegs, cell, view } = plan;
       expect(Math.min(...cell) * Math.min(w / view.width, h / view.height)).toBeGreaterThanOrEqual(44);
       expect(pegs).toHaveLength(wares.length);

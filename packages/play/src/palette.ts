@@ -81,5 +81,10 @@ export const landmarkSign: Record<string, string> = {
   'vinyl-shop': '#c2185b',
   'music-store': '#6a1b9a',
   'corner-store': '#1f7a4f',
+  laundromat: '#1f7f86',
+  barbershop: '#a8323c',
+  'shoe-repair': '#2f4d3a',
+  'soup-window': '#c25a1e',
+  showroom: '#4f7d9c',
   home: '#3d6b4f',
 };

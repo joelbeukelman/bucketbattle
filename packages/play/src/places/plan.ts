@@ -13,6 +13,13 @@ export interface RoomPlan {
   walls: [left: number, right: number];
   /** Middle of what stands on the floor out in front. */
   rug: Spot;
+  /** How far out from the wall each thing stands, and how big it is. Nothing: on the wall, as it is made. */
+  out?: number;
+  size?: number;
+  /** Where you look from, off straight ahead, as a share of how far away you are. */
+  eye?: [right: number, up: number];
+  /** The things are over your heads, not beside you. */
+  tall?: boolean;
   /** What has to be in view. */
   view: { x: number; y: number; width: number; height: number };
 }
@@ -42,6 +49,21 @@ export function fit(width: number, height: number, [tall, wide]: [RoomPlan, Room
   if (Math.min(size(tall), size(wide)) >= FINGER) return size(wide) > size(tall) ? wide : tall;
   const plans = [tall, wide, ...cropped];
   return plans.find((p) => size(p) >= FINGER) ?? plans.sort((a, b) => size(b) - size(a))[0]!;
+}
+
+type Layout = Omit<RoomPlan, 'walls' | 'rug'> & Partial<RoomPlan>;
+/** A room with a shape of its own: how it is laid out where the screen is tall, and where it is wide. */
+export function planOf(tall: Layout, wide: Layout) {
+  const t: RoomPlan = { walls: [-1.6, 1.6], rug: [0, 5.2], ...tall, tall: true };
+  const w: RoomPlan = { walls: [-3.5, 3.5], rug: [0.6, 5.2], ...wide, tall: false };
+  /** Closer in: the things and some room round them. */
+  const close = (p: RoomPlan, bottom: number): RoomPlan => {
+    const xs = p.pegs.map(([x]) => x);
+    const ys = p.pegs.map(([, y]) => y);
+    const [cw, ch] = p.cell;
+    return { ...p, view: between(Math.min(...xs) - cw * 0.6, Math.max(...xs) + cw * 0.6, Math.min(bottom, Math.min(...ys) - ch * 0.6), Math.max(...ys) + ch * 0.6) };
+  };
+  return (width: number, height: number) => fit(width, height, [t, w], [close(t, 1), close(w, 0.9)]);
 }
 
 /** A shop with a few big things on shelves, for the free part of a screen: over your heads where it is tall, beside you where it is wide. */

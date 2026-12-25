@@ -7,7 +7,7 @@ Date: 2026-12-25. Status: accepted. User: "I want the drum shop and the other mi
 - A door is data: `places` in a world (`PlaceDef`: kind, label, where you stand, which way the door faces, who is behind the counter). `checkWorld` fails on a door nobody can reach.
 - Standing at a door shows one button, Go in (E on a keyboard). Tapping the door, or its marker on the big map, walks you there and in, past any musician on the way.
 - You are seen walking in while the camera comes closer, then a short dark moment (`places/Visit.tsx`). The room is its own small scene, so the street's budget (ADR-0008) is untouched, and the street is not drawn meanwhile. You come out where you went in.
-- On both maps a door is crossed sticks on cream, on its building; the big map names it in place of the roof sign. Won corners that pay for busking show a coin. A line under the big map says what the markers mean.
+- On both maps a door is crossed sticks on cream, on its building; the big map explains them in the line under it. Won corners that pay for busking show a coin. A line under the big map says what the markers mean.
 - A new kind of place is an entry in `PlaceKind`, a room in `ROOMS` (`places/Visit.tsx`), and a line in a world file.
 
 ## The drum shop

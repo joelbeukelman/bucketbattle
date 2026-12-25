@@ -1,0 +1,91 @@
+{
+  "id": "13-cobbler",
+  "name": "Mr. Abara",
+  "genre": "Shoe repair",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "belt",
+  "body": {
+    "height": 1.68,
+    "headScale": 1.0,
+    "build": 1.0,
+    "shoulders": 1.0,
+    "legs": 1.0,
+    "earScale": 1.05,
+    "neck": 1.05
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.4,
+    "brow": 1.5,
+    "ear": 0.95,
+    "jaw": 1.05,
+    "mouth": 0.85,
+    "armsOut": 0.03
+  },
+  "skin": "#4e2f20",
+  "face": {
+    "brows": "#d8d3c8",
+    "lids": 0.5,
+    "mouth": 0.35,
+    "lips": 0.9,
+    "beard": true,
+    "iris": "#33200f"
+  },
+  "hair": {
+    "kind": "none",
+    "color": "#d8d3c8"
+  },
+  "hat": {
+    "kind": "bucket-hat",
+    "color": "#8a5a34"
+  },
+  "top": {
+    "kind": "tee",
+    "color": "#d9c08a",
+    "color2": "#d9c08a"
+  },
+  "bottom": {
+    "kind": "trousers",
+    "color": "#4a3d33",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "work-boots",
+    "color": "#26242e",
+    "color2": "#17151c",
+    "sole": "#c9ced6",
+    "laces": "#f6efe0"
+  },
+  "accessories": [
+    {
+      "kind": "apron",
+      "color": "#5a3a24",
+      "color2": "#6b4a30",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The user's side stops doc gives only the name; the look is a placeholder. No drawing yet."
+    }
+  ]
+}

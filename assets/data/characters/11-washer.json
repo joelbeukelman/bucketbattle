@@ -1,0 +1,91 @@
+{
+  "id": "11-washer",
+  "name": "Teo",
+  "genre": "Laundromat",
+  "role": "shopkeeper",
+  "form": "sculpted",
+  "stance": "hip",
+  "body": {
+    "height": 1.72,
+    "headScale": 1.0,
+    "build": 0.92,
+    "shoulders": 0.98,
+    "legs": 1.05,
+    "earScale": 1.0,
+    "neck": 1.05
+  },
+  "measured": {
+    "hip": 0.41,
+    "chin": 0.775,
+    "head": 0.215,
+    "headWidth": 0.182,
+    "headForward": 0.03,
+    "stance": 0.014,
+    "eye": 0.112,
+    "eyeX": 0.26,
+    "noseY": 0.33,
+    "mouthY": 0.19,
+    "nose": 1.1,
+    "brow": 1.15,
+    "ear": 0.9,
+    "jaw": 0.98,
+    "mouth": 0.95,
+    "armsOut": 0.03
+  },
+  "skin": "#c08a5e",
+  "face": {
+    "brows": "#2b211c",
+    "lids": 0.35,
+    "mouth": 0.6,
+    "lips": 0.8,
+    "beard": false,
+    "iris": "#4a2f1c"
+  },
+  "hair": {
+    "kind": "twists",
+    "color": "#2b211c"
+  },
+  "hat": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "top": {
+    "kind": "raglan",
+    "color": "#f6efe0",
+    "color2": "#e0735c"
+  },
+  "bottom": {
+    "kind": "shorts",
+    "color": "#1f7f86",
+    "length": 0.6
+  },
+  "socks": {
+    "kind": "striped",
+    "color": "#f6efe0",
+    "color2": "#e0735c"
+  },
+  "shoes": {
+    "kind": "chunky-sneakers",
+    "color": "#f6efe0",
+    "color2": "#4fb8a8",
+    "sole": "#ffffff",
+    "laces": "#e0735c"
+  },
+  "accessories": [
+    {
+      "kind": "wristbands",
+      "color": "#f0c75a",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "none",
+    "color": "#f6b91f"
+  },
+  "history": [
+    {
+      "date": "2026-12-25",
+      "note": "First version. The user's side stops doc gives only the name; the look is a placeholder. No drawing yet."
+    }
+  ]
+}

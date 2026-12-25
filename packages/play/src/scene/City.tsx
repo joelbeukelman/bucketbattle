@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createRng, CURB_HEIGHT, hashSeed, type BlockLayout, type BuildingLot, type OpenLot, type WorldLayout } from '@bb/world';
+import { createRng, CURB_HEIGHT, hashSeed, isShop, type BlockLayout, type BuildingLot, type OpenLot, type WorldLayout } from '@bb/world';
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
@@ -20,6 +20,7 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
     const lots = layout.blocks.flatMap((b) => b.lots);
     return [lots.filter((l): l is BuildingLot => l.kind === 'building'), lots.filter((l): l is OpenLot => l.kind === 'open')];
   }, [layout]);
+  const signed = useMemo(() => buildings.filter((b) => b.roofSign), [buildings]);
   const pads = useMemo(() => opens.map((l) => ({ ...center(l.rect), y: CURB_HEIGHT, h: 0.04, color: openGround[l.feature] })), [opens]);
   const { bounds } = layout;
   const asphalt = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ color: surfaces.asphalt, roughness: 0.95 }), { ground: 'asphalt' }), [surfaces.asphalt]);
@@ -50,7 +51,7 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
       <StreetProps />
       <Markings />
       <Trees />
-      {buildings.filter((b) => b.roofSign).map((b) => <LandmarkSigns key={`${b.seed}-${b.rect.x}-${b.rect.z}`} lot={b} />)}
+      {signed.length > 0 && <LandmarkSigns lots={signed} />}
     </group>
   );
 }
@@ -327,51 +328,52 @@ function Trees() {
   );
 }
 
-/** Landmark name on the roof (W10) and over the front door. Canvas texture, no font download. */
-function LandmarkSigns({ lot }: { lot: BuildingLot }) {
-  const texture = useMemo(() => {
+/** Every landmark's name, on its roof (W10) and over its front door, in one draw. Canvas texture, no font download. */
+function LandmarkSigns({ lots }: { lots: BuildingLot[] }) {
+  const made = useMemo(() => {
+    const [W, H, columns] = [512, 128, 2];
+    const rows = Math.ceil(lots.length / columns);
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
+    canvas.width = W * columns;
+    canvas.height = H * rows;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = landmarkSign[lot.landmark ?? ''] ?? '#333';
-    ctx.fillRect(0, 0, 512, 128);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 84px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(lot.roofSign ?? '', 256, 68);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  }, [lot]);
-  const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }), { cutaway: true }), [texture]);
-  useEffect(() => () => {
-    texture.dispose();
-    material.dispose();
-  }, [texture, material]);
-  // Lettering on the front only: the other five sides sample the plain corner of the texture.
-  const board = useMemo(() => {
-    const g = new THREE.BoxGeometry(4.4, 1.1, 0.12);
-    const uv = g.attributes.uv!;
-    for (let i = 0; i < uv.count; i++) if (i < 16 || i > 19) uv.setXY(i, 0.01, 0.01);
-    return g;
-  }, []);
-  useEffect(() => () => board.dispose(), [board]);
-  const w = Math.min(lot.rect.w - 1.5, 12);
-  // Text runs along x and reads upright for a camera looking from +x+z.
-  const shop = lot.landmark === 'vinyl-shop' || lot.landmark === 'music-store' || lot.landmark === 'corner-store';
-  const cx = lot.rect.x + lot.rect.w / 2;
-  return (
-    <>
-      <mesh material={material} position={[cx, lot.height + CURB_HEIGHT + 0.06, lot.rect.z + 1 + w / 8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[w, w / 4]} />
-      </mesh>
-      {/* Over the front door, sitting on the shop's sign band. */}
-      <mesh material={material} position={[cx, CURB_HEIGHT + (shop ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.28]}>
-        <primitive object={board} attach="geometry" />
-      </mesh>
-    </>
-  );
+    const boards = lots.flatMap((lot, i) => {
+      const [x, y] = [(i % columns) * W, Math.floor(i / columns) * H];
+      ctx.fillStyle = landmarkSign[lot.landmark ?? ''] ?? '#333';
+      ctx.fillRect(x, y, W, H);
+      ctx.fillStyle = '#fff';
+      const name = lot.roofSign!;
+      ctx.font = 'bold 84px system-ui, sans-serif';
+      ctx.font = `bold ${Math.min(84, (84 * (W - 60)) / ctx.measureText(name).width)}px system-ui, sans-serif`;
+      ctx.fillText(name, x + W / 2, y + 68);
+      /** Onto this sign's part of the sheet. `edge` is a plain corner of it. */
+      const onSheet = (g: THREE.BufferGeometry, edge: (vertex: number) => boolean) => {
+        const uv = g.attributes.uv!;
+        for (let v = 0; v < uv.count; v++) {
+          const [a, b] = edge(v) ? [0.01, 0.04] : [uv.getX(v), uv.getY(v)];
+          uv.setXY(v, (x + 2 + a * (W - 4)) / canvas.width, 1 - (y + H - 2 - b * (H - 4)) / canvas.height);
+        }
+        return g;
+      };
+      const cx = lot.rect.x + lot.rect.w / 2;
+      const w = Math.min(lot.rect.w - 1.5, 12);
+      return [
+        // Text runs along x and reads upright for a camera looking from +x+z.
+        onSheet(new THREE.PlaneGeometry(w, w / 4), () => false).rotateX(-Math.PI / 2).translate(cx, lot.height + CURB_HEIGHT + 0.06, lot.rect.z + 1 + w / 8),
+        // Over the front door, sitting on the shop's sign band. Lettering on the front only.
+        onSheet(new THREE.BoxGeometry(4.4, 1.1, 0.12), (v) => v < 16 || v > 19).translate(cx, CURB_HEIGHT + (isShop(lot.landmark) ? 3.15 : 3.4), lot.rect.z + lot.rect.d - 0.3 + 0.28),
+      ];
+    });
+    const geometry = mergeGeometries(boards)!;
+    boards.forEach((b) => b.dispose());
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const material = applyCity(new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 }), { cutaway: true });
+    return { geometry, texture, material };
+  }, [lots]);
+  useEffect(() => () => Object.values(made).forEach((m) => m.dispose()), [made]);
+  return <mesh geometry={made.geometry} material={made.material} receiveShadow />;
 }

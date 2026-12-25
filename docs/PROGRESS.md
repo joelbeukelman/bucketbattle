@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. Nino's Corner, the first side stop (ADR-0015): user review, by ear on a phone above all. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. The six side stops (ADR-0015): user review, by ear on a phone above all, and the words. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,22 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 59: Five rooms, five shapes
+- User, before merging: make the rooms different from each other and more detailed, so each feels unique. Side by side they shared one skeleton: counter left, shelf board, shelves down both sides, one light.
+- Each of the five now has its own layout, viewpoint, light, floor and side walls (F8, `planOf`), and its own big thing: a wall of washers under a washing line, a chair between mirrors in bulbs, pigeonholes full of shoes with a sewing machine at work, a copper hood over fire, a ring of speakers round one wave. The plays and words did not change.
+- Rooms cost 54k to 92k triangles and 30 to 47 calls. Nothing outdoors changed.
+- Scored against REF-009 from screenshots (0 to 3): light 3, hero 3, surfaces 3, motion 3, feedback 2 (nobody has listened to it), robust 3.
+- Open: Nino's and the record shop still share the older layout with each other; upright iPads show a lot of floor.
+
+## 2026-12-25 — Session 58: Five more rooms, and a better finish for all of them
+- User: build as many rooms as possible overnight, the pull request waits for the morning. Then, midway: use the Art Department so the rooms match the fidelity of the characters and objects, all of them.
+- New: Spin Cycle, Marlow's Barbershop, Heel & Toe, Board & Broth and the Constant's showroom, on both levels, with four ways to play from one screen (ADR-0015).
+- Rooms now have the cast's finish (F7, `RoomKit`): Nino's, the drum shop and the record shop too. Dust hangs in the lamplight, things on shelves throw a shadow.
+- The landmarks' signs are one sheet and one draw, which paid for five new shop fronts. The big map shows icons; their names are listed next to it, and neighbours move apart so each can be tapped. In shop windows the backs of things are left out (`backed`), which keeps level 2 inside its budget: 299,284 of 300k at worst, so the next thing outdoors needs a saving first.
+- Shop sounds vary a little each time, after the Art Department's sound skill.
+- Scored against REF-009 from screenshots (0 to 3): light 3, hero 3, surfaces 2 (floors of the big iPad rooms are still plain), motion 3, feedback 2 (nobody has listened to it), robust 3.
+- Open: every line and the barbershop's name are placeholders; sound and speed on a real phone.
 
 ## 2026-12-25 — Session 57: Nino's Corner
 - User: "The story is loose and we can update later." So the words are data (`stops.json`) and the drum shop's keeper stays as is.

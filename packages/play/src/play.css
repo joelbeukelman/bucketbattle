@@ -354,6 +354,12 @@
 .stop-bar button.full { background: #f6efe0; color: var(--main-ink); box-shadow: none; }
 .stop-bar button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--bb-accent); }
 .stop-bar button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 4px; }
+.stop-bar.pips { justify-content: space-between; height: 48px; padding: 0 14px; border-radius: 13px; background: var(--well); box-shadow: var(--well-edge); }
+.stop-bar.pips i { width: 9px; height: 9px; border-radius: 5px; }
+.stop-bar.pips i.knock { width: 14px; height: 14px; border-radius: 7px; background: rgba(255,241,216,.5); transition: height .15s; }
+.stop-bar.pips i.got { background: #f6efe0; box-shadow: 0 0 0 3px rgba(246,239,224,.22); }
+.stop-bar.pips.yours i.got { background: var(--bb-accent); }
+.stop-bar.pips span { min-width: 3.4em; white-space: nowrap; text-align: right; font: 400 var(--t-name)/1 var(--display); letter-spacing: .03em; color: rgba(255,255,255,.85); }
 .stop-bar .now { background: var(--bb-accent); color: var(--main-ink); }
 .shop-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; }
 .shop-actions .bb-quiet { margin-left: -10px; }
@@ -362,6 +368,7 @@
 /* On its side: the room to the left, the card to the right. */
 @container game (orientation: landscape) {
   .shop { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 272px; column-gap: 14px; }
+  .stop-bar.pips { gap: 3px; padding: 0 12px; }
   .shop-top { grid-area: 1 / 1 / auto / -1; }
   .shop-view { grid-area: 1 / 1 / -1 / 2; margin-left: 52px; }
   .shop-card { grid-area: 2 / 2; align-self: end; width: 100%; min-height: min(250px, 100%); }
@@ -382,8 +389,13 @@
 .hud-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 5px; font: 600 var(--t-note)/1.3 var(--quiet); }
 .hud-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .hud-legend i { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1.5px #1d1d22; }
+.hud-legend canvas { width: 18px; height: 18px; margin: -2px -2px -2px -3px; }
+/* On its side: what the markers mean stands beside the map, not under it. */
+@container game (orientation: landscape) {
+  .hud-fullmap-card { display: flex; gap: 8px; }
+  .hud-fullmap-card > div { flex-direction: column; align-items: flex-start; margin-top: 4px; }
+  .hud-fullmap-card .bb-quiet { align-self: flex-end; }
+  .hud-legend { flex-direction: column; gap: 5px; margin-top: 10px; }
+}
 .hud-legend .to-battle { background: #ff7a1a; }
 .hud-legend .to-busk { background: var(--bb-accent); }
-.hud-legend .to-drum-shop { background: #fff1d6; }
-.hud-legend .to-corner-store { background: repeating-linear-gradient(90deg, #1f7a4f 0 2.4px, #fff1d6 2.4px 4.8px); box-shadow: 0 0 0 1.5px #fff1d6; }
-.hud-legend .to-record-shop { background: radial-gradient(#ff6b6b 28%, #1d1d22 32%); box-shadow: 0 0 0 1.5px #fff1d6; }

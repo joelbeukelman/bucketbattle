@@ -6,11 +6,11 @@ import type { PlacedPlace } from '../play-world';
 import type { Purse } from '../purse';
 import { audio, play } from '../sound';
 import { live, useGame } from '../store';
-import { CornerStore } from './CornerStore';
 import { DrumShop } from './DrumShop';
 import { RecordShop } from './RecordShop';
+import { StopRoom } from './StopRoom';
 
-/** What every room gets. A new kind of place is one more entry here and in `PlaceKind` (ADR-0014). */
+/** What every room gets. A new kind of shop is one more entry here and in `PlaceKind` (ADR-0014); a new side stop needs none (ADR-0015). */
 export interface RoomProps {
   place: PlacedPlace;
   onPurse: (change: (purse: Purse) => Purse) => void;
@@ -20,7 +20,7 @@ export interface RoomProps {
   /** The room has been drawn. */
   onReady: () => void;
 }
-const ROOMS = { 'drum-shop': DrumShop, 'record-shop': RecordShop, 'corner-store': CornerStore } satisfies Record<PlacedPlace['kind'], (props: RoomProps) => JSX.Element>;
+const SHOPS: Partial<Record<PlacedPlace['kind'], (props: RoomProps) => JSX.Element>> = { 'drum-shop': DrumShop, 'record-shop': RecordShop };
 
 /** Seconds you are seen walking through the door, and that the dark takes to come and go. */
 const WALK = 0.55;
@@ -59,7 +59,7 @@ export function Visit({ place, stage, ...props }: { place: PlacedPlace; stage: '
     play('door');
     setTimeout(() => step('out'), FADE * 1000 + 30);
   };
-  const Room = ROOMS[place.kind];
+  const Room = SHOPS[place.kind] ?? StopRoom;
   return (
     <>
       {stage === 'inside' && <Room place={place} {...props} onLeave={leave} onReady={() => setDark(false)} />}
