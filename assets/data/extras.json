@@ -1,0 +1,35 @@
+{
+  "people": [
+    {"id": "listener", "name": "Listener", "age": "adult", "activity": "watch", "where": ["corner"], "weight": 3},
+    {"id": "phone-scroller", "name": "On their phone", "age": "adult", "activity": "phone", "where": ["corner", "street"], "weight": 2, "things": ["#15110f", "#e94fb0", "#2f7fd1"]},
+    {"id": "coffee-run", "name": "Coffee in hand", "age": "adult", "activity": "coffee", "where": ["corner", "street"], "weight": 2, "things": ["#f4efe2", "#8a5a34", "#2fc6b8"]},
+    {"id": "shopper", "name": "Back from the shops", "age": "adult", "activity": "shopping", "where": ["corner", "street"], "weight": 1.5, "things": ["#e5c9a0", "#f6b91f", "#e5573f", "#f4efe2"]},
+    {"id": "office-worker", "name": "Office worker", "age": "adult", "activity": "phone", "wear": ["glasses"], "where": ["street"], "hair": [0, 1], "tops": ["#f4efe2", "#35426e", "#5a5d66"], "legs": ["#26272c", "#35426e"], "things": ["#15110f"]},
+    {"id": "dog-walker", "name": "Dog walker", "age": "adult", "activity": "dog", "where": ["street"], "weight": 2.5, "things": ["#e5573f", "#2f7fd1", "#15110f"]},
+    {"id": "jogger", "name": "Jogger", "age": "adult", "activity": "jog", "wear": ["headband"], "where": ["street"], "weight": 1.5, "hair": [0, 1, 3], "tops": ["#fb7a1e", "#2fc6b8", "#e94fb0", "#8bbf3f"], "legs": ["#26272c", "#35426e"], "things": ["#f4efe2", "#e5573f"]},
+    {"id": "parent-stroller", "name": "Parent with a pushchair", "age": "adult", "activity": "stroller", "where": ["street"], "weight": 1.2, "things": ["#7a55c7", "#2f7fd1", "#4a5233", "#e5573f"]},
+    {"id": "reader", "name": "Reading on the go", "age": "adult", "activity": "book", "wear": ["glasses"], "where": ["corner"], "weight": 0.8, "things": ["#e5573f", "#2f7fd1", "#f6b91f"]},
+    {"id": "student", "name": "Student", "age": "teen", "activity": "phone", "wear": ["backpack"], "where": ["corner", "street"], "weight": 2, "things": ["#7a55c7", "#2fc6b8", "#fb7a1e", "#26272c"]},
+    {"id": "skater", "name": "Skater", "age": "teen", "activity": "skate", "where": ["street"], "weight": 1.5, "hair": [0, 2, 3], "tops": ["#26272c", "#e5573f", "#8bbf3f", "#7a55c7"], "things": ["#f6b91f", "#e94fb0", "#2fc6b8"]},
+    {"id": "teen-fan", "name": "Teen fan", "age": "teen", "activity": "watch", "where": ["corner"], "weight": 2},
+    {"id": "teen-headphones", "name": "Teen with a coffee", "age": "teen", "activity": "coffee", "wear": ["backpack"], "where": ["corner", "street"], "weight": 1, "things": ["#f4efe2", "#2fc6b8"]},
+    {"id": "kid-ball", "name": "Kid with a ball", "age": "child", "activity": "ball", "where": ["corner", "street"], "weight": 1.5, "things": ["#e5573f", "#f6b91f", "#2f7fd1", "#fb7a1e"]},
+    {"id": "kid-balloon", "name": "Kid with a balloon", "age": "child", "activity": "balloon", "where": ["corner"], "weight": 1.2, "things": ["#e5573f", "#e94fb0", "#f6b91f", "#2fc6b8", "#7a55c7"]},
+    {"id": "kid-dancer", "name": "Kid who dances", "age": "child", "activity": "watch", "wear": ["backpack"], "where": ["corner"], "weight": 1.5, "things": ["#e94fb0", "#2fc6b8", "#f6b91f"]},
+    {"id": "kid-school", "name": "On the way home from school", "age": "child", "activity": "watch", "wear": ["backpack"], "where": ["street"], "weight": 1, "things": ["#e5573f", "#2f7fd1", "#8bbf3f"]},
+    {"id": "elder-cane", "name": "Elder with a cane", "age": "elder", "activity": "cane", "wear": ["glasses"], "where": ["corner", "street"], "weight": 1.2, "hair": [0, 2], "hairColors": ["#8c8c92", "#d9d6d0", "#f4f2ee"], "tops": ["#8a5a34", "#4a5233", "#35426e", "#7a55c7", "#f4efe2"], "things": ["#4a2c1a", "#26272c"]},
+    {"id": "elder-shopper", "name": "Elder with groceries", "age": "elder", "activity": "shopping", "where": ["street", "corner"], "weight": 1, "hair": [0, 1, 2], "hairColors": ["#8c8c92", "#d9d6d0", "#f4f2ee"], "things": ["#e5c9a0", "#8bbf3f"]},
+    {"id": "elder-listener", "name": "Elder who remembers", "age": "elder", "activity": "watch", "where": ["corner"], "weight": 1.2, "hair": [0, 1, 2, 3], "hairColors": ["#8c8c92", "#d9d6d0", "#f4f2ee"], "tops": ["#8a5a34", "#4a5233", "#35426e", "#e5573f", "#f4efe2"]},
+    {"id": "elder-dog", "name": "Elder walking a dog", "age": "elder", "activity": "dog", "where": ["street"], "weight": 0.8, "hairColors": ["#8c8c92", "#d9d6d0", "#f4f2ee"], "things": ["#8a5a34", "#26272c"]}
+  ],
+  "pets": [
+    {"id": "terrier", "name": "Terrier", "kind": "dog", "length": 0.62, "height": 0.62, "ears": "pointy", "tail": "up", "coats": ["#f4efe2", "#a8642c", "#2b1a14"], "patches": ["#f4efe2", "#4a2c1a"], "where": ["walk", "corner"], "weight": 1.5},
+    {"id": "sausage-dog", "name": "Sausage dog", "kind": "dog", "length": 0.95, "height": 0.48, "ears": "floppy", "tail": "down", "coats": ["#8a4a22", "#15110f", "#a8642c"], "patches": ["#c8874a", "#8a4a22"], "where": ["walk", "corner"]},
+    {"id": "lab", "name": "Labrador", "kind": "dog", "length": 1.25, "height": 1.15, "ears": "floppy", "tail": "down", "coats": ["#d8a552", "#15110f", "#6a3e1f"], "patches": ["#d8a552", "#15110f", "#6a3e1f"], "where": ["walk", "corner", "stoop"], "weight": 1.5},
+    {"id": "husky", "name": "Husky", "kind": "dog", "length": 1.2, "height": 1.1, "ears": "pointy", "tail": "up", "coats": ["#8c8c92", "#2b2b30", "#c8874a"], "patches": ["#f4efe2"], "where": ["walk"]},
+    {"id": "poodle", "name": "Poodle", "kind": "dog", "length": 0.8, "height": 0.95, "ears": "floppy", "tail": "up", "coats": ["#f4efe2", "#15110f", "#d9a77a"], "patches": ["#f4efe2", "#15110f", "#d9a77a"], "where": ["walk", "corner"], "weight": 0.8},
+    {"id": "pug", "name": "Pug", "kind": "dog", "length": 0.6, "height": 0.55, "ears": "floppy", "tail": "up", "coats": ["#d9b07a"], "patches": ["#2b1a14"], "where": ["walk", "corner"], "weight": 0.8},
+    {"id": "street-cat", "name": "Street cat", "kind": "cat", "length": 0.62, "height": 0.62, "ears": "pointy", "tail": "long", "coats": ["#15110f", "#a8642c", "#8c8c92", "#f4efe2", "#d8a552"], "patches": ["#f4efe2", "#15110f"], "where": ["stoop"], "weight": 2},
+    {"id": "tabby", "name": "Tabby", "kind": "cat", "length": 0.66, "height": 0.6, "ears": "pointy", "tail": "long", "coats": ["#b87a3c", "#7a6a58"], "patches": ["#f4efe2"], "where": ["stoop"], "weight": 1}
+  ]
+}

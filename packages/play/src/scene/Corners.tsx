@@ -11,6 +11,8 @@ import { applyCity } from './city-material';
 import { cornerOf, CROWD, FOLLOWERS, wakeOf } from './corner';
 import { crowd, disperse, drawCrowd, gather, stepCrowd } from './crowd';
 import { People } from './people';
+import { Pets } from './pets';
+import { leadLines } from './leads';
 import { PropKit } from './props';
 
 /** The city waking up on the street (ADR-0009): the people, the lights, and the paint, which city-material.ts draws. */
@@ -46,16 +48,30 @@ export function BattleCorners({ encounter, performance }: { encounter: PlacedEnc
 
 function Crowd({ grow = false, at }: { grow?: boolean; /** The battle they are seen behind. */ at?: StageSpot }) {
   const { encounters } = usePlay();
-  const people = useMemo(() => new People(encounters.length * CROWD + FOLLOWERS, !grow), [encounters.length, grow]);
+  // Room for the corners, whoever follows you, and everyone out on the pavements (street-life.ts).
+  const people = useMemo(() => new People(encounters.length * CROWD + FOLLOWERS + WALKERS, !grow), [encounters.length, grow]);
+  const pets = useMemo(() => new Pets(PETS), []);
+  const leads = useMemo(() => leadLines(32), []);
   useEffect(() => () => people.dispose(), [people]);
+  useEffect(() => () => (pets.dispose(), leads.dispose()), [pets, leads]);
   useFrame(() => {
     stepCrowd(grow && !useGame.getState().battle, reducedMotion());
     // Zoomed right out they are specks, and their shadows would be a second draw of everyone.
-    people.mesh.castShadow = !grow || live.cameraDist < 80;
-    drawCrowd(people, at);
+    people.mesh.castShadow = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    drawCrowd(people, pets, leads, at);
   });
-  return <primitive object={people.mesh} dispose={null} />;
+  return (
+    <>
+      <primitive object={people.mesh} dispose={null} />
+      <primitive object={pets.mesh} dispose={null} />
+      <primitive object={leads.object} dispose={null} />
+    </>
+  );
 }
+
+/** Most people out walking, and animals (street-life.ts). */
+const WALKERS = 22;
+const PETS = 40;
 
 const FLAGS = ['#e5573f', '#f6b91f', '#2fc6b8', '#7a55c7', '#e94fb0'];
 const HEIGHT = 4.7;

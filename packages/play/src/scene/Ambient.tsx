@@ -110,27 +110,36 @@ function Pigeons() {
       const [cx, cz] = homes[Math.floor(i / FLOCK)]!;
       const a = i * 2.4;
       const r = 0.5 + (i % 4) * 0.32;
-      return { hx: cx + Math.cos(a) * r * 1.9, hz: cz + Math.sin(a) * r * 0.55, a: i * 1.9, fly: 0, dir: a, ph: i * 1.31 };
+      return { hx: cx + Math.cos(a) * r * 1.9, hz: cz + Math.sin(a) * r * 0.55, a: i * 1.9, fly: 0, dir: a, ph: i * 1.31, landed: true };
     }),
     [homes, count],
   );
-  useFrame(({ clock }, rawDt) => {
+  useFrame(({ clock, camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
     const { x, z } = live.player;
     if (!bodies.current) return;
-    let startled = false;
+    /** Birds that went up this frame, flock by flock. */
+    const startled = new Array<number>(homes.length).fill(0);
     birds.forEach((b, i) => {
       if (b.fly <= 0 && Math.hypot(b.hx - x, b.hz - z) < 2) {
         b.fly = 0.001;
         b.dir = Math.atan2(b.hx - x, b.hz - z);
-        startled = true;
+        startled[Math.floor(i / FLOCK)]!++;
       }
       if (b.fly > 0) {
         b.fly += dt;
         // Come home once they've been gone a while and the coast is clear.
         if (b.fly > 7 && Math.hypot(b.hx - x, b.hz - z) > 4) b.fly = -1.4;
-      } else if (b.fly < 0) b.fly = Math.min(0, b.fly + dt);
+      } else if (b.fly < 0) {
+        b.fly = Math.min(0, b.fly + dt);
+        // Feet down: each one lands with its own braking flutter.
+        if (b.fly > -0.45 && !b.landed) {
+          b.landed = true;
+          audio.settle(heard(b.hx, b.hz, camera, x, z));
+        }
+      }
+      if (b.fly > 0) b.landed = false;
       const away = b.fly > 0 ? b.fly : b.fly < 0 ? -b.fly * 1.1 : 0;
       const out = Math.min(away, 5);
       const airborne = away > 0;
@@ -144,13 +153,15 @@ function Pigeons() {
       const visible = away < 4.8 ? 1.25 : 0;
       q.setFromEuler(e3.set(peck, yaw, 0, 'YXZ'));
       bodies.current.setMatrixAt(i, m4.compose(p3.set(px, y, pz), q, s3.setScalar(visible)));
-      const flap = airborne ? Math.sin(t * 26 + b.ph) * 0.9 : -1.25;
+      // In step with what you hear (wings.ts): about nine beats a second going up, easing to seven; slower coming down.
+      const cycles = b.fly > 0 ? (b.fly < 1.1 ? 9.6 * b.fly - 1.18 * b.fly ** 2 : 9.13 + 7 * (b.fly - 1.1)) : 6.5 * t;
+      const flap = airborne ? Math.sin(cycles * Math.PI * 2 + b.ph) * 0.9 : -1.25;
       for (const side of [0, 1]) {
         q.setFromEuler(e3.set(peck, yaw + side * Math.PI, side ? flap : flap, 'YXZ'));
         wings.current.setMatrixAt(i * 2 + side, m4.compose(p3.set(px, y + 0.21 * visible, pz), q, s3.setScalar(airborne ? visible : visible * 0.72)));
       }
     });
-    if (startled) audio.flutter();
+    startled.forEach((n, f) => n && audio.flutter(n, heard(homes[f]![0], homes[f]![1], camera, x, z)));
     bodies.current.instanceMatrix.needsUpdate = true;
     wings.current.instanceMatrix.needsUpdate = true;
   });
@@ -165,6 +176,14 @@ function Pigeons() {
       </instancedMesh>
     </>
   );
+}
+
+const seen = new THREE.Vector3();
+/** Where a sound at (`sx`, `sz`) on the ground is heard: left or right as the camera looks, and softer with distance from you. */
+function heard(sx: number, sz: number, camera: THREE.Camera, x: number, z: number) {
+  seen.set(sx, CURB_HEIGHT + 0.3, sz).project(camera);
+  const pan = Math.max(-1, Math.min(1, seen.x)) * 0.8 * (seen.z > 1 ? -1 : 1);
+  return { pan, near: 1 / (1 + (Math.hypot(sx - x, sz - z) / 7) ** 2) };
 }
 
 const PUFFS = 9;

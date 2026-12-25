@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Switcher, TopBar, type SwitchItem } from '@bb/ui';
+import { EXTRAS } from '@bb/play';
 import { CharacterEditor } from './characters/CharacterEditor';
 import { EnvironmentEditor } from './environments/EnvironmentEditor';
+import { ExtrasPage } from './extras/ExtrasPage';
 import { Hub } from './hub/Hub';
 import { Directory } from './lessons/Directory';
 import { LessonEditor } from './lessons/LessonEditor';
@@ -20,6 +22,7 @@ const ITEMS: SwitchItem[] = [
   { href: href('characters'), name: 'Characters', note: `${characterFiles.length} in the cast` },
   { href: href('sticks'), name: 'Sticks', note: `${stickFiles.length} pairs` },
   { href: href('rooms'), name: 'Rooms', note: `${rooms.length} to walk into` },
+  { href: href('extras'), name: 'Extras', note: `${EXTRAS.people.length} kinds of people, ${EXTRAS.pets.length} animals` },
   { href: href('maps'), name: 'Maps', note: worldFiles.map((w) => w.name).join(', ') },
   { href: href('environments'), name: 'Environments', note: environmentFiles.map((e) => e.name).join(', ') },
   { href: href('lessons'), name: 'Lessons', note: `${lessonFiles.length} in ${curriculum.courses.length} courses` },
@@ -83,6 +86,8 @@ export function App() {
     const id = pick(rooms, item);
     nav = <Picks section={section} items={rooms} current={id} dirty={edits.rooms} />;
     page = <RoomEditor key={id} id={id} />;
+  } else if (section === 'extras') {
+    page = <ExtrasPage item={item} />;
   } else if (section === 'playtest') {
     page = <Playtest {...pickPlay(worldFiles, environmentFiles, item)} />;
   }

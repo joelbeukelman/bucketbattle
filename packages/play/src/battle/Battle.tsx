@@ -18,6 +18,8 @@ const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrow
 const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J']];
 const percent = (s: number) => `${Math.round(s * 100)}%`;
 
+const newSeed = () => Math.floor(Math.random() * 1e9);
+
 /** How far off this player's taps sit on this phone (see `lagOf`). Kept from battle to battle. */
 let lag = 0;
 /** The delay of the wireless headphones that `lag` came on top of. */
@@ -61,7 +63,9 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
   /** The lesson being practised slowly, instead of a battle. */
   const [drill, setDrill] = useState<number | null>(null);
   const [won, setWon] = useState<Winnings | null>(null);
-  const plan = useMemo(() => (drill === null ? planBattle(battle.lessons, battle.tier) : planPractice(battle.lessons, battle.tier, drill)), [battle, drill]);
+  /** Every battle is played to new phrases (ADR-0016); practice stays as written. */
+  const [seed, setSeed] = useState(newSeed);
+  const plan = useMemo(() => (drill === null ? planBattle(battle.lessons, battle.tier, seed) : planPractice(battle.lessons, battle.tier, drill)), [battle, drill, seed]);
   const track = useMemo(() => battleTrack(plan, battle.backings), [plan, battle]);
   const [stage, setStage] = useState<'ready' | 'entering' | 'playing' | 'done'>('ready');
   const [at, setAt] = useState<{ round: number; part: Part }>({ round: 0, part: 'count' });
@@ -126,6 +130,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
     setResult(null);
     setWon(null);
     setDrill(practise);
+    if (practise === null) setSeed(newSeed());
     setAt({ round: 0, part: 'count' });
     setStage('entering');
     flyToPov(true);

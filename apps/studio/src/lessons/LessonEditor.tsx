@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { battleResult, cycleHand, drift, hitsOf, lagOf, lessonProblems, lessonTrack, loopTrack, partAt, planLesson, regrid, scoreRound, settled, withBeats, type Hit, type LessonPlan, type Mark, type Pad } from '@bb/battle';
+import { battleResult, cycleHand, drift, hitsOf, lagOf, lessonProblems, lessonTrack, loopTrack, partAt, planLesson, regrid, scoreRound, settled, vary, withBeats, type Hit, type LessonPlan, type Mark, type Pad } from '@bb/battle';
 import { LessonDef, rudimentBeats } from '@bb/schema';
 import { Check, Section, Segmented, Select, Slider, TextField } from '@bb/ui';
 import { DocActions } from '../shared/DocActions';
@@ -27,6 +27,8 @@ interface Turn {
   scores: number[];
   /** What the screen shows now, so frames only redraw when it changes. */
   shown: string;
+  /** The phrase of the turn being played, with Battle phrases on. */
+  pattern?: string;
 }
 
 export function LessonEditor({ id }: { id: string }) {
@@ -35,7 +37,16 @@ export function LessonEditor({ id }: { id: string }) {
   const tier = curriculum.tiers[def.tier]!;
   const kit = teacher.instrument.kind;
   const beats = tier.turn * 4;
-  const plan = useMemo(() => planLesson(def, tier), [def, tier]);
+  /** As in a battle (ADR-0016): every turn a phrase of its own, new each time you press a button. */
+  const [phrases, setPhrases] = useState(false);
+  const [seed, setSeed] = useState(1);
+  const plan = useMemo(() => planLesson(def, tier, phrases ? seed : undefined), [def, tier, phrases, seed]);
+  /** What the timeline shows: the lesson, or the phrase being heard. */
+  const [shown, setShown] = useState<string | null>(null);
+  const phrase = useMemo(() => (phrases ? vary(def, beats, 1, seed).pattern : null), [phrases, def, beats, seed]);
+  const heard = phrases ? (shown ?? phrase) : null;
+  /** What Listen loops. */
+  const looped = phrase ? { ...def, pattern: phrase } : def;
   const problems = useMemo(() => lessonProblems(def, tier), [def, tier]);
   const [click, setClick] = useState(true);
   const [band, setBand] = useState(true);
@@ -71,6 +82,7 @@ export function LessonEditor({ id }: { id: string }) {
     if (import.meta.env.DEV) (window as any).__bbLesson.time = t;
     const { round, part } = partAt(r.plan, t);
     const now = r.plan.rounds[round]!;
+    if (now.pattern && now.pattern !== r.pattern) setShown((r.pattern = now.pattern));
     moveHead(part === 'count' || part === 'ready' ? -1 : part === 'over' ? beats - 0.001 : (t - (part === 'call' ? now.call : now.reply)) / now.beat);
     if (r.scores.length < r.plan.rounds.length && settled(r.plan.rounds[r.scores.length]!, t)) {
       const i = r.scores.length;
@@ -107,11 +119,12 @@ export function LessonEditor({ id }: { id: string }) {
   }, [stop, rest]);
   const listen = useCallback(() => {
     rest();
-    void start('listen', kit, loopTrack(def, beats, click, playedOver));
-  }, [rest, start, kit, def, beats, click, playedOver]);
+    void start('listen', kit, loopTrack(looped, beats, click, playedOver));
+  }, [rest, start, kit, looped, beats, click, playedOver]);
   const tryIt = () => {
     rest();
     turn.current = { plan, hits: [], scores: [], shown: '' };
+    setShown(null);
     if (import.meta.env.DEV) (window as any).__bbLesson = { plan };
     void start('try', kit, lessonTrack(plan, click, playedOver));
   };
@@ -131,12 +144,17 @@ export function LessonEditor({ id }: { id: string }) {
     if (first.current) return void (first.current = false);
     if (turn.current) halt();
     else {
-      set(loopTrack(def, beats, click, playedOver));
+      set(loopTrack(looped, beats, click, playedOver));
       setMarks({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [def, beats]);
-  const swap = (withClick: boolean, over: typeof backing) => set(turn.current ? lessonTrack(turn.current.plan, withClick, over) : loopTrack(def, beats, withClick, over));
+  }, [def, beats, phrase]);
+  const swap = (withClick: boolean, over: typeof backing) => set(turn.current ? lessonTrack(turn.current.plan, withClick, over) : loopTrack(looped, beats, withClick, over));
+  const togglePhrases = (on: boolean) => {
+    halt();
+    setShown(null);
+    setPhrases(on);
+  };
   const toggleClick = (on: boolean) => {
     setClick(on);
     swap(on, playedOver);
@@ -222,6 +240,12 @@ export function LessonEditor({ id }: { id: string }) {
           </button>
           <Check label="Click" checked={click} onChange={toggleClick} />
           {backing && <Check label="Backing" checked={band} onChange={toggleBand} />}
+          <Check label="Battle phrases" checked={phrases} onChange={togglePhrases} />
+          {phrases && (
+            <button type="button" className="btn small" onClick={() => (halt(), setShown(null), setSeed((n) => n + 1))}>
+              New phrases
+            </button>
+          )}
           <HeadphonesButton onOpen={halt} />
           <span className="stats">
             {def.bpm} bpm, {tier.turn} bar turns
@@ -241,7 +265,7 @@ export function LessonEditor({ id }: { id: string }) {
             )}
           </div>
           <div className="lesson-scroll">
-            <Timeline lesson={def} bars={tier.turn} marks={marks} heads={heads} onStep={onStep} />
+            <Timeline lesson={heard ? { ...def, pattern: heard } : def} bars={tier.turn} marks={marks} heads={heads} onStep={heard ? () => setSay('Turn off Battle phrases to edit the pattern.') : onStep} />
           </div>
           <div className="lesson-pads">
             {PADS.map(([pad, name, key]) => (

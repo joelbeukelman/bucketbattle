@@ -1,5 +1,6 @@
 import { BACKING_BEATS, backingNotes, rudimentBeats, rudimentStrokes, type BackingDef, type BackingVoice, type CurriculumDef, type LessonDef } from '@bb/schema';
 import { LAG_MAX, type BattlePlan, type Hit, type Note, type Pad, type Round } from './rhythm';
+import { vary, type Move } from './vary';
 
 /** Left hand plays the left drum, right hand the right one. */
 const DRUM = { L: 'low', R: 'high' } as const;
@@ -19,6 +20,10 @@ export interface LessonNote extends Note {
 }
 export interface LessonRound extends Round {
   notes: LessonNote[];
+  /** How each bar of this turn differs from the pattern as written (ADR-0016); absent when it is played plain all through. */
+  moves?: (Move | null)[];
+  /** The whole turn as a pattern on the lesson's grid, when it is a phrase of its own. */
+  pattern?: string;
 }
 export interface LessonPlan extends BattlePlan {
   rounds: LessonRound[];
@@ -61,23 +66,33 @@ export const lessonWindow = (lesson: Timed, { margin, share }: Pick<Tier, 'margi
 /** Beats that count you off between their turn and yours. */
 const COUNT_OFF = 4;
 
+/** Each round its own phrase (`vary`): the seed for this battle, and its earlier lessons to borrow from. */
+export interface Varied {
+  seed: number;
+  others: readonly Timed[];
+}
+
 /** One bar of count-in, then you trade turns with your teacher until the bars are used up. Count-offs come on top. */
-function trade(lesson: Timed, tier: Tier, from: number): LessonRound[] {
+function trade(lesson: Timed, tier: Tier, from: number, varied?: Varied): LessonRound[] {
   const { bars, turn } = tier;
   const beat = 60 / lesson.bpm;
   const length = turn * 4 * beat;
-  const notes = lessonNotes(lesson, turn * 4);
+  const plain = lessonNotes(lesson, turn * 4);
   const window = lessonWindow(lesson, tier);
   return Array.from({ length: Math.max(1, Math.floor(bars / (turn * 2))) }, (_, i): LessonRound => {
     const call = from + 4 * beat + i * (2 * length + COUNT_OFF * beat);
     const ready = call + length;
     const reply = ready + COUNT_OFF * beat;
-    return { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window, notes };
+    const round = { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window };
+    if (!varied) return { ...round, notes: plain };
+    const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others);
+    return { ...round, notes: lessonNotes({ ...lesson, pattern: v.pattern }, turn * 4), moves: v.moves, pattern: v.pattern };
   });
 }
 const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window + LAG_MAX });
 
-export const planLesson = (lesson: Timed, tier: Tier): LessonPlan => planOf(trade(lesson, tier, 0));
+/** With a `seed`, every turn is a phrase of its own, as in a battle (ADR-0016). */
+export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [] }));
 
 /** How much slower a battle's first round is than the lesson it introduces. */
 export const SLOW = 0.75;
@@ -94,13 +109,15 @@ export interface Stretch {
 /**
  * A whole battle: the first lesson once through slowly, then every lesson as a full track. Tracks have an even
  * number of rounds, so with the slow one the total is odd and nobody ties.
+ * With a `seed`, every full-speed round is a phrase of its own (ADR-0016), different each seed; the slow one stays as written.
  */
-export function planBattle(lessons: readonly Timed[], tier: Tier): LessonPlan & { parts: Stretch[] } {
+export function planBattle(lessons: readonly Timed[], tier: Tier, seed?: number): LessonPlan & { parts: Stretch[] } {
   const parts: Stretch[] = [];
   const add = (lesson: number, slow: boolean) => {
     const l = lessons[lesson]!;
     const from = parts.at(-1)?.rounds.at(-1)!.end ?? 0;
-    parts.push({ lesson, slow, rounds: slow ? trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 2 }, from) : trade(l, tier, from) });
+    const varied = seed === undefined ? undefined : { seed: seed + lesson * 977, others: lessons.slice(0, lesson) };
+    parts.push({ lesson, slow, rounds: slow ? trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 2 }, from) : trade(l, tier, from, varied) });
   };
   add(0, true);
   lessons.forEach((_, i) => add(i, false));

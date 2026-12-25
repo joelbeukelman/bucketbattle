@@ -3,6 +3,7 @@ import type { EnvironmentDef, WorldDef } from '@bb/schema';
 import { createMapProjection, layoutWorld } from '@bb/world';
 import { drawMap } from '@bb/play';
 import { LineField } from '@bb/ui';
+import { EXTRAS } from '@bb/play';
 import { characterFiles, curriculum, rooms } from '../shared/data';
 import { environments, lessons, sticks, stops, worlds } from '../shared/docs';
 import { href, playHref } from '../shared/route';
@@ -97,6 +98,21 @@ export function Hub() {
                     {r.name}
                     {stopEdits[r.id] ? <span className="dot" title="Unsaved edits" /> : null}
                   </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="hub-row">
+          <h2>
+            <a href={href('extras')}>Extras</a>
+          </h2>
+          <p>Everyone who fills the city: people of every age doing their own thing, and their dogs and cats.</p>
+          <ul className="hub-items">
+            {[...EXTRAS.people, ...EXTRAS.pets].map((x) => (
+              <li key={x.id}>
+                <a href={href('extras', x.id)}>
+                  <span>{x.name}</span>
                 </a>
               </li>
             ))}
