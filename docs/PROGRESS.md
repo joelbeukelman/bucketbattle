@@ -7,7 +7,7 @@ Maintained by the `log-progress` skill.
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
    Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
-   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. Then the bodega. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
+   Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. Nino's Corner, the first side stop (ADR-0015): user review, by ear on a phone above all. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
 3. Detail tweaks, place by place, both views (user picks the order). Done: Click's shop window, the record shop, Casey's garden. Suggested next: Dot's park, then the school yard, skate park and court.
@@ -21,6 +21,13 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-25 — Session 57: Nino's Corner
+- User: "The story is loose and we can update later." So the words are data (`stops.json`) and the drum shop's keeper stays as is.
+- The corner store is in both levels, with its own front, room and marker. You fill the gaps between Nino's knocks with things from the shelves; the beat stays on at the door (ADR-0015).
+- New: `StopDef`, `purse.stops`, seven synthesised shop sounds, an `apron`. Pinning Nino's building changed some neighbours on that block.
+- Level 2 was at 299,940 of its 300k triangles, so shop fronts, manhole covers and painted ground no longer go through the shadow pass (`SHADOWLESS`). Level 2 is still close to the limit.
+- `pnpm shop-check` has a `corner` part. Open: how the sounds come across on a phone speaker.
 
 ## 2026-12-25 — Session 56: The record shop
 - User: build it, with records that add radio stations. It is in the VINYL store, where level 2 starts, drawn from the user's photo: bins of sleeves, tapes, posters, a red ceiling edge.

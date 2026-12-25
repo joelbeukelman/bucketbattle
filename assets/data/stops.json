@@ -1,0 +1,20 @@
+[
+  {
+    "id": "corner-store",
+    "bpm": 92, "steps": 8, "knock": [0, 4], "gaps": [2, 5, 6], "tips": 10,
+    "things": [
+      { "id": "register", "name": "Cash register", "sound": "register", "word": "Ching" },
+      { "id": "bell", "name": "Counter bell", "sound": "bell", "word": "Ding" },
+      { "id": "slicer", "name": "Ham slicer", "sound": "slicer", "word": "Shhk" },
+      { "id": "fridge", "name": "Fridge door", "sound": "fridge", "word": "Thunk" },
+      { "id": "can", "name": "Can of beans", "sound": "can", "word": "Tik" },
+      { "id": "bag", "name": "Paper bag", "sound": "bag", "word": "Krsh" }
+    ],
+    "says": {
+      "hello": "“I unplugged that speaker this morning. Now it’s too quiet in here. Tap something.”",
+      "going": "“Yeah, like that. What else have we got?”",
+      "full": "“Now it sounds like a shop. Leave that on.”",
+      "after": "“Everybody hums it on the way out.”"
+    }
+  }
+]

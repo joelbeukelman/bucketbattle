@@ -68,6 +68,17 @@ export function buildAccessories(def: CharacterDef, d: Dims, rig: Rig) {
         strap(d, rig, m, [sx * d.torsoW * 0.44, d.hipY + d.torsoLen * 0.42], [sx * d.torsoW * 0.36, d.shoulderY - H * 0.004], H * 0.03, { lift: 0.012 });
         if (hero) stick(d, rig, plate(rect(H * 0.034, H * 0.016), H * 0.008), mat(c2), sx * d.torsoW * 0.42, d.hipY + d.torsoLen * 0.62, { lift: 0.018 });
       }
+    } else if (a.kind === 'apron') {
+      // Striped bib from the hips to the chest, a band across the top and one round the neck.
+      const n = hero ? 9 : 5;
+      const [low, top] = [d.hipY - H * 0.004, d.hipY + d.torsoLen * 0.74];
+      const half = d.torsoW * 0.36;
+      const w = (half * 2) / n;
+      for (let i = 0; i < n; i++) {
+        const x = -half + w * (i + 0.5);
+        strap(d, rig, i % 2 ? mat(c2) : m, [x * 1.12, low], [x * 0.82, top], w * 1.14, { lift: 0.005 });
+      }
+      for (const sx of [1, -1]) strap(d, rig, m, [sx * half * 0.74, top - H * 0.004], [sx * d.torsoW * 0.2, d.shoulderY + H * 0.004], H * 0.014, { lift: 0.004 });
     } else if (a.kind === 'suspenders') {
       for (const sx of [1, -1]) {
         for (const back of [false, true]) strap(d, rig, m, [sx * d.torsoW * 0.3, d.hipY + H * 0.012], [sx * d.torsoW * 0.27, d.shoulderY + H * 0.004], H * 0.017, { back, lift: 0.002 });

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { City } from './scene/City';
 import { Player } from './scene/Player';
 import { Encounters, StreetBand } from './scene/Encounters';
+import { DoorLoop } from './places/DoorLoop';
 import { CameraRig } from './scene/CameraRig';
 import { Lighting } from './scene/Lighting';
 import { Stats } from './scene/Stats';
@@ -185,7 +186,9 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
   }, [facing]);
   // The street stops drawing during a battle, so nothing else would turn its music down.
   useEffect(() => {
-    if (!street) audio.setBandLevel(0);
+    if (street) return;
+    audio.setBandLevel(0);
+    audio.setLoopLevel(0);
   }, [street]);
 
   return (
@@ -207,6 +210,7 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
           <Corners />
           <Busking />
           <StreetBand />
+          <DoorLoop />
           <Player />
           <Ambient />
           <CameraRig />
