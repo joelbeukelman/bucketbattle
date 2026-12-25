@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 62: Rooms in the studio
+- User: are the rooms in the studio? They weren't, only in the playtest. Now `#rooms` lists all 15. Each opens straight away, in a phone frame or full size, and plays as in the game.
+- For the 13 side stops: every line spoken, the speed, the beat (a grid of steps, different for each way to play), the tips and the names of things. A click never leaves a beat the game can't play. Drafts, undo, saving and the pull request button work as for sticks.
+- The drum shop and the record shop open too, with tips to spend. Sticks have their own page; records are still code.
+- On phones a room needs height, so it switches between Edit and Play.
+- `pnpm room-check` opens all 15 and edits one.
+- Open: furniture, colours and light are code, one file a room. Making them data is a bigger job.
+
 ## 2026-12-25 — Session 61: A game each for three places
 - User: the games in the stores look very derivative. True: four games over twelve rooms. Agreed: one action per room. First Extra Life, Heel & Toe and Bold Type, then the rest after the user has played these.
 - Extra Life: visitors in three lanes on seven rhythms, 30 waves up to 1.6 times as fast, lives, streaks, a best score (`march.ts`). The screen is a 96 pixel wide picture drawn every frame, one call.

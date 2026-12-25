@@ -1,8 +1,9 @@
-import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, StickDef, WorldDef } from '@bb/schema';
+import { BackingDef, CharacterDef, CurriculumDef, EnvironmentDef, GrooveDef, lessonsOf, MusicianDef, RudimentDef, StickDef, StopDef, WorldDef, type PlaceKind } from '@bb/schema';
 import backingFile from '../../../../assets/data/rudiments/backing.json';
 import curriculumFile from '../../../../assets/data/rudiments/curriculum.json';
 import grooveFile from '../../../../assets/data/rudiments/grooves.json';
 import stickFile from '../../../../assets/data/sticks.json';
+import stopFile from '../../../../assets/data/stops.json';
 import rudimentFile from '../../../../assets/data/rudiments/pas-40.json';
 
 /**
@@ -21,6 +22,15 @@ export const musicians = load(import.meta.glob('../../../../assets/data/musician
 
 /** In the order they hang in the shop. */
 export const stickFiles = StickDef.array().parse(stickFile);
+
+/** What you do at each side stop. */
+export const stopFiles = StopDef.array().parse(stopFile);
+/** Every room you can walk into, once, with the maps it is on. Named and staffed as on the first of them. */
+export const rooms = [...new Set(worldFiles.flatMap((w) => w.places.map((p) => p.kind)))].map((id: PlaceKind) => {
+  const on = worldFiles.filter((w) => w.places.some((p) => p.kind === id));
+  const { label, keeperId } = on[0]!.places.find((p) => p.kind === id)!;
+  return { id, name: label, keeperId, on };
+});
 
 export const curriculum = CurriculumDef.parse(curriculumFile);
 const rudiments = RudimentDef.array().parse(rudimentFile);

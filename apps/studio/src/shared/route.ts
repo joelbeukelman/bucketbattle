@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-export type Section = 'hub' | 'playtest' | 'characters' | 'maps' | 'environments' | 'lessons' | 'sticks';
-const SECTIONS: Section[] = ['playtest', 'characters', 'maps', 'environments', 'lessons', 'sticks'];
+export type Section = 'hub' | 'playtest' | 'characters' | 'maps' | 'environments' | 'lessons' | 'sticks' | 'rooms';
+const SECTIONS: Section[] = ['playtest', 'characters', 'maps', 'environments', 'lessons', 'sticks', 'rooms'];
 
 /** Ids carry dots; page links may only hold letters, digits and hyphens (artifact pages pass nothing else through). */
 export const slug = (id: string) => id.replace(/[^a-z0-9]+/gi, '-');
@@ -22,7 +22,7 @@ export function useRoute(): { section: Section; item: string } {
 }
 
 /** The document a link points at, or the first one. */
-export const pick = <T extends { id: string }>(files: T[], item: string): string => (files.find((f) => slug(f.id) === item) ?? files[0]!).id;
+export const pick = <T extends { id: string }>(files: T[], item: string): T['id'] => (files.find((f) => slug(f.id) === item) ?? files[0]!).id;
 
 export function pickPlay(worlds: { id: string; environment: string }[], environments: { id: string }[], item: string) {
   const [map = '', env] = item.split('-in-');
