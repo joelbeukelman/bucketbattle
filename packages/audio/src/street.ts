@@ -2,6 +2,13 @@ import { createKit, type DrumKit } from '@bb/battle';
 import type { InstrumentKind, StopSound } from '@bb/schema';
 import { hitsBetween, type Groove } from './groove';
 import { Radio } from './radio';
+import { landing, takeoff, TAKES } from './wings';
+
+/** Where a bird is, as you hear it: `pan` -1 (left) to 1 (right), `near` 0 (far off) to 1 (at your feet). */
+export interface Heard {
+  pan?: number;
+  near?: number;
+}
 
 const LOOKAHEAD = 0.12;
 
@@ -122,6 +129,9 @@ export class StreetAudio {
   private radio: Radio | null = null;
   private songs: readonly string[] = [];
   private radioHeld = false;
+  /** Pigeon takes (wings.ts), made once the sound is awake. */
+  private wings: { up: AudioBuffer[]; down: AudioBuffer[] } | null = null;
+  private wingTake = 0;
   muted = false;
   private paused = false;
 
@@ -200,6 +210,8 @@ export class StreetAudio {
     this.radio.tune(this.songs);
     this.scheduledTo = this.clock();
     this.timer = window.setInterval(() => this.pump(), 30);
+    // A few milliseconds of work: not in the tap that woke the sound.
+    window.setTimeout(() => this.makeWings(), 300);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
@@ -351,8 +363,59 @@ export class StreetAudio {
     // The slap of the skin: a phone speaker can't play the thump.
     this.burst(this.master, t, 750, 0.9, 0.2 * force, 0.05);
   }
-  flutter() {
+  /** `birds` pigeons going up together, each a moment after the last, as a startled flock does. */
+  flutter(birds = 1, where: Heard = {}) {
     const t = this.ready();
-    if (t !== null) for (let i = 0; i < 7; i++) this.burst(this.master, t + i * 0.055, 950, 1.1, 0.3 * (1 - i / 9), 0.045);
+    if (t === null || birds < 1) return;
+    let wait = 0;
+    for (let i = 0; i < Math.min(birds, 6); i++) {
+      this.wing('up', t + wait, where, 0.55 / Math.sqrt(Math.min(birds, 6)));
+      wait += 0.03 + Math.random() * 0.09;
+    }
+  }
+  /** One pigeon coming back down. */
+  settle(where: Heard = {}) {
+    const t = this.ready();
+    if (t !== null) this.wing('down', t, where, 0.32);
+  }
+  /** One more take, `way` or whichever is shortest; false once all are made. A take is a few milliseconds of work, so they come one at a time. */
+  private makeTake(way?: 'up' | 'down') {
+    const ctx = this.ctx;
+    if (!ctx) return false;
+    const w = (this.wings ??= { up: [], down: [] });
+    const which = way ?? (w.up.length <= w.down.length ? 'up' : 'down');
+    const takes = w[which];
+    // The shortest is full, so both are.
+    if (takes.length >= TAKES) return false;
+    const x = (which === 'up' ? takeoff : landing)(ctx.sampleRate, takes.length);
+    const b = ctx.createBuffer(1, x.length, ctx.sampleRate);
+    b.getChannelData(0).set(x);
+    takes.push(b);
+    return true;
+  }
+  private makeWings() {
+    if (this.makeTake()) window.setTimeout(() => this.makeWings(), 60);
+  }
+  private wing(way: 'up' | 'down', at: number, { pan = 0, near = 1 }: Heard, loud: number) {
+    const ctx = this.ctx!;
+    if (!this.wings?.[way].length) this.makeTake(way);
+    const takes = this.wings![way];
+    const src = ctx.createBufferSource();
+    src.buffer = takes[this.wingTake++ % takes.length]!;
+    // A bigger bird or a smaller one.
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const g = ctx.createGain();
+    // Quieter further off.
+    g.gain.value = loud * Math.max(0, Math.min(1, near));
+    let out: AudioNode = g;
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p);
+      out = p;
+    }
+    out.connect(this.master);
+    src.connect(g);
+    src.start(at);
   }
 }
