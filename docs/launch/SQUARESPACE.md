@@ -34,9 +34,9 @@ The page is designed in code (`apps/site/`, preview at `/launch/` on the branch'
 ## 3. The legal pages
 1. Add three pages: **Privacy** (`/privacy`), **Terms** (`/terms`), **Support** (`/support`). Hide them from the navigation; the footer links to them.
 2. Copy each page's text from the preview (`/launch/privacy/`, `/launch/terms/`, `/launch/support/`) into a text block. Fill in every highlighted placeholder first: publisher name, support email, address, dates, state.
-3. Create the support email address (for example support@ the new domain; Squarespace sells Google Workspace mailboxes, or a forwarding address works).
+3. Create the support email address (for example support@bucketbattle.app; Squarespace sells Google Workspace mailboxes, or a forwarding address works).
 4. If you turn on Squarespace analytics or the cookie banner, add a sentence about it to the privacy page.
 
 ## 4. Before the app launches
-- The App Store Connect fields: Privacy Policy URL = `https://<domain>/privacy`, Support URL = `https://<domain>/support`, Marketing URL = `https://<domain>`.
+- The App Store Connect fields: Privacy Policy URL = `https://bucketbattle.app/privacy`, Support URL = `https://bucketbattle.app/support`, Marketing URL = `https://bucketbattle.app`.
 - Launch day: swap button 1 for Apple's badge and link; Core plan and up: Settings → Advanced → Code Injection → Header: `<meta name="apple-itunes-app" content="app-id=APP_ID">`.

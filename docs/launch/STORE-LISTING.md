@@ -19,7 +19,7 @@ For Joel to edit. Character limits are Apple's.
 > • Wireless headphones? Calibrate once and every note lands on time
 > • No account, no ads, no tracking. Your progress stays on your phone
 >
-> Play it on iPhone, or in your browser at [domain].
+> Play it on iPhone, or in your browser at bucketbattle.app.
 
 **Copyright:** © 2026 [Publisher name]
 **Review notes:** see IOS-LAUNCH.md §3.

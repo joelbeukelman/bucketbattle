@@ -9,7 +9,7 @@ The plan was always Capacitor (ARCHITECTURE.md §1 and §8): the same web build,
 - [ ] **Price.** Free, paid, or free with in-app purchases. Free is the fastest path: no tax or banking forms. Anything paid needs the Paid Apps Agreement, tax forms and a bank account in App Store Connect, and the legal pages need purchase terms.
 - [ ] **iPhone only, or iPad too.** The game already lays out for iPad (U7). iPad means a second set of screenshots (13-inch, 2064 × 2752).
 - [ ] **Bundle ID**, which can never change: suggested `com.<publisher>.bucketbattle`.
-- [ ] **The web version: public or not.** Today `middleware.js` sends anyone who isn't signed in to the bklmn hub, so "Play on the web" would show strangers a sign-in. To open it, add the paths to `OPEN` or drop the lock for this project, and give it a public address such as `play.<domain>` (a Vercel domain, pointed there from Squarespace's DNS).
+- [ ] **The web version: public or not.** Today `middleware.js` sends anyone who isn't signed in to the bklmn hub, so "Play on the web" would show strangers a sign-in. To open it, add the paths to `OPEN` or drop the lock for this project, and give it a public address such as `play.bucketbattle.app` (a Vercel domain, pointed there from Squarespace's DNS).
 - [ ] **Silent switch.** Should the game play sound when the iPhone's Ring/Silent switch is on silent? Most music games do (`playback` audio session); `ambient` respects the switch.
 - [ ] **EU trader status.** Apple asks every developer whether they're a "trader" under the EU Digital Services Act. Traders must show an address, phone and email on the EU store page. Without an answer, the app isn't offered in the EU.
 
@@ -63,7 +63,7 @@ The plan was always Capacitor (ARCHITECTURE.md §1 and §8): the same web build,
 | What | Cost | Who pays |
 |---|---|---|
 | Apple Developer Program | US$99 a year | Joel |
-| Domain (for example playbucketbattle.com) | $10 first year, then $22 a year (Squarespace, 2026-12-25) | Joel |
+| Domain bucketbattle.app | $30 a year (Squarespace, 2026-12-25) | Joel |
 | Squarespace site plan | shown at checkout; Basic has no custom code, Core and up do | Joel |
 | A Mac with Xcode, or a hosted Mac build service | if you don't have one | Joel |
 | Lawyer review of the legal pages | optional, recommended | Joel |
