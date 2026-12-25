@@ -18,6 +18,7 @@
     "ui-check": "tsx tools/ui-check.ts",
     "touch-check": "tsx tools/touch-check.ts",
     "career-check": "tsx tools/career-check.ts",
+    "timing-check": "tsx tools/timing-check.ts",
     "lesson-check": "tsx tools/lesson-check.ts",
     "sweep": "tsx tools/budget-sweep.ts",
     "prompts": "tsx tools/build-prompts.ts",

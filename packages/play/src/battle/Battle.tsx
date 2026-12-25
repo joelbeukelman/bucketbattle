@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { winsNeeded, battleResult, battleTrack, createDrums, hitsOf, lagOf, LOUD, loudnessOf, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, settled, SPIRITED, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
+import { winsNeeded, battleResult, battleTrack, createDrums, FAR_AHEAD, heldUp, hitsOf, lagOf, LOUD, loudnessOf, partAt, planBattle, planPractice, playersOf, playTrack, roundOfHit, scoreRound, settled, SPIRITED, type LessonRound, type BattleResult, type Drums, type Hit, type Mark, type Pad, type Part, type RoundScore, type TrackPlayer } from '@bb/battle';
 import type { PlacedEncounter } from '../play-world';
 import { usePlay } from '../play-world';
 import { useGame } from '../store';
@@ -61,7 +61,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
   const plan = useMemo(() => (drill === null ? planBattle(battle.lessons, battle.tier) : planPractice(battle.lessons, battle.tier, drill)), [battle, drill]);
   const track = useMemo(() => battleTrack(plan, battle.backings), [plan, battle]);
   const [stage, setStage] = useState<'ready' | 'entering' | 'playing' | 'done'>('ready');
-  const [at, setAt] = useState<{ round: number; part: Part; page: number }>({ round: 0, part: 'count', page: 0 });
+  const [at, setAt] = useState<{ round: number; part: Part }>({ round: 0, part: 'count' });
   const [scores, setScores] = useState<RoundScore[]>([]);
   const [live, setLive] = useState<RoundScore | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
@@ -70,7 +70,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
   const { view, leaving } = useCut();
   const run = useRef<Run | null>(null);
   const show = useRef<Performance>(atRest());
-  const head = useRef<HTMLDivElement>(null);
+  /** The timeline's strip of notes, moved along with the sound. */
+  const strip = useRef<HTMLDivElement>(null);
   const beat = useRef<HTMLSpanElement>(null);
   const taps = useRef(noTaps());
   const root = useRef<HTMLDivElement>(null);
@@ -122,7 +123,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
     setResult(null);
     setWon(null);
     setDrill(practise);
-    setAt({ round: 0, part: 'count', page: 0 });
+    setAt({ round: 0, part: 'count' });
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
@@ -137,7 +138,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
   useEffect(() => {
     const r = run.current;
     if (stage !== 'entering' || view !== 'pov' || !awake || !r) return;
-    r.player = playTrack(r.drums, character.instrument.kind, track);
+    r.player = playTrack(r.drums, character.instrument.kind, track, FAR_AHEAD);
     setStage('playing');
   }, [stage, view, awake, track, character.instrument.kind]);
 
@@ -147,10 +148,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
       const tap = { time: performance.now(), at: where, mark: null as Mark | null };
       taps.current[pad] = tap;
       if (!r?.player || stage !== 'playing') return;
-      r.drums.hit(kit, pad);
-      // Score when the finger landed, not when a busy frame got round to telling us.
-      const late = Math.min(0.1, Math.max(0, (performance.now() - stamp) / 1000));
-      const time = r.player.time() - late;
+      r.drums.tap(kit, pad);
+      const time = r.player.time() - heldUp(stamp);
       const old = r.hits.slice();
       r.hits.push({ pad, time });
       lag = lagOf(plan, r.hits, lag);
@@ -165,7 +164,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
       // The ripple on the drum says how well it matched.
       tap.mark = score.marks.find((m, n) => m !== 'miss' && before[n] === 'miss') ?? null;
       heard.mark = tap.mark;
-      setLive(score);
+      // What lit up stays lit, also when a later tap tells us more about this player's lag.
+      setLive((old) => ({ ...score, marks: score.marks.map((m, n) => (m === 'miss' ? (old?.marks[n] ?? m) : m)) }));
     },
     [plan, stage, kit],
   );
@@ -232,13 +232,10 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
       const t = time();
       const { round, part } = partAt(plan, t);
       const now = plan.rounds[round]!;
-      const pages = pagesOf(now);
-      const along = part === 'count' || part === 'ready' ? 0 : Math.min(0.9999, Math.max(0, (t - (part === 'call' ? now.call : now.reply)) / (now.end - now.reply))) * pages;
-      const page = Math.floor(along);
-      if (`${round}${part}${page}` !== shown) {
-        if (!shown.startsWith(`${round}${part}`) && part === 'call') setLive(null);
-        shown = `${round}${part}${page}`;
-        setAt({ round, part, page });
+      if (`${round}${part}` !== shown) {
+        if (part === 'call') setLive(null);
+        shown = `${round}${part}`;
+        setAt({ round, part });
       }
       if (scored < plan.rounds.length && settled(plan.rounds[scored]!, t)) {
         const i = scored++;
@@ -268,10 +265,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
         const last = r.hits.filter((h) => h.pad === pad).at(-1);
         p.you[pad] = { since: last ? Math.max(0, t - last.time) : 9, until: 9, next: LOUD.plain };
       }
-      if (head.current) {
-        head.current.style.left = `${(along - page) * 100}%`;
-        head.current.style.opacity = part === 'count' || part === 'ready' ? '0' : '1';
-      }
+      if (strip.current) strip.current.style.transform = `translateX(calc(var(--beat) * ${((now.call - t) / now.beat).toFixed(4)}))`;
       if (beat.current) beat.current.textContent = String(Math.min(4, Math.max(1, Math.floor((t - (part === 'ready' ? now.ready : now.start)) / now.beat) + 1)));
     };
     raf = requestAnimationFrame(frame);
@@ -324,7 +318,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
         })}
       </div>
       <div className={`battle-deck ${drumming ? 'on' : ''}`}>
-        <Lane key={at.round} round={plan.rounds[at.round]!} page={at.page} part={stage === 'playing' ? at.part : 'over'} score={live} head={head} />
+        <Lane key={at.round} round={plan.rounds[at.round]!} part={stage === 'playing' ? at.part : 'over'} score={live} strip={strip} />
       </div>
 
       <div className="battle-top">
@@ -449,32 +443,57 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
 
 const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]!);
 
-/** The lane shows two bars at a time: more would be too small to read on a phone. */
-const PAGE = 2;
-const pagesOf = ({ bars }: LessonRound) => Math.ceil(bars / PAGE);
+/** Beats in view when the notes leave room for that many: two bars. */
+const IN_VIEW = 8;
+/** What two dots in a row need between their middles so they never touch, in px. A dot is 18. */
+const APART = 25;
+/** The same for one on each drum, which sit on different rows. */
+const STAGGER = 13;
 
-/** The pattern as two rows of dots, high drum above low. It fills in as you play. */
-function Lane({ round, page, part, score, head }: { round: LessonRound; page: number; part: Part; score: RoundScore | null; head: React.RefObject<HTMLDivElement> }) {
-  const { notes, beat } = round;
-  const bars = Math.min(PAGE, round.bars);
-  const length = bars * 4 * beat;
-  const from = page * length;
-  /** Room for the quiet tap of a flam on the first beat. */
-  const early = beat / 8;
-  // Dots shrink before two on one drum would touch.
-  const gap = useMemo(() => Math.min(...(['low', 'high'] as const).flatMap((pad) => notes.filter((n) => n.pad === pad).map((n, i, all) => (i ? n.time - all[i - 1]!.time : Infinity)))), [notes]);
-  // During the count-in the coming pattern stays hidden: you hear it first. The count-off shows it empty, ready to fill.
-  const show = part === 'call' || part === 'ready' || part === 'reply';
+/** Px a beat needs to keep this round's notes apart. A flam's quiet tap belongs to its note, so it may sit close. */
+function roomFor({ notes, beat }: LessonRound): number {
+  const main = notes.filter((n) => !n.grace);
+  let room = 0;
+  main.forEach((n, i) => {
+    for (const m of main.slice(i + 1)) if (m.time - n.time > 1e-6) room = Math.max(room, ((m.pad === n.pad ? APART : STAGGER) * beat) / (m.time - n.time));
+  });
+  return Math.ceil(room);
+}
+
+/**
+ * The timeline: two rows of dots, high drum above low, that slide past a line which stands still. A dot sounds when it reaches the line.
+ * One strip holds the whole round (their turn, the count-off, your turn), so your first note is seen coming. How fast it slides depends on how close the notes are.
+ */
+function Lane({ round, part, score, strip }: { round: LessonRound; part: Part; score: RoundScore | null; strip: React.RefObject<HTMLDivElement> }) {
+  const { notes, beat, bars } = round;
+  const room = useMemo(() => roomFor(round), [round]);
+  const turn = bars * 4;
+  const count = Math.round((round.reply - round.ready) / beat);
+  const place = (beats: number) => ({ left: `calc(var(--beat) * ${beats.toFixed(4)})` });
+  const row = (from: number, mark: (i: number) => string) => notes.map((n, i) => <b key={`${from}-${i}`} className={`${n.pad} ${n.grace ? 'grace' : ''} ${mark(i)}`} style={place(from + n.time / beat)} />);
   return (
     <div className={`battle-lane ${part}`} aria-hidden="true">
-      {Array.from({ length: bars * 4 }, (_, i) => (
-        <i key={i} className={i % 4 ? '' : 'bar'} style={{ left: `${(i / (bars * 4)) * 100}%` }} />
-      ))}
-      {show &&
-        notes.map((n, i) => n.time >= from - early && n.time < from + length - early && (
-          <b key={i} className={`${n.pad} ${n.grace ? 'grace' : ''} ${part === 'call' ? 'heard' : part === 'reply' ? (score?.marks[i] ?? 'miss') : 'miss'}`} style={{ left: `${((n.time - from) / length) * 100}%`, '--gap': `${(gap / length) * 88}%` } as React.CSSProperties} />
-        ))}
-      <div ref={head} className="battle-head" />
+      <div className="battle-roll">
+        <div ref={strip} className="battle-strip" style={{ '--beat': `max(${100 / IN_VIEW}cqw, ${room}px)` } as React.CSSProperties}>
+          {Array.from({ length: turn * 2 + count + 1 }, (_, i) => {
+            const counting = i >= turn && i < turn + count;
+            const bar = i < turn ? i % 4 === 0 : !counting && (i - turn - count) % 4 === 0;
+            return (
+              <i key={i} className={counting ? 'count' : bar ? 'bar' : ''} style={place(i)}>
+                {counting && i - turn + 1}
+              </i>
+            );
+          })}
+          {/* During the count-in the coming pattern stays hidden: you hear it first. */}
+          {part !== 'count' && part !== 'over' && (
+            <>
+              {row(0, () => 'heard')}
+              {row(turn + count, (i) => score?.marks[i] ?? 'miss')}
+            </>
+          )}
+        </div>
+      </div>
+      <div className="battle-head" />
     </div>
   );
 }

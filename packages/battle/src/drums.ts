@@ -39,6 +39,8 @@ const LOAD_WAIT_MS = 1500;
 const soon = (job: Promise<unknown>) => Promise.race([job, new Promise((r) => setTimeout(r, LOAD_WAIT_MS))]).then(() => {});
 
 export interface Drums extends DrumKit {
+  /** The player's own hit, right now: the shortest way to the speaker. */
+  tap: (kit: InstrumentKind, pad: Pad) => void;
   /** A note of the backing, `length` seconds long. */
   note: (voice: BackingVoice, midi: number, at: number, length: number) => void;
   /** Get these players' notes ready. Waits as long as `load` does. */
@@ -54,7 +56,7 @@ export interface Drums extends DrumKit {
 }
 
 /** Plays the recorded drums, or a synthesised stand-in while they load or if they can't. */
-export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
+export function createKit(ctx: BaseAudioContext, out: AudioNode): DrumKit {
   const noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -108,17 +110,66 @@ export function createKit(ctx: AudioContext, out: AudioNode): DrumKit {
   };
 }
 
+/** A compressor looks this far ahead, so all that goes through it comes out this much later, in seconds. Fixed by the Web Audio standard. */
+const LOOKS_AHEAD = 0.006;
+/** The metronome over everything else: you steer by it, also while your own drum sounds on the same beat. */
+const CLICK_LEVEL = 2.4;
+/** Your own drum: as loud as a teacher's accent, not louder. */
+const TAP_LEVEL = 0.8;
+
+/** Straight up to 0.75, then bends towards 1, so a drum in each hand on top of the click never crackles. Unlike a compressor it adds no delay and turns nothing else down. */
+function softTop(ctx: BaseAudioContext): AudioNode {
+  const RANGE = 3;
+  const fit = ctx.createGain();
+  fit.gain.value = 1 / RANGE;
+  const shape = ctx.createWaveShaper();
+  shape.curve = Float32Array.from({ length: 6001 }, (_, i) => {
+    const x = (i / 3000 - 1) * RANGE;
+    const over = Math.abs(x) - 0.75;
+    return over <= 0 ? x : Math.sign(x) * (0.75 + 0.24 * Math.tanh(over / 0.24));
+  });
+  fit.connect(shape).connect(ctx.destination);
+  return fit;
+}
+
+/**
+ * Where everything in a battle comes out. The teacher and the band share a compressor. The metronome and your own drum go around it:
+ * through it, every hit of yours turned the metronome down just as you needed it, and sounded later than it had to.
+ */
+export function createMix(ctx: BaseAudioContext, muted = false) {
+  const master = ctx.createGain();
+  master.gain.value = muted ? 0 : 1;
+  master.connect(softTop(ctx));
+  const band = ctx.createDynamicsCompressor();
+  band.connect(master);
+  const by = (level: number) => {
+    const g = ctx.createGain();
+    g.gain.value = level;
+    g.connect(master);
+    return g;
+  };
+  const theirs = createKit(ctx, band);
+  const metronome = createKit(ctx, by(CLICK_LEVEL));
+  const yours = createKit(ctx, by(TAP_LEVEL));
+  return {
+    master,
+    load: theirs.load,
+    hit: theirs.hit,
+    tap: (kit: InstrumentKind, pad: Pad) => yours.hit(kit, pad),
+    // Together with the band, which comes out of its compressor a moment later.
+    click: (at: number, accent: boolean) => metronome.click(at + LOOKS_AHEAD, accent),
+    note: (voice: BackingVoice, midi: number, at: number, length: number) => playNote(ctx, band, voice, midi, at, length),
+  };
+}
+
 /** Call from a tap or key press: browsers keep audio off until then. */
 export function createDrums(muted = false): Drums {
   const ctx = new AudioContext({ latencyHint: 'interactive' });
-  const out = ctx.createDynamicsCompressor();
-  const master = ctx.createGain();
-  master.gain.value = muted ? 0 : 1;
-  out.connect(master).connect(ctx.destination);
+  const { master, ...mix } = createMix(ctx, muted);
   // The audio clock moves in steps, a whole buffer at a time. Follow it with the page's own even one, so a tap isn't judged by a stale step.
   let ahead: number | null = null;
   const now = () => {
-    const heard = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+    const heard = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - LOOKS_AHEAD;
     if (ctx.state !== 'running') {
       ahead = null;
       return heard;
@@ -129,8 +180,7 @@ export function createDrums(muted = false): Drums {
     return wall + ahead;
   };
   return {
-    ...createKit(ctx, out),
-    note: (voice, midi, at, length) => playNote(ctx, out, voice, midi, at, length),
+    ...mix,
     loadBand: (voices) => soon(loadBand(ctx, voices)),
     now,
     clock: () => ctx.currentTime,

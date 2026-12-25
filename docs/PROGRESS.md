@@ -22,6 +22,16 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-25 — Session 58: Keeping time
+- User: the sound of a tap and its place against the tempo and the metronome make it impossible to play; test across the exercises and fix. The timeline may scroll, so notes get room.
+- Measured in all 38 lessons. What was written is on the beat to within 0.1 ms; what went wrong happened while you played:
+  - **Your own drum turned the metronome down.** All sound shared one compressor, and your hits are always accents: 2 to 5 dB off every click, which then sat 5 to 16 dB under the rest. Worst in Pulse and the single stroke roll, the first two lessons. The click and your drum now go around the compressor (`createMix` in `drums.ts`), and the click is louder. Your drum also starts 6 ms sooner.
+  - **A slow graphics chip held the page up**, and taps with it. A battle draws its next frame only once the last is finished (`Pace.tsx`), and follows the street's resolution steps instead of always drawing at up to 2x. Slowed four times, the worst 1% of waits went from 164 to 75 ms.
+  - Battle sound is queued 1 s ahead, was 0.25: two notes in one slowed battle came late. A tap reported over 0.1 s late was scored late; now up to 0.4 s is taken out.
+- The timeline scrolls past a line that stands still: their turn, 1 2 3 4, your turn in one strip, so your first note is seen coming. Its speed follows the closest notes, so dots never touch. A note that lit up stays lit.
+- New `pnpm timing-check`: renders every lesson with someone playing and measures the sound itself.
+- Not tried on a real phone, nor by ear. The delay of the phone's own speaker stays, and Bluetooth adds a lot: play with the speaker or a cable. Busking on the street still draws the old way.
+
 ## 2026-12-25 — Session 57: Nino's Corner
 - User: "The story is loose and we can update later." So the words are data (`stops.json`) and the drum shop's keeper stays as is.
 - The corner store is in both levels, with its own front, room and marker. You fill the gaps between Nino's knocks with things from the shelves; the beat stays on at the door (ADR-0015).

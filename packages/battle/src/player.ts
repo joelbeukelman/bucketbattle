@@ -5,8 +5,10 @@ import { cuesBetween, type Track } from './lesson';
 /** Queue sound this far ahead, so a busy page never makes it stutter. */
 const AHEAD = 0.25;
 const EVERY_MS = 40;
+/** For a track that nobody changes while it plays: enough to sit out a phone's worst hiccup. A sound queued too late comes off the beat. */
+export const FAR_AHEAD = 1;
 /** Room for the first sound, and for a flam just before the first beat. */
-const LEAD = 0.12;
+const LEAD = 0.25;
 const FLAM_ROOM = 0.05;
 
 export interface TrackPlayer {
@@ -18,12 +20,12 @@ export interface TrackPlayer {
 }
 
 /** Plays a track on the audio clock. `kit` is whose drums they are. */
-export function playTrack(drums: Drums, kit: InstrumentKind, track: Track): TrackPlayer {
+export function playTrack(drums: Drums, kit: InstrumentKind, track: Track, ahead = AHEAD): TrackPlayer {
   // Sound is queued by the audio clock itself. What is heard runs behind it, and with a slow speaker that would use up the head start.
   let start = drums.clock() + LEAD;
   let queued = -FLAM_ROOM;
   const tick = () => {
-    const to = drums.clock() - start + AHEAD;
+    const to = drums.clock() - start + ahead;
     if (to <= queued) return;
     for (const c of cuesBetween(track, queued, to)) {
       if ('pad' in c) drums.hit(kit, c.pad, start + c.at, c.loudness);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { Pad } from '@bb/battle';
+import { heldUp, type Pad } from '@bb/battle';
 import { stepSeconds, streetGroove } from '@bb/audio';
 import { usePlay, type PlacedEncounter } from '../play-world';
 import { usePlayerDrums } from '../battle/BattleStage';
@@ -18,8 +18,6 @@ const KEYS: Record<string, Pad> = { f: 'low', arrowleft: 'low', j: 'high', arrow
 const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J']];
 /** A phrase is counted this long after its last beat, so a late tap still belongs to it. */
 const SETTLE = 0.12;
-/** The longest a busy phone may take to tell us of a tap, in seconds. */
-const HELD_UP = 0.4;
 
 /**
  * Busking on a corner of your own (ADR-0012): no notes to read and nothing to lose. The street stays in view, the musician keeps playing,
@@ -104,8 +102,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
       audio.strike(kit, pad);
       const now = audio.now();
       busk.hit[pad] = now;
-      // When the finger landed, not when a busy frame got round to telling us.
-      const time = now - Math.min(HELD_UP, Math.max(0, (performance.now() - stamp) / 1000));
+      const time = now - heldUp(stamp);
       hits.current.push(time);
       const good = onBeat(time, step, leanOf(hits.current, step));
       pads.current[pad]?.animate(
