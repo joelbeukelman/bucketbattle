@@ -1,13 +1,15 @@
 /**
  * Drum shop check. Usage:
  *   pnpm dev   (in another shell)
- *   pnpm shop-check [outDir] [url] [buy|records|look]
+ *   pnpm shop-check [outDir] [url] [buy|records|corner|look]
  * buy, on a phone: finds the shop on the big map, taps it, walks there and in, tries colours, buys a pair and takes it, is refused one
  * that is too dear and the one with a story, leaves, and fails unless the save holds the pair, its colours and the tips spent.
  * records, on a phone: goes into the record shop at the start of level 2, hears a record without buying it, buys it, and fails unless it plays
  * on the radio outside, is a station on the dial, stays in the save, and leaves the sticks alone.
- * look, in both shops on every kind of screen with the safe areas simulated: fails when a control or a pair is outside, small, covered or
- * across the fold of an open Duo. Saves pictures. Takes about two minutes.
+ * corner, on a phone: goes into the corner store, fills the bar, swaps one thing, leaves it on, and fails unless it pays once, the radio is off
+ * inside and back on outside, and the beat is still there next time.
+ * look, in every shop on every kind of screen with the safe areas simulated: fails when a control or a pair is outside, small, covered or
+ * across the fold of an open Duo. Saves pictures. Takes about three minutes.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -152,6 +154,58 @@ async function records() {
   await page.close();
 }
 
+async function corner() {
+  const page = await open(phone, () => {
+    const Real = window.Audio;
+    window.Audio = function () {
+      return ((window as any).__radio = new Real());
+    } as any;
+  });
+  const door = `window.__bb.places.find((p) => p.kind === 'corner-store')`;
+  const radio = async (on: boolean, when: string) => {
+    const ok = `!!window.__radio && window.__radio.paused === ${!on}`;
+    for (let i = 0; i < 40 && !(await page.evaluate(ok)); i++) await page.waitForTimeout(100);
+    if (!(await page.evaluate(ok))) errors.push(`${when}: the radio should be ${on ? 'on' : 'off'}`);
+  };
+  const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('bb-save-v2')).games[0].purse`) as Promise<{ earned: number; spent: number; stops: Record<string, string[]> }>;
+  const goIn = async () => {
+    await page.getByRole('button', { name: 'Go in' }).tap();
+    await inside(page);
+  };
+  await page.evaluate(`window.__bb.teleport(${door}.at[0], ${door}.at[1])`);
+  await page.getByRole('button', { name: 'Go in' }).waitFor();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${out}/corner-street.png` });
+  await goIn();
+  await radio(false, 'inside');
+  await page.screenshot({ path: `${out}/corner-inside.png` });
+  if (await page.locator('.shop-actions .primary').count()) errors.push('an empty bar can be left on');
+  for (const name of ['Fridge door', 'Can of beans', 'Counter bell']) await peg(page, name).tap();
+  await page.getByRole('button', { name: 'Gap 3, Counter bell' }).tap();
+  await peg(page, 'Cash register').tap();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${out}/corner-full.png` });
+  await page.getByRole('button', { name: 'Leave it on' }).tap();
+  await page.getByRole('button', { name: 'Playing' }).waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${out}/corner-left.png` });
+  if ((await page.locator('.shop-tips').textContent()) !== String(TIPS + 10)) errors.push('leaving the beat on did not pay 10 tips');
+  await page.getByRole('button', { name: 'Leave', exact: true }).tap();
+  await page.locator('.shop').waitFor({ state: 'detached' });
+  await page.waitForFunction('!window.__bb.game().visiting');
+  await radio(true, 'back outside');
+  // Another beat another day pays nothing.
+  await goIn();
+  await page.getByRole('button', { name: 'Gap 1, Fridge door' }).tap();
+  await peg(page, 'Paper bag').tap();
+  await page.getByRole('button', { name: 'Leave this one on' }).tap();
+  await page.getByRole('button', { name: 'Playing' }).waitFor();
+  await page.waitForTimeout(300);
+  const p = await saved();
+  if (p.earned !== TIPS + 10 || p.spent || p.stops['corner-store']?.join() !== 'bag,can,register') errors.push(`saved ${JSON.stringify(p)}`);
+  await page.close();
+}
+
 type Insets = [top: number, right: number, bottom: number, left: number];
 const SCREENS: Record<string, [w: number, h: number, insets: Insets]> = {
   iphone: [402, 874, [62, 0, 34, 0]],
@@ -203,10 +257,12 @@ await Promise.all([
   (async () => {
     if (wants('buy')) await buy();
     if (wants('look')) await look('drum-shop', 'Constant C-1', 'screen', 25);
+    if (wants('corner')) await corner();
   })(),
   (async () => {
     if (wants('records')) await records();
     if (wants('look')) await look('record-shop', 'Golden Hour', 'records', 10);
+    if (wants('look')) await look('corner-store', 'Can of beans', 'corner', 12);
   })(),
 ]);
 await browser.close();

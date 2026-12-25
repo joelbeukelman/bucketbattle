@@ -1,9 +1,12 @@
-import type { PropKind } from '@bb/schema';
+import type { LandmarkKind, PropKind } from '@bb/schema';
 import { createRng, hashSeed } from './rng';
 import type { BlockLayout, BuildingLot, FacadePiece, FacadeTone, PlacedProp, Rect, StreetLayout } from './types';
 
 const CURB = 0.15;
 const STORY = 3.2;
+
+/** Landmarks with a modelled front, and what its windows and door are called in `PropKind`. */
+const FRONTS: Partial<Record<LandmarkKind, 'music' | 'vinyl' | 'deli'>> = { 'music-store': 'music', 'vinyl-shop': 'vinyl', 'corner-store': 'deli' };
 
 /**
  * Facade detail as plain boxes (W6: shape, not texture). Only the +x and +z walls get
@@ -74,7 +77,7 @@ function facade(b: BuildingLot, others: BuildingLot[], back = false): FacadePiec
     return others.some((o) => px > o.rect.x && px < o.rect.x + o.rect.w && pz > o.rect.z && pz < o.rect.z + o.rect.d && y < CURB + o.height + 0.4);
   };
 
-  const shop = b.theme === 'shops' || b.landmark === 'vinyl-shop' || b.landmark === 'music-store';
+  const shop = b.theme === 'shops' || !!b.landmark && b.landmark in FRONTS;
   const tower = b.theme === 'towers';
   for (const face of ['z', 'x'] as const) {
     const len = face === 'z' ? x1 - x0 : z1 - z0;
@@ -138,10 +141,11 @@ function facade(b: BuildingLot, others: BuildingLot[], back = false): FacadePiec
     const color = rng.next();
     const n = Math.max(1, Math.floor((len - 0.6) / 2.9));
     const gap = len / n;
-    const modelled = back ? null : b.landmark === 'music-store' ? 'music' : b.landmark === 'vinyl-shop' ? 'vinyl' : null;
+    const modelled = back ? null : (FRONTS[b.landmark!] ?? null);
     const any = rng.int(0, n - 1);
     // The record shop's door is at the far end: the corner is where people play, so a window goes there.
-    const door = modelled === 'vinyl' ? n - 1 : any;
+    // The corner store's is on the corner, with windows all down the side.
+    const door = modelled === 'vinyl' ? n - 1 : modelled === 'deli' ? (face === 'z' ? n - 1 : -1) : any;
     for (let i = 0; i < n; i++) {
       const u = gap * (i + 0.5);
       const w = gap - 0.55;
@@ -152,7 +156,8 @@ function facade(b: BuildingLot, others: BuildingLot[], back = false): FacadePiec
       } else {
         on(face, 'frame', u, CURB + 0.42, w + 0.2, 1.95, 0.08);
         on(face, 'shopglass', u, CURB + 0.52, w, 1.75, 0.11, rng.next());
-        if (modelled) {
+        // Down the side only the window by the corner is modelled: level 2 has no room in its budget for more.
+        if (modelled && !(modelled === 'deli' && face === 'x' && i < n - 1)) {
           // Neighbouring windows never show the same things (W3).
           out[out.length - 1]!.display = { kind: `${modelled}-window`, v: i % 2 ? 0.75 : 0.25 };
           // The record shop still draws the plain display's random numbers, so its lit windows upstairs stay put.
@@ -171,7 +176,7 @@ function facade(b: BuildingLot, others: BuildingLot[], back = false): FacadePiec
     // Striped awning over most of the front, sloped in three steps so it stays a box kit.
     if (b.landmark || rng.chance(0.75)) {
       const span = len - 0.8;
-      const stripes = Math.max(4, Math.round(span / 0.55));
+      const stripes = Math.max(4, Math.round(span / (modelled === 'deli' ? 0.85 : 0.55)));
       const sw = span / stripes;
       for (let i = 0; i < stripes; i++) {
         const u = 0.4 + sw * (i + 0.5);

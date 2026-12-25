@@ -50,7 +50,7 @@
             "stories": 3,
             "landmark": "vinyl-shop",
             "roofSign": "VINYL"
-          }
+          }, { "kind": "building", "rect": [10, 3, 2, 3], "stories": 2, "landmark": "corner-store", "roofSign": "NINO'S" }
         ]
       },
       { "theme": "park", "seed": 203, "lots": [] },
@@ -92,6 +92,16 @@
       "position": { "block": [1, 1], "offset": [7.4, 29.6] },
       "facing": 45,
       "radius": 5
+    }
+  ],
+  "places": [
+    {
+      "id": "place.level-01.corner-store",
+      "kind": "corner-store",
+      "label": "Nino’s Corner",
+      "position": { "block": [1, 1], "offset": [49, 28.6] },
+      "facing": 0,
+      "keeperId": "10-corner-keeper"
     }
   ],
   "props": [

@@ -1,9 +1,18 @@
 import { createKit, type DrumKit } from '@bb/battle';
-import type { InstrumentKind } from '@bb/schema';
+import type { InstrumentKind, StopSound } from '@bb/schema';
 import { hitsBetween, type Groove } from './groove';
 import { Radio } from './radio';
 
 const LOOKAHEAD = 0.12;
+
+/** One bar that goes round: what sounds on each step, on the same clock as everything else. */
+export interface Loop {
+  /** Seconds a step. */
+  step: number;
+  sounds: readonly (StopSound | null)[];
+}
+/** Which step of a loop it is at a time on `now()`'s clock, counting from its very first. */
+export const stepAt = (loop: Loop, time: number) => Math.floor(time / loop.step + 1e-6);
 
 /**
  * Street sound: recorded drums (`packages/battle`), everything else synthesised. The nearest musician's groove is scheduled on the audio clock and
@@ -14,6 +23,9 @@ export class StreetAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private bandGain!: GainNode;
+  private loopGain!: GainNode;
+  private loop: Loop | null = null;
+  private loopLevel = 0;
   private noise!: AudioBuffer;
   private timer = 0;
   private scheduledTo = 0;
@@ -76,6 +88,9 @@ export class StreetAudio {
     this.bandGain = ctx.createGain();
     this.bandGain.gain.value = this.level;
     this.bandGain.connect(this.master);
+    this.loopGain = ctx.createGain();
+    this.loopGain.gain.value = this.loopLevel;
+    this.loopGain.connect(this.master);
     this.drums = createKit(ctx, this.bandGain);
     this.yours = createKit(ctx, this.master);
     if (this.playing) void this.drums.load(this.playing.drum);
@@ -83,7 +98,7 @@ export class StreetAudio {
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.radio = new Radio(ctx, this.master);
-    this.radio.duck(this.level);
+    this.duck();
     this.radio.hold(this.radioHeld || this.paused);
     this.radio.tune(this.songs);
     this.scheduledTo = this.now();
@@ -124,7 +139,29 @@ export class StreetAudio {
     if (Math.abs(v - this.level) < 0.01) return;
     this.level = v;
     if (this.ctx) this.bandGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
-    this.radio?.duck(v);
+    this.duck();
+  }
+  get bandLevel() {
+    return this.level;
+  }
+
+  /** A shop's own beat: heard in it and at its door. */
+  setLoop(loop: Loop | null) {
+    this.loop = loop;
+  }
+  setLoopLevel(v: number) {
+    if (Math.abs(v - this.loopLevel) < 0.01 && (v || !this.loopLevel)) return;
+    this.loopLevel = v;
+    if (this.ctx) this.loopGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.08);
+    this.duck();
+  }
+  /** One of its sounds, now. */
+  thing(sound: StopSound) {
+    const t = this.ready();
+    if (t !== null) this.make(sound, this.master, t, 1);
+  }
+  private duck() {
+    this.radio?.duck(Math.max(this.level, this.loopLevel));
   }
 
   private pump() {
@@ -136,6 +173,12 @@ export class StreetAudio {
     const to = now + LOOKAHEAD;
     if (to <= from) return;
     if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
+    if (this.loop && this.loopLevel > 0.01)
+      for (let n = Math.ceil(from / this.loop.step - 1e-6); n * this.loop.step < to; n++) {
+        const sound = this.loop.sounds[n % this.loop.sounds.length];
+        // The first beat of the bar leans a little.
+        if (sound) this.make(sound, this.loopGain, Math.max(ctx.currentTime, n * this.loop.step - this.offset), n % this.loop.sounds.length ? 0.85 : 1);
+      }
     this.scheduledTo = to;
   }
 
@@ -166,6 +209,36 @@ export class StreetAudio {
     o.connect(g).connect(out);
     o.start(at);
     o.stop(at + decay + 0.02);
+  }
+
+  /** The things in a shop. Each has a knock a phone speaker can play, not only a low thump. */
+  private make(sound: StopSound, out: AudioNode, t: number, loud: number) {
+    const g = (v: number) => v * loud;
+    switch (sound) {
+      case 'knock':
+        this.tone(out, t, 230, 130, g(0.5), 0.13);
+        return this.burst(out, t, 900, 1.4, g(0.45), 0.05);
+      case 'fridge':
+        this.tone(out, t, 150, 62, g(0.7), 0.26);
+        this.burst(out, t, 420, 0.8, g(0.6), 0.1);
+        return this.burst(out, t + 0.03, 1700, 2, g(0.14), 0.07);
+      case 'register':
+        this.burst(out, t, 2600, 1.2, g(0.3), 0.05);
+        this.tone(out, t + 0.045, 2093, 2090, g(0.16), 0.42, 'triangle');
+        return this.tone(out, t + 0.045, 3136, 3130, g(0.1), 0.34, 'triangle');
+      case 'can':
+        this.tone(out, t, 1250, 1020, g(0.24), 0.09, 'triangle');
+        return this.burst(out, t, 3400, 3, g(0.36), 0.04);
+      case 'bell':
+        this.tone(out, t, 1568, 1566, g(0.26), 0.7);
+        this.tone(out, t, 4220, 4210, g(0.07), 0.4);
+        return this.burst(out, t, 5200, 2, g(0.1), 0.02);
+      case 'slicer':
+        this.burst(out, t, 5200, 0.9, g(0.3), 0.16);
+        return this.burst(out, t + 0.02, 2900, 5, g(0.34), 0.2);
+      case 'bag':
+        for (const [at, f, v] of [[0, 1500, 0.4], [0.028, 2600, 0.3], [0.06, 1900, 0.34], [0.1, 3000, 0.16]] as const) this.burst(out, t + at, f, 0.8, g(v), 0.05);
+    }
   }
 
   private ready() {

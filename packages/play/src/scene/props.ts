@@ -53,6 +53,10 @@ export class PropKit {
   blob(r: number, color: string, pos: V3, rot?: V3) {
     return this.add(new THREE.IcosahedronGeometry(r, 0), color, pos, rot);
   }
+  /** Vertices added so far that will be in `lit`. */
+  get litCount() {
+    return this.lit.reduce((n, g) => n + g.attributes.position!.count, 0);
+  }
   build() {
     const merge = (list: THREE.BufferGeometry[]) => {
       if (!list.length) return new THREE.BufferGeometry();

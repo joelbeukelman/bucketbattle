@@ -53,8 +53,8 @@ export const markOf = ({ at: [x, z], facing }: { at: [number, number]; facing: n
   return [x - Math.sin(out) * 7, z - Math.cos(out) * 7];
 };
 
-/** A door on the map: crossed sticks for the drum shop, a record for the record shop, with its name on the full map. */
-export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number, label?: string) {
+/** A door on the map: crossed sticks for the drum shop, a record for the record shop, an awning for the corner store, with its name on the full map. */
+export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, r: number, label?: string, others: readonly [number, number][] = []) {
   const disc = (radius: number, fill: string) => {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -68,6 +68,17 @@ export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: numb
   if (kind === 'record-shop') {
     disc(r * 0.72, '#1d1d22');
     disc(r * 0.32, '#ff6b6b');
+  } else if (kind === 'corner-store') {
+    // A striped awning.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    ctx.clip();
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? '#fff1d6' : '#1f7a4f';
+      ctx.fillRect(x + r * (-0.72 + i * 0.288), y - r, r * 0.29, r * 2);
+    }
+    ctx.restore();
   } else {
     ctx.lineCap = 'round';
     ctx.lineWidth = r * 0.24;
@@ -88,8 +99,11 @@ export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: numb
   // Kept on the map when the door is at its edge.
   const half = ctx.measureText(label).width / 2 + 6;
   const at = Math.max(half, Math.min(ctx.canvas.width / ctx.getTransform().a - half, x));
-  ctx.strokeText(label, at, y + r + 16);
-  ctx.fillText(label, at, y + r + 16);
+  // Under the marker, unless something else on the map is there: then over it.
+  const taken = others.some(([ox, oy]) => (ox !== x || oy !== y) && Math.abs(ox - at) < half + r && oy > y && oy < y + r * 2 + 22);
+  const line = taken ? y - r - 7 : y + r + 16;
+  ctx.strokeText(label, at, line);
+  ctx.fillText(label, at, line);
 }
 
 /** A coin: a corner that pays you for busking. */

@@ -14,6 +14,8 @@ export interface Purse {
   sticks: Readonly<Record<string, OwnedSticks>>;
   /** Records bought, by the id of their radio station. */
   records: readonly string[];
+  /** Beats you left playing at side stops, by place: the thing in each gap (places/stop.ts). Being here means it has paid. */
+  stops: Readonly<Record<string, readonly string[]>>;
   /** Corners that have paid you for busking since your last finished battle (busk.ts). */
   busked: readonly string[];
 }
@@ -25,7 +27,7 @@ export interface OwnedSticks {
   /** Id of the colours it is in; null is how it comes. */
   color: string | null;
 }
-export const EMPTY: Purse = { earned: 0, spent: 0, sticks: {}, records: [], busked: [] };
+export const EMPTY: Purse = { earned: 0, spent: 0, sticks: {}, records: [], stops: {}, busked: [] };
 
 export const TIPS_PER_STAR = 10;
 /** What you can spend. Never below nothing, should the marks for a star ever move up. */
@@ -37,13 +39,14 @@ const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v 
 
 /** From a save, keeping whatever makes sense. A pair this version doesn't know stays: it was paid for. */
 export function purseFrom(v: unknown): Purse {
-  const { earned, spent, sticks, records, busked } = object(v);
+  const { earned, spent, sticks, records, stops, busked } = object(v);
   const pairs = Object.entries(object(sticks)).filter(([key, pair]) => id(key) && pair && typeof pair === 'object');
   return {
     earned: count(earned),
     spent: count(spent),
     sticks: Object.fromEntries(pairs.map(([key, p]): [string, OwnedSticks] => [key, { tune: p.tune === true, show: p.show === true, color: id(p.color) ? p.color : null }])),
     records: [...new Set((Array.isArray(records) ? records : []).filter(id))],
+    stops: Object.fromEntries(Object.entries(object(stops)).filter((e): e is [string, string[]] => id(e[0]) && Array.isArray(e[1]) && e[1].length > 0 && e[1].every(id))),
     busked: (Array.isArray(busked) ? busked : []).filter((c) => typeof c === 'string'),
   };
 }

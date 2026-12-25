@@ -13,7 +13,7 @@ export const TopKind = z.enum(['hoodie', 'tee', 'raglan', 'flannel-open', 'bombe
 export const BottomKind = z.enum(['shorts', 'baggy-shorts', 'skinny-jeans', 'cargo-pants', 'trousers']);
 export const SockKind = z.enum(['none', 'tube', 'striped']);
 export const ShoeKind = z.enum(['chunky-sneakers', 'hi-tops', 'work-boots', 'platform-sneakers']);
-export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils', 'medal', 'glasses']);
+export const AccessoryKind = z.enum(['chain', 'sunglasses', 'backpack', 'suspenders', 'wristbands', 'earrings', 'sash', 'patches', 'headphones', 'pencils', 'medal', 'glasses', 'apron']);
 export const InstrumentKind = z.enum(['none', 'snare', 'marching-snare', 'bucket-stack', 'double-bucket', 'practice-pad']);
 
 export type InstrumentKind = z.infer<typeof InstrumentKind>;

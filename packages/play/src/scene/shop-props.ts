@@ -11,6 +11,7 @@ const WOOD = '#a8703f';
 /** Each shop its own colours. `back` is the wall lit from inside, `pool` where a lamp hits it. */
 const MUSIC = { back: '#d98a45', pool: '#ffd596', side: '#a8603a', floor: '#8a3f4a', base: '#2f6f70', panel: '#3f8a88' };
 const VINYL = { back: '#35827e', pool: '#ffdc96', side: '#28605f', floor: '#6a3a34', base: '#7a2c4c', panel: '#98405f' };
+const DELI = { back: '#e2a94e', pool: '#ffe3a6', side: '#b07a34', floor: '#8a5a34', base: '#1f6a48', panel: '#2f8a5e' };
 type Look = typeof MUSIC;
 /** Which strokes make each sign letter. */
 const GLYPHS: Record<string, string> = { M: 'lrvV', U: 'lrb', S: 'tmbud', I: 'c', C: 'ltb', R: 'ltmUk', E: 'ltmb', O: 'lrtb', D: 'loOq' };
@@ -24,7 +25,7 @@ const COVERS = [
   ['#f6efe0', '#e07a3a', '#3d5f9a'],
 ] as const;
 
-/** The music store's and the record shop's fronts. Local +z points out of the wall. Returns false when the kind isn't one of these. */
+/** The music store's, the record shop's and the corner store's fronts. Local +z points out of the wall. Returns false when the kind isn't one of these. */
 export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
   const facing = (r: number, h: number, color: string, at: V3, seg = 14, glow = 0) => k.add(new THREE.CylinderGeometry(r, r, h, seg).rotateX(Math.PI / 2), color, at, undefined, glow);
   /** A drum lying on its side, head towards the street. */
@@ -252,6 +253,57 @@ export function buildShopProp(k: PropKit, p: PlacedProp): boolean {
       k.box(0.5, 0.06, 0.02, BRASS, [1.27, 0.5, -0.07]);
       return true;
     }
+    case 'deli-window': {
+      const w = p.span?.[0] ?? 2.8;
+      bay(w, 1.75, DELI);
+      pool(0, 0.9, 0.68, DELI);
+      /** Tins piled up, one fewer each row. */
+      const tins = (x: number, n: number, colors: string[]) => {
+        for (let row = 0; row < n; row++)
+          for (let i = 0; i < n - row; i++) {
+            const at: V3 = [x + (i - (n - row - 1) / 2) * 0.3, 0.08 + row * 0.31, 0.26];
+            k.cyl(0.14, 0.14, 0.3, colors[(row + i) % colors.length]!, at, undefined, 7);
+            k.box(0.15, 0.1, 0.02, FRAME, [at[0], at[1] + 0.1, at[2] + 0.13]);
+          }
+      };
+      /** A crate of fruit tipped to the street. */
+      const fruit = (x: number, colors: string[]) => {
+        k.box(0.62, 0.2, 0.34, WOOD, [x, 0.08, 0.28]);
+        for (let i = 0; i < 6; i++) k.blob(0.115, colors[i % colors.length]!, [x - 0.2 + (i % 3) * 0.2, 0.32 + Math.floor(i / 3) * 0.06, 0.38 - Math.floor(i / 3) * 0.16], [i, i * 2, 0]);
+      };
+      if (p.v < 0.5) {
+        tins(0, 3, ['#d8433a', '#2f6f9a']);
+        fruit(-w * 0.35, ['#e8862e', '#f0a03a']);
+        fruit(w * 0.35, ['#c8323a', '#7aa84a']);
+        // Sausages on hooks.
+        k.box(w * 0.8, 0.035, 0.035, CHROME, [0, 1.52, 0.2]);
+        for (let i = 0; i < 6; i++) if (i !== 2 && i !== 3) k.cyl(0.06, 0.07, 0.42 + (i % 2) * 0.12, i % 2 ? '#a8432f' : '#7a2f2a', [-w * 0.34 + i * w * 0.136, 1.06 - (i % 2) * 0.12, 0.2], undefined, 5);
+      } else {
+        fruit(-w * 0.34, ['#7aa84a', '#c8d05a']);
+        tins(w * 0.33, 2, ['#e6b64a', '#1f6a48']);
+        // Boxes on a shelf, and the cat, who works here.
+        k.box(w * 0.86, 0.05, 0.26, WOOD, [0, 1.06, 0.16]);
+        for (let i = 0; i < 8; i++) k.box(0.2, 0.34 - (i % 3) * 0.05, 0.14, ['#d8433a', '#2f6f9a', '#e6b64a', '#7a4a8a'][i % 4]!, [-w * 0.36 + i * w * 0.103, 1.11, 0.16]);
+        const c = -w * 0.02;
+        k.box(0.5, 0.2, 0.36, '#7a4a30', [c, 0.08, 0.26]);
+        k.cyl(0.1, 0.18, 0.34, DARK, [c, 0.28, 0.27], undefined, 9);
+        k.blob(0.13, DARK, [c, 0.7, 0.3]);
+        for (const s of [-1, 1]) {
+          k.add(new THREE.ConeGeometry(0.05, 0.12, 4), DARK, [c + s * 0.075, 0.83, 0.3]);
+          k.box(0.028, 0.028, 0.02, BRASS, [c + s * 0.05, 0.7, 0.42], undefined, 1.4);
+        }
+      }
+      return true;
+    }
+    case 'deli-door':
+      doorway(DELI);
+      // Prices on paper, one corner lifting.
+      for (const s of [-1, 1]) {
+        poster(s * 1.24, 0.38, s > 0 ? '#f6e6b8' : '#d8433a', s * -0.03);
+        for (let i = 0; i < 3; i++) k.box(0.44 - i * 0.08, 0.06, 0.02, s > 0 ? '#c8323a' : FRAME, [s * 1.24 - 0.06, 1.18 - i * 0.18, -0.06]);
+        facing(0.13, 0.03, s > 0 ? '#1f6a48' : BRASS, [s * 1.24 + 0.12, 0.62, -0.06]);
+      }
+      return true;
     case 'music-letters':
     case 'vinyl-letters': {
       // Raised letters along the sign band, each built from the strokes listed in GLYPHS.

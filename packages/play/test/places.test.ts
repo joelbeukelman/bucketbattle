@@ -5,8 +5,10 @@ import { checkWorld, layoutWorld, resolvePoint } from '@bb/world';
 import { EMPTY, purseFrom } from '../src/purse';
 import { owns, pairOf } from '../src/sticks';
 import { buy, planRoom, WALL } from '../src/places/shop';
+import { planShelves } from '../src/places/plan';
 import { buyRecord, planRecords } from '../src/places/records';
 import { heard, RECORDS, stations, tunedTo } from '../src/radio/stations';
+import { barOf, leaveBeat, loopOf, stops } from '../src/places/stop';
 import { resetGame, useGame } from '../src/store';
 
 const world = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
@@ -49,9 +51,30 @@ describe('buying records', () => {
   });
 });
 
+describe('leaving a beat at the corner store (ADR-0015)', () => {
+  const stop = stops.find((s) => s.id === 'corner-store')!;
+  it('pays the first time and keeps the latest beat', () => {
+    const one = leaveBeat(EMPTY, stop, ['fridge', 'can', 'bell']);
+    expect(one).toMatchObject({ earned: 10, stops: { 'corner-store': ['fridge', 'can', 'bell'] } });
+    expect(leaveBeat(one, stop, ['fridge', 'can', 'bell'])).toBe(one);
+    const two = leaveBeat(one, stop, ['bag', 'can', 'can']);
+    expect(two.earned).toBe(10);
+    expect(barOf(stop, purseFrom(JSON.parse(JSON.stringify(two))))).toEqual(['bag', 'can', 'can']);
+  });
+  it('is not done with a gap left, or with something not in the shop', () => {
+    expect(leaveBeat(EMPTY, stop, ['fridge', null, 'bell'])).toBe(EMPTY);
+    expect(leaveBeat(EMPTY, stop, ['fridge', 'piano', 'bell'])).toBe(EMPTY);
+    expect(barOf(stop, purseFrom({ stops: { 'corner-store': ['fridge', 'piano', 'bell'] } }))).toEqual([null, null, null]);
+    expect(purseFrom({ stops: { 'corner-store': 'x', a: [1], b: [] } }).stops).toEqual({});
+  });
+  it('puts your things between the knocks', () => {
+    expect(loopOf(stop, ['fridge', null, 'bell']).sounds).toEqual(['knock', null, 'fridge', null, 'knock', null, 'bell', null]);
+  });
+});
+
 describe('the room', () => {
   it.each([[370, 520], [343, 330], [434, 320], [480, 360], [634, 400], [440, 560], [800, 520], [570, 700], [690, 780]])('has wares big enough to tap on %i by %i, all in view and none over another', (w, h) => {
-    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS]] as const) {
+    for (const [plan, wares] of [[planRoom(w, h), WALL], [planRecords(w, h), RECORDS], [planShelves(6, w, h), stops[0]!.things]] as const) {
       const { pegs, cell, view } = plan;
       expect(Math.min(...cell) * Math.min(w / view.width, h / view.height)).toBeGreaterThanOrEqual(44);
       expect(pegs).toHaveLength(wares.length);
@@ -75,6 +98,13 @@ describe('places on a map (ADR-0014)', () => {
     const layout = layoutWorld(world);
     const door = layout.props.find((p) => p.kind === 'vinyl-door')!;
     const [x, z] = resolvePoint(layout, world.places[1]!.position);
+    expect(Math.hypot(x - door.x, z - door.z)).toBeLessThan(2);
+  });
+  it.each(['level-01', 'level-02'])('the corner store is at its door in %s', (level) => {
+    const at = WorldDef.parse(JSON.parse(readFileSync(`assets/data/worlds/${level}.json`, 'utf8')));
+    const layout = layoutWorld(at);
+    const door = layout.props.find((p) => p.kind === 'deli-door')!;
+    const [x, z] = resolvePoint(layout, at.places.find((p) => p.kind === 'corner-store')!.position);
     expect(Math.hypot(x - door.x, z - door.z)).toBeLessThan(2);
   });
   it('a door nobody can reach, or an id used twice, is a mistake in the map', () => {

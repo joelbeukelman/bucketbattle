@@ -254,26 +254,42 @@ function byBlock<T extends { x: number; z: number }>(blocks: BlockLayout[], item
   return out.filter((l) => l.length);
 }
 
+/** Shop fronts, which sit under their awnings, and things flat or all but flat on the ground. */
+const SHADOWLESS = /-(window|door|paint)$|^(manhole|pond|meadow)$/;
+
 /** All street furniture and stage dressing, merged: one lit draw per block, one glowing draw for all. */
 function StreetProps() {
   const { layout } = usePlay();
   const { chunks, glow } = useMemo(() => {
     const built = byBlock(layout.blocks, layout.props).map((props) => {
       const kit = new PropKit();
-      props.forEach((p) => buildProp(kit, p));
-      return kit.build();
+      // What casts no shadow you would see goes last, so the shadow pass can stop before it (`casts`).
+      props.filter((p) => !SHADOWLESS.test(p.kind)).forEach((p) => buildProp(kit, p));
+      const casts = kit.litCount;
+      props.filter((p) => SHADOWLESS.test(p.kind)).forEach((p) => buildProp(kit, p));
+      return { ...kit.build(), casts };
     });
     const glows = built.map((b) => b.glow).filter((g) => g.attributes.position);
     const merged = glows.length ? mergeGeometries(glows)! : new THREE.BufferGeometry();
     glows.forEach((g) => g.dispose());
-    return { chunks: built.map((b) => b.lit), glow: merged };
+    return { chunks: built.map(({ lit, casts }) => ({ lit, casts })), glow: merged };
   }, [layout]);
-  useEffect(() => () => [...chunks, glow].forEach((g) => g.dispose()), [chunks, glow]);
+  useEffect(() => () => [...chunks.map((c) => c.lit), glow].forEach((g) => g.dispose()), [chunks, glow]);
   const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), { cutaway: true }), []);
   const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
   return (
     <>
-      {chunks.map((lit, i) => <mesh key={i} geometry={lit} material={litMat} castShadow receiveShadow />)}
+      {chunks.map(({ lit, casts }, i) => (
+        <mesh
+          key={i}
+          geometry={lit}
+          material={litMat}
+          castShadow
+          receiveShadow
+          onBeforeShadow={() => lit.setDrawRange(0, casts)}
+          onAfterShadow={() => lit.setDrawRange(0, Infinity)}
+        />
+      ))}
       <mesh geometry={glow} material={glowMat} />
     </>
   );
@@ -345,7 +361,7 @@ function LandmarkSigns({ lot }: { lot: BuildingLot }) {
   useEffect(() => () => board.dispose(), [board]);
   const w = Math.min(lot.rect.w - 1.5, 12);
   // Text runs along x and reads upright for a camera looking from +x+z.
-  const shop = lot.landmark === 'vinyl-shop' || lot.landmark === 'music-store';
+  const shop = lot.landmark === 'vinyl-shop' || lot.landmark === 'music-store' || lot.landmark === 'corner-store';
   const cx = lot.rect.x + lot.rect.w / 2;
   return (
     <>

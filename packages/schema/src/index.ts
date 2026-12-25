@@ -6,3 +6,4 @@ export * from './rudiment';
 export * from './backing';
 export * from './radio';
 export * from './sticks';
+export * from './stop';

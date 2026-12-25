@@ -25,9 +25,8 @@ Date: 2026-12-25. Status: accepted. User: "I want the drum shop and the other mi
 - Sleeves are drawn on a canvas (`places/covers.ts`); nothing on the walls is a real record or band.
 - Every shop shares the stage, layout and card: `RoomStage.tsx`, `plan.ts`, `ShopFrame.tsx`. A new one brings its furniture, its wares and its rules.
 
-## Planned rooms
-The user sent a photo for one more. What you do in it is not decided.
-- **Corner bodega** (not in the city yet): a long curved deli case, menu boards over it, shelves of snacks opposite, bottles along the floor, terracotta tiles with odd grey ones, a dark tin ceiling with light panels and fans, the street through the glass door.
+## The corner store
+Nino's Corner, in both levels. What you do there is ADR-0015.
 
 ## Open
 - The user's docs "Bucket Battle side stops" and "Bucket Battle stick shop" (on claude.ai) name the drum shop Hinge & Daughter and its keeper Bea, a woman in her forties in a red bandana and denim apron. The shop in the game was built before that was found.

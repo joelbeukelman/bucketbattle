@@ -23,7 +23,7 @@ export type BlockTheme = z.infer<typeof BlockTheme>;
 export const OpenFeature = z.enum(['court', 'skate', 'garden', 'plaza', 'park', 'yard']);
 export type OpenFeature = z.infer<typeof OpenFeature>;
 
-export const LandmarkKind = z.enum(['home', 'school', 'vinyl-shop', 'music-store']);
+export const LandmarkKind = z.enum(['home', 'school', 'vinyl-shop', 'music-store', 'corner-store']);
 export type LandmarkKind = z.infer<typeof LandmarkKind>;
 
 /** Rectangle in tiles, relative to the block interior (inside the sidewalk). [x, z, w, d] */
@@ -85,8 +85,8 @@ export const PropKind = z.enum([
   'plank-deck', 'quilt-stage', 'rail-planter', 'garden-arch', 'coop', 'wheelbarrow', 'meadow',
   // Outside the music store.
   'dance-floor', 'speaker-stack', 'neon-note', 'music-letters', 'vinyl-letters',
-  // Shopfronts of the music store and the record shop; placed by the layout, one per bay.
-  'music-window', 'music-door', 'vinyl-window', 'vinyl-door',
+  // Shopfronts of the music store, the record shop and the corner store; placed by the layout, one per bay.
+  'music-window', 'music-door', 'vinyl-window', 'vinyl-door', 'deli-window', 'deli-door',
 ]);
 export type PropKind = z.infer<typeof PropKind>;
 
@@ -119,7 +119,7 @@ export const EncounterDef = z.object({
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
 /** What is behind the door. Each kind has a room of its own in `packages/play/src/places`. */
-export const PlaceKind = z.enum(['drum-shop', 'record-shop']);
+export const PlaceKind = z.enum(['drum-shop', 'record-shop', 'corner-store']);
 export type PlaceKind = z.infer<typeof PlaceKind>;
 
 /** Somewhere you can go in from the street (ADR-0014): a ring at its door, a marker on the map, and a room inside. */

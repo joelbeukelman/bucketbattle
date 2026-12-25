@@ -12,6 +12,8 @@ export interface Ware {
   name: string;
   price?: number;
   yours: boolean;
+  /** Written on it instead of a price. */
+  tag?: string;
 }
 export interface ShopProps {
   label: string;
@@ -38,9 +40,9 @@ export function Shop({ label, wares, picked, onPick, room, title, line, children
     <div className="shop" role="region" aria-label={label}>
       {room({ view, pegs })}
       <div className="shop-wall">
-        {wares.map(({ id, name, price, yours }, i) => (
-          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" aria-pressed={i === picked} aria-label={`${name}, ${yours ? 'yours' : price ? tip(price) : 'not for sale'}`} onClick={() => onPick(i)}>
-            <span className={yours ? 'yours' : price && price > tips ? 'dear' : ''}>{yours ? 'Yours' : (price ?? 'Ask')}</span>
+        {wares.map(({ id, name, price, yours, tag }, i) => (
+          <button key={id} ref={(el) => void (pegs.current[i] = el)} className="shop-peg" aria-pressed={i === picked} aria-label={`${name}, ${tag ?? (yours ? 'yours' : price ? tip(price) : 'not for sale')}`} onClick={() => onPick(i)}>
+            <span className={yours ? 'yours' : price && price > tips ? 'dear' : ''}>{tag ?? (yours ? 'Yours' : (price ?? 'Ask'))}</span>
           </button>
         ))}
       </div>
