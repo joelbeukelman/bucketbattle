@@ -62,6 +62,17 @@ export function TextField({ label, value, maxLength, onChange }: { label: string
   );
 }
 
+/** A few lines of text. Enter is not a new line: nothing in the game has one. */
+export function TextArea({ label, value, maxLength, rows = 3, onChange }: { label: string; value: string; maxLength?: number; rows?: number; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <textarea id={id} rows={rows} value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))} />
+    </div>
+  );
+}
+
 /** Colour well. With `onClear`, the colour is optional and can be removed again. */
 export function ColorField({ label, value, onChange, onClear }: { label: string; value?: string; onChange: (v: string) => void; onClear?: () => void }) {
   const id = useId();

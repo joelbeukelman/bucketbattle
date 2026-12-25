@@ -3,8 +3,8 @@ import type { EnvironmentDef, WorldDef } from '@bb/schema';
 import { createMapProjection, layoutWorld } from '@bb/world';
 import { drawMap } from '@bb/play';
 import { LineField } from '@bb/ui';
-import { characterFiles, curriculum } from '../shared/data';
-import { environments, lessons, sticks, worlds } from '../shared/docs';
+import { characterFiles, curriculum, rooms } from '../shared/data';
+import { environments, lessons, sticks, stops, worlds } from '../shared/docs';
 import { href, playHref } from '../shared/route';
 import { Lineup } from './Lineup';
 
@@ -16,6 +16,7 @@ export function Hub() {
   const lessonEdits = lessons.useDirty();
   const pairs = sticks.useAll();
   const pairEdits = sticks.useDirty();
+  const stopEdits = stops.useDirty();
   const first = maps[0]!;
   const day = envs.find((e) => e.id === first.environment) ?? envs[0]!;
   const lookOf = (w: WorldDef) => envs.find((e) => e.id === w.environment) ?? envs[0]!;
@@ -77,6 +78,24 @@ export function Hub() {
                     {p.name}
                     {p.from === 'draft' ? ' (draft)' : ''}
                     {pairEdits[p.id] ? <span className="dot" title="Unsaved edits" /> : null}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="hub-row">
+          <h2>
+            <a href={href('rooms')}>Rooms</a>
+          </h2>
+          <p>Every shop and side stop, from inside. Play it, then change what they say, the beat and the tips.</p>
+          <ul className="hub-items">
+            {rooms.map((r) => (
+              <li key={r.id}>
+                <a href={href('rooms', r.id)}>
+                  <span>
+                    {r.name}
+                    {stopEdits[r.id] ? <span className="dot" title="Unsaved edits" /> : null}
                   </span>
                 </a>
               </li>

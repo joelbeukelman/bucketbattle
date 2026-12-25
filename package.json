@@ -21,6 +21,7 @@
     "timing-check": "tsx tools/timing-check.ts",
     "wireless-check": "tsx tools/wireless-check.ts",
     "lesson-check": "tsx tools/lesson-check.ts",
+    "room-check": "tsx tools/room-check.ts",
     "sweep": "tsx tools/budget-sweep.ts",
     "prompts": "tsx tools/build-prompts.ts",
     "studio": "pnpm --filter @bb/studio dev",

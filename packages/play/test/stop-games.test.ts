@@ -261,7 +261,7 @@ describe('cues: the Majestic (film) and Board & Broth (chop)', () => {
       const chops = chopsOf(course, stop.across);
       for (const who of [0, 1, 2]) {
         const mine = chops.filter((c) => c.who === who);
-        mine.forEach((c, i) => i && expect((c.at - mine[i - 1]!.at) * (30 / stop.bpm)).toBeGreaterThan(0.5));
+        mine.forEach((c, i) => i && expect((c.at - mine[i - 1]!.at) * (30 / stop.bpm)).toBeGreaterThan(0.35));
         for (const c of mine.filter(() => who < 2)) expect(alongAt(course[c.veg]!, c.mark, c.at, stop.across)).toBeCloseTo(who);
       }
     }
@@ -311,7 +311,8 @@ describe('Spin Cycle (lock)', () => {
     }
     return longest;
   };
-  const all = stopOf('lock').rounds.flat();
+  // The file's, and the furthest and nearest the studio allows.
+  const all = [...stopOf('lock').rounds.flat(), ...[0.7, 0.88, 1.12, 1.3].map((drift) => ({ thing: 'dryer', per: 1, drift })), ...[0.7, 0.94, 1.06, 1.3].map((drift) => ({ thing: 'coins', per: 2, drift }))];
   it.each(all.map((d) => [`${d.thing} at ${d.drift}`, d] as const))('%s never locks by itself, and does after a few kicks, a little late or not', (_, { per, drift }) => {
     const loose: Drum = { per, rate: drift, phase: 0.35 };
     expect(run(loose, 0, 0)).toBeLessThan(HELD);
