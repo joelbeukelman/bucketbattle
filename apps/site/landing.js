@@ -16,6 +16,8 @@
   const lens = $('lens'), row = $('cast-row');
   const [theirs, yours] = document.querySelectorAll('.bar');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Phones and short windows get no lens (landing.css): no beat lane to play on and no soft-focus canvas to paint.
+  const small = matchMedia('(max-width: 900px), (max-height: 560px)');
   let who = CAST.findIndex((c) => c.id === 'casey'), start = performance.now() / 1000, chosen = false;
 
   // ---------- Sound: off until the visitor asks for it ----------
@@ -87,6 +89,7 @@
     if (note && Math.abs(at - i) * STEP <= WINDOW && note.classList.contains(pad)) note.classList.add('got');
   }
   stage.addEventListener('pointerdown', (e) => {
+    if (small.matches) return;
     if (e.target.closest('a, button, dialog, .call, nav')) return;
     if (e.clientY < innerHeight * .45) return;
     hit(e.clientX < innerWidth / 2 ? 'low' : 'high');
@@ -100,11 +103,15 @@
 
   // ---------- The scene: one video, drawn small into a canvas for the soft focus outside the lens ----------
   let still = null;
+  let painting = false;
   function paintSoft() {
+    if (small.matches) { painting = false; return; }
+    painting = true;
     const src = !sharp.paused && sharp.readyState >= 2 ? sharp : still;
     if (src && (src.complete !== false)) { try { ctx.drawImage(src, 0, 0, soft.width, soft.height); } catch {} }
-    if (!reduce || !sharp.paused) requestAnimationFrame(paintSoft);
+    if (!reduce || !sharp.paused) requestAnimationFrame(paintSoft); else painting = false;
   }
+  small.addEventListener?.('change', () => { if (!small.matches && !painting) requestAnimationFrame(paintSoft); });
   function show(i, byHand, now) {
     if (byHand) chosen = true;
     const c = CAST[i];
