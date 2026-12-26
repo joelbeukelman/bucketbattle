@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-26 — Session 70: Street people built like the shopkeepers
+- User: the NPCs are still low fidelity; the store characters were great, so use them as the base for the city's people.
+- **Sixteen bodies** (ADR-0018, `bodies` in `assets/data/extras.json`), one per age and hairstyle, each a sculpted character like a shopkeeper. The 21 kinds of people keep their colours, things and ages and take the body for their age and hair.
+- **Drawn three ways** by how big someone is on screen: the battle build close up and behind battles, the drummers' street build on the street, the simple body far off. Colours come from building each body three times (`buildCrowdBody`); bodies are built in a worker the first time they are needed. Shadows now swing with the arms.
+- Studio `#extras` has **Drawn**: Close up, Street, Far off. `?folk=0` in the game draws everyone simple, to compare. Shots: `docs/progress/2026-12-26-extras/`.
+- Cost on the phone tier: 10k to 17k more triangles on the street, 46k more in a battle. The budget sweep matches `main`, where city and bird views were already at the line.
+- Open: frame rate and worker time on a real phone; round hair is a close cut on the full bodies; pushchair, skateboard and backpack are still boxes.
+
 ## 2026-12-25 — Session 69: Ready for the web and the App Store
 - User: find a domain, put a one-screen download page on Squarespace with the legal pages an app needs, then get the game onto the App Store; figure out everything that takes.
 - **Landing page and legal drafts** in `apps/site/` (static HTML in the game's colours and lettering; previewed at `/launch/`). Privacy, terms and support are drafts with highlighted placeholders, for a lawyer to check. Upload assets for Squarespace in `apps/site/squarespace/`, including a draft app icon.

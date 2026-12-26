@@ -2,31 +2,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ExtraDef } from '@bb/schema';
 import { applyCity } from './city-material';
+import type { QualityTier } from '@bb/engine';
+import { bodyFor } from './bodies';
+import { Folk, type FolkSlot } from './folk';
+import { box, EYES, HAIR, ITEMS, LEGS, LIMB, loft, SHOES, SKIN, STYLES, things, TOP, type Item } from './people-parts';
+export { BOARD, ITEMS, STYLES, WEARS, type Item } from './people-parts';
 
 /**
  * Onlookers: hard-faceted little people (C7), all in one draw. One mesh holds a body and every hairstyle; the vertex shader gives each
  * instance its colours, hides the hair it doesn't have, and swings its arms and legs. About 330 triangles each in a battle,
  * half that on the street, where they are 40 pixels tall.
  */
-const SKIN = 0;
-const TOP = 1;
-const LEGS = 2;
-const HAIR = 3;
-const SHOES = 4;
-const EYES = 5;
-/** Something held, pushed or worn: in the person's own `thing` colour (extras, ADR-0017). */
-const THING = 6;
-/** Which part a vertex swings with. */
-const LIMB = { none: 0, armL: 1, armR: 2, legL: 3, legR: 4 };
-export const STYLES = 4;
-/** What a person can have in hand or in front of them; one at a time. 0 is nothing. */
-export const ITEMS = { none: 0, phone: 1, cup: 2, bag: 3, ball: 4, book: 5, cane: 6, balloon: 7, skateboard: 8, stroller: 9 } as const;
-export type Item = keyof typeof ITEMS;
-/** How high a skateboard lifts its rider, in their own metres. */
-export const BOARD = 0.13;
-/** Things worn, as bits: any number at once. */
-export const WEARS = { backpack: 1, glasses: 2, headband: 4 } as const;
-
 const SKINS = ['#f1c8a4', '#dfa47c', '#b57c55', '#8a573a', '#5d3a24'];
 const HAIRS = ['#15110f', '#2b1a14', '#4a2c1a', '#a8642c', '#d8a552', '#8c8c92'];
 const CLOTHES = ['#e5573f', '#f6b91f', '#2fc6b8', '#7a55c7', '#fb7a1e', '#e94fb0', '#2f7fd1', '#8bbf3f', '#f4efe2'];
@@ -43,36 +29,6 @@ function personGeometry(near: boolean) {
     flat.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n }, () => [slot, limb, style]).flat()), 3));
     flat.setAttribute('aKit', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n }, () => [item, wear]).flat()), 2));
     parts.push(flat);
-  };
-  /** Box standing on `y`, its top `taper` times as wide. Undersides are never seen. */
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, taper = 1) => {
-    const g = new THREE.BoxGeometry(w, h, d);
-    const p = g.attributes.position!;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, p.getX(i) * taper, p.getY(i), p.getZ(i) * taper);
-    const idx = Array.from(g.index!.array);
-    g.setIndex([...idx.slice(0, 18), ...idx.slice(24)]);
-    g.clearGroups();
-    return g.translate(x, y + h / 2, z);
-  };
-  /** Rings of `seg` corners, each [height, half width, half depth, forward]: the same lofted look as the cast. */
-  const loft = (rings: [number, number, number, number?][], seg: number, x = 0, turn = Math.PI / seg) => {
-    const at = ([y, w, d, z = 0]: [number, number, number, number?], i: number) => {
-      const t = turn + (i / seg) * Math.PI * 2;
-      return [x + Math.sin(t) * w, y, z + Math.cos(t) * d];
-    };
-    const v: number[] = [];
-    for (let r = 0; r + 1 < rings.length; r++)
-      for (let i = 0; i < seg; i++) {
-        const [p, q, u, w] = [at(rings[r]!, i), at(rings[r]!, i + 1), at(rings[r + 1]!, i + 1), at(rings[r + 1]!, i)];
-        v.push(...p, ...q, ...u, ...p, ...u, ...w);
-      }
-    const top = rings.at(-1)!;
-    for (let i = 1; i + 1 < seg; i++) v.push(...at(top, 0), ...at(top, i), ...at(top, i + 1));
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((v.length / 3) * 2), 2));
-    g.computeVertexNormals();
-    return g;
   };
   if (near) {
     for (const s of [1, -1]) {
@@ -107,102 +63,64 @@ function personGeometry(near: boolean) {
     add(new THREE.IcosahedronGeometry(0.33, 0).scale(1, 0.85, 1).translate(0, 1.62, -0.07), HAIR, LIMB.none, 2);
     add(box(0.34, 0.035, 0.24, 0, 1.51, 0.25, 0.85), HAIR, LIMB.none, 3);
   }
-  things(add, box, loft, near);
+  things(add, near);
   const g = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   return g;
 }
 
-type Add = (g: THREE.BufferGeometry, slot: number, limb?: number, style?: number, item?: number, wear?: number) => void;
-type Box = (w: number, h: number, d: number, x: number, y: number, z: number, taper?: number) => THREE.BufferGeometry;
-type Loft = (rings: [number, number, number, number?][], seg: number, x?: number, turn?: number) => THREE.BufferGeometry;
-/**
- * Everything a person can carry or wear (ADR-0017), drawn where the right hand is with the arm hanging down (x -0.28, y 0.6), so it
- * swings with that arm. A pushchair and a skateboard go with the body instead.
- */
-function things(add: Add, box: Box, loft: Loft, near: boolean) {
-  const R = LIMB.armR;
-  const seg = near ? 6 : 4;
-  const hand = (g: THREE.BufferGeometry, item: number, slot = THING) => add(g, slot, R, 0, item);
-  hand(box(0.06, 0.1, 0.014, -0.28, 0.53, 0.07), ITEMS.phone);
-  hand(box(0.045, 0.08, 0.004, -0.28, 0.54, 0.079), ITEMS.phone, EYES);
-  hand(loft([[0.52, 0.03, 0.03, 0.07], [0.63, 0.038, 0.038, 0.07]], seg, -0.29), ITEMS.cup);
-  hand(box(0.2, 0.24, 0.1, -0.31, 0.28, 0.02, 0.92), ITEMS.bag);
-  hand(box(0.012, 0.08, 0.012, -0.36, 0.52, 0.02), ITEMS.bag, EYES);
-  hand(box(0.012, 0.08, 0.012, -0.26, 0.52, 0.02), ITEMS.bag, EYES);
-  hand(new THREE.IcosahedronGeometry(0.11, near ? 1 : 0).translate(-0.3, 0.5, 0.13), ITEMS.ball);
-  hand(box(0.15, 0.21, 0.035, -0.27, 0.5, 0.09), ITEMS.book);
-  hand(box(0.025, 0.6, 0.025, -0.3, 0, 0.06), ITEMS.cane);
-  hand(box(0.025, 0.025, 0.11, -0.3, 0.6, 0.03), ITEMS.cane);
-  hand(box(0.006, 1.05, 0.006, -0.3, 0.6, 0.02), ITEMS.balloon, EYES);
-  hand(new THREE.IcosahedronGeometry(0.17, near ? 1 : 0).scale(1, 1.18, 1).translate(-0.3, 1.82, 0.02), ITEMS.balloon);
-  // Under the feet: deck and wheels.
-  // Below the feet: whoever rides one is lifted by BOARD.
-  add(box(0.22, 0.03, 0.78, 0, -0.08, 0.04), THING, LIMB.none, 0, ITEMS.skateboard);
-  for (const [x, z] of [[0.07, 0.3], [-0.07, 0.3], [0.07, -0.22], [-0.07, -0.22]]) add(box(0.04, 0.05, 0.05, x!, -BOARD, z!), EYES, LIMB.none, 0, ITEMS.skateboard);
-  // A pushchair ahead of them, its handle where both hands are with the arms held out.
-  add(box(0.36, 0.3, 0.42, 0, 0.26, 0.86, 0.95), THING, LIMB.none, 0, ITEMS.stroller);
-  add(box(0.38, 0.26, 0.3, 0, 0.56, 0.95, 0.7), THING, LIMB.none, 0, ITEMS.stroller);
-  add(box(0.4, 0.03, 0.03, 0, 0.9, 0.48), EYES, LIMB.none, 0, ITEMS.stroller);
-  for (const x of [0.17, -0.17]) {
-    // From the handle down to the back of the seat.
-    add(box(0.025, 0.56, 0.025, 0, -0.28, 0).rotateX(-0.42).translate(x, 0.65, 0.6), EYES, LIMB.none, 0, ITEMS.stroller);
-    for (const z of [0.68, 1.04]) add(box(0.04, 0.14, 0.14, x, 0, z), EYES, LIMB.none, 0, ITEMS.stroller);
-  }
-  // Worn.
-  add(box(0.3, 0.34, 0.14, 0, 0.76, -0.21, 0.9), THING, LIMB.none, 0, 0, WEARS.backpack);
-  add(box(0.3, 0.035, 0.02, 0, 1.4, 0.215), EYES, LIMB.none, 0, 0, WEARS.glasses);
-  add(loft([[1.45, 0.218, 0.208, -0.005], [1.5, 0.216, 0.206, -0.008]], seg + 2), THING, LIMB.none, 0, 0, WEARS.headband);
-}
+const DECLARE = `
+  attribute vec3 aPart;
+  attribute vec2 aKit;
+  /** What they have (ITEMS), what they wear (WEARS bits), how big the head is for their size, how far they stoop. */
+  attribute vec4 aGear;
+  attribute vec3 aThing;
+  attribute vec3 aSkin;
+  attribute vec3 aTop;
+  attribute vec3 aLegs;
+  attribute vec3 aHair;
+  /** Left arm, right arm, legs, hairstyle. */
+  attribute vec4 aMove;
+  varying vec3 vTint;`;
+const MOVE = `
+  {
+    float slot = aPart.x;
+    vTint = slot < 0.5 ? aSkin : slot < 1.5 ? aTop : slot < 2.5 ? aLegs : slot < 3.5 ? aHair : slot < 4.5 ? vec3(0.75, 0.72, 0.66) : slot < 5.5 ? vec3(0.012) : aThing;
+    if (aPart.z > 0.5 && abs(aPart.z - aMove.w) > 0.5) transformed = vec3(0.0, 1.3, 0.0);
+    // Things they don't have fold away inside the body.
+    if (aKit.x > 0.5 && abs(aKit.x - aGear.x) > 0.5) transformed = vec3(0.0, 1.0, 0.0);
+    if (aKit.y > 0.5 && mod(floor(aGear.y / aKit.y), 2.0) < 0.5) transformed = vec3(0.0, 1.0, 0.0);
+    // A child's head is big for their size.
+    if (aKit.x < 0.5 && aPart.y < 0.5 && transformed.y > 1.15) transformed = vec3(0.0, 1.17, 0.0) + (transformed - vec3(0.0, 1.17, 0.0)) * abs(aGear.z);
+    float limb = aPart.y;
+    if (limb > 0.5) {
+      float a = limb < 1.5 ? aMove.x : limb < 2.5 ? aMove.y : limb < 3.5 ? aMove.z : -aMove.z;
+      float pivot = limb < 2.5 ? 1.1 : 0.64;
+      float y = transformed.y - pivot;
+      float z = transformed.z;
+      transformed.y = pivot + y * cos(a) - z * sin(a);
+      transformed.z = y * sin(a) + z * cos(a);
+      // Raised arms open out a little.
+      if (limb < 2.5) transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.16;
+    }
+    // An elder's shoulders come forward a little, from the hips.
+    if (aGear.w > 0.0 && transformed.y > 0.64 && (limb < 2.5 || limb > 4.5)) {
+      float y = transformed.y - 0.64;
+      float z = transformed.z;
+      transformed.y = 0.64 + y * cos(aGear.w) - z * sin(aGear.w);
+      transformed.z = y * sin(aGear.w) + z * cos(aGear.w);
+    }
+  }`;
 
 const material = () => {
   const m = applyCity(new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, side: THREE.FrontSide }));
   const city = m.onBeforeCompile;
   m.onBeforeCompile = (shader, gl) => {
     city(shader, gl);
+    // Someone drawn with a full body only casts their shadow from here: a head size below 0 says so.
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-        attribute vec3 aPart;
-        attribute vec2 aKit;
-        /** What they have (ITEMS), what they wear (WEARS bits), how big the head is for their size, how far they stoop. */
-        attribute vec4 aGear;
-        attribute vec3 aThing;
-        attribute vec3 aSkin;
-        attribute vec3 aTop;
-        attribute vec3 aLegs;
-        attribute vec3 aHair;
-        /** Left arm, right arm, legs, hairstyle. */
-        attribute vec4 aMove;
-        varying vec3 vTint;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        {
-          float slot = aPart.x;
-          vTint = slot < 0.5 ? aSkin : slot < 1.5 ? aTop : slot < 2.5 ? aLegs : slot < 3.5 ? aHair : slot < 4.5 ? vec3(0.75, 0.72, 0.66) : slot < 5.5 ? vec3(0.012) : aThing;
-          if (aPart.z > 0.5 && abs(aPart.z - aMove.w) > 0.5) transformed = vec3(0.0, 1.3, 0.0);
-          // Things they don't have fold away inside the body.
-          if (aKit.x > 0.5 && abs(aKit.x - aGear.x) > 0.5) transformed = vec3(0.0, 1.0, 0.0);
-          if (aKit.y > 0.5 && mod(floor(aGear.y / aKit.y), 2.0) < 0.5) transformed = vec3(0.0, 1.0, 0.0);
-          // A child's head is big for their size.
-          if (aKit.x < 0.5 && aPart.y < 0.5 && transformed.y > 1.15) transformed = vec3(0.0, 1.17, 0.0) + (transformed - vec3(0.0, 1.17, 0.0)) * aGear.z;
-          float limb = aPart.y;
-          if (limb > 0.5) {
-            float a = limb < 1.5 ? aMove.x : limb < 2.5 ? aMove.y : limb < 3.5 ? aMove.z : -aMove.z;
-            float pivot = limb < 2.5 ? 1.1 : 0.64;
-            float y = transformed.y - pivot;
-            float z = transformed.z;
-            transformed.y = pivot + y * cos(a) - z * sin(a);
-            transformed.z = y * sin(a) + z * cos(a);
-            // Raised arms open out a little.
-            if (limb < 2.5) transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.16;
-          }
-          // An elder's shoulders come forward a little, from the hips.
-          if (aGear.w > 0.0 && transformed.y > 0.64 && (limb < 2.5 || limb > 4.5)) {
-            float y = transformed.y - 0.64;
-            float z = transformed.z;
-            transformed.y = 0.64 + y * cos(aGear.w) - z * sin(aGear.w);
-            transformed.z = y * sin(aGear.w) + z * cos(aGear.w);
-          }
-        }`);
+      .replace('#include <common>', `#include <common>${DECLARE}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${MOVE}\nif (aGear.z < 0.0) transformed = vec3(0.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint;')
@@ -211,6 +129,16 @@ const material = () => {
   };
   m.customProgramCacheKey = () => 'bb-people';
   return m;
+};
+
+/** Everybody's shadow, near or far, from the simple bodies: the shadow pass moves them as the colour pass does. */
+const depthMaterial = () => {
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${DECLARE}`).replace('#include <begin_vertex>', `#include <begin_vertex>${MOVE}`);
+  };
+  depth.customProgramCacheKey = () => 'bb-people-depth';
+  return depth;
 };
 
 const m4 = new THREE.Matrix4();
@@ -241,6 +169,8 @@ export interface Look {
   stoop?: number;
   /** What they are doing (extras.json); plain onlookers have none. */
   activity?: ExtraDef['activity'];
+  /** Which full body they have close up (bodies.ts), or none. */
+  body?: number;
 }
 export function lookOfPerson(seed: number): Look {
   const r = (n: number) => {
@@ -248,7 +178,8 @@ export function lookOfPerson(seed: number): Look {
     return v - Math.floor(v);
   };
   const pick = <T,>(all: T[], n: number) => all[Math.floor(r(n) * all.length)]!;
-  return { skin: pick(SKINS, 1), top: pick(CLOTHES, 2), legs: pick(TROUSERS, 3), hair: pick(HAIRS, 4), style: Math.floor(r(5) * STYLES), size: 0.84 + r(6) * 0.24 };
+  const style = Math.floor(r(5) * STYLES);
+  return { skin: pick(SKINS, 1), top: pick(CLOTHES, 2), legs: pick(TROUSERS, 3), hair: pick(HAIRS, 4), style, size: 0.84 + r(6) * 0.24, body: bodyFor('adult', style) };
 }
 /** Everybody's colours, for the extras that don't bring their own. */
 export const PALETTE = { skins: SKINS, hairs: HAIRS, clothes: CLOTHES, trousers: TROUSERS };
@@ -266,56 +197,183 @@ export interface Stance {
   look: Look;
 }
 
-/** The mesh and its instance data. `begin`, `add` for each person in view, `end`. */
-export class People {
-  readonly mesh: THREE.InstancedMesh;
-  private n = 0;
-  private readonly at: Record<'aSkin' | 'aTop' | 'aLegs' | 'aHair' | 'aMove' | 'aGear' | 'aThing', THREE.InstancedBufferAttribute>;
+/**
+ * How many people get a full body (folk.ts, ADR-0018) and from how big on screen, in CSS pixels from head to toe. `hero` is the battle
+ * build, `map` the street build; everyone else is drawn the simple way.
+ */
+export interface Detail {
+  hero: number;
+  heroPx: number;
+  map: number;
+  mapPx: number;
+  /** Most triangles the full bodies may draw between them. */
+  triangles: number;
+}
+/** On the street most people are 60 to 120 pixels tall and get the drummers' street build; zoomed right in, the nearest few get the battle build. */
+export const STREET_DETAIL: Detail = { hero: 4, heroPx: 150, map: 24, mapPx: 34, triangles: 30_000 };
+/** Behind a battle the crowd is close. */
+export const BATTLE_DETAIL: Detail = { hero: 12, heroPx: 70, map: 40, mapPx: 16, triangles: 90_000 };
+/** No full bodies: the simple people alone, as before. */
+export const NO_DETAIL: Detail = { hero: 0, heroPx: Infinity, map: 0, mapPx: Infinity, triangles: 0 };
+/** How much of the detail each quality tier keeps (F6): slower phones get fewer full bodies, the slowest none of the battle build. */
+const KEEP: Record<QualityTier, { hero: number; map: number }> = { full: { hero: 1, map: 1 }, mood: { hero: 0.5, map: 0.8 }, clean: { hero: 0, map: 0.5 } };
+/** `?folk=0` draws everyone the simple way, to compare. */
+const SIMPLE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('folk') === '0';
 
-  constructor(private readonly most: number, near: boolean) {
+type Instanced = 'aSkin' | 'aTop' | 'aLegs' | 'aHair' | 'aMove' | 'aGear' | 'aThing';
+type Slot = { mesh: THREE.InstancedMesh; at: Record<Instanced, THREE.InstancedBufferAttribute>; i: number };
+
+/** One person into one instance: where they are, their colours, what they hold and how their limbs swing. */
+function write({ mesh, at, i }: Slot, { x, y, z, heading, armL, armR, legs, look }: Stance, size: number, shadowOnly = false) {
+  mesh.setMatrixAt(i, m4.compose(p3.set(x, y, z), q.setFromEuler(e3.set(0, heading, 0)), s3.setScalar(size)));
+  const paint = (a: THREE.InstancedBufferAttribute, color: string) => {
+    c.set(color);
+    a.setXYZ(i, c.r, c.g, c.b);
+  };
+  paint(at.aSkin, look.skin);
+  paint(at.aTop, look.top);
+  paint(at.aLegs, look.legs);
+  // A cap is as bright as a shirt.
+  paint(at.aHair, look.style === 3 ? look.top : look.hair);
+  at.aMove.setXYZW(i, armL, armR, legs, look.style);
+  paint(at.aThing, look.thing ?? look.top);
+  at.aGear.setXYZW(i, ITEMS[look.item ?? 'none'], look.wear ?? 0, (look.head ?? 1) * (shadowOnly ? -1 : 1), look.stoop ?? 0);
+}
+
+/** The same for a full body (folk.ts), which packs what it has and wears in with its colours. */
+function writeFolk({ mesh, at, i }: FolkSlot, { x, y, z, heading, armL, armR, legs, look }: Stance, size: number) {
+  mesh.setMatrixAt(i, m4.compose(p3.set(x, y, z), q.setFromEuler(e3.set(0, heading, 0)), s3.setScalar(size)));
+  c.set(look.skin);
+  at.aSkin.setXYZW(i, c.r, c.g, c.b, look.wear ?? 0);
+  c.set(look.top);
+  at.aTop.setXYZW(i, c.r, c.g, c.b, ITEMS[look.item ?? 'none']);
+  for (const [a, color] of [[at.aLegs, look.legs], [at.aHair, look.hair], [at.aThing, look.thing ?? look.top]] as const) {
+    c.set(color);
+    a.setXYZ(i, c.r, c.g, c.b);
+  }
+  at.aMove.setXYZW(i, armL, armR, legs, look.stoop ?? 0);
+}
+
+const eye = new THREE.Vector3();
+const sphere = new THREE.Sphere();
+
+/**
+ * Everyone who is drawn: full bodies for whoever is big on screen, the simple mesh for the rest, and everybody's shadow from the
+ * simple mesh. `begin`, `add` for each person in view, `end`. Add `object` to the scene.
+ */
+export class People {
+  readonly object = new THREE.Group();
+  /** The simple people. */
+  readonly mesh: THREE.InstancedMesh;
+  private readonly folk: Folk;
+  private readonly at: Record<Instanced, THREE.InstancedBufferAttribute>;
+  private readonly crowd: Stance[] = [];
+  /** Who has a full body this frame. */
+  private readonly full: boolean[] = [];
+  private readonly order: number[] = [];
+  /** The camera, set by `view`: where it is, and how many pixels a metre is at one metre away. */
+  private readonly from = new THREE.Vector3(0, 1e6, 0);
+  private pxPerMetre = 0;
+  /** What the camera sees: nobody out of view needs a full body. */
+  private readonly frustum = new THREE.Frustum();
+  private framed = false;
+  private tier: QualityTier = 'full';
+
+  constructor(private readonly most: number, near: boolean, private readonly detail: Detail = near ? BATTLE_DETAIL : STREET_DETAIL) {
     const g = personGeometry(near);
-    const attribute = (size: number) => {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size);
-      a.setUsage(THREE.DynamicDrawUsage);
-      return a;
+    const attributes = () => {
+      const attribute = (size: number) => {
+        const a = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size);
+        a.setUsage(THREE.DynamicDrawUsage);
+        return a;
+      };
+      return { aSkin: attribute(3), aTop: attribute(3), aLegs: attribute(3), aHair: attribute(3), aMove: attribute(4), aGear: attribute(4), aThing: attribute(3) };
     };
-    this.at = { aSkin: attribute(3), aTop: attribute(3), aLegs: attribute(3), aHair: attribute(3), aMove: attribute(4), aGear: attribute(4), aThing: attribute(3) };
+    this.at = attributes();
     for (const [k, a] of Object.entries(this.at)) g.setAttribute(k, a);
     this.mesh = new THREE.InstancedMesh(g, material(), most);
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.receiveShadow = true;
     this.mesh.count = 0;
+    this.mesh.customDepthMaterial = depthMaterial();
+    this.mesh.castShadow = true;
+    this.folk = new Folk(Math.max(detail.hero, detail.map, 1));
+    this.object.add(this.mesh, this.folk.group);
+  }
+  /** Whether everybody casts a shadow. */
+  set shadows(on: boolean) {
+    this.mesh.castShadow = on;
+  }
+  /** The camera they are seen from, the canvas's height in CSS pixels, and the quality tier: full bodies go to whoever looks big from there. */
+  view(camera: THREE.Camera, height: number, tier: QualityTier = 'full') {
+    this.tier = tier;
+    camera.getWorldPosition(this.from);
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.framed = true;
+    const fov = camera instanceof THREE.PerspectiveCamera ? camera.getEffectiveFOV() : 30;
+    this.pxPerMetre = height / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
   }
   begin() {
-    this.n = 0;
+    this.crowd.length = 0;
   }
-  add({ x, y, z, heading, scale, armL, armR, legs, look }: Stance) {
-    if (this.n >= this.most || scale <= 0.01) return;
-    const i = this.n++;
-    this.mesh.setMatrixAt(i, m4.compose(p3.set(x, y, z), q.setFromEuler(e3.set(0, heading, 0)), s3.setScalar(scale * look.size)));
-    const paint = (a: THREE.InstancedBufferAttribute, color: string) => {
-      c.set(color);
-      a.setXYZ(i, c.r, c.g, c.b);
-    };
-    paint(this.at.aSkin, look.skin);
-    paint(this.at.aTop, look.top);
-    paint(this.at.aLegs, look.legs);
-    // A cap is as bright as a shirt.
-    paint(this.at.aHair, look.style === 3 ? look.top : look.hair);
-    this.at.aMove.setXYZW(i, armL, armR, legs, look.style);
-    paint(this.at.aThing, look.thing ?? look.top);
-    this.at.aGear.setXYZW(i, ITEMS[look.item ?? 'none'], look.wear ?? 0, look.head ?? 1, look.stoop ?? 0);
+  add(stance: Stance) {
+    if (this.crowd.length < this.most && stance.scale > 0.01) this.crowd.push(stance);
   }
   end() {
-    this.mesh.count = this.n;
-    this.mesh.visible = this.n > 0;
+    const { crowd, full, order, detail, folk } = this;
+    folk.begin();
+    full.length = 0;
+    order.length = 0;
+    // Nearest first. The size on screen is the person's height over their distance.
+    const px = (s: Stance) => {
+      eye.set(s.x, s.y + 1, s.z);
+      if (this.framed && !this.frustum.intersectsSphere(sphere.set(eye, 1.4 * s.scale * s.look.size))) return 0;
+      return (this.pxPerMetre * 1.7 * s.scale * s.look.size) / Math.max(0.5, eye.distanceTo(this.from));
+    };
+    const sizes = crowd.map(px);
+    for (let i = 0; i < crowd.length; i++) order.push(i);
+    order.sort((a, b) => sizes[b]! - sizes[a]!);
+    const keep = KEEP[this.tier];
+    let hero = SIMPLE ? 0 : Math.round(detail.hero * keep.hero);
+    let map = SIMPLE ? 0 : Math.round(detail.map * keep.map);
+    let triangles = detail.triangles * keep.map;
+    for (const i of order) {
+      const s = crowd[i]!;
+      const body = s.look.body ?? -1;
+      const tier = body < 0 ? null : hero > 0 && sizes[i]! >= detail.heroPx ? 'hero' : map > 0 && sizes[i]! >= detail.mapPx ? 'map' : null;
+      // Until a body is built, or when there are not enough triangles left for it, the street build stands in for the battle build,
+      // and the simple one for both.
+      const can = (t: 'hero' | 'map') => folk.eyes(body, t) !== null && folk.triangles(body, t) <= triangles;
+      const fits = tier && (can(tier) ? tier : tier === 'hero' && map > 0 && can('map') ? 'map' : null);
+      const slot = fits && folk.slot(body, fits);
+      if (!slot || !fits) continue;
+      full[i] = true;
+      triangles -= folk.triangles(body, fits);
+      if (fits === 'hero') hero--;
+      else map--;
+      // The same height as the simple body would have, measured to the eyes.
+      const eyes = 1.17 + 0.23 * (s.look.head ?? 1);
+      writeFolk(slot, s, s.scale * s.look.size * (eyes / folk.eyes(body, fits)!));
+    }
+    // Everyone goes in the simple mesh, for the shadows; whoever has a full body shows only there.
+    for (let i = 0; i < crowd.length; i++) write({ mesh: this.mesh, at: this.at, i }, crowd[i]!, crowd[i]!.scale * crowd[i]!.look.size, !!full[i]);
+    this.mesh.count = crowd.length;
+    this.mesh.visible = crowd.length > 0;
     this.mesh.instanceMatrix.needsUpdate = true;
     for (const a of Object.values(this.at)) a.needsUpdate = true;
+    folk.end();
+  }
+  /** Triangles drawn this frame by the full bodies. */
+  get detailTriangles() {
+    return this.folk.drawn;
   }
   dispose() {
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
+    this.mesh.customDepthMaterial?.dispose();
     // Not `mesh.dispose()`: React Three Fiber blanks that on objects it doesn't own.
     THREE.InstancedMesh.prototype.dispose.call(this.mesh);
+    this.folk.dispose();
   }
 }
