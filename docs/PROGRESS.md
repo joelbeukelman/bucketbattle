@@ -27,7 +27,7 @@ See `docs/ARCHITECTURE.md` §9.
 - **Capacitor 8** in `apps/game` (`capacitor.config.ts`, Xcode project in `apps/game/ios`, Swift Package Manager, no CocoaPods). Loop: `pnpm ios` (build and copy into the app), then `pnpm ios:open` on a Mac with Xcode 26.
 - **Saves that survive** (`packages/play/src/device-storage.ts`): saves, headphone delay and radio station still read localStorage, but in the app every write is copied to the phone's own settings store (`@capacitor/preferences`) and put back before the game loads (`apps/game/src/device.ts`). The web game is unchanged.
 - Defaults Claude picked, each a one-line change: bundle ID `com.underscorefinal.bucketbattle` (can't change once the app exists in App Store Connect), iPhone only, portrait and landscape, sound plays on silent (`.playback` in `AppDelegate.swift`), status bar hidden, version 1.0.0 build 1, draft bucket icon, launch screen in the game's paper colour, privacy manifest saying nothing is collected or tracked.
-- Not built on a Mac or run on a phone yet: nothing here has been compiled by Xcode.
+- Joel built it on his Mac and ran it on an iPhone 16 (and the simulator): it opened, but loading and the curtain between places were slow and jerky. Changes: the curtain now lifts only once every shader is compiled (`compileAsync`) and frames run smoothly (at most 4 s), panels are solid in the app (no blur over the 3D), and the app's saves are restored before any game code reads them (`device.ts` no longer loads the whole `@bb/play`). Not yet seen on the phone again.
 - Open: Joel's Apple Developer enrolment and a Mac (or a hosted Mac build service); the rest of `IOS-LAUNCH.md` §0.
 
 ## 2026-12-25 — Session 69: Ready for the web and the App Store

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { KEPT_KEYS, mirrorKept } from '@bb/play';
+// Straight from the file, not '@bb/play': loading the whole game here would read the saves before they are put back.
+import { KEPT_KEYS, mirrorKept } from '@bb/play/src/device-storage';
 
 /**
  * Runs before the game loads. On the web it does nothing. In the iPhone app it makes the device's own settings
