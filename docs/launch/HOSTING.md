@@ -18,7 +18,7 @@ Values as Vercel recommended on 2026-12-25 (`get_domain_config`):
 Delete Squarespace's default records first (the four `@` A records 198.185.159.144/145 and 198.49.23.144/145, and `www` CNAME `ext-sq.squarespace.com`), usually shown as the "Squarespace Defaults" preset. Vercel issues the HTTPS certificate by itself once the records resolve (`.app` needs HTTPS).
 
 ## Later
-- `play.bucketbattle.app` for the public web game: add it to the `bucketbattle` project, open the sign-in lock (`middleware.js` OPEN or no lock), and add a `play` CNAME in Squarespace.
+- `play.bucketbattle.app` is the public web game, linked from the landing page's **Play on the web** button. `middleware.js` opens the sign-in lock on that host only, and keeps `/studio/` locked there; `bucketbattle.binary.bklmn.xyz` stays fully locked. To go live: add `play.bucketbattle.app` to the `bucketbattle` Vercel project and add the `play` CNAME it asks for in Squarespace.
 - Smart App Banner: add `<meta name="apple-itunes-app" content="app-id=…">` to `apps/site/index.html` at launch.
 
 ## Legal pages (filled in 2026-12-25)
