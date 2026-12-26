@@ -7,6 +7,8 @@
     "dev": "pnpm --filter @bb/game dev",
     "build": "pnpm --filter @bb/game build",
     "build:site": "pnpm build && pnpm --filter @bb/studio build --base=/studio/ --outDir ../game/dist/studio --emptyOutDir && cp -r apps/site apps/game/dist/launch",
+    "ios": "pnpm build && pnpm --filter @bb/game exec cap sync ios",
+    "ios:open": "pnpm --filter @bb/game exec cap open ios",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "validate:worlds": "tsx tools/validate-worlds.ts",

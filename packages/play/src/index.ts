@@ -21,3 +21,4 @@ export { tipsOf } from './purse';
 export { People, type Look, type Stance } from './scene/people';
 export { Pets, lookOfPet, type PetLook, type PetStance } from './scene/pets';
 export { EXTRAS, lookOfExtra, armsFor, PACE } from './scene/extras';
+export { KEPT_KEYS, mirrorKept } from './device-storage';

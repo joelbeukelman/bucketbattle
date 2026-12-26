@@ -3,6 +3,7 @@ import { CharacterDef } from '@bb/schema';
 import { isView, type View } from './scene/views';
 import { gearFrom, PLAIN, type Gear } from './career';
 import { EMPTY, purseFrom, type Purse } from './purse';
+import { readKept, writeKept } from './device-storage';
 
 /** Where you were standing, in metres. */
 export interface Spot {
@@ -89,13 +90,7 @@ export function readSaves(raw: string | null, old: string | null, now = Date.now
   return { games, characters, draft: look(all.draft), muted: all.muted === true, view: isView(all.view) ? all.view : 'city' };
 }
 
-const stored = (key: string) => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
+const stored = readKept;
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 interface SavesStore extends Saves {
@@ -119,12 +114,7 @@ interface SavesStore extends Saves {
 export const useSaves = create<SavesStore>((set, get) => {
   const save = (change: Partial<Saves>) => {
     const { games, characters, draft, muted, view } = { ...get(), ...change };
-    let kept = true;
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ games, characters, draft, muted, view }));
-    } catch {
-      kept = false;
-    }
+    const kept = writeKept(SAVE_KEY, JSON.stringify({ games, characters, draft, muted, view }));
     set({ ...change, kept });
   };
   return {

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { City } from './scene/City';
 import { Player } from './scene/Player';
@@ -252,11 +252,33 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
   );
 }
 
-/** Tells once the first frames are on screen: the first compiles every shader. */
+/** Seconds: past this, a slow phone gets its picture anyway (the curtain's own limit is longer). */
+const SETTLE_LIMIT = 4;
+/**
+ * Tells once the place is really ready to show: every shader compiled (in the background where the browser can,
+ * so a phone doesn't freeze), then a few smooth frames in a row, so the curtain lifts on a picture that moves
+ * instead of one still catching up.
+ */
 export function Drawn({ onReady }: { onReady: () => void }) {
-  const frames = useRef(0);
-  useFrame(() => {
-    if (++frames.current === 3) onReady();
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const at = useRef({ frames: 0, time: 0, smooth: 0, compiled: false, asked: false, told: false });
+  useFrame((_, dt) => {
+    const a = at.current;
+    if (a.told) return;
+    a.frames++;
+    a.time += dt;
+    // After the first frame everything in the place exists, so this compiles all of it at once.
+    if (!a.asked) {
+      a.asked = true;
+      void gl.compileAsync(scene, camera).catch(() => {}).finally(() => void (a.compiled = true));
+    }
+    a.smooth = dt < 1 / 24 ? a.smooth + 1 : 0;
+    if ((a.compiled && a.frames >= 3 && a.smooth >= 4) || a.time > SETTLE_LIMIT) {
+      a.told = true;
+      onReady();
+    }
   });
   return null;
 }

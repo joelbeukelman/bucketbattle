@@ -2,3 +2,7 @@
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #d9d4ca; }
 /* On an iPhone or iPad, 1rem is the text size chosen in Settings (17 px as it comes). */
 @supports (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
+/* The iPhone app: no long-press menus, text selection or tap flashes anywhere (device.ts adds the class). */
+.native-app, .native-app * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.native-app body { overscroll-behavior: none; }
+.native-app input, .native-app textarea { -webkit-user-select: text; user-select: text; }
