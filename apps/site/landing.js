@@ -121,7 +121,7 @@
       still = new Image(); still.src = `img/pov-${c.id}.jpg`;
       sharp.poster = still.src;
       if (HAS_VIDEO.has(c.id) && !reduce) { sharp.src = `video/pov-${c.id}.mp4`; sharp.play().catch(() => {}); } else { sharp.removeAttribute('src'); sharp.load(); }
-      $('name').textContent = c.name; $('style').textContent = c.style; $('cast-name').textContent = c.name;
+      $('name').textContent = c.name; $('style').textContent = c.style;
       row.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
       draw(); if (soundOn()) setSound(true);
       start = performance.now() / 1000; lastStep = -1; lastCycle = -1;
@@ -135,7 +135,6 @@
 
   // ---------- Dialog ----------
   document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => $(b.dataset.open).showModal()));
-  document.querySelector('a[href="#cast"]').addEventListener('click', (e) => { e.preventDefault(); row.querySelector('[aria-pressed=true]').focus(); });
 
   show(who, false, true);
   requestAnimationFrame(paintSoft);

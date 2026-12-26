@@ -22,7 +22,7 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-26 — Session 71: Soft, rounded characters
+## 2026-12-26 — Session 72: Soft, rounded characters
 - User: up the detail and character style across all characters and extras, polishing the 3D style and moving away from the angular edges; five inspiration sheets attached. Theme and outfits stay.
 - **C7 turned round** (ADR-0019): soft shading for everyone, made once at the merge (`smoothNormals`). Edges sharper than 58° stay sharp; colours stay per facet, so prints keep their lines.
 - Faces rounder (20-sided head, rounder sections), warm cheeks, rounder ears and beard. Jitter and colour speckle cut to 30%.
@@ -31,6 +31,14 @@ See `docs/ARCHITECTURE.md` §9.
 - Cost: battle builds about 1,800 to 2,600 triangles more (hero budget 15k to 17k), street builds unchanged, street people close up up to about 9.7k (budget 10k), pets about 1,500.
 - Tried and dropped: splitting curved triangles further (PN triangles). It cost 4k to 5k triangles a character, showed little at game size, and pushed sock stripes and other things laid on the cloth under the surface.
 - Open: frame rate on a real phone; freckles and cloth texture if the user wants more detail.
+
+## 2026-12-26 — Session 71: A simpler landing page
+- User: the website's layout is rough and needs to be simplified; run the art-department against it, critique and fix.
+- `art-department` is the index of the 3D craft skills, so it has nothing for a web page; the review went by its order of rules instead (user's words, `VISUAL_PRINCIPLES.md`, our own `visual-review` loop) with screenshots at 1440, 1280, 1024, phone and phone landscape.
+- Desktop had nine separate groups on one screen, three ways to open How it plays, two Play buttons, the drummer's name over their drum, and muddy soft focus.
+- Now (`apps/site/index.html`, `landing.css`, `landing.js`): wordmark top left, How it plays and sound top right; the pitch on the left and who you're facing on the right, both resting on the frame's bottom edge; the frame holds only the beat lane. The facts, the top Play button, the nav and the city panel are gone (the walk-the-block line moved into How it plays). Soft focus is darker and calmer. Phones keep their layout, with the drummer's style under the name.
+- Open: Play on the web still points at `#play`, a placeholder until the web game opens. Legal pages still use the first version's look (`site.css`).
+- Shots: `docs/progress/2026-12-26-site/`.
 
 ## 2026-12-26 — Session 70: Street people built like the shopkeepers
 - User: the NPCs are still low fidelity; the store characters were great, so use them as the base for the city's people.
