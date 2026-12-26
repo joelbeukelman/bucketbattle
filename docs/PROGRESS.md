@@ -22,6 +22,14 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-26 — Session 71: A simpler landing page
+- User: the website's layout is rough and needs to be simplified; run the art-department against it, critique and fix.
+- `art-department` is the index of the 3D craft skills, so it has nothing for a web page; the review went by its order of rules instead (user's words, `VISUAL_PRINCIPLES.md`, our own `visual-review` loop) with screenshots at 1440, 1280, 1024, phone and phone landscape.
+- Desktop had nine separate groups on one screen, three ways to open How it plays, two Play buttons, the drummer's name over their drum, and muddy soft focus.
+- Now (`apps/site/index.html`, `landing.css`, `landing.js`): wordmark top left, How it plays and sound top right; the pitch on the left and who you're facing on the right, both resting on the frame's bottom edge; the frame holds only the beat lane. The facts, the top Play button, the nav and the city panel are gone (the walk-the-block line moved into How it plays). Soft focus is darker and calmer. Phones keep their layout, with the drummer's style under the name.
+- Open: Play on the web still points at `#play`, a placeholder until the web game opens. Legal pages still use the first version's look (`site.css`).
+- Shots: `docs/progress/2026-12-26-site/`.
+
 ## 2026-12-26 — Session 70: Street people built like the shopkeepers
 - User: the NPCs are still low fidelity; the store characters were great, so use them as the base for the city's people.
 - **Sixteen bodies** (ADR-0018, `bodies` in `assets/data/extras.json`), one per age and hairstyle, each a sculpted character like a shopkeeper. The 21 kinds of people keep their colours, things and ages and take the body for their age and hair.
