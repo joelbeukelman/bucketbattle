@@ -43,7 +43,7 @@ describe('wardrobe', () => {
 
   it('stays in budget with the heaviest thing in every slot, on every body', () => {
     // The street allows the cast 2,000 each because many stand on one map. There is only ever one player, so theirs may cost a little more.
-    for (const [rendition, most] of [['hero', 16_500], ['map', 2_750]] as const) {
+    for (const [rendition, most] of [['hero', 17_000], ['map', 2_750]] as const) {
       const tri = (def: CharacterDef) => cost(def, rendition).triangles;
       let heavy: CharacterDef = { ...pocket, accessories: [], face: { ...pocket.face, lids: 0.72, beard: true } };
       // Hair and hat depend on each other, so they are tried in pairs.
@@ -75,7 +75,7 @@ describe('wardrobe', () => {
         const p = (o as { geometry?: { attributes: { position?: { array: ArrayLike<number> } } } }).geometry?.attributes.position;
         if (p) expect(Array.from(p.array).every(Number.isFinite), `${def.top.kind} ${def.hat.kind}`).toBe(true);
       });
-      expect(built.triangles).toBeLessThanOrEqual(16_500);
+      expect(built.triangles).toBeLessThanOrEqual(17_000);
       expect(built.drawCalls).toBeLessThanOrEqual(8);
       return built.triangles;
     };

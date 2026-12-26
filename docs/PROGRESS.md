@@ -25,9 +25,10 @@ See `docs/ARCHITECTURE.md` §9.
 ## 2026-12-26 — Session 71: Soft, rounded characters
 - User: up the detail and character style across all characters and extras, polishing the 3D style and moving away from the angular edges; five inspiration sheets attached. Theme and outfits stay.
 - **C7 turned round** (ADR-0019): soft shading for everyone, made once at the merge (`smoothNormals`). Edges sharper than 58° stay sharp; colours stay per facet, so prints keep their lines.
-- Faces rounder (20-sided head, rounder sections), warm cheeks, rounder nose, ears, beard and brows. Jitter and colour speckle cut to 30%.
+- Faces rounder (20-sided head, rounder sections), warm cheeks, rounder ears and beard. Jitter and colour speckle cut to 30%.
+- Then the user: "Push harder on the faces and details like eyes nose and mouth". Bigger dark pupils with catchlights, a lash line with a flick, arched tapering brows, a narrower nose with a round rosy tip and wings, smoother lips.
 - Street people carry normals, turned with their limbs in the shader; pets rebuilt from rounded pieces.
-- Cost: battle builds about 1,200 to 1,900 triangles more (hero budget 15k to 16.5k), street builds unchanged, street people close up up to about 9k, pets about 1,500.
+- Cost: battle builds about 1,800 to 2,600 triangles more (hero budget 15k to 17k), street builds unchanged, street people close up up to about 9.7k (budget 10k), pets about 1,500.
 - Tried and dropped: splitting curved triangles further (PN triangles). It cost 4k to 5k triangles a character, showed little at game size, and pushed sock stripes and other things laid on the cloth under the surface.
 - Open: frame rate on a real phone; freckles and cloth texture if the user wants more detail.
 

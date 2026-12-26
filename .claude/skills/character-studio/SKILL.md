@@ -17,7 +17,7 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
   merged, optimized GLB for the game. The game must be able to assemble from JSON alone.
 - Studio viewport uses the **same lighting/material setup as the game** (environment
   data via `@bb/play`, fill light from `packages/engine`) so what you see is what ships.
-- Budgets: hero ≤ 16.5k tris, 1024 px atlas; map ≤ 2k tris, 128 px pixel atlas (nearest); ≤ 60 bones.
+- Budgets: hero ≤ 17k tris, 1024 px atlas; map ≤ 2k tris, 128 px pixel atlas (nearest); ≤ 60 bones.
 - **Soft look is made at the merge (C7, ADR-0019).** Builders still draw forms as lofts and plates; `consolidate` gives every part
   soft normals (`smoothNormals`, edges sharper than 58° stay sharp, plates roll over at 80°). Don't add `flatShading`. Paint stays per
   facet, so keep per-facet colour noise tiny: it reads as speckle on a smooth surface. Image-to-3D results keep their smooth normals.

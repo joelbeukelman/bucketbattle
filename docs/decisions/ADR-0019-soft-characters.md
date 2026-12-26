@@ -16,16 +16,22 @@ Shading happens in one place, so no builder needed rewriting:
 - The materials lose `flatShading`. Loft `jitter` keeps 30% (the hand-cut wobble reads as lumps when soft), per-facet colour noise keeps
   30%, and the per-triangle value noise in `consolidate` became a whisper per part.
 - Faces: the head has 20 sides and 18 rows (was 14 and 9) and its cross-sections are rounder (superellipse power pulled 40% towards a
-  circle); a little warmth on the cheeks; nose, ears and beard rounder and with more sides.
+  circle); warm cheeks; ears and beard rounder and with more sides.
+- Faces, pushed further (user, same day: "Push harder on the faces and details like eyes nose and mouth"): bigger pupils and irises so the
+  eyes read dark, as in the sheets; two catchlights per eye on the same side for both eyes; a lash line along the lid's edge that
+  thickens outwards into a small flick (it was a box); brows are soft arches, full by the nose and pointed at the temple (they were
+  square planks); the nose is narrower with a round rosy ball at the tip and two round wings; the lips have 14 facets across (was 10)
+  and a softer upper lip.
 - Street people (`crowd.ts`, `folk.ts`) carry normals now, turned with their arms, knees, feet and stoop in the shader. Pets
   (`pets.ts`) were rebuilt from rounded pieces: round skull and body, soft muzzle, round paws and eyes, tube legs and tails.
 
 ## Cost
-- Battle build: about 1,200 to 1,900 triangles more per character (the rounder head and the plates' shoulders), 8.9k to 13.7k for the
-  cast and shopkeepers. The heaviest outfit on the heaviest body is about 15,950, so the hero budget is now 16,500 (ARCHITECTURE §7).
+- Battle build: about 1,800 to 2,600 triangles more per character (the rounder head, the plates' shoulders and the face details), 8.1k
+  to 14.3k for the cast and shopkeepers. The heaviest outfit on the heaviest body is about 16,560, so the hero budget is now 17,000
+  (ARCHITECTURE §7).
   Draw calls are unchanged.
 - Street build: unchanged (still under 2k); it gets soft normals only.
-- Street people close up: 6.6k to 9.1k each (budget 9,500), under the same caps on triangles as before.
+- Street people close up: 7.2k to 9.7k each (budget 10,000), under the same caps on triangles as before.
 - Pets: about 1,500 triangles each (was about 200), at most a handful on screen.
 
 ## Tried and dropped

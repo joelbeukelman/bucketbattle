@@ -535,8 +535,8 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
         if (def.face.beard && (v < 0.13 || (side > 1.05 && v < 0.42))) return shade(hair, (noise(row, col, 9) - 0.5) * 0.006);
         if (v < 0.03) return mix(def.skin, shadow, 0.5);
         // A little warmth on the cheeks, as in the art.
-        const cheek = Math.max(0, 1 - Math.hypot((side - 0.72) / 0.42, (v - 0.3) / 0.13));
-        return mix(def.skin, blush, cheek * 0.22);
+        const cheek = Math.max(0, 1 - Math.hypot((side - 0.7) / 0.48, (v - 0.3) / 0.15));
+        return mix(def.skin, blush, Math.min(1, cheek * 1.3) * 0.3);
       },
     }),
     skin,
@@ -550,7 +550,7 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   ears(d, rig, def.skin, warm);
   eyes(def, d, rig, warm);
 
-  // Nose: a wedge that juts at the tip, flat on top, nostrils in shadow underneath.
+  // Nose: a bridge that juts at the tip, a round ball and wings on it, nostrils in shadow underneath.
   const nz = faceZ(d, m.noseY);
   const big = m.nose;
   const under = mix(warm, '#2a0c08', 0.6);
@@ -558,11 +558,17 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const slim = big / def.body.nose;
   const wide = slim * def.body.nose ** 0.75;
   const N = (y: number, rx: number, out: number, n = 2.7): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * (y < 0.4 ? wide : slim), rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
-  add(head, loft([N(0.262, 0.055, 0.03), N(0.297, 0.112, 0.118), N(0.352, 0.1, 0.142), N(0.412, 0.058, 0.062), N(0.6, 0.05, 0.018), N(0.68, 0.052, 0.004)], {
+  add(head, loft([N(0.262, 0.05, 0.03), N(0.297, 0.09, 0.112), N(0.352, 0.08, 0.13), N(0.412, 0.054, 0.062), N(0.6, 0.048, 0.018), N(0.68, 0.05, 0.004)], {
     segments: 10,
     paint: ({ row, col }) => (row === 0 ? under : row === 1 ? (col === 0 ? shade(warm, 0.03) : warm) : row === 2 ? shade(warm, 0.04) : row === 3 ? mix(def.skin, warm, 0.35) : def.skin),
   }), skin);
   for (const sx of [1, -1]) add(head, lump(h * 0.026 * big, h * 0.017 * big, h * 0.03 * big, { detail: 0 }), mat(mix(under, '#120403', 0.6)), [sx * h * 0.05 * big, h * (m.noseY - 0.037 * big), nz + h * 0.075 * big]);
+  // A soft ball at the tip and two round wings, rosy like the cheeks, so the nose reads as flesh, not a wedge (2026-12-26).
+  const tip = N(0.33, 0.1, 0.136);
+  const ball = h * 0.068 * wide;
+  add(head, lump(ball, ball * 0.86, ball * 0.8, { detail: 1 }), mat(mix(warm, blush, 0.35)), [0, tip.y + ball * 0.05, tip.z! + tip.rz! - ball * 0.62]);
+  const wing = N(0.3, 0.1, 0.1);
+  for (const sx of [1, -1]) add(head, lump(ball * 0.52, ball * 0.5, ball * 0.6, { detail: 1 }), mat(mix(def.skin, warm, 0.7)), [sx * h * 0.072 * wide, wing.y, wing.z! + wing.rz! - ball * 0.75]);
 
   if (def.face.beard || def.face.goatee) {
     // A block on the chin, coming to a point: broad for a beard, a tuft for a goatee.
@@ -608,7 +614,7 @@ function ears(d: Dims, rig: Rig, skinColor: string, warm: string) {
   }
 }
 
-/** Big whites set round the corner of the face, huge pupils cut off by a heavy lid, brows resting on it like planks. */
+/** Big whites set round the corner of the face, huge pupils with a catchlight cut off by a heavy lid and its lash line, soft arched brows. */
 function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
   const head = rig.Head;
   const h = d.headH;
@@ -630,14 +636,21 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     // Tired rim below, white, pupil. The white is a shallow dome, so it still shows from the side.
     put(plate(disc(r * 1.17, r * 1.17, 12, 0.3), r * 0.42, 0.86, r * 0.9), mat(socket), 0, -r * 0.03, 0);
     put(plate(disc(r * 1.04, r * 1.02, 14, cut + 0.08), r * 0.5, 0.86, r * 0.9), mat('#f4f3f1', 'gloss'), 0, 0, 0);
-    const pr = r * (def.face.iris ? 0.42 : 0.74);
-    if (def.face.iris) put(plate(disc(r * 0.7, r * 0.7, 14, THREE.MathUtils.clamp((cut * r + r * 0.08) / (r * 0.7), -0.9, 1)), r * 0.025, 0.97), mat(def.face.iris), -sx * r * 0.13, r * 0.02, r * 0.51, rig[`${side}Eye`]);
+    // Big dark eyes, as in the art (2026-12-26): the pupil (or iris) fills more of the white.
+    const pr = r * (def.face.iris ? 0.44 : 0.8);
+    if (def.face.iris) put(plate(disc(r * 0.76, r * 0.76, 16, THREE.MathUtils.clamp((cut * r + r * 0.08) / (r * 0.76), -0.9, 1)), r * 0.025, 0.97), mat(def.face.iris), -sx * r * 0.13, r * 0.02, r * 0.51, rig[`${side}Eye`]);
     const py = r * 0.02;
-    put(plate(disc(pr, pr, 14, THREE.MathUtils.clamp((cut * r + r * 0.1 - py) / pr, -0.9, 1)), r * 0.035, 0.97), mat('#0a0807'), -sx * r * 0.13, py, r * 0.525, rig[`${side}Eye`]);
+    put(plate(disc(pr, pr, 16, THREE.MathUtils.clamp((cut * r + r * 0.1 - py) / pr, -0.9, 1)), r * 0.035, 0.97), mat('#0a0807'), -sx * r * 0.13, py, r * 0.525, rig[`${side}Eye`]);
+    // A catchlight, on the same side in both eyes as if from one light, so the eyes look wet and alive. The lid hides it when it comes down.
+    const glint = r * 0.15;
+    put(plate(disc(glint, glint * 0.9, 10), r * 0.018, 0.8), mat('#fffaf2', 'gloss'), -sx * r * 0.13 + pr * 0.36, Math.min(py + pr * 0.34, cut * r - glint * 1.2), r * 0.562, rig[`${side}Eye`]);
+    put(plate(disc(glint * 0.45, glint * 0.45, 8), r * 0.018, 0.8), mat('#fffaf2', 'gloss'), -sx * r * 0.13 - pr * 0.3, py - pr * 0.36, r * 0.562, rig[`${side}Eye`]);
     // Upper lid: a skin slab cut dead straight, darker along its edge.
     put(plate(disc(r * 1.16, r * 1.14, 14, Math.min(1, cut + 0.42), cut), r * 0.6, 0.94, r * 0.9), mat(mix(def.skin, warm, 0.25)), 0, 0, 0);
     const half = r * Math.sqrt(Math.max(0.1, 1 - cut * cut)) * 1.06;
-    put(box(half * 2, r * 0.075, r * 0.3), mat(mix(socket, '#1a0806', 0.5)), 0, cut * r, r * 0.46);
+    // Lash line along the lid's edge: thin at the nose, thicker outwards, ending in a small flick.
+    const lash: [number, number][] = [[-half, -r * 0.035], [half * 0.9, -r * 0.065], [half + r * 0.16, r * 0.11], [half * 0.85, r * 0.075], [-half, r * 0.035]];
+    put(plate(sx > 0 ? lash : lash.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.3, 0.85, r * 0.08), mat('#160806'), 0, cut * r, r * 0.32);
     // Moving lids, folded away until a blink or a smile (setFace scales them from their edge).
     const shut = mat(shade(def.skin, -0.02));
     hangLid(rig[`${side}Lid`], ey + cut * r);
@@ -646,9 +659,9 @@ function eyes(def: CharacterDef, d: Dims, rig: Rig, warm: string) {
     put(plate(over, r * 0.6, 0.97), mat(mix(socket, '#1a0806', 0.5)), 0, -r * 0.09, 0, rig[`${side}Lid`]);
     put(plate(over, r * 0.645, 0.92), shut, 0, 0, 0, rig[`${side}Lid`]);
     put(plate(cheekOutline(r), r * 0.6, 0.92), shut, 0, 0, 0, rig[`${side}Cheek`]);
-    // Brow: one plank, square inside, clipped at the temple. The two nearly meet.
-    const plank: [number, number][] = [[-r * 1.56, -r * 0.3], [r * 1.08, -r * 0.25], [r * 1.1, r * 0.12], [r * 0.86, r * 0.32], [-r * 1.5, r * 0.3]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * d.measured!.browGap)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
-    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.95, r * 0.9), mat(def.face.brows), 0, r * cut + rise * 0.66, r * 0.2 - foreheadSlope(d, d.measured!.eyeY + (r * cut + rise * 0.8) / h) * h, rig[`${side}Brow`]);
+    // Brow: a soft arch, full by the nose and tapering to a point at the temple (2026-12-26; it was a square plank). The two nearly meet.
+    const plank: [number, number][] = [[-r * 1.5, -r * 0.28], [-r * 0.6, -r * 0.22], [r * 0.3, -r * 0.12], [r * 1.0, r * 0.0], [r * 1.2, r * 0.12], [r * 0.8, r * 0.3], [0, r * 0.36], [-r * 0.8, r * 0.34], [-r * 1.45, r * 0.24], [-r * 1.56, 0]].map(([x, y]) => [Math.max((x! * h * 0.158) / r, -(ex - h * d.measured!.browGap)), (y! * bh) / r + x! * d.measured!.scowl] as [number, number]);
+    put(plate(sx > 0 ? plank : plank.map(([x, y]) => [-x, y] as [number, number]).reverse(), r * 0.46, 0.88, r * 0.9), mat(def.face.brows), 0, r * cut + rise * 0.66, r * 0.2 - foreheadSlope(d, d.measured!.eyeY + (r * cut + rise * 0.8) / h) * h, rig[`${side}Brow`]);
   }
 }
 

@@ -72,6 +72,11 @@ so Click's bag and Dot's shorts keep their look.
 - The deadpan is a mild frown; the full one is kept for a wince. An open mouth loses the frown and stops short of the chin, and the upper lip lifts where the chin is close (Click).
 - `face.lips` (0.6 to 1.4) sets how full they are, `face.mouth` the resting curve.
 
+## Eyes, brows and nose (2026-12-26, ADR-0019)
+Pupils fill 80% of the eye (irises 76%), with two catchlights on the same side in both eyes. A lash line runs along the lid's edge and
+flicks out at the corner. Brows are soft arches, full by the nose and pointed at the temple. The nose has a round rosy ball at the tip and
+two round wings over a narrower bridge.
+
 ## Eyelids
 
 The moving upper lid hangs from the resting lid's edge (`hangLid`) and closes downwards; the lower one rises from the bottom of the eye and `setFace` narrows it to the eye's width there. From back to front: white, iris, pupil, lids, brow. Keep at least 0.02 of the eye's radius between them, or they flicker.
