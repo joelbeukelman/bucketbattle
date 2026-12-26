@@ -2,6 +2,7 @@ import { ExtrasFile, type ExtraDef, type PetDef } from '@bb/schema';
 import file from '../../../../assets/data/extras.json';
 import { ITEMS, PALETTE, STYLES, WEARS, type Item, type Look } from './people';
 import { lookOfPet, type PetLook } from './pets';
+import { bodyFor } from './bodies';
 
 /** Every kind of person and animal in the city (ADR-0017, `assets/data/extras.json`). */
 export const EXTRAS = ExtrasFile.parse(file);
@@ -17,17 +18,31 @@ function weighted<T extends { weight: number }>(all: readonly T[], k: number): T
   return all.at(-1)!;
 }
 
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hue = ([r, g, b]: number[]) => (Math.atan2(Math.sqrt(3) * (g! - b!), 2 * r! - g! - b!) * 180) / Math.PI;
+/** Close in colour and in hue: an orange tee on tan skin. */
+const near = (a: string, b: string) => {
+  const [x, y] = [rgb(a), rgb(b)];
+  const turn = Math.abs(((hue(x) - hue(y) + 540) % 360) - 180);
+  return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!) < 110 && turn < 30;
+};
+
 /** Someone of this kind, in colours of their own. The same seed is always the same person. */
 export function lookOfExtra(def: ExtraDef, seed: number): Look & { kind: ExtraDef } {
   const r = random(seed);
   const pick = <T,>(all: readonly T[], n: number) => all[Math.floor(r(n) * all.length)]!;
   const size = { child: 0.6 + r(6) * 0.08, teen: 0.84 + r(6) * 0.1, adult: 0.9 + r(6) * 0.18, elder: 0.88 + r(6) * 0.12 }[def.age];
   const style = pick(def.hair ?? Array.from({ length: STYLES }, (_, i) => i), 5);
+  const skin = pick(PALETTE.skins, 1);
+  const tops = def.tops ?? PALETTE.clothes;
+  // A top too close to the skin reads as no top at all: take the next one.
+  let top = pick(tops, 2);
+  for (let k = 0; k < tops.length && near(top, skin); k++) top = tops[(tops.indexOf(top) + 1) % tops.length]!;
   return {
     kind: def,
     activity: def.activity,
-    skin: pick(PALETTE.skins, 1),
-    top: pick(def.tops ?? PALETTE.clothes, 2),
+    skin,
+    top,
     legs: pick(def.legs ?? PALETTE.trousers, 3),
     hair: pick(def.hairColors ?? PALETTE.hairs.slice(0, 5), 4),
     style,
@@ -37,6 +52,7 @@ export function lookOfExtra(def: ExtraDef, seed: number): Look & { kind: ExtraDe
     thing: pick(def.things ?? PALETTE.clothes, 7),
     head: { child: 1.3, teen: 1.07, adult: 1, elder: 1 }[def.age],
     stoop: def.age === 'elder' ? 0.12 + r(8) * 0.08 : 0,
+    body: bodyFor(def.age, style),
   };
 }
 const ITEM_OF: Record<ExtraDef['activity'], Item> = {

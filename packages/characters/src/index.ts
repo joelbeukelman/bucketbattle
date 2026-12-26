@@ -18,6 +18,7 @@ export { restArms } from './arms';
 export { buildStick, STICK_LENGTH, STICK_PARTS, stickMaterial, type StickDetail } from './sticks';
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
+export { buildCrowdBody, LIMBS, type CrowdBody } from './crowd';
 
 export interface BuiltCharacter {
   root: THREE.Group;

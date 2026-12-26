@@ -1,22 +1,25 @@
 import { useState } from 'react';
 import { EXTRAS } from '@bb/play';
-import { Check, Section } from '@bb/ui';
+import { Check, Section, Segmented } from '@bb/ui';
 import { Editor } from '../shared/Editor';
 import { environments } from '../shared/docs';
 import { href } from '../shared/route';
-import { ExtrasView } from './ExtrasView';
+import { ExtrasView, type Build } from './ExtrasView';
 
 const AGES = [['child', 'Children'], ['teen', 'Teens'], ['adult', 'Grown-ups'], ['elder', 'Elders']] as const;
 const DOING: Record<string, string> = {
   watch: 'Stands and listens', phone: 'On their phone', coffee: 'Carries a coffee', shopping: 'Carries shopping', book: 'Reads', ball: 'Holds a ball', balloon: 'Holds a balloon',
   cane: 'Walks with a cane', stroller: 'Pushes a pushchair', skate: 'Rides a skateboard', jog: 'Jogs past', dog: 'Walks a dog',
 };
+/** The three ways a person can be drawn, nearest first (ADR-0018). */
+const BUILDS = [['hero', 'Close up'], ['map', 'Street'], ['simple', 'Far off']] as const;
 const WHERE: Record<string, string> = { corner: 'In the crowd at a corner', street: 'Walking the pavements', walk: 'On a lead', stoop: 'Lying by a door' };
 
 /** The library of extras (ADR-0017): everyone and every animal the city is filled with, from `extras.json`. */
 export function ExtrasPage({ item }: { item: string }) {
   const envs = environments.useAll();
   const [walk, setWalk] = useState(true);
+  const [build, setBuild] = useState<Build>('hero');
   const person = EXTRAS.people.find((p) => p.id === item) ?? null;
   const pet = EXTRAS.pets.find((p) => p.id === item) ?? null;
   const link = (id: string, name: string) => (
@@ -42,8 +45,13 @@ export function ExtrasPage({ item }: { item: string }) {
           </Section>
         </>
       }
-      toolbar={<Check label="Walk" checked={walk} onChange={setWalk} />}
-      stage={<ExtrasView kind={person?.id ?? null} pet={pet?.id ?? null} walk={walk} environment={envs.find((e) => e.id === 'env.city.day') ?? envs[0]!} />}
+      toolbar={
+        <>
+          <Segmented label="Drawn" value={build} options={BUILDS} onChange={setBuild} />
+          <Check label="Walk" checked={walk} onChange={setWalk} />
+        </>
+      }
+      stage={<ExtrasView kind={person?.id ?? null} pet={pet?.id ?? null} walk={walk} build={build} environment={envs.find((e) => e.id === 'env.city.day') ?? envs[0]!} />}
       notes={
         <div className="note-block">
           {person ? (
@@ -80,6 +88,10 @@ export function ExtrasPage({ item }: { item: string }) {
                 the back, with the animals in front of them all.
               </p>
               <p>In the game they fill the crowds at the corners, walk round the blocks with their dogs, and cats lie by the doors. Open the playtest to see them there.</p>
+              <p>
+                <b>Drawn</b> switches between the three ways people are drawn. Close up they have the shopkeepers' build, sixteen bodies for four ages and four hairstyles
+                (<code>bodies</code> in the same file); on the street the drummers' build; far off the simple shape. The game picks by how big someone is on screen.
+              </p>
               <p>To add a kind or change one, describe it in the chat.</p>
             </>
           )}

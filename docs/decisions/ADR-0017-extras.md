@@ -1,5 +1,5 @@
 # ADR-0017: A library of extras
-Status: built 2026-12-25, awaiting user review in the studio (`#extras`) and the playtest.
+Status: built 2026-12-25, awaiting user review in the studio (`#extras`) and the playtest. Close up, people now have full bodies: ADR-0018.
 
 User, 2026-12-25: "all the other npc players are super basic. Can you make a library of extras and add pets and a variety of people
 types across ages and activities."

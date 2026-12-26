@@ -6,6 +6,7 @@ import { stageSpot, type StageSpot } from '../battle/stage-layout';
 import { reducedMotion } from '../battle/transition';
 import type { Performance } from '../battle/BattleStage';
 import { usePlay, type PlacedEncounter } from '../play-world';
+import { useQuality } from '../quality';
 import { live, useGame } from '../store';
 import { applyCity } from './city-material';
 import { cornerOf, CROWD, FOLLOWERS, wakeOf } from './corner';
@@ -54,15 +55,16 @@ function Crowd({ grow = false, at }: { grow?: boolean; /** The battle they are s
   const leads = useMemo(() => leadLines(32), []);
   useEffect(() => () => people.dispose(), [people]);
   useEffect(() => () => (pets.dispose(), leads.dispose()), [pets, leads]);
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     stepCrowd(grow && !useGame.getState().battle, reducedMotion());
     // Zoomed right out they are specks, and their shadows would be a second draw of everyone.
-    people.mesh.castShadow = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    people.shadows = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    people.view(camera, size.height, useQuality.getState().tier);
     drawCrowd(people, pets, leads, at);
   });
   return (
     <>
-      <primitive object={people.mesh} dispose={null} />
+      <primitive object={people.object} dispose={null} />
       <primitive object={pets.mesh} dispose={null} />
       <primitive object={leads.object} dispose={null} />
     </>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CharacterDef } from './character';
 
 const Id = z.string().regex(/^[a-z0-9-]+$/);
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/);
@@ -60,5 +61,19 @@ export const PetDef = z
   .strict();
 export type PetDef = z.infer<typeof PetDef>;
 
-export const ExtrasFile = z.object({ people: z.array(ExtraDef).min(1), pets: z.array(PetDef).min(1) }).strict();
+/**
+ * A body the people in the street are drawn with (ADR-0018): a character like a shopkeeper, for an age and a hairstyle (the numbers in
+ * `hair` above). Its own colours are never seen; each person brings skin, top, trousers and hair of their own.
+ */
+export const ExtraBody = z
+  .object({
+    id: Id,
+    age: ExtraAge,
+    hair: z.number().int().min(0).max(3),
+    character: CharacterDef,
+  })
+  .strict();
+export type ExtraBody = z.infer<typeof ExtraBody>;
+
+export const ExtrasFile = z.object({ people: z.array(ExtraDef).min(1), pets: z.array(PetDef).min(1), bodies: z.array(ExtraBody).default([]) }).strict();
 export type ExtrasFile = z.infer<typeof ExtrasFile>;
