@@ -82,15 +82,16 @@ Format for each principle: **rule** — why — how to check it.
 - **C4 Map rendition = chunky + pixel texture.** About 4–4.5 heads tall, blocky
   meshes, oversized sneakers/headwear, small textures (64–128 px) with nearest
   filtering, no smoothing. (REF-004)
-- **C5 Hero rendition = lanky faceted teen.** About 6–6.5 heads tall, thin limbs,
-  large ears, big dark heavy-lidded eyes, visible flat facets, oversized hats
-  and shoes, patterns painted into textures. (REF-005)
-- **C7 Hard-faceted poly for every character, never smooth.** Kids, adults and NPCs alike:
-  sharp angular low-poly with visible flat facets. No smooth or Pixar-style shading, glossy plastic,
-  or subsurface skin. The rap turnaround (`char-01-rap-*`) is the style anchor. (User decision
-  2026-10-29) — check: facets visible on face, clothes and shoes on the **in-game 3D model**.
-  Concept art may be smoother: Midjourney won't reliably facet faces, so turnarounds are judged on
-  outfit, proportions and consistency, and the faceted look is applied in 3D (low tri count, flat shading).
+- **C5 Hero rendition = lanky soft-shaped teen.** About 6–6.5 heads tall, thin limbs,
+  large ears, big dark heavy-lidded eyes, rounded forms, oversized hats
+  and shoes, patterns painted into textures. (REF-005, the user's inspiration sheets 2026-12-26)
+- **C7 Soft, rounded 3D for every character, keeping the cast's look** (user decision 2026-12-26: "polishing the 3d style
+  and moving away from the angular edges", with the inspiration sheets of stylized kids holding sticks). Kids, adults, street people
+  and pets alike: smooth shading over the same drawn forms, faces and cheeks that turn in curves, edges that roll over instead of
+  breaking. Sharp edges stay only where a real thing has one: a sole, a brim, a cuff, glasses. Colour stays per facet, so prints,
+  plaid and stripes keep their lines. Still not glossy plastic and no subsurface skin; matte, like the sheets. Built once in
+  `consolidate` (`smoothNormals`), so no builder does it by itself.
+  Replaces the 2026-10-29 rule (hard-faceted poly, never smooth). — check: no facets on a face or a sleeve in a battle close-up.
 - **C6 Instruments read at every scale.** Instruments (drums, sticks, buckets) are
   slightly oversized compared with real life and use the character's accent color.
   (REF-004, REF-005)
@@ -139,6 +140,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   on its side the right one. Nothing to read or press lies across the middle of the long side, where the Duo folds. Pictures (the map, the notes) may.
 
 ## Change log
+- 2026-12-26: C7 turned round: soft, rounded 3D instead of hard facets, for the cast, shopkeepers, street people and pets (user, with inspiration images). C5 to match.
 - 2026-12-25: F7 added: rooms at the characters' level of finish (user).
 - 2026-12-25: F8 added: no two rooms share a layout (user).
 - 2026-12-25: U7 added: layouts for iPad and iPhone Duo.

@@ -237,7 +237,7 @@ reference-image overlay, and one-click export to our data formats.
 |---|---|
 | Draw calls on screen | ≤ 150 |
 | Triangles on screen | ≤ 300k |
-| Character (hero / map) | ≤ 15k / ≤ 2k tris, 1 atlas each, ≤ 60 bones |
+| Character (hero / map) | ≤ 17k / ≤ 2k tris, 1 atlas each, ≤ 60 bones (hero was 15k before the softer faces, ADR-0019) |
 | Textures | 1024² atlases, KTX2/Basis compressed |
 | Shadow maps | 1 × 2048, following player |
 | Initial download | ≤ 25 MB, then stream per district |

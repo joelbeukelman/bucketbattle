@@ -8,7 +8,7 @@ self.onmessage = (e: MessageEvent<BodyJob>) => {
   const { key, def, rendition, scale } = e.data;
   try {
     const body = packBody(buildCrowdBody(def as CharacterDef, rendition as Rendition, scale));
-    (self as unknown as Worker).postMessage({ key, body }, [body.position.buffer, body.base.buffer, body.w.buffer, body.limb.buffer]);
+    (self as unknown as Worker).postMessage({ key, body }, [body.position.buffer, body.normal.buffer, body.base.buffer, body.w.buffer, body.limb.buffer]);
   } catch (err) {
     (self as unknown as Worker).postMessage({ key, error: String(err) });
   }

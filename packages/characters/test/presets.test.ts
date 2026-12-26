@@ -46,7 +46,7 @@ describe('ready-made choices', () => {
       }
       for (const [id, ...colors] of o.extras) expect(colors.length, `${o.id} ${id}`).toBe(EXTRAS.find((e) => e.id === id)!.parts.length);
       const def = setOutfit(pocket, o.id);
-      for (const [rendition, most] of [['hero', 15_000], ['map', 2_650]] as const) {
+      for (const [rendition, most] of [['hero', 17_000], ['map', 2_650]] as const) {
         const built = buildCharacter(def, rendition);
         expect(built.triangles, `${o.id} ${rendition}`).toBeLessThanOrEqual(most);
         built.dispose();

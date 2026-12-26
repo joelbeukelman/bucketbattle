@@ -15,7 +15,7 @@ describe('full bodies for the street (ADR-0018)', () => {
 
   it('builds every body in both builds, inside its budget, with colours that come apart', { timeout: 60000 }, () => {
     for (const { id, character } of BODIES)
-      for (const [rendition, most] of [['hero', 9000], ['map', 2000]] as const) {
+      for (const [rendition, most] of [['hero', 10000], ['map', 2000]] as const) {
         const body = buildCrowdBody(character, rendition, rendition === 'map' ? 2 / 1.32 : 1);
         expect(body.triangles, `${id} ${rendition}`).toBeLessThan(most);
         // Standing up, hands at the hips, eyes in the head.

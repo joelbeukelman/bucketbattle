@@ -13,6 +13,7 @@ type V3 = [number, number, number];
 /** A built body as plain arrays and numbers, to cross from the worker. */
 export interface PackedBody {
   position: Float32Array;
+  normal: Float32Array;
   base: Float32Array;
   w: Float32Array;
   limb: Float32Array;
@@ -35,6 +36,7 @@ export function packBody(b: CrowdBody): PackedBody {
   const arr = (name: string) => g.attributes[name]!.array as Float32Array;
   const out: PackedBody = {
     position: arr('position'),
+    normal: arr('normal'),
     base: arr('color'),
     w: arr('aW'),
     limb: arr('aLimb'),
