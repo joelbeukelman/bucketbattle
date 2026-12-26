@@ -18,6 +18,8 @@ export interface PackedBody {
   limb: Float32Array;
   shoulder: [number, number];
   hip: number;
+  knee: [number, number];
+  ankle: [number, number];
   hand: V3;
   arm: V3;
   eyes: V3;
@@ -38,6 +40,8 @@ export function packBody(b: CrowdBody): PackedBody {
     limb: arr('aLimb'),
     shoulder: b.shoulder,
     hip: b.hip,
+    knee: b.knee,
+    ankle: b.ankle,
     hand: b.hands.right.toArray() as V3,
     arm: b.arm.toArray() as V3,
     eyes: b.eyes.toArray() as V3,

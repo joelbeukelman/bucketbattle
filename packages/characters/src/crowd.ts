@@ -13,11 +13,14 @@ import { JOINTS } from './rig';
  * of that colour the vertex took; and a third build does the hair in red. The shader puts any skin, top, trousers and hair back in.
  */
 export interface CrowdBody {
-  /** `position`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aLimb` (limb, and 0 for the thing slot). */
+  /** `position`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aLimb` (limb, and along a leg thigh, shin or foot). */
   geometry: THREE.BufferGeometry;
   /** Where the arms turn (height and depth) and the legs (height), in the units asked for. */
   shoulder: [number, number];
   hip: number;
+  /** Where the knees and ankles bend: height and depth. */
+  knee: [number, number];
+  ankle: [number, number];
   /** Each hand hanging, the middle of the eyes, and the top of the head, hair and hat included. */
   hands: { left: THREE.Vector3; right: THREE.Vector3 };
   eyes: THREE.Vector3;
@@ -37,6 +40,9 @@ export interface CrowdBody {
 
 /** Which part of a person swings with what: the same numbers as the street people's shader. */
 export const LIMBS = { none: 0, armL: 1, armR: 2, legL: 3, legR: 4 } as const;
+
+/** Along a leg: 0 the thigh, 1 the shin, 2 the foot, so a knee and an ankle can bend. */
+const segmentOf = (bone: string) => (/(Left|Right)Leg$/.test(bone) ? 1 : /(Left|Right)Foot$/.test(bone) ? 2 : 0);
 
 const limbOf = (bone: string) =>
   /^Left(Shoulder|Arm|ForeArm|Hand)$/.test(bone) ? LIMBS.armL
@@ -90,7 +96,7 @@ function bake(def: CharacterDef, rendition: Rendition): Baked & { rig: ReturnTyp
       let best = 0;
       let bone = 0;
       if (index && weight) for (let j = 0; j < 4; j++) if (weight.getComponent(i, j) > best) ((best = weight.getComponent(i, j)), (bone = index.getComponent(i, j)));
-      limb.push(limbOf(JOINTS[bone] ?? ''));
+      limb.push(limbOf(JOINTS[bone] ?? ''), segmentOf(JOINTS[bone] ?? ''));
     }
   });
   const rig = built.rig;
@@ -105,6 +111,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
   const firsts = bake(paint(def, '#ff0000', '#00ff00', '#0000ff', K), rendition);
   const hair = bake(paint(def, K, K, K, '#ff0000'), rendition);
   const n = none.position.length / 3;
+  if (none.limb.length !== n * 2) throw new Error(`${def.id}: limbs and points differ`);
   if (firsts.position.length !== none.position.length || hair.position.length !== none.position.length) throw new Error(`${def.id}: builds differ`);
   const w = new Float32Array(n * 4);
   const clamp = (x: number) => Math.min(1.2, Math.max(0, x));
@@ -120,15 +127,15 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(none.color, 3));
   geometry.setAttribute('aW', new THREE.BufferAttribute(w, 4));
-  const limbs = new Float32Array(n * 2);
-  none.limb.forEach((l, i) => (limbs[i * 2] = l));
-  geometry.setAttribute('aLimb', new THREE.BufferAttribute(limbs, 2));
+  geometry.setAttribute('aLimb', new THREE.BufferAttribute(none.limb, 2));
   geometry.computeBoundingBox();
 
   const rig = none.rig;
   const at = (name: (typeof JOINTS)[number]) => rig[name].getWorldPosition(new THREE.Vector3()).multiplyScalar(scale);
   const shoulder = at('LeftArm').add(at('RightArm')).multiplyScalar(0.5);
   const hipY = (at('LeftUpLeg').y + at('RightUpLeg').y) / 2;
+  const knee = at('LeftLeg').add(at('RightLeg')).multiplyScalar(0.5);
+  const ankle = at('LeftFoot').add(at('RightFoot')).multiplyScalar(0.5);
   // A hand: past the wrist by a little.
   const hand = (side: 'Left' | 'Right') => {
     const wrist = at(`${side}Hand`);
@@ -145,7 +152,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
     const [y, z] = [position[i * 3 + 1]!, position[i * 3 + 2]!];
     crown = Math.max(crown, y);
     if (Math.abs(y - eyes.y) < 0.03 * scale) front = Math.max(front, z);
-    if (none.limb[i] === LIMBS.none && y > chestLow && y < shoulder.y) back = Math.min(back, z);
+    if (none.limb[i * 2] === LIMBS.none && y > chestLow && y < shoulder.y) back = Math.min(back, z);
   }
   const bandY = eyes.y + (crown - eyes.y) * 0.32;
   let rx = 0;
@@ -161,6 +168,8 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
     geometry,
     shoulder: [shoulder.y, shoulder.z],
     hip: hipY,
+    knee: [knee.y, knee.z],
+    ankle: [ankle.y, ankle.z],
     hands: { left: hand('Left'), right: hand('Right') },
     eyes,
     crown,

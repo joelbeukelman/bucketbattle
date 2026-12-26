@@ -126,6 +126,7 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) {
     B.set([b.base[i * 3]!, b.base[i * 3 + 1]!, b.base[i * 3 + 2]!, 0], i * 4);
     L[i * 4] = b.limb[i * 2]!;
+    L[i * 4 + 3] = b.limb[i * 2 + 1]!;
   }
   P.set(pos, n * 3);
   B.set(base, n * 4);
@@ -139,22 +140,26 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   return g;
 }
 
-/** Arms swing from the shoulders, legs from the hips; things not had fold away; an elder stoops. Shared by the colour and shadow passes. */
+/** Arms swing from the shoulders, legs from the hips with a bend at the knee; things not had fold away; an elder stoops. */
 export const FOLK_MOVE = `
   {
     // Things they don't have fold away inside the body.
     if (aLimb.y > 0.5 && abs(aLimb.y - aTop.w) > 0.5) transformed = vec3(0.0, uPivot.z, 0.0);
     if (aLimb.z > 0.5 && mod(floor(aSkin.w / aLimb.z), 2.0) < 0.5) transformed = vec3(0.0, uPivot.z, 0.0);
     float limb = aLimb.x;
-    if (limb > 0.5) {
-      float a = limb < 1.5 ? aMove.x : limb < 2.5 ? aMove.y : limb < 3.5 ? aMove.z : -aMove.z;
-      vec2 pivot = limb < 2.5 ? uPivot.xy : vec2(uPivot.z, 0.0);
-      float y = transformed.y - pivot.x;
-      float z = transformed.z - pivot.y;
-      transformed.y = pivot.x + y * cos(a) - z * sin(a);
-      transformed.z = pivot.y + y * sin(a) + z * cos(a);
+    if (limb > 2.5) {
+      // A leg: the thigh swings from the hip, the knee bends as the leg trails behind, and the foot stays near flat.
+      float a = (limb < 3.5 ? aMove.z : -aMove.z) * 0.8;
+      float knee = 0.05 + max(0.0, a) * 1.7;
+      float part = aLimb.w;
+      if (part > 1.5) transformed = turn(transformed, uLeg.zw, -(a + knee) * 0.75);
+      if (part > 0.5) transformed = turn(transformed, uLeg.xy, knee);
+      transformed = turn(transformed, vec2(uPivot.z, 0.0), a);
+    } else if (limb > 0.5) {
+      float a = limb < 1.5 ? aMove.x : aMove.y;
+      transformed = turn(transformed, uPivot.xy, a);
       // Raised arms open out a little.
-      if (limb < 2.5) transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.14;
+      transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.14;
     }
     if (aMove.w > 0.0 && transformed.y > uPivot.z && (limb < 2.5 || limb > 4.5)) {
       float y = transformed.y - uPivot.z;
@@ -164,13 +169,15 @@ export const FOLK_MOVE = `
     }
   }`;
 
-function material(pivot: THREE.Vector3) {
+function material(pivot: THREE.Vector3, leg: THREE.Vector4) {
   const m = applyCity(new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, side: THREE.FrontSide }));
   const city = m.onBeforeCompile;
   const uPivot = { value: pivot };
+  const uLeg = { value: leg };
   m.onBeforeCompile = (shader, gl) => {
     city(shader, gl);
     shader.uniforms.uPivot = uPivot;
+    shader.uniforms.uLeg = uLeg;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         /** The vertex's fixed colour, and how much of the thing colour it takes. */
@@ -189,6 +196,14 @@ function material(pivot: THREE.Vector3) {
         attribute vec4 aMove;
         /** Shoulder height and depth, hip height. */
         uniform vec3 uPivot;
+        /** Knee height and depth, ankle height and depth. */
+        uniform vec4 uLeg;
+        /** Turn a point about a pivot at (height, depth), forward and up negative. */
+        vec3 turn(vec3 p, vec2 at, float a) {
+          float y = p.y - at.x;
+          float z = p.z - at.y;
+          return vec3(p.x, at.x + y * cos(a) - z * sin(a), at.y + y * sin(a) + z * cos(a));
+        }
         varying vec3 vTint;`)
       // Faces are flat-shaded from the screen, so no normals: that leaves room for every attribute within WebGL's 16.
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
@@ -243,7 +258,7 @@ export class Folk {
       g.setAttribute(k, a);
       at[k] = a;
     }
-    const mesh = new THREE.InstancedMesh(g, material(new THREE.Vector3(b.shoulder[0], b.shoulder[1], b.hip)), this.most);
+    const mesh = new THREE.InstancedMesh(g, material(new THREE.Vector3(b.shoulder[0], b.shoulder[1], b.hip), new THREE.Vector4(b.knee[0], b.knee[1], b.ankle[0], b.ankle[1])), this.most);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     mesh.count = 0;
