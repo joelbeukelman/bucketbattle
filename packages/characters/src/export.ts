@@ -25,10 +25,7 @@ export function bakeClip(rig: Rig, pose: Pose, seconds: number): THREE.Animation
 /** Skinned, vertex-coloured GLB with its drum in playing position and `idle` / `walk` / `drum` clips. Feet at the origin, 1 unit = 1 m. */
 export async function exportGlb(def: CharacterDef, rendition: Rendition): Promise<ArrayBuffer> {
   const built = buildCharacter(def, rendition, 'drum');
-  // Facets are a material flag here and glTF has no such flag, so bake them into the normals.
-  built.root.traverse((o) => {
-    if (o instanceof THREE.Mesh) o.geometry.computeVertexNormals();
-  });
+  // The soft normals were made when the parts were merged (`smoothNormals`), so they go out as they are.
   const animations = [bakeClip(built.rig, 'idle', IDLE_LOOP), bakeClip(built.rig, 'walk', WALK_LOOP), ...(def.instrument.kind === 'none' ? [] : [bakeClip(built.rig, 'drum', DRUM_LOOP)])];
   // Leave the skeleton in its bind pose: arms down, as modelled.
   for (const b of BONES) {

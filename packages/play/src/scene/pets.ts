@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PetDef } from '@bb/schema';
+import { smoothNormals } from '@bb/characters';
 import { applyCity } from './city-material';
 
 /**
- * Dogs and cats (ADR-0017), hard-faceted like the people and all in one draw. One mesh is a middling dog with both kinds of ear and
+ * Dogs and cats (ADR-0017), soft and rounded like the people and all in one draw. One mesh is a middling dog with both kinds of ear and
  * three kinds of tail; each instance is stretched to its breed (`PetDef` length and height) and the vertex shader hides the ears and
- * tail it hasn't got, swings its legs, wags, turns its head, sits or lies down. About 200 triangles each.
+ * tail it hasn't got, swings its legs, wags, turns its head, sits or lies down. About 1,500 triangles each.
  */
 const COAT = 0;
 const PATCH = 1;
@@ -20,41 +21,43 @@ function petGeometry() {
     const flat = g.index ? g.toNonIndexed() : g;
     if (flat !== g) g.dispose();
     flat.deleteAttribute('uv');
-    flat.computeVertexNormals();
+    // Soft and rounded like the people (C7, 2026-12-26).
+    smoothNormals(flat);
     const n = flat.attributes.position!.count;
     flat.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n }, () => [slot, limb, style]).flat()), 3));
     parts.push(flat);
   };
-  const blob = (sx: number, sy: number, sz: number, x: number, y: number, z: number) => new THREE.IcosahedronGeometry(1, 0).scale(sx, sy, sz).translate(x, y, z);
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
+  const blob = (sx: number, sy: number, sz: number, x: number, y: number, z: number, detail = 2) => new THREE.IcosahedronGeometry(1, detail).scale(sx, sy, sz).translate(x, y, z);
+  /** A rounded leg or tail, standing on its bottom end. */
+  const tube = (r: number, h: number, x: number, y: number, z: number, tip = 0.8) => new THREE.CylinderGeometry(r * tip, r, h, 8, 2).translate(x, y + h / 2, z);
   add(blob(0.15, 0.14, 0.31, 0, 0.43, 0), COAT);
-  add(blob(0.11, 0.1, 0.1, 0, 0.39, 0.22), PATCH);
-  // Head.
-  add(blob(0.11, 0.11, 0.12, 0, 0.6, 0.33), COAT, LIMB.head);
-  add(box(0.08, 0.07, 0.11, 0, 0.52, 0.45), PATCH, LIMB.head);
-  add(box(0.035, 0.03, 0.02, 0, 0.565, 0.51), DARK, LIMB.head);
+  add(blob(0.11, 0.1, 0.1, 0, 0.39, 0.22, 1), PATCH);
+  // Head: a round skull, a soft muzzle, a nose and two shining eyes.
+  add(blob(0.115, 0.11, 0.12, 0, 0.6, 0.33), COAT, LIMB.head);
+  add(blob(0.05, 0.042, 0.07, 0, 0.555, 0.43, 1), PATCH, LIMB.head);
+  add(blob(0.022, 0.017, 0.016, 0, 0.575, 0.5, 1), DARK, LIMB.head);
   for (const s of [1, -1]) {
-    add(box(0.024, 0.024, 0.01, s * 0.05, 0.62, 0.435), DARK, LIMB.head);
-    add(box(0.05, 0.11, 0.035, s * 0.105, 0.52, 0.31).rotateZ(s * 0.18), COAT, LIMB.head, 1);
-    add(new THREE.ConeGeometry(0.045, 0.1, 4).translate(s * 0.065, 0.73, 0.31), COAT, LIMB.head, 2);
+    add(blob(0.016, 0.018, 0.01, s * 0.048, 0.625, 0.43, 1), DARK, LIMB.head);
+    add(blob(0.028, 0.065, 0.018, 0, 0, 0, 1).rotateZ(s * 0.18).translate(s * 0.105, 0.56, 0.31), COAT, LIMB.head, 1);
+    add(new THREE.ConeGeometry(0.045, 0.1, 6).translate(s * 0.065, 0.73, 0.31), COAT, LIMB.head, 2);
   }
-  // Legs, with paws in the second colour.
+  // Legs, with round paws in the second colour.
   for (const [x, z, limb] of [[0.085, 0.2, LIMB.legFL], [-0.085, 0.2, LIMB.legFR], [0.085, -0.2, LIMB.legBL], [-0.085, -0.2, LIMB.legBR]] as const) {
-    add(box(0.06, 0.3, 0.06, x, 0.03, z), COAT, limb);
-    add(box(0.068, 0.04, 0.085, x, 0, z + 0.01), PATCH, limb);
+    add(tube(0.032, 0.32, x, 0.02, z, 0.85), COAT, limb);
+    add(blob(0.036, 0.026, 0.048, x, 0.022, z + 0.012, 1), PATCH, limb);
   }
   // Tails, from the rump.
-  add(box(0.035, 0.2, 0.035, 0, 0, 0).rotateX(-0.6).translate(0, 0.46, -0.3), COAT, LIMB.tail, 3);
-  add(box(0.035, 0.2, 0.035, 0, -0.2, 0).rotateX(0.5).translate(0, 0.46, -0.3), COAT, LIMB.tail, 4);
-  add(box(0.03, 0.3, 0.03, 0, 0, 0).rotateX(-0.25).translate(0, 0.44, -0.3), COAT, LIMB.tail, 5);
-  add(box(0.03, 0.12, 0.03, 0, 0, 0).rotateX(0.6).translate(0, 0.72, -0.37), COAT, LIMB.tail, 5);
+  add(tube(0.02, 0.2, 0, 0, 0, 0.5).rotateX(-0.6).translate(0, 0.46, -0.3), COAT, LIMB.tail, 3);
+  add(tube(0.02, 0.2, 0, -0.2, 0, 0.5).rotateX(0.5).translate(0, 0.46, -0.3), COAT, LIMB.tail, 4);
+  add(tube(0.017, 0.3, 0, 0, 0, 0.8).rotateX(-0.25).translate(0, 0.44, -0.3), COAT, LIMB.tail, 5);
+  add(tube(0.014, 0.12, 0, 0, 0, 0.6).rotateX(0.6).translate(0, 0.72, -0.37), COAT, LIMB.tail, 5);
   const g = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   return g;
 }
 
 const material = () => {
-  const m = applyCity(new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.9 }));
+  const m = applyCity(new THREE.MeshStandardMaterial({ roughness: 0.9 }));
   const city = m.onBeforeCompile;
   m.onBeforeCompile = (shader, gl) => {
     city(shader, gl);
@@ -72,7 +75,9 @@ const material = () => {
           vec2 d = p - pivot;
           return pivot + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));
         }`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      // The body moves before its normals are used, so the normals turn with it.
+      .replace('#include <beginnormal_vertex>', `vec3 objectNormal = vec3(normal);
+        vec3 transformed = vec3(position);
         {
           float slot = aPart.x;
           float limb = aPart.y;
@@ -84,15 +89,18 @@ const material = () => {
           if (limb > 0.5 && limb < 4.5) {
             float a = (limb < 1.5 || limb > 3.5) ? aPose.x : -aPose.x;
             transformed.yz = turn(transformed.yz, vec2(0.33, transformed.z > 0.0 ? 0.2 : -0.2), a);
+            objectNormal.yz = turn(objectNormal.yz, vec2(0.0), a);
             // Sitting, the front legs prop the chest up.
             if (limb < 2.5) transformed.y *= 1.0 + sit * 0.62;
             transformed.y *= 1.0 - lie * 0.7;
           }
-          if (limb > 4.5 && limb < 5.5) transformed.xz = turn(transformed.xz, vec2(0.0, -0.3), aPose.y);
-          if (limb > 5.5) transformed.xz = turn(transformed.xz, vec2(0.0, 0.26), aPose.z);
-          if (limb < 0.5 || limb > 2.5) transformed.yz = turn(transformed.yz, vec2(0.3, -0.2), -0.55 * sit);
+          if (limb > 4.5 && limb < 5.5) { transformed.xz = turn(transformed.xz, vec2(0.0, -0.3), aPose.y); objectNormal.xz = turn(objectNormal.xz, vec2(0.0), aPose.y); }
+          if (limb > 5.5) { transformed.xz = turn(transformed.xz, vec2(0.0, 0.26), aPose.z); objectNormal.xz = turn(objectNormal.xz, vec2(0.0), aPose.z); }
+          if (limb < 0.5 || limb > 2.5) { transformed.yz = turn(transformed.yz, vec2(0.3, -0.2), -0.55 * sit); objectNormal.yz = turn(objectNormal.yz, vec2(0.0), -0.55 * sit); }
           if (limb < 0.5 || limb > 4.5) transformed.y = mix(transformed.y, transformed.y * 0.5 - 0.02, lie);
-        }`);
+        }`)
+      .replace('#include <begin_vertex>', '')
+      .replace('vec3 bbN = normal;', 'vec3 bbN = objectNormal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint;')

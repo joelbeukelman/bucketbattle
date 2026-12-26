@@ -77,6 +77,7 @@ const PUSH = 1.12;
 /** The body's triangles, then everything it can carry or wear, moved to where its hands, back and head are. */
 function assemble(b: PackedBody): THREE.BufferGeometry {
   const pos: number[] = [];
+  const nor: number[] = [];
   const base: number[] = [];
   const w: number[] = [];
   const limb: number[] = [];
@@ -92,10 +93,13 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   };
   const put = (g: THREE.BufferGeometry, slot: number, part: number, item: number, wear: number, move: [number, number, number] = [0, 0, 0]) => {
     const flat = g.index ? g.toNonIndexed() : g;
+    if (!flat.attributes.normal) flat.computeVertexNormals();
     const p = flat.attributes.position!;
+    const nn = flat.attributes.normal!;
     const dark = slot === EYES ? 0.012 : 0;
     for (let i = 0; i < p.count; i++) {
       pos.push(p.getX(i) + move[0], p.getY(i) + move[1], p.getZ(i) + move[2]);
+      nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
       base.push(dark, dark, dark, slot === THING ? 1 : 0);
       w.push(0, 0, 0, 0);
       limb.push(part, item, wear, 0);
@@ -118,6 +122,9 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   const n = b.position.length / 3;
   const all = n + pos.length / 3;
   const P = new Float32Array(all * 3);
+  const N = new Float32Array(all * 3);
+  N.set(b.normal);
+  N.set(nor, n * 3);
   const B = new Float32Array(all * 4);
   const W = new Float32Array(all * 4);
   const L = new Float32Array(all * 4);
@@ -134,13 +141,14 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   L.set(limb, n * 4);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
   g.setAttribute('aBase', new THREE.BufferAttribute(B, 4));
   g.setAttribute('aW', new THREE.BufferAttribute(W, 4));
   g.setAttribute('aLimb', new THREE.BufferAttribute(L, 4));
   return g;
 }
 
-/** Arms swing from the shoulders, legs from the hips with a bend at the knee; things not had fold away; an elder stoops. */
+/** Arms swing from the shoulders, legs from the hips with a bend at the knee; things not had fold away; an elder stoops. Normals turn with them. */
 export const FOLK_MOVE = `
   {
     // Things they don't have fold away inside the body.
@@ -152,12 +160,14 @@ export const FOLK_MOVE = `
       float a = (limb < 3.5 ? aMove.z : -aMove.z) * 0.8;
       float knee = 0.05 + max(0.0, a) * 1.7;
       float part = aLimb.w;
-      if (part > 1.5) transformed = turn(transformed, uLeg.zw, -(a + knee) * 0.75);
-      if (part > 0.5) transformed = turn(transformed, uLeg.xy, knee);
+      if (part > 1.5) { transformed = turn(transformed, uLeg.zw, -(a + knee) * 0.75); objectNormal = turnN(objectNormal, -(a + knee) * 0.75); }
+      if (part > 0.5) { transformed = turn(transformed, uLeg.xy, knee); objectNormal = turnN(objectNormal, knee); }
       transformed = turn(transformed, vec2(uPivot.z, 0.0), a);
+      objectNormal = turnN(objectNormal, a);
     } else if (limb > 0.5) {
       float a = limb < 1.5 ? aMove.x : aMove.y;
       transformed = turn(transformed, uPivot.xy, a);
+      objectNormal = turnN(objectNormal, a);
       // Raised arms open out a little.
       transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.14;
     }
@@ -166,11 +176,12 @@ export const FOLK_MOVE = `
       float z = transformed.z;
       transformed.y = uPivot.z + y * cos(aMove.w) - z * sin(aMove.w);
       transformed.z = y * sin(aMove.w) + z * cos(aMove.w);
+      objectNormal = turnN(objectNormal, aMove.w);
     }
   }`;
 
 function material(pivot: THREE.Vector3, leg: THREE.Vector4) {
-  const m = applyCity(new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85, side: THREE.FrontSide }));
+  const m = applyCity(new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.FrontSide }));
   const city = m.onBeforeCompile;
   const uPivot = { value: pivot };
   const uLeg = { value: leg };
@@ -204,13 +215,18 @@ function material(pivot: THREE.Vector3, leg: THREE.Vector4) {
           float z = p.z - at.y;
           return vec3(p.x, at.x + y * cos(a) - z * sin(a), at.y + y * sin(a) + z * cos(a));
         }
+        vec3 turnN(vec3 n, float a) {
+          return vec3(n.x, n.y * cos(a) - n.z * sin(a), n.y * sin(a) + n.z * cos(a));
+        }
         varying vec3 vTint;`)
-      // Faces are flat-shaded from the screen, so no normals: that leaves room for every attribute within WebGL's 16.
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
-      .replace('vec3 bbN = normal;', 'vec3 bbN = vec3(0.0, 1.0, 0.0);')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      // Soft shading like the cast (C7): the body moves before its normals are used, so normals and points turn together.
+      // `uv` is never read, so position, normal and the instance matrix leave room for every attribute within WebGL's 16.
+      .replace('#include <beginnormal_vertex>', `vec3 objectNormal = vec3(normal);
+        vec3 transformed = vec3(position);
         vTint = aBase.rgb + aW.x * aSkin.rgb + aW.y * aTop.rgb + aW.z * aLegs + aW.w * aHair + aBase.w * aThing;
-        ${FOLK_MOVE}`);
+        ${FOLK_MOVE}`)
+      .replace('vec3 bbN = normal;', 'vec3 bbN = objectNormal;')
+      .replace('#include <begin_vertex>', '');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTint;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint;')

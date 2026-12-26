@@ -13,7 +13,7 @@ import { JOINTS } from './rig';
  * of that colour the vertex took; and a third build does the hair in red. The shader puts any skin, top, trousers and hair back in.
  */
 export interface CrowdBody {
-  /** `position`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aLimb` (limb, and along a leg thigh, shin or foot). */
+  /** `position`, `normal`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aLimb` (limb, and along a leg thigh, shin or foot). */
   geometry: THREE.BufferGeometry;
   /** Where the arms turn (height and depth) and the legs (height), in the units asked for. */
   shoulder: [number, number];
@@ -66,6 +66,7 @@ function paint(def: CharacterDef, skin: string, top: string, legs: string, hair:
 
 interface Baked {
   position: Float32Array;
+  normal: Float32Array;
   color: Float32Array;
   limb: Float32Array;
 }
@@ -75,13 +76,16 @@ function bake(def: CharacterDef, rendition: Rendition): Baked & { rig: ReturnTyp
   const built = buildCharacter(def, rendition, 'idle');
   built.root.updateMatrixWorld(true);
   const pos: number[] = [];
+  const nor: number[] = [];
   const col: number[] = [];
   const limb: number[] = [];
   const v = new THREE.Vector3();
+  const tip = new THREE.Vector3();
   built.root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const g = o.geometry as THREE.BufferGeometry;
     const p = g.attributes.position!;
+    const nn = g.attributes.normal!;
     const c = g.attributes.color!;
     const skinned = o instanceof THREE.SkinnedMesh;
     if (skinned) o.skeleton.update();
@@ -89,9 +93,13 @@ function bake(def: CharacterDef, rendition: Rendition): Baked & { rig: ReturnTyp
     const weight = g.attributes.skinWeight;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p as THREE.BufferAttribute, i);
-      if (skinned) o.applyBoneTransform(i, v);
-      else v.applyMatrix4(o.matrixWorld);
+      // The normal goes along as a point a step out from the surface, so it turns however the point is moved.
+      tip.fromBufferAttribute(nn as THREE.BufferAttribute, i).multiplyScalar(1e-3).add(v);
+      if (skinned) (o.applyBoneTransform(i, v), o.applyBoneTransform(i, tip));
+      else (v.applyMatrix4(o.matrixWorld), tip.applyMatrix4(o.matrixWorld));
       pos.push(v.x, v.y, v.z);
+      tip.sub(v).normalize();
+      nor.push(tip.x, tip.y, tip.z);
       col.push(c.getX(i), c.getY(i), c.getZ(i));
       let best = 0;
       let bone = 0;
@@ -101,7 +109,7 @@ function bake(def: CharacterDef, rendition: Rendition): Baked & { rig: ReturnTyp
   });
   const rig = built.rig;
   built.dispose();
-  return { position: new Float32Array(pos), color: new Float32Array(col), limb: new Float32Array(limb), rig };
+  return { position: new Float32Array(pos), normal: new Float32Array(nor), color: new Float32Array(col), limb: new Float32Array(limb), rig };
 }
 
 /** Build one body, in the battle (`hero`) or street (`map`) rendition. `scale` takes it to the units of whoever draws it. */
@@ -125,6 +133,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
   const position = none.position.map((x) => x * scale);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(none.normal, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(none.color, 3));
   geometry.setAttribute('aW', new THREE.BufferAttribute(w, 4));
   geometry.setAttribute('aLimb', new THREE.BufferAttribute(none.limb, 2));

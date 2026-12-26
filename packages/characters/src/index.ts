@@ -9,6 +9,7 @@ import { consolidate } from './consolidate';
 import { solveDrumming } from './drumming';
 import { solveStances } from './arms';
 import { STYLES } from './strokes';
+import { detail } from './geometry';
 
 export { addGroove, addStride, applyPose, computeDims, BONES, type Pose, type Rig, type Dims } from './rig';
 
@@ -19,6 +20,7 @@ export { buildStick, STICK_LENGTH, STICK_PARTS, stickMaterial, type StickDetail 
 export { MOODS, type Mood } from './face';
 export { createLife, GESTURES, type Gesture, type Life } from './life';
 export { buildCrowdBody, LIMBS, type CrowdBody } from './crowd';
+export { smoothNormals } from './geometry';
 
 export interface BuiltCharacter {
   root: THREE.Group;
@@ -31,11 +33,21 @@ export interface BuiltCharacter {
 }
 
 /**
- * CharacterDef → hard-faceted, posable model (C7). Pure function of its inputs: the studio
+ * CharacterDef → soft, rounded, posable model (C7). Pure function of its inputs: the studio
  * rebuilds on every edit, the game builds once per character.
  */
 export function buildCharacter(input: CharacterDef, rendition: Rendition = 'hero', pose: Pose = 'apose'): BuiltCharacter {
   const parsed = CharacterDef.parse(input);
+  const was = detail.close;
+  detail.close = rendition === 'hero';
+  try {
+    return build(parsed, rendition, pose);
+  } finally {
+    detail.close = was;
+  }
+}
+
+function build(parsed: CharacterDef, rendition: Rendition, pose: Pose): BuiltCharacter {
   const def = rendition === 'map' && parsed.street ? { ...parsed, body: { ...parsed.body, ...parsed.street } } : parsed;
   const d = computeDims(def, rendition);
   const { root, rig: pivots } = buildRig(d);

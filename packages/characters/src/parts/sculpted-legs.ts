@@ -70,7 +70,7 @@ export function trousers(def: CharacterDef, d: Dims, put: Put) {
       const rings = LEG[kind].map(([t, r]): Ring => ({ y: at(t!), rx: H * r! * k, rz: H * r! * 1.12 * k, x: x(at(t!)), z: z(at(t!)), n: 2.5 })).reverse();
       // Creases run at a slant: every other column of a bunch sits lower.
       const slack: LoftOpts['shape'] = (p, a, row) => void (row > 0 && row < rings.length - 3 && (p.y += Math.sin(a + row * 1.7) * H * (kind === 'cargo-pants' ? 0.005 : 0.0035)));
-      put(`${side}UpLeg`, loft(rings, { segments: kind === 'cargo-pants' ? 12 : 9, jitter: kind === 'cargo-pants' ? 0.1 : 0.05, seed: 5 + sx, shape: slack, paint: print ?? (({ row, col }) => shade(b.color, (noise(row, col, 3 + sx) - 0.5) * 0.02)) }), cloth, bend);
+      put(`${side}UpLeg`, loft(rings, { segments: kind === 'cargo-pants' ? 12 : 9, jitter: kind === 'cargo-pants' ? 0.1 : 0.05, seed: 5 + sx, shape: slack, paint: print ?? (({ row, col }) => shade(b.color, (noise(row, col, 3 + sx) - 0.5) * 0.006)) }), cloth, bend);
       if (kind === 'cargo-pants') {
         const y = at(0.44);
         const r = ringAt(rings, y);
@@ -116,11 +116,11 @@ export function trousers(def: CharacterDef, d: Dims, put: Put) {
       b.kind === 'shorts'
         ? [leg(hemY, 0.0425, 0.045, 0.001), leg(hipY - H * 0.035, 0.0405, 0.044, 0.004), leg(hipY + H * 0.03, 0.037, 0.042, 0.012)]
         : [leg(hemY, 0.04, 0.045, 0, 3), leg(hemY + H * 0.012, 0.0455, 0.0505, 0, 3), leg(hemY + H * 0.07, 0.0465, 0.0515, 0.002, 3), leg(hipY - H * 0.045, 0.0425, 0.051, 0.006, 3), leg(hipY + H * 0.02, 0.035, 0.05, 0.014, 2.8)];
-    put(`${side}UpLeg`, loft(shape, { segments: 10, jitter: 0.03, seed: 4 + sx, paint: ({ row, col }) => shade(b.color, (noise(row, col, 7) - 0.5) * 0.014) }), cloth, hang);
+    put(`${side}UpLeg`, loft(shape, { segments: 10, jitter: 0.03, seed: 4 + sx, paint: ({ row, col }) => shade(b.color, (noise(row, col, 7) - 0.5) * 0.0042) }), cloth, hang);
     if (def.role === 'player' && b.kind === 'baggy-shorts') {
       // Turned-up hems.
       const cuff = [hemY - H * 0.003, hemY + H * 0.001, hemY + H * 0.032, hemY + H * 0.036].map((y, i): Ring => ((r) => ({ ...r, y, rx: r.rx * (i === 0 || i === 3 ? 1.01 : 1.07), rz: r.rz * (i === 0 || i === 3 ? 1.01 : 1.07) }))(ringAt(shape, Math.max(y, hemY + H * 0.012))));
-      put(`${side}UpLeg`, loft(cuff, { segments: 10, jitter: 0.02, paint: ({ row, col }) => shade(b.color, 0.03 + (noise(row, col, 5) - 0.5) * 0.02) }), cloth, hang);
+      put(`${side}UpLeg`, loft(cuff, { segments: 10, jitter: 0.02, paint: ({ row, col }) => shade(b.color, 0.03 + (noise(row, col, 5) - 0.5) * 0.006) }), cloth, hang);
     }
     const lk = d.legR / (H * 0.0165);
     const skin = (y: number, r: number): Ring => ({ y, rx: H * r * lk, rz: H * r * 1.12 * lk, x: x(y), z: z(y), n: 2.4 });
@@ -179,7 +179,7 @@ function panels(cut: { last: Station[]; sole: number; throat: [number, number] }
     const top = a[3] + (b[3] - a[3]) * t;
     return [lean(u) + sx * ((across(a) + (across(b) - across(a)) * t) * wide * H + lift), H * (cut.sole + (top - cut.sole) * v), u * L];
   };
-  const paint = (r: number, c: number) => shade(color, (noise(r, c, 8) - 0.5) * 0.03);
+  const paint = (r: number, c: number) => shade(color, (noise(r, c, 8) - 0.5) * 0.009);
   const sweep: [u: number, v: number][] = [[-lift / L, 0.5], [0.05, 0.49], [0.13, 0.46], [0.2, 0.42], [0.28, 0.33], [0.36, 0.21], [0.45, 0.08], [0.52, 0.005]];
   for (const sx of [1, -1]) {
     on(hide(sweep.map(([u, v]) => [0, Math.min(v * 0.5, 0.3), Math.min(v, Math.max(v * 0.6, 0.3)), v].map((y) => at(u, y, sx))), paint, sx < 0));
@@ -234,7 +234,7 @@ export function laced(def: CharacterDef, d: Dims, side: 'Left' | 'Right', sx: 1 
   const paint = (r: number, c: number) => {
     const k = Math.min(c, 10 - c);
     const u = (cut.last[r]![0] + cut.last[r + 1]![0]) / 2;
-    const facet = (color: string) => shade(color, (noise(r, k, 6) - 0.5) * 0.024);
+    const facet = (color: string) => shade(color, (noise(r, k, 6) - 0.5) * 0.0072);
     if (k >= 4 && u < 0.38) return lining;
     if (kind === 'work-boots') return facet(k === 3 && u < 0.4 ? mix(s.color, accent, 0.6) : u < 0.08 ? mix(s.color, accent, 0.4) : u > 0.68 ? shade(s.color, 0.03) : s.color);
     if (kind === 'platform-sneakers') return facet(u > 0.68 ? shade(s.color, 0.03) : k === 2 && u > 0.3 && u < 0.5 ? shade(s.color, 0.09) : s.color);

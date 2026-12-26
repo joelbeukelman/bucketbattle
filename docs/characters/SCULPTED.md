@@ -19,7 +19,7 @@ Where each figure stands on its sheet is in `tools/turnaround-sheets.ts`.
 
 Overlap per view, in the order they stand on the sheet:
 
-| | Before | Now | Triangles (limit 15,000) |
+| | Before | Now | Triangles (limit 15,000 then; see ADR-0019 for the rounder look) |
 |---|---|---|---|
 | Gallon | 84% 78% 82% 81% | 87% 87% 87% 86% | 9,145 → 8,427 |
 | Bap | 85% 82% 77% 83% | 89% 88% 87% 89% | 9,969 → 10,275 |
@@ -48,7 +48,7 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 6. **Colour**: deeper than what we had.
 
 ## Still short of the art
-- Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture (C7: hard facets).
+- Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture yet.
 - Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are full, like Casey's.
 - The art has cooler, more directional light. That is lighting, not modelling, and would touch every scene.
 - With arms straight up, a small ball shows at the shoulder.

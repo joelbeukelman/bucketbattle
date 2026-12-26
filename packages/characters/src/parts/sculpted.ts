@@ -90,6 +90,8 @@ const HEAD: [y: number, half: number, front: number, back: number, n: number][] 
   [0.86, 0.43, 0.46, -0.42, 2.6],
   [0.97, 0.26, 0.28, -0.26, 2.3],
 ];
+/** Softer than the measured box (2026-12-26): the face turns into the cheeks in a curve, not at a corner. */
+const ROUND = (n: number) => 2 + (n - 2) * 0.6;
 const foreheadSlope = (d: Dims, y: number) => d.measured!.forehead * THREE.MathUtils.smoothstep(y, 0.5, 0.9);
 export const sculptedHead = (d: Dims): Ring[] => {
   const h = d.headH;
@@ -97,7 +99,7 @@ export const sculptedHead = (d: Dims): Ring[] => {
   // The jaw widens or narrows the lower third only.
   const jaw = (y: number) => 1 + (d.measured!.jaw - 1) * Math.max(0, 1 - y / 0.36);
   const slope = (y: number) => foreheadSlope(d, y);
-  return HEAD.map(([y, half, f, back, n]) => [y, half, f - slope(y), back * d.measured!.headBack, n] as const).map(([y, half, f, b, n]) => ({ y: y * h, rx: Math.min(half * jaw(y), 0.468) * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n }));
+  return HEAD.map(([y, half, f, back, n]) => [y, half, f - slope(y), back * d.measured!.headBack, n] as const).map(([y, half, f, b, n]) => ({ y: y * h, rx: Math.min(half * jaw(y), 0.468) * h * wide, rz: ((f - b) / 2) * h, z: ((f + b) / 2) * h - d.headZ, n: ROUND(n) }));
 };
 export function sculptedEye(d: Dims) {
   const h = d.headH;
@@ -179,7 +181,7 @@ function torso(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
     if (row === 2) p.y += (noise(col % 12, 5) - 0.5) * H * 0.05;
   };
   const shape: LoftOpts = { segments: 12, jitter: 0.06, seed: 6, shape: fold, capTop: false };
-  put('Spine2', loft(d.torso, { ...shape, paint: ({ row, col }) => shade(t.color, (noise(row, col, 4) - 0.5) * 0.022) }), cloth, yoke(d));
+  put('Spine2', loft(d.torso, { ...shape, paint: ({ row, col }) => shade(t.color, (noise(row, col, 4) - 0.5) * 0.0066) }), cloth, yoke(d));
   const hem = d.torso[0]!;
   const band = (dy0: number, dy1: number, s: number): Ring[] => [{ ...hem, y: hem.y + H * dy0, rx: hem.rx * s * 0.98, rz: hem.rz! * s * 0.98 }, { ...hem, y: hem.y + H * dy1, rx: hem.rx * s, rz: hem.rz! * s }];
   put('Spine2', loft(band(-0.041, -0.02, 0.8), { segments: 12, capTop: false }), mat('#cfc8b4', 'cloth'));
@@ -205,7 +207,7 @@ function torso(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
         if (row === 0) p.y -= back ** 2 * H * 0.018;
         if (row === 1) p.y -= back ** 2 * H * 0.006;
       },
-      paint: ({ row, col }) => shade(t.color, (row === 3 ? -0.05 : row === 2 ? 0.02 : 0) + (noise(row, col, 8) - 0.5) * 0.02),
+      paint: ({ row, col }) => shade(t.color, (row === 3 ? -0.05 : row === 2 ? 0.02 : 0) + (noise(row, col, 8) - 0.5) * 0.006),
     }),
     cloth,
   );
@@ -258,7 +260,7 @@ function arms(def: CharacterDef, d: Dims, put: Put) {
     const rings = line.map(([v, rx, rz, x]): Ring => ({ y: y0 - v * len, rx: H * rx * (0.5 + k * 0.5), rz: H * rz * (0.5 + k * 0.5), x: sx * (d.shoulderX + H * x), n: 2.5 })).reverse();
     const cloth = elbowed(rings.slice(5), elbowY, H);
     const print = rings.slice(0, 6);
-    put(`${side}Arm`, loft(cloth, { segments: 9, jitter: 0.09, seed: 4 + sx, capBottom: false, paint: ({ row, col }) => shade(t.color, (noise(row, col, 6 + sx) - 0.5) * 0.022) }), mat(t.color, 'cloth'), weigh);
+    put(`${side}Arm`, loft(cloth, { segments: 9, jitter: 0.09, seed: 4 + sx, capBottom: false, paint: ({ row, col }) => shade(t.color, (noise(row, col, 6 + sx) - 0.5) * 0.0066) }), mat(t.color, 'cloth'), weigh);
     // Fills the shoulder when the arm goes up and the sleeve turns inside the chest.
     put(`${side}Arm`, lump(H * 0.024, H * 0.026, H * 0.03, { detail: 1 }).translate(sx * (d.shoulderX - H * 0.008), y0 - H * 0.006, 0), mat(t.color, 'cloth'));
     put(`${side}ForeArm`, loft(print, { segments: 12, capTop: false }), mat(c2, 'cloth'), weigh);
@@ -504,13 +506,14 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
 
   const head = rig.Head;
   const warm = mix(def.skin, '#c84a34', 0.2);
+  const blush = mix(def.skin, '#e0604e', 0.55);
   const hair = def.hair.color;
   const covered = def.hair.kind !== 'none';
   add(
     head,
     loft(headRings(d), {
-      segments: 14,
-      jitter: 0.022,
+      segments: 20,
+      rows: 18,
       seed: 3,
       shape: (p) => {
         // Rounder behind than in front.
@@ -525,13 +528,15 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
           // An afro keeps a high, clear hairline.
           if (v > (['none', 'headband'].includes(def.hat.kind) ? (def.hair.kind === 'afro' ? 0.8 : 0.72) : 0.9)) return hair;
           // Shaved sides: a hard edge at the temple, a pointed sideburn before the ear, skin again under the nape.
-          if (side > 1.2 && v > 0.42 && (side > 1.5 || v > 0.6)) return shade(fade, (noise(row, col, 3) - 0.5) * 0.02);
+          if (side > 1.2 && v > 0.42 && (side > 1.5 || v > 0.6)) return shade(fade, (noise(row, col, 3) - 0.5) * 0.006);
           if (side > 1.7 && v > 0.17) return mix(hair, def.skin, v > 0.3 ? 0.35 : 0.6);
         }
         // Beard: a band up the jaw to the sideburns, joined under the chin.
-        if (def.face.beard && (v < 0.13 || (side > 1.05 && v < 0.42))) return shade(hair, (noise(row, col, 9) - 0.5) * 0.02);
+        if (def.face.beard && (v < 0.13 || (side > 1.05 && v < 0.42))) return shade(hair, (noise(row, col, 9) - 0.5) * 0.006);
         if (v < 0.03) return mix(def.skin, shadow, 0.5);
-        return shade(def.skin, (noise(row, col, 5) - 0.5) * 0.018);
+        // A little warmth on the cheeks, as in the art.
+        const cheek = Math.max(0, 1 - Math.hypot((side - 0.72) / 0.42, (v - 0.3) / 0.13));
+        return mix(def.skin, blush, cheek * 0.22);
       },
     }),
     skin,
@@ -552,9 +557,9 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   // A bigger nose grows forward and down more than sideways, and its bridge keeps clear of the eyes.
   const slim = big / def.body.nose;
   const wide = slim * def.body.nose ** 0.75;
-  const N = (y: number, rx: number, out: number, n = 3.4): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * (y < 0.4 ? wide : slim), rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
+  const N = (y: number, rx: number, out: number, n = 2.7): Ring => ({ y: (m.noseY + (y - 0.32) * (y < 0.4 ? big : 1)) * h, rx: rx * h * (y < 0.4 ? wide : slim), rz: h * 0.1, z: nz + (out * big - 0.1 - foreheadSlope(d, y)) * h, n });
   add(head, loft([N(0.262, 0.055, 0.03), N(0.297, 0.112, 0.118), N(0.352, 0.1, 0.142), N(0.412, 0.058, 0.062), N(0.6, 0.05, 0.018), N(0.68, 0.052, 0.004)], {
-    segments: 8,
+    segments: 10,
     paint: ({ row, col }) => (row === 0 ? under : row === 1 ? (col === 0 ? shade(warm, 0.03) : warm) : row === 2 ? shade(warm, 0.04) : row === 3 ? mix(def.skin, warm, 0.35) : def.skin),
   }), skin);
   for (const sx of [1, -1]) add(head, lump(h * 0.026 * big, h * 0.017 * big, h * 0.03 * big, { detail: 0 }), mat(mix(under, '#120403', 0.6)), [sx * h * 0.05 * big, h * (m.noseY - 0.037 * big), nz + h * 0.075 * big]);
@@ -563,7 +568,7 @@ function neckAndHead(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
     // A block on the chin, coming to a point: broad for a beard, a tuft for a goatee.
     const [wide, drop, up] = def.face.beard ? [0.17, 0.05, 0.13] : [0.07, 0.13, 0.08];
     const cz = faceZ(d, 0.06);
-    const tuft = (y: number, k: number, out: number): Ring => ({ y: y * h, rx: h * wide * k, rz: h * 0.09 * (0.5 + k * 0.5), z: cz - h * 0.07 + out * h, n: 3 });
+    const tuft = (y: number, k: number, out: number): Ring => ({ y: y * h, rx: h * wide * k, rz: h * 0.09 * (0.5 + k * 0.5), z: cz - h * 0.07 + out * h, n: 2.5 });
     add(head, loft([tuft(-drop, 0.35, 0.015), tuft(-drop * 0.4, 0.85, 0.02), tuft(up * 0.6, 1, 0.012), tuft(up, 0.8, -0.005)], { segments: 8, jitter: 0.05 }), mat(hair, 'cloth'));
   }
 
@@ -586,7 +591,7 @@ function ears(d: Dims, rig: Rig, skinColor: string, warm: string) {
         { y: -h * 0.03, rx: ex * 0.42, rz: ey * 0.46, x: -sx * ex * 0.16 },
       ],
       {
-        segments: 8,
+        segments: 12,
         jitter: 0.05,
         seed: 2,
         // Broad at the top, lobe tucked in towards the jaw.
@@ -664,7 +669,7 @@ function capAndHair(def: CharacterDef, d: Dims, rig: Rig) {
       segments: 10,
       jitter: 0.012,
       shape: (p, _a, row) => void (p.y += tip(p.z, row < 2 ? 0.15 : 0.1)),
-      paint: ({ row, col }) => shade(color, row >= 2 ? 0.012 : row === 0 ? -0.01 : (noise(col, 2) - 0.5) * 0.012),
+      paint: ({ row, col }) => shade(color, row >= 2 ? 0.012 : row === 0 ? -0.01 : (noise(col, 2) - 0.5) * 0.0036),
     }), cloth);
     add(head, box(h * 0.05, h * 0.04, h * 0.05, { taperX: 0.7, taperZ: 0.7 }), cloth, [0, h * 1.07, h * 0.01 - d.headZ]);
     // Brim: a flat board pointing back and down.

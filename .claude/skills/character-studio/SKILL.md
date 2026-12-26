@@ -17,17 +17,17 @@ description: Conventions for the Bucket Battle Character & Model Studio — base
   merged, optimized GLB for the game. The game must be able to assemble from JSON alone.
 - Studio viewport uses the **same lighting/material setup as the game** (environment
   data via `@bb/play`, fill light from `packages/engine`) so what you see is what ships.
-- Budgets: hero ≤ 15k tris, 1024 px atlas; map ≤ 2k tris, 128 px pixel atlas (nearest); ≤ 60 bones.
-- **Faceted look is made here (C7).** Concept turnarounds are often smooth; the studio's mesh must
-  be hard-faceted anyway: flat shading (`flatShading: true` / split normals), hero ≤ 15k tris, no smoothing
-  groups. Image-to-3D results get decimated and flat-shaded before export. Compare against `char-01-rap-*`.
+- Budgets: hero ≤ 16.5k tris, 1024 px atlas; map ≤ 2k tris, 128 px pixel atlas (nearest); ≤ 60 bones.
+- **Soft look is made at the merge (C7, ADR-0019).** Builders still draw forms as lofts and plates; `consolidate` gives every part
+  soft normals (`smoothNormals`, edges sharper than 58° stay sharp, plates roll over at 80°). Don't add `flatShading`. Paint stays per
+  facet, so keep per-facet colour noise tiny: it reads as speckle on a smooth surface. Image-to-3D results keep their smooth normals.
 - Canonical silhouettes for the starter six: `docs/characters/ROSTER.md` + REF-005.
 
 ## Where the code lives
 - Schema: `packages/schema/src/character.ts` (`CharacterDef`, part kind enums). New part kind = add to the enum + a builder branch.
 - Builder: `packages/characters/src/` — `rig.ts` (proportions per rendition, Mixamo-named pivots, poses),
   `parts/body.ts` (skin, head, face, hair), `parts/wear.ts` (hats, tops, bottoms, socks, shoes),
-  `parts/props.ts` (accessories, instruments), `geometry.ts` (faceted primitives, flat-shaded materials).
+  `parts/props.ts` (accessories, instruments), `geometry.ts` (primitives, soft normals, materials).
 - **Sculpted form:** `form: "sculpted"` builds the battle version from measurements of the turnaround (`measured` in the JSON). All musicians
   use it; read `docs/characters/SCULPTED.md` before changing one, and check with `pnpm turnaround <id>`. Never invent `measured` values for a
   character without a turnaround (Pocket, players' own): those stay `classic`. `street` holds body sliders for the street version alone.
