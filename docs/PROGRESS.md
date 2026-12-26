@@ -29,6 +29,7 @@ See `docs/ARCHITECTURE.md` §9.
 - Studio `#extras` has **Drawn**: Close up, Street, Far off. `?folk=0` in the game draws everyone simple, to compare. Shots: `docs/progress/2026-12-26-extras/`.
 - Cost on the phone tier: 10k to 17k more triangles on the street, 46k more in a battle. The budget sweep matches `main`, where city and bird views were already at the line.
 - Open: frame rate and worker time on a real phone; round hair is a close cut on the full bodies; pushchair, skateboard and backpack are still boxes.
+- Then, after PR 53 went live, the user: "The walking looks crazy. Can we add knees". The full bodies' legs now bend at the knee as they trail and keep the foot near flat, with a little less swing from the hip. The simple far-off people are unchanged.
 
 ## 2026-12-25 — Session 69: Ready for the web and the App Store
 - User: find a domain, put a one-screen download page on Squarespace with the legal pages an app needs, then get the game onto the App Store; figure out everything that takes.

@@ -21,7 +21,8 @@ Every colour the character builders make is a blend of the character's colours a
 top green, trousers blue, which says how much of each a vertex took; and hair red. The shader adds any person's skin, top, trousers
 and hair back in. Prints and patterns that would mix with fixed colours in odd ways are left off the bodies (plain tees, no camo).
 The bodies are posed standing, then flattened: each vertex swings with the arm or leg its bone belongs to, from the body's own shoulder and
-hip, as the simple people's did.
+hip, as the simple people's did. Legs also bend: thigh, shin and foot each know their part, the knee bends as a leg trails behind
+and the foot stays near flat (user, 2026-12-26: "The walking looks crazy. Can we add knees").
 
 ## Three ways to draw a person (`people.ts`, `folk.ts`)
 - **Close up**, the battle build (`hero`, about 6,000 to 8,000 triangles), **on the street** the build the drummers have there (`map`,
