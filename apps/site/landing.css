@@ -108,6 +108,7 @@ kbd { font: inherit; padding: 0 5px; border-radius: 5px; box-shadow: inset 0 0 0
 .legal { position: absolute; left: 50%; bottom: max(14px, 2.4vh); translate: -50% 0; display: flex; gap: 16px; font-size: .75rem; color: rgba(251,244,230,.6); z-index: 1; white-space: nowrap; }
 .legal a { text-decoration: none; }
 .legal a:hover { color: var(--cream); text-decoration: underline; }
+.legal .how-m { display: none; font-size: inherit; color: inherit; }
 
 /* ---------- How a battle plays ---------- */
 dialog { max-width: 520px; width: calc(100% - 40px); border: 0; border-radius: 28px; padding: 28px; background: rgba(28,23,20,.82); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--cream); box-shadow: inset 0 0 0 1px var(--line), 0 30px 80px rgba(0,0,0,.5); }
@@ -136,38 +137,64 @@ dialog form { text-align: right; }
   * { transition-duration: 0s !important; }
 }
 
-/* ---------- Narrow screens: words above, the lens below, still one screen ---------- */
-@media (max-width: 900px) {
-  :root { --frame-w: min(66vw, 320px); }
-  .stage { --lens-top: calc(max(18px, env(safe-area-inset-top)) + 64px); --lens-bottom: max(300px, 44svh); }
-  .top { grid-template-columns: auto 1fr auto; padding-top: max(18px, env(safe-area-inset-top)); }
-  .top nav, .top .btn { display: none; }
-  .mark { width: 104px; }
-  .lens { padding: 12px; border-radius: 38px; }
-  .scene .sharp { clip-path: inset(var(--lens-top) var(--lens-x) var(--lens-bottom) var(--lens-x) round 38px); }
-  .who { margin-bottom: 8px; }
-  .who h2 { font-size: 1.5rem; }
-  .who p { font-size: .74rem; margin-top: 6px; }
-  .call { padding: 9px 9px 8px; border-radius: 22px; }
-  .call-head { margin-bottom: 6px; font-size: .72rem; }
-  .bar { grid-template-rows: 13px 13px; padding: 3px 2px; }
-  .note { width: 7px; height: 7px; }
-  .call-foot { display: none; }
-  .pitch { left: 20px; right: 20px; width: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 92px); text-align: center; }
-  .pitch h1 { font-size: clamp(2rem, 9.6vw, 3rem); margin-bottom: 8px; }
-  .pitch > p { font-size: .9rem; margin: 0 auto 14px; max-width: 26em; }
-  .ctas { justify-content: center; gap: 4px 14px; }
-  .ctas .btn { height: 46px; padding: 0 22px; font-size: 1rem; }
-  .soon { font-size: .8rem; }
-  .side, .facts { display: none; }
-  .cast { left: 0; right: 0; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 30px); justify-items: center; }
-  .cast-label { display: none; }
-  .cast-row { gap: 6px; }
-  .cast-row button { width: 34px; height: 34px; }
-  .legal { bottom: max(8px, env(safe-area-inset-bottom)); font-size: .68rem; gap: 12px; }
-  .scene::after { background: linear-gradient(180deg, rgba(20,14,10,.35), transparent 30%, rgba(20,14,10,.55) 62%, rgba(20,14,10,.85)); }
+/* ---------- Phones (and short landscape windows): no lens. The drummer plays full width up top, the words sit below. ----------
+ * The lens, the beat lane, the soft-focus canvas and the side notes are left out here: they crowd a small screen
+ * and the canvas blur is the heaviest thing on the page. The page may scroll if the words need more room. */
+@media (max-width: 900px), (max-height: 560px) {
+  html, body { height: auto; }
+  body { overflow-x: hidden; overflow-y: auto; }
+  .stage { height: auto; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px;
+    padding: calc(max(18px, env(safe-area-inset-top)) + 72px) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+  .lens, .side, .facts, .top nav, .top .btn, .scene canvas, .flash { display: none; }
+  .scene { background: var(--ink); }
+  .scene .sharp { clip-path: none; inset: 0 0 auto; height: 66%; object-position: 50% 35%; filter: none;
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  .stage.intro .scene .sharp { clip-path: none; opacity: 0; }
+  .scene::after { background: linear-gradient(180deg, rgba(20,14,10,.55), transparent 22%, transparent 45%, rgba(20,14,10,.6) 62%, var(--ink) 80%); }
+
+  .top { grid-template-columns: auto 1fr auto; padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); }
+  .mark { width: 108px; }
+
+  .pitch, .cast, .legal { position: static; translate: none; width: auto; }
+  .pitch { text-align: center; }
+  .pitch h1 { font-size: clamp(2.3rem, 11.5vw, 3.4rem); margin-bottom: 12px; }
+  .pitch > p { font-size: 1rem; margin: 0 auto 20px; max-width: 24em; }
+  .ctas { flex-direction: column; gap: 10px; }
+  .ctas .btn { width: 100%; max-width: 360px; justify-content: center; height: 54px; padding: 0 24px; font-size: 1.05rem; }
+  .soon { font-size: .85rem; }
+
+  .cast { justify-items: center; gap: 8px; }
+  .cast-label { font-size: .8rem; }
+  .cast-label b { display: inline; font-size: inherit; color: var(--cream); }
+  .cast-row { gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .cast-row button { width: 38px; height: 38px; }
+
+  .legal { justify-content: center; flex-wrap: wrap; gap: 6px 14px; font-size: .72rem; white-space: normal; }
+  .legal .how-m { display: inline; }
+  .legal span { order: 1; flex-basis: 100%; text-align: center; }
+  .pitch h1 { text-shadow: 0 2px 24px rgba(0,0,0,.55); }
 }
-@media (max-width: 900px) and (max-height: 700px) { .pitch > p { display: none; } }
+/* Landscape phones: the drummer fills the right, the words take the left. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .stage { justify-content: center; align-items: flex-start; gap: 12px; padding-top: calc(max(14px, env(safe-area-inset-top)) + 64px); }
+  .scene .sharp { inset: 0 0 0 34%; width: auto; height: 100%; object-position: 50% 30%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+  .scene::after { background: linear-gradient(90deg, var(--ink) 34%, rgba(20,14,10,.35) 52%, transparent 70%); }
+  .top { padding-top: max(12px, env(safe-area-inset-top)); }
+  .mark { width: 92px; }
+  .pitch, .cast, .legal { max-width: min(52%, 440px); }
+  .pitch { text-align: left; }
+  .pitch h1 { font-size: clamp(1.9rem, 9vh, 2.6rem); margin-bottom: 8px; }
+  .pitch > p { font-size: .9rem; margin: 0 0 12px; }
+  .ctas { flex-direction: row; align-items: center; gap: 14px; }
+  .ctas .btn { width: auto; height: 46px; }
+  .cast { justify-items: start; }
+  .cast-row { justify-content: flex-start; }
+  .cast-row button { width: 32px; height: 32px; }
+  .legal { justify-content: flex-start; }
+  .legal span { order: 0; flex-basis: auto; }
+}
+@media (max-height: 400px) and (orientation: landscape) { .pitch > p { display: none; } }
 @media (max-height: 640px) and (min-width: 901px) { .side { display: none; } }
 .link-plain { background: none; border: 0; padding: 0; cursor: pointer; font-size: .9rem; color: rgba(251,244,230,.85); }
 .link-plain:hover { color: var(--cream); }
