@@ -6,6 +6,10 @@
 // this asks the hub whether the cookie is good. No password is kept here. If the hub can't be reached, it stays shut.
 const ID = 'bucketbattle'; // the tool is at https://<ID>.binary.bklmn.xyz
 const OPEN = []; // exact paths that never need a sign-in
+// Bucket Battle only (not in the hub's copy): the public web game. On these hosts the game opens for anyone,
+// but the studio (/studio/) stays behind the sign-in. The private address above keeps the lock on everything.
+const PUBLIC_HOSTS = ['play.bucketbattle.app'];
+const isPublic = (url) => PUBLIC_HOSTS.includes(url.hostname) && !/^\/+studio(\/|$)/.test(url.pathname);
 
 const HUB = 'https://binary.bklmn.xyz';
 const COOKIE = 'binary_guest';
@@ -30,7 +34,7 @@ async function signedIn(req) {
 export default async function middleware(req) {
   const url = new URL(req.url);
   // Preview deployments sit behind Vercel's own sign-in instead (Deployment Protection), since the cookie can't reach them.
-  if (process.env.VERCEL_ENV === 'preview' || OPEN.includes(url.pathname) || (await signedIn(req))) {
+  if (process.env.VERCEL_ENV === 'preview' || isPublic(url) || OPEN.includes(url.pathname) || (await signedIn(req))) {
     return new Response(null, { headers: { 'x-middleware-next': '1' } });
   }
   const headers = { 'cache-control': 'no-store' };
