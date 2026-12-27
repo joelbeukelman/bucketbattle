@@ -21,14 +21,14 @@
       "focus": "Speed",
       "about": "Bursts and gallops, hand to hand.",
       "lessons": [
-        { "pattern": "fours", "tier": 1, "bpm": 80, "song": "gallop" },
+        { "pattern": "fours", "tier": 1, "bpm": 80 },
         { "pattern": "gallop", "tier": 1, "bpm": 88 },
         { "pattern": "single-stroke-four", "tier": 1, "bpm": 72 },
-        { "pattern": "broken-gallop", "tier": 2, "bpm": 92, "song": "gallop" },
+        { "pattern": "broken-gallop", "tier": 2, "bpm": 92 },
         { "pattern": "single-stroke-seven", "tier": 2, "bpm": 80 },
-        { "pattern": "blast", "tier": 2, "bpm": 92, "song": "gallop" },
+        { "pattern": "blast", "tier": 2, "bpm": 92 },
         { "pattern": "herta", "tier": 3, "bpm": 88 },
-        { "pattern": "tumble", "tier": 3, "bpm": 84, "song": "herta" },
+        { "pattern": "tumble", "tier": 3, "bpm": 84 },
         { "pattern": "sextuplets", "tier": 3, "bpm": 76 }
       ]
     },
@@ -37,13 +37,13 @@
       "focus": "Drive",
       "about": "Trains, shuffles and big hits that push the song along.",
       "lessons": [
-        { "pattern": "boom-chicka", "tier": 1, "bpm": 92, "song": "train" },
+        { "pattern": "boom-chicka", "tier": 1, "bpm": 92 },
         { "pattern": "shuffle", "tier": 1, "bpm": 100 },
         { "pattern": "train", "tier": 1, "bpm": 84 },
-        { "pattern": "stomp-shuffle", "tier": 2, "bpm": 96, "song": "shuffle" },
+        { "pattern": "stomp-shuffle", "tier": 2, "bpm": 96 },
         { "pattern": "three-three-two", "tier": 2, "bpm": 104 },
-        { "pattern": "running-three-three-two", "tier": 2, "bpm": 92, "song": "long-threes" },
-        { "pattern": "freight", "tier": 3, "bpm": 92, "song": "train" },
+        { "pattern": "running-three-three-two", "tier": 2, "bpm": 92 },
+        { "pattern": "freight", "tier": 3, "bpm": 92 },
         { "pattern": "walking-accent", "tier": 3, "bpm": 84 },
         { "pattern": "long-threes", "tier": 3, "bpm": 80 }
       ]
@@ -53,14 +53,14 @@
       "focus": "Syncopation",
       "about": "The beat, and everything around it.",
       "lessons": [
-        { "pattern": "boom-bap", "tier": 1, "bpm": 84, "song": "boom-boom-bap" },
+        { "pattern": "boom-bap", "tier": 1, "bpm": 84 },
         { "pattern": "boom-boom-bap", "tier": 1, "bpm": 84 },
         { "pattern": "the-and", "tier": 1, "bpm": 92 },
-        { "pattern": "lazy-kick", "tier": 2, "bpm": 88, "song": "e-and-a" },
+        { "pattern": "lazy-kick", "tier": 2, "bpm": 88 },
         { "pattern": "late-backbeat", "tier": 2, "bpm": 88 },
         { "pattern": "e-and-a", "tier": 2, "bpm": 88 },
-        { "pattern": "half-time", "tier": 3, "bpm": 92, "song": "two-bar-pocket" },
-        { "pattern": "stutter", "tier": 3, "bpm": 96, "song": "late-backbeat" },
+        { "pattern": "half-time", "tier": 3, "bpm": 92 },
+        { "pattern": "stutter", "tier": 3, "bpm": 96 },
         { "pattern": "two-bar-pocket", "tier": 3, "bpm": 92 }
       ]
     },
@@ -69,13 +69,13 @@
       "focus": "Paradiddles",
       "about": "Tight patterns where the hands trade places.",
       "lessons": [
-        { "pattern": "paradiddle-walk", "tier": 1, "bpm": 84, "song": "inverted-paradiddle" },
+        { "pattern": "paradiddle-walk", "tier": 1, "bpm": 84 },
         { "pattern": "double-paradiddle", "tier": 1, "bpm": 84 },
         { "pattern": "triple-paradiddle", "tier": 1, "bpm": 72 },
         { "pattern": "inverted-paradiddle", "tier": 2, "bpm": 80 },
-        { "pattern": "reverse-paradiddle", "tier": 2, "bpm": 84, "song": "paradiddle-flip" },
-        { "pattern": "hit-and-diddle", "tier": 2, "bpm": 80, "song": "paradiddle-flip" },
-        { "pattern": "paradiddle-gallop", "tier": 3, "bpm": 92, "song": "triple-paradiddle" },
+        { "pattern": "reverse-paradiddle", "tier": 2, "bpm": 84 },
+        { "pattern": "hit-and-diddle", "tier": 2, "bpm": 80 },
+        { "pattern": "paradiddle-gallop", "tier": 3, "bpm": 92 },
         { "pattern": "single-paradiddle-diddle", "tier": 3, "bpm": 108 },
         { "pattern": "paradiddle-flip", "tier": 3, "bpm": 92 }
       ]
@@ -101,11 +101,11 @@
       "focus": "Triplets and cross-rhythms",
       "about": "Three against two, three against four.",
       "lessons": [
-        { "pattern": "triplet-steps", "tier": 1, "bpm": 96, "song": "triplets" },
+        { "pattern": "triplet-steps", "tier": 1, "bpm": 96 },
         { "pattern": "triplets", "tier": 1, "bpm": 96 },
-        { "pattern": "comping", "tier": 1, "bpm": 112, "song": "swing" },
-        { "pattern": "hemiola", "tier": 2, "bpm": 104, "song": "waltz-over-four" },
-        { "pattern": "swing-fill", "tier": 2, "bpm": 108, "song": "swing" },
+        { "pattern": "comping", "tier": 1, "bpm": 112 },
+        { "pattern": "hemiola", "tier": 2, "bpm": 104 },
+        { "pattern": "swing-fill", "tier": 2, "bpm": 108 },
         { "pattern": "swing", "tier": 2, "bpm": 120 },
         { "pattern": "three-over-four", "tier": 3, "bpm": 112 },
         { "pattern": "waltz-over-four", "tier": 3, "bpm": 112 },
@@ -117,10 +117,10 @@
       "focus": "Boss of season 1",
       "about": "Leads a rival bucket crew and wears the crown of the corner. Plays a bit of everything the first season taught.",
       "lessons": [
-        { "pattern": "corner-shuffle", "tier": 1, "bpm": 96, "song": "shuffle" },
-        { "pattern": "crown-gallop", "tier": 1, "bpm": 96, "song": "pulse" },
-        { "pattern": "crate-dig", "tier": 1, "bpm": 88, "song": "boom-boom-bap" },
-        { "pattern": "rooks-move", "tier": 1, "bpm": 92, "song": "gallop" }
+        { "pattern": "corner-shuffle", "tier": 1, "bpm": 96 },
+        { "pattern": "crown-gallop", "tier": 1, "bpm": 96 },
+        { "pattern": "crate-dig", "tier": 1, "bpm": 88 },
+        { "pattern": "rooks-move", "tier": 1, "bpm": 92 }
       ]
     },
     {
@@ -128,10 +128,10 @@
       "focus": "Boss of season 2",
       "about": "Captain of the school drumline. Flams, runs and a whole line hitting as one.",
       "lessons": [
-        { "pattern": "parade-cadence", "tier": 2, "bpm": 80, "song": "flam-tap" },
+        { "pattern": "parade-cadence", "tier": 2, "bpm": 80 },
         { "pattern": "flam-paradiddle-diddle", "tier": 2, "bpm": 76 },
-        { "pattern": "roll-call", "tier": 2, "bpm": 80, "song": "flamacue" },
-        { "pattern": "drumline-break", "tier": 2, "bpm": 84, "song": "flam-accent" }
+        { "pattern": "roll-call", "tier": 2, "bpm": 80 },
+        { "pattern": "drumline-break", "tier": 2, "bpm": 84 }
       ]
     },
     {
@@ -139,10 +139,10 @@
       "focus": "Final boss, season 3",
       "about": "The city's machine music with a face. Copies what you play, faster and colder.",
       "lessons": [
-        { "pattern": "glitch", "tier": 3, "bpm": 112, "song": "inverted-paradiddle" },
-        { "pattern": "copy-paste", "tier": 3, "bpm": 112, "song": "paradiddle-flip" },
-        { "pattern": "override", "tier": 3, "bpm": 108, "song": "single-paradiddle-diddle" },
-        { "pattern": "overclock", "tier": 3, "bpm": 92, "song": "double-paradiddle" }
+        { "pattern": "glitch", "tier": 3, "bpm": 112 },
+        { "pattern": "copy-paste", "tier": 3, "bpm": 112 },
+        { "pattern": "override", "tier": 3, "bpm": 108 },
+        { "pattern": "overclock", "tier": 3, "bpm": 92 }
       ]
     }
   ]

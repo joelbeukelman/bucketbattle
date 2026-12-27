@@ -32,7 +32,7 @@ So don't reword the prompt again on `v6-mini`.
 So ask `sounds-create` for **one instrument at a time** (1 credit a sound) and layer them. Each download needs the user's yes.
 
 **Choosing (user, 2026-12-23):** open-source recordings and loops are fine; Suno is for anything custom. All 38 lessons use
-our own loops in `assets/data/rudiments/backing.json`, on CC0 recordings (sources in `packages/battle/src/samples/README.md`). They follow the
+our own loops in `assets/data/rudiments/backing.json` (one per lesson since 2026-12-27, a new key and chords for each drummer every season, ADR-0020), on CC0 recordings (sources in `packages/battle/src/samples/README.md`). They follow the
 lesson's speed exactly. The user liked Gallon's by ear; ask about the others. To add a player, give it a voice in `BackingVoice` and its notes in `band.ts`; a lesson
 may fetch 500 KB at most, drum and band together (tested).
 
