@@ -10,6 +10,10 @@ const lessons = lessonsOf(curriculum, [...RudimentDef.array().parse(read('pas-40
 const isNote = (c: Cue): c is Extract<Cue, { voice: string }> => 'voice' in c;
 
 describe('backing', () => {
+  it('gives every lesson in a battle a band of its own, so no season repeats another’s songs (user, 2026-12-27)', () => {
+    for (const l of lessons.filter((x) => !x.encore)) expect(l.song, l.id).toBe(l.id);
+  });
+
   it('gives every lesson a song, and every song a lesson that was written for it', () => {
     expect(backings.map((b) => b.id).sort()).toEqual(lessons.filter((l) => l.song === l.id).map((l) => l.id).sort());
     for (const l of lessons) expect(backings.some((b) => b.id === l.song), l.id).toBe(true);

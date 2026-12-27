@@ -1,6 +1,13 @@
 # ADR-0020: Three seasons, three bosses
 Status: first version merged 2026-12-27 (PR 61); revised the same day on the user's correction (below), awaiting review.
 
+## New songs for every season (user, 2026-12-27)
+"I want to generate new songs for each season so they're different songs. It could also maintain the same theme." The 31 lessons that borrowed
+another pattern's band now have their own, so every battle song has a band written for it and none plays in two seasons (test). Each drummer
+keeps their instruments and changes key and chords from season to season: Deuce E, G then D minor; Casey A, D then E; Bap F, G then B minor;
+Click C, E then A; Dot A# then D#; Rook D minor street funk; Cadence an A# march; Echo F# minor synths. Written as our own loops, not Suno: the
+plan had 6 downloads left this month, Suno tracks can't follow the game's tempo changes, and every take so far had drums.
+
 ## Revised (user, 2026-12-27)
 "I want there to be all six players for the first boss and then having to go through all the same six players at an increased level
 for a second boss and then a third time as well." Bosses: the three Claude suggested ("Suggested three").

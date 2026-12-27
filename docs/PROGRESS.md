@@ -24,7 +24,7 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-27 — Session 75: Type that fits, and the band plays on
+## 2026-12-27 — Session 76: Type that fits, and the band plays on
 - User: bubble secondary text wraps too often and should be body text, not the header face; go through all the UI titling where it wraps oddly and make the type responsive. And in every battle the music stopped for the 4-count and started again with each turn: keep it playing the whole time so you can get into the groove, with the timing lined up.
 - **The band plays on** (ADR-0006, consequences). One loop per stretch, unbroken from the count-in through both turns and every count-off; its top lands on the teacher's first note, so the count-in plays the end of the loop as a lead-in. The slow round has its band too, at its own tempo; a new stretch (tempo or lesson) starts the loop again on its own beat. The band now loads before the beat starts. Tests check every note against one unbroken loop; `pnpm timing-check` now also measures the metronome over the band during the count-off (all 38 pass).
 - **Bubbles.** The count-in names the lesson in Bucket Cut and says "Slow round" or "Full speed" under it in the quiet face, beside the beat. Bubbles may take a balanced second line instead of running off a small screen.
@@ -32,6 +32,11 @@ See `docs/ARCHITECTURE.md` §9.
 - New `pnpm wrap-check`: home, creator, street prompts, every battle bubble, the result, pause and radio at nine sizes; fails on a display title that wraps, text that is cut off or runs off screen, and one word left alone. `ui-check`, `battle-check`, `flow-check` and `timing-check` take `CHROME_PATH`.
 - Card copy: "…then you play it back, with the band all the way through. The first round is slow."
 - Not yet tried on a phone.
+
+## 2026-12-27 — Session 75: A band of its own for every song
+- User, merging PR 62: new songs for each season, keeping each drummer's style. 31 new two-bar loops (`backing.json`), one for every lesson
+  that borrowed a band; each drummer-season has its own key and chords (ADR-0020). Our own loops rather than Suno: 6 Suno downloads left this month, no tempo following, drums in every take.
+- Test: every battle lesson plays over a band written for it. Judge by ear on a phone; the new loops follow the rules in the backing-tracks skill but nobody has listened yet.
 
 ## 2026-12-27 — Session 74: All six every season, three new bosses
 - User, after PR 61 merged: all six drummers every season, a boss after them, three times. Bosses: Claude's three suggestions.
