@@ -252,6 +252,7 @@ def view(name, shapes, cam, style, size=(2048, 2048), spp=(256, 128, 128), expos
     rgb = tonemap(straight, exposure)
     cut = np.dstack([rgb, a[..., 0]])
     Image.fromarray((np.clip(cut, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(OUT, f'{name}-cutout.png'))
+    Image.fromarray((np.clip(ratio[..., 0], 0, 1) * 255 + 0.5).astype(np.uint8), 'L').save(os.path.join(OUT, f'{name}-shadow.png'))
     bg = background(bg or style, w, h) * ratio
     final = rgb * a + bg * (1 - a)
     Image.fromarray((np.clip(final, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').save(os.path.join(OUT, f'{name}.png'))
@@ -407,3 +408,11 @@ view('r08-stack', s, ([0, 3.0, 9.2], [0, 1.6, 0], 36), 'warm', size=R_SIZE, spp=
 # R9 Frosted glass bucket with red sticks crossed on it, clay light.
 b, top = remix('r9', {'head': ('frost', [0.95, 0.97, 1.0]), 'rim': ('frost', [0.85, 0.95, 1.0]), 'steel': ('chrome', None), 'body': ('frost', [0.85, 0.95, 1.0])})
 view('r09-frost', {**b, **crossed(0, top, 0, half=1.7, rise=0.05, spread=40)}, CAM, 'clay', size=R_SIZE, spp=(256, 64, 64), shadow=0.6)
+
+# --- Icon views (round five): the red kit bucket with crossed sticks, from a few angles ---------------------
+ICON = (1536, 1536)
+view('i01-three-quarter', {'b': kit(RED, 0, 0, 0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=40)}, ([0, 6.2, 4.6], [0, 0.95, 0], 30), 'warm', size=ICON, exposure=1.05, shadow=0.8)
+view('i02-overhead', {'b': kit(RED, 0, 0, 0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=45)}, ([0, 9.0, 1.1], [0, 1.0, 0], 26), 'warm', size=ICON, exposure=1.05, shadow=0.8)
+view('i03-low-dynamic', {'b': kit(RED, 0, 0, -12), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=38, turn=18)}, ([2.4, 4.4, 5.4], [0, 1.0, 0], 30), 'warm', size=ICON, exposure=1.05, shadow=0.8)
+view('i04-studio', {'b': kit(RED, 0, 0, 0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=40)}, ([0, 6.2, 4.6], [0, 0.95, 0], 30), 'studio', size=ICON, exposure=1.2, shadow=0.85)
+view('i05-clay', {'b': kit(RED, 0, 0, 0, gloss=0.55, coat=0.0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=40)}, ([0, 6.2, 4.6], [0, 0.95, 0], 30), 'clay', size=ICON, exposure=1.0, shadow=0.7)
