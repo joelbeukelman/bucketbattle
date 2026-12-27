@@ -390,9 +390,9 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                   {songs.map((s, i) => {
                     const closed = needed > 0 && i === songs.length - 1;
                     return (
-                      <button key={s.id} aria-pressed={i === song} disabled={closed} onClick={() => (play('pick'), setSong(i))} aria-label={`Tier ${s.tier}`}>
+                      <button key={s.id} aria-pressed={i === song} disabled={closed} onClick={() => (play('pick'), setSong(i))} aria-label={`Season ${s.tier}`}>
                         {closed ? `${needed} to go` : <Stars n={starsOf(s.id, progress)} />}
-                        <span>Tier {s.tier}</span>
+                        <span>Season {s.tier}</span>
                       </button>
                     );
                   })}
@@ -401,6 +401,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                 progress.won.has(id) && <Stars n={starsOf(id, progress)} />
               )}
               <p>
+                {boss && !encounter.retired && songs[song]!.tier === songs.at(-1)!.tier ? `${label} is this season's boss. ` : ''}
                 {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back. The first round is slow, then the band joins in. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
               </p>
               <div className="battle-actions">
@@ -435,7 +436,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                     You took {result.rounds} of {plan.rounds.length} rounds and need {Math.floor(plan.rounds.length / 2) + 1}. {battle.lessons[weakest]!.name} gave you the most trouble: play it slowly first, or go again.
                   </p>
                 )}
-                {result.won && newLessons && <p>Everyone has new lessons for you now.</p>}
+                {result.won && newLessons && <p>A new season starts: everyone has harder songs for you now.</p>}
                 {result.won && end && <p>That’s every drummer here. {end.stars < end.needed ? `The next neighbourhood opens at ${end.needed} stars and you have ${end.stars}. Play your old battles again to win more.` : 'The next neighbourhood is still being built.'}</p>}
                 <div className="battle-actions">
                   {result.won ? (

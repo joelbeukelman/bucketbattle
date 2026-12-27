@@ -45,7 +45,7 @@ const measure = (part: number, parts: number) => `(async () => {
   const found = [];
   for (const lesson of todo.filter((l, i) => i % ${parts} === ${part} && l.id.includes('${only}'))) {
     const plan = B.planBattle([lesson], curriculum.tiers[lesson.tier]);
-    const track = B.battleTrack(plan, [backings.find((b) => b.id === lesson.id)]);
+    const track = B.battleTrack(plan, [backings.find((b) => b.id === lesson.song)]);
     const r = plan.rounds[1];
     const theirs = kits[lesson.teacher];
     const mine = lesson.teacher === '00-busker' ? 'bucket-stack' : 'snare';

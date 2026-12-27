@@ -50,7 +50,7 @@ export function LessonEditor({ id }: { id: string }) {
   const problems = useMemo(() => lessonProblems(def, tier), [def, tier]);
   const [click, setClick] = useState(true);
   const [band, setBand] = useState(true);
-  const backing = backingFor(id);
+  const backing = backingFor(def.song);
   const playedOver = band ? backing : undefined;
   const [say, setSay] = useState('');
   const [marks, setMarks] = useState<Record<string, Mark>>({});

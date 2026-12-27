@@ -117,6 +117,11 @@ export const EncounterDef = z.object({
   battleView: z.number().min(-45).max(45).default(0),
   /** A boss: only battles you once you have won this many battles on the same map. Everyone else is open, in any order. */
   boss: z.object({ wins: z.number().int().min(1) }).optional(),
+  /**
+   * The level's tiers (seasons, ADR-0020) this musician battles in; all of `WorldDef.tiers` if left out. Before the first they are not
+   * in town yet; after the last, beaten, they stay on their corner and play their old battles again.
+   */
+  tiers: z.array(z.number().int().min(0)).min(1).optional(),
 });
 export type EncounterDef = z.infer<typeof EncounterDef>;
 
@@ -181,6 +186,9 @@ export const WorldDef = z
     if (w.blocks.some((r) => r.length !== cols)) ctx.addIssue({ code: 'custom', message: 'all block rows need the same length' });
     if (w.streets.columns.length !== cols + 1) ctx.addIssue({ code: 'custom', message: `streets.columns needs ${cols + 1} entries` });
     if (w.streets.rows.length !== w.blocks.length + 1) ctx.addIssue({ code: 'custom', message: `streets.rows needs ${w.blocks.length + 1} entries` });
+    w.encounters.forEach((e, i) => {
+      if (e.tiers?.some((t) => !w.tiers.includes(t))) ctx.addIssue({ code: 'custom', path: ['encounters', i, 'tiers'], message: 'a tier this level doesn’t teach' });
+    });
     const [bw, bd] = w.blockSize;
     w.blocks.forEach((row, r) =>
       row.forEach((b, c) =>

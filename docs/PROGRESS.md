@@ -17,10 +17,24 @@ Maintained by the `log-progress` skill.
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
+9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md` and the 14 new grooves, by ear in the studio (`#lessons`) and on a phone. Decide whether bosses rejoin as regulars, and whether Deuce's later seasons get a band of their own.
+
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-27 — Session 73: Seasons and bosses
+- User: replace "beat everyone, win the level" with seasons: three songs per person, then a boss; go back to the same people with harder
+  patterns; three tiers and three bosses for the whole game. Index the library, and write more grooves that fit the songs we have.
+- **Level 2 is three seasons** (ADR-0020). Deuce, Casey and Bap every season, three songs each; bosses Click, Rudy and Dot, one a season,
+  four songs each, opening after the three. A boss arrives with their season and stays afterwards to replay it.
+- **14 new grooves**, all over bands we already had: a lesson now names the `song` it plays over. Ten lessons wait as encores.
+- **`difficultyOf`** gives every pattern one number; tests check that each regular climbs every season and each boss tops their season.
+- **`docs/LIBRARY.md`** (`pnpm library`): every song, how hard, who plays it, over which band, plus the radio and what's parked. A copy is in the project's files.
+- Fans 35 and tips 25 a star (were 10 and 10), level 2 asks 26 stars (was 62): there are 13 battles now, not 31.
+- Not checked in a browser here (no browser in this session): `battle-check` and `career-check` were updated for seasons and should be run.
+- Open: bosses back as regulars or not; a band of his own for Deuce's later seasons; feel by ear.
 
 ## 2026-12-26 — Session 72: Soft, rounded characters
 - User: up the detail and character style across all characters and extras, polishing the 3D style and moving away from the angular edges; five inspiration sheets attached. Theme and outfits stay.

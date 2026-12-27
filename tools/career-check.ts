@@ -14,8 +14,10 @@ const { defaultBrowserType: _, ...phone } = devices['iPhone 13']!;
 const screens = { phone: { ...phone, deviceScaleFactor: 1 }, side: { ...phone, deviceScaleFactor: 1, viewport: { width: 844, height: 390 } }, desktop: { viewport: { width: 1280, height: 800 } } };
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const people = ['marching', 'metal', 'rap', 'country', 'kpop', 'jazz'].map((id) => `enc.level-02.${id}`);
-const tiers = (n: number) => Array.from({ length: n }, (_, t) => people.map((id) => (t ? `${id}@${t + 1}` : id))).flat();
+// Three regulars every season, and one boss each (ADR-0020).
+const regulars = ['metal', 'rap', 'country'].map((id) => `enc.level-02.${id}`);
+const bosses = ['kpop', 'marching', 'jazz'].map((id) => `enc.level-02.${id}`);
+const seasons = (n: number) => Array.from({ length: n }, (_, t) => [...regulars, bosses[t]!].map((id) => (t ? `${id}@${t + 1}` : id))).flat();
 
 async function run(name: keyof typeof screens) {
   const page = await browser.newPage(screens[name]);
@@ -72,18 +74,19 @@ async function run(name: keyof typeof screens) {
   if ((await saved()).won.length) fail('practice counted as a win');
   await fight(0.7, 'Try the battle again');
   await says('Two stars at 80%');
-  await says('10 fans');
-  await says('10 tips');
-  await shot('one-star');
-  await fight(0.96, 'Play again');
-  await says('+20');
+  await says('35 fans');
+  await says('25 tips');
   await says('You won bubblegum drums');
-  await shot('three-stars');
+  await shot('one-star');
   await button('Use now').click();
+  await fight(0.96, 'Play again');
+  await says('+70');
+  await says('You won a bucket hat');
+  await shot('three-stars');
   await fight(0.81, 'Play again');
   await says('Your best is 96%');
-  await says('30 fans');
-  await says('30 tips');
+  await says('105 fans');
+  await says('75 tips');
   const g = await saved();
   if (g.best['enc.level-01.busker'] !== 0.96 || g.gear.paint !== 'bubblegum') fail(`not saved: ${JSON.stringify([g.best, g.gear])}`);
   await shot('no-better');
@@ -97,25 +100,26 @@ async function run(name: keyof typeof screens) {
     // The page writes its own copy on the way out.
     (window as any).__next = JSON.stringify(s);
     addEventListener('pagehide', () => localStorage.setItem('bb-save-v2', (window as any).__next));
-  }, [id, tiers(3)] as const);
+  }, [id, seasons(2)] as const);
   await page.goto(`${base}&map=level-02`);
   await page.waitForFunction(() => (window as any).__bb);
   await lifted();
   await small();
   await shot('street', 1500);
-  // A save from before there were tips: every star in it must have been paid for, ten each.
+  // A save from before there were tips: every star in it must have been paid for, 25 each.
   const stars = Object.values<number>((await saved()).best).reduce((n, s) => n + (s >= 0.92 ? 3 : s >= 0.8 ? 2 : 1), 0);
   const chip = await page.locator('.hud-fans').getAttribute('aria-label');
-  if (!chip?.endsWith(` ${stars * 10} tips`)) fail(`${stars} stars should pay ${stars * 10} tips: ${chip}`);
+  if (!chip?.endsWith(` ${stars * 25} tips`)) fail(`${stars} stars should pay ${stars * 25} tips: ${chip}`);
   const dot = await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Dot'));
   await near(dot);
   await page.locator('.hud-prompt.locked').waitFor();
   await shot('boss-prompt', 1500);
+  // Season 3: Deuce plays any of his three seasons again.
+  await near(await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Deuce')));
   await page.locator('.hud-battle').click();
   await page.locator('.battle-songs').waitFor();
-  if (!(await button('Tier 4').isDisabled())) fail('a locked boss battle can be chosen');
   await shot('songs');
-  await button('Tier 2').click();
+  await button('Season 2').click();
   await fight(0.99);
   await shot('replayed');
   await page.locator('.battle-actions').getByRole('button', { name: 'Back to the street' }).click();

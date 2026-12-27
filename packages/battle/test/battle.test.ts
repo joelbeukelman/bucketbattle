@@ -97,11 +97,23 @@ describe('shipped battles', () => {
       else expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(rounds[0]!.call);
     }
   });
-  it('level 2: anyone in any order, then Rudy after 3 wins and Dot after 5', () => {
-    const { encounters } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
-    const need = (won: string[]) => Object.fromEntries(encounters.map((e) => [e.label, winsNeeded(encounters, e, new Set(won.map((n) => encounters.find((x) => x.label === n)!.id)))]));
-    expect(need([])).toEqual({ Rudy: 3, Deuce: 0, Bap: 0, Casey: 0, Dot: 5, Click: 0 });
-    expect(need(['Bap', 'Click', 'Casey'])).toMatchObject({ Rudy: 0, Dot: 2 });
-    expect(need(['Bap', 'Click', 'Casey', 'Deuce', 'Rudy']).Dot).toBe(0);
+  it('level 2: three regulars every season, in any order, then that season’s boss after all three (ADR-0020)', () => {
+    const { encounters, tiers } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
+    const inSeason = (t: number) => encounters.filter((e) => !e.tiers || e.tiers.includes(t));
+    expect(tiers.map((t) => inSeason(t).map((e) => e.label).sort())).toEqual([
+      ['Bap', 'Casey', 'Click', 'Deuce'],
+      ['Bap', 'Casey', 'Deuce', 'Rudy'],
+      ['Bap', 'Casey', 'Deuce', 'Dot'],
+    ]);
+    const here = inSeason(1);
+    const need = (won: string[]) => Object.fromEntries(here.map((e) => [e.label, winsNeeded(here, e, new Set(won.map((n) => here.find((x) => x.label === n)!.id)))]));
+    expect(need([])).toEqual({ Deuce: 0, Bap: 0, Casey: 0, Click: 3 });
+    expect(need(['Bap', 'Casey']).Click).toBe(1);
+    expect(need(['Bap', 'Casey', 'Deuce']).Click).toBe(0);
+    // A boss from an earlier season doesn't count toward this one's.
+    const rudy = encounters.find((e) => e.label === 'Rudy')!;
+    const click = { ...encounters.find((e) => e.label === 'Click')!, retired: true };
+    expect(winsNeeded([click, rudy], rudy, new Set([click.id]))).toBe(3);
+    expect(winsNeeded([click], click, new Set([click.id]))).toBe(0);
   });
 });

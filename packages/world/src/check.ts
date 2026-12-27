@@ -39,12 +39,15 @@ export function checkWorld(world: WorldDef, layout: WorldLayout = layoutWorld(wo
     if (covered) issues.push({ level: 'warning', message: `${e.label} is hidden by a tree (W2)` });
   }
 
-  // A boss that needs more wins than the map can give would never open.
-  const bosses = world.encounters.filter((e) => e.boss).sort((a, b) => a.boss!.wins - b.boss!.wins);
-  let beatable = world.encounters.length - bosses.length;
-  for (const e of bosses) {
-    if (e.boss!.wins <= beatable) beatable++;
-    else issues.push({ level: 'error', message: `${e.label} can never be unlocked: it takes ${e.boss!.wins} wins and only ${beatable} can come first` });
+  // A boss that needs more wins than its tier can give would never open. Each tier (season) counts only who battles in it.
+  for (const tier of world.tiers) {
+    const here = world.encounters.filter((e) => !e.tiers || e.tiers.includes(tier));
+    const bosses = here.filter((e) => e.boss).sort((a, b) => a.boss!.wins - b.boss!.wins);
+    let beatable = here.length - bosses.length;
+    for (const e of bosses) {
+      if (e.boss!.wins <= beatable) beatable++;
+      else issues.push({ level: 'error', message: `${e.label} can never be unlocked: it takes ${e.boss!.wins} wins and only ${beatable} can come first` });
+    }
   }
 
   const ids = stops.map((e) => e.id);

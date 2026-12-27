@@ -19,5 +19,19 @@
   {"id": "swing", "name": "Swing", "stepsPerBeat": 3, "pattern": "R - - B - R", "feel": "Ding, ding-a, ding, ding-a: the jazz ride beat."},
   {"id": "three-over-two", "name": "Three Over Two", "stepsPerBeat": 3, "pattern": "B - R L R -", "feel": "One hand plays three while the other plays two. Say: not dif-fi-cult."},
   {"id": "waltz-over-four", "name": "Waltz Over Four", "stepsPerBeat": 2, "pattern": "L R R L R R L R R L R R L R R L", "feel": "A waltz played over a four-beat track. It drifts out of line, then snaps back every two bars."},
-  {"id": "three-over-four", "name": "Three Over Four", "stepsPerBeat": 3, "pattern": "B - - L R - L - R L - -", "feel": "One hand keeps four, the other floats three across it."}
+  {"id": "three-over-four", "name": "Three Over Four", "stepsPerBeat": 3, "pattern": "B - - L R - L - R L - -", "feel": "One hand keeps four, the other floats three across it."},
+  {"id": "fours", "name": "Fours", "stepsPerBeat": 4, "pattern": ">R L R L >R - - - >L R L R >L - - -", "feel": "Four quick ones, then land on the next beat. The next four start on the other hand."},
+  {"id": "blast", "name": "Blast", "stepsPerBeat": 4, "pattern": ">R L R L R L R L", "feel": "Sixteenths that never stop for two beats. Hold the line, then do it again."},
+  {"id": "broken-gallop", "name": "Broken Gallop", "stepsPerBeat": 4, "pattern": ">R - L R >L - R L >R L R - >L R L -", "feel": "Two gallops, then two trains: the horse trips and keeps running."},
+  {"id": "tumble", "name": "Tumble", "stepsPerBeat": 6, "pattern": ">R L R L - - >L R L R - -", "feel": "Four fast notes falling down the stairs, a breath, then the other hand falls."},
+  {"id": "boom-chicka", "name": "Boom Chicka", "stepsPerBeat": 2, "pattern": "L - R R L - R R", "feel": "Low on the beat, two highs after it. The oldest country beat there is."},
+  {"id": "stomp-shuffle", "name": "Stomp Shuffle", "stepsPerBeat": 3, "pattern": "B - L R - L R - L B - L", "feel": "A shuffle with a stomp: both hands land on one and on four."},
+  {"id": "running-three-three-two", "name": "Running Three Three Two", "stepsPerBeat": 4, "pattern": ">R L R >L R L >R L", "feel": "Three three two again, now in sixteenths that never stop. Only the accents tell you where you are."},
+  {"id": "freight", "name": "Freight", "stepsPerBeat": 4, "pattern": ">R L R L R - >L R L R L - >R L >R L", "feel": "Five and a breath, five and a breath, then four hits to pull into the station."},
+  {"id": "boom-bap", "name": "Boom Bap", "stepsPerBeat": 2, "pattern": "L - R - L L R -", "feel": "Low, high, low low, high. The beat every other beat came from."},
+  {"id": "lazy-kick", "name": "Lazy Kick", "stepsPerBeat": 4, "pattern": "L - - - R - - L - - L - R - - -", "feel": "The low notes wander in late and lean on the high ones."},
+  {"id": "half-time", "name": "Half Time", "stepsPerBeat": 4, "pattern": "L - - - - - L - R - - - - - - - L - - L - - - - R - - - - - L -", "feel": "Everything at half speed. The high note waits for beat three, and the space is the hard part."},
+  {"id": "stutter", "name": "Stutter", "stepsPerBeat": 4, "pattern": ">L - L R - >L - R L - - >R - L R -", "feel": "Short bursts that catch on themselves, like a record skipping."},
+  {"id": "paradiddle-gallop", "name": "Paradiddle Gallop", "stepsPerBeat": 4, "pattern": ">R L R R >L - R L >L R L L >R - L R", "feel": "A paradiddle, then a gallop, then both again from the other hand. Click's showdown."},
+  {"id": "parade-cadence", "name": "Parade Cadence", "stepsPerBeat": 4, "pattern": ">fR - L R >fL - R L >fR L R L >fL - - -", "feel": "A street cadence: flam, two taps, flam, then a run into one last fat note. Rudy's showdown."}
 ]

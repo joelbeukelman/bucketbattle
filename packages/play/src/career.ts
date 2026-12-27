@@ -16,7 +16,8 @@ export interface Career {
 
 export const starsOf = (id: string, { won, best }: { won: ReadonlySet<string>; best: Career['best'] }): Stars => (won.has(id) ? starsFor(best[id] ?? 0) : 0);
 
-const FANS = 10;
+/** A battle is three or four songs since the seasons came (ADR-0020), and there are fewer of them: 13 where there were 31. */
+const FANS = 35;
 /** A star from a later tier is heard by more people. `battleId` puts the tier in the name; a level's first tier has none. */
 const crowd = (id: string) => FANS * (Number(id.split('@')[1]) || 1);
 const sum = (c: Career, worth: (id: string) => number) => {

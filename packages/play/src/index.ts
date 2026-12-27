@@ -1,5 +1,5 @@
 export { Game, type GameProps } from './Game';
-export { createPlayWorld, tierReached, PlayProvider, usePlay, type PlayWorld, type PlacedEncounter, type PlaySources } from './play-world';
+export { createPlayWorld, tierReached, tiersOf, PlayProvider, usePlay, type PlayWorld, type PlacedEncounter, type PlaySources } from './play-world';
 export { RoomView } from './places/RoomView';
 export { City } from './scene/City';
 export { Encounters } from './scene/Encounters';

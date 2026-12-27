@@ -109,7 +109,10 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
   useEffect(() => {
     if (!allWon || battle || nextTier === undefined || !onTier) return;
     onTier(nextTier);
-    useGame.getState().showToast('Everyone has new lessons for you');
+    // A boss comes to town with their season (ADR-0020).
+    const boss = world.encounters.find((e) => e.boss && e.tiers?.[0] === nextTier);
+    const season = world.tiers.indexOf(nextTier) + 1;
+    useGame.getState().showToast(boss ? `Season ${season}: harder songs, and ${boss.label} is in town` : `Season ${season}: everyone has harder songs for you`);
   }, [allWon, battle, nextTier]);
   const dpr = useQuality((s) => Math.min(window.devicePixelRatio, QUALITY[s.tier].dpr) * s.scale);
   useEffect(() => {
