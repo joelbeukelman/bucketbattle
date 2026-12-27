@@ -3,7 +3,8 @@
  *   pnpm dev   (in another shell)
  *   pnpm timing-check [url] [lesson]
  * Renders the first full-speed round of every lesson in the curriculum, somebody playing it back included, and measures the sound itself:
- * every click and teacher's note is on the beat, playing doesn't turn the metronome down, the metronome is heard over the drums and the band,
+ * every click and teacher's note is on the beat, playing doesn't turn the metronome down, the metronome is heard over the drums and the band
+ * (the count-off included, which the band plays through),
  * your own drum sounds at once, and nothing crackles. Takes about half a minute.
  */
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,7 @@ import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://localhost:5173';
 const only = process.argv[3] ?? '';
 const root = `/@fs${fileURLToPath(new URL('..', import.meta.url))}`;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 
 interface Found { id: string; /** Furthest a click or a note is from its beat, ms. */ off: number; /** How much your playing turns the click down, dB. */ duck: number; /** The click against all else while you play, dB: usually, and at its worst. */ over: number; worst: number; /** Your drum, ms after the tap. */ tap: number; peak: number }
 /** In the page, as text: tsx rewrites functions into something a page doesn't have. */
@@ -87,7 +88,12 @@ const measure = (part: number, parts: number) => `(async () => {
     for (const q of cues) {
       if ('click' in q) off = Math.max(off, Math.abs(onset(clicks, from, q.at) - LATE * 1000));
       // Notes that ring into each other hide the next one's start: only look where there is room.
-      else if ('pad' in q && !cues.some((o) => 'pad' in o && o !== q && q.at - o.at < 0.3 && o.at - q.at < 0.04 && Math.abs(o.at - q.at) > 1e-6)) off = Math.max(off, Math.abs(onset(drums, from, q.at) - LATE * 1000));
+      else if ('pad' in q && !cues.some((o) => 'pad' in o && o !== q && q.at - o.at < 0.3 && o.at - q.at < 0.04 && Math.abs(o.at - q.at) > 1e-6)) {
+        let d = Math.abs(onset(drums, from, q.at) - LATE * 1000);
+        // A loud low bucket can still ring past 0.3 s and hide a soft hit's start: then hear that hit on its own.
+        if (d > 1) d = Math.abs(onset(await render(from, r.end, (x) => 'pad' in x && Math.abs(x.at - q.at) < 1e-6, false), from, q.at) - LATE * 1000);
+        off = Math.max(off, d);
+      }
     }
     // Your turn. The click is what is left of the full sound without the sound without it.
     const start = r.ready - 0.05;
@@ -105,7 +111,8 @@ const measure = (part: number, parts: number) => `(async () => {
       for (let k = i; k < i + 960; k++) sum += (x[k] || 0) ** 2;
       return db(Math.sqrt(sum / 960));
     };
-    const beats = Array.from({ length: r.bars * 4 }, (_, i) => r.reply + i * r.beat);
+    // The count-off too: the band plays on under it now, and the four counts still have to come through.
+    const beats = Array.from({ length: Math.round((r.end - r.ready) / r.beat) }, (_, i) => r.ready + i * r.beat);
     const sorted = (f) => beats.map(f).sort((a, b) => a - b);
     const over = sorted((t) => level(heard, t) - level(rest, t));
     const first = r.notes.find((n) => !n.grace);

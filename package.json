@@ -16,6 +16,7 @@
     "radio-check": "tsx tools/radio-check.ts",
     "flow-check": "tsx tools/flow-check.ts",
     "ui-check": "tsx tools/ui-check.ts",
+    "wrap-check": "tsx tools/wrap-check.ts",
     "touch-check": "tsx tools/touch-check.ts",
     "career-check": "tsx tools/career-check.ts",
     "timing-check": "tsx tools/timing-check.ts",

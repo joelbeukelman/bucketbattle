@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BackingDef, CurriculumDef, GrooveDef, lessonsOf, RudimentDef, WorldDef } from '@bb/schema';
+import { BACKING_BEATS, BackingDef, backingNotes, CurriculumDef, GrooveDef, lessonsOf, RudimentDef, WorldDef } from '@bb/schema';
 import { battleResult, battleTrack, hitsOf, lagOf, partAt, planBattle, roundOfHit, scoreRound, SLOW, winsNeeded, type Hit } from '../src';
 
 const read = (f: string) => JSON.parse(readFileSync(`assets/data/rudiments/${f}.json`, 'utf8'));
@@ -80,21 +80,33 @@ describe('shipped battles', () => {
       expect(scoreRound(r, hitsOf(p, mash, i, lagOf(p, mash))).score).toBeLessThan(0.6);
     });
   });
-  it('the band sits out the slow round, every count-in and every count-off', () => {
+  it('the band plays on through the slow round, every count-in and every count-off, on the beat and with nothing dropped', () => {
     const mine = lessons.filter((l) => l.characterId === '00-busker');
     const p = planBattle(mine, curriculum.tiers[0]!);
-    const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.id))).cues;
+    const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.song))).cues;
     expect(p.parts.map((x) => [x.lesson, x.slow])).toEqual([[0, true], [0, false], [1, false], [2, false]]);
     expect(p.rounds[0]!.beat * SLOW).toBeCloseTo(p.rounds[1]!.beat);
-    for (const { slow, rounds } of p.parts) {
+    const key = (c: { voice: string; midi: number; at: number }) => `${c.voice}${c.midi}@${c.at.toFixed(4)}`;
+    for (const { lesson, rounds } of p.parts) {
       const [from, to] = [rounds[0]!.start, rounds.at(-1)!.end];
-      const notes = cues.filter((c) => 'voice' in c && c.at >= from - 1e-6 && c.at < to - 1e-6);
+      const { beat, call } = rounds[0]!;
+      const notes = cues.filter((c): c is Extract<typeof c, { voice: string }> => 'voice' in c && c.at >= from - 1e-6 && c.at < to - 1e-6);
+      // One loop, unbroken from the count-in to the last reply, its top on the teacher's first note.
+      const want = new Set<string>();
+      const loop = backingNotes(backings.find((b) => b.id === mine[lesson]!.song)!);
+      for (let lap = -1; (lap * BACKING_BEATS) * beat + call < to; lap++)
+        for (const n of loop) {
+          const at = call + (lap * BACKING_BEATS + n.beat) * beat;
+          if (at >= from - 1e-6 && at < to - 1e-6) want.add(key({ ...n, at }));
+        }
+      expect(new Set(notes.map(key))).toEqual(want);
+      expect(notes.every((n) => n.at + n.length <= to + 1e-6)).toBe(true);
+      // The music fills the count-in and every count-off; the four count clicks still come over it.
+      expect(notes.some((n) => n.at < call - 1e-6)).toBe(true);
       for (const r of rounds) {
-        expect(cues.filter((c) => c.at > r.ready - 1e-6 && c.at < r.reply - 0.1).map((c) => 'click' in c && c.click)).toEqual(['count', 'count', 'count', 'count']);
-        expect(notes.every((c) => !('length' in c) || c.at >= r.ready || c.at < r.call || c.at + c.length <= r.ready + 1e-6)).toBe(true);
+        expect(notes.some((n) => n.at >= r.ready - 1e-6 && n.at < r.reply - 1e-6)).toBe(true);
+        expect(cues.filter((c) => 'click' in c && c.at > r.ready - 1e-6 && c.at < r.reply - 0.1).map((c) => 'click' in c && c.click)).toEqual(['count', 'count', 'count', 'count']);
       }
-      if (slow) expect(notes).toEqual([]);
-      else expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(rounds[0]!.call);
     }
   });
   it('level 2: all six every season, in any order, then that season’s boss after all six (ADR-0020)', () => {

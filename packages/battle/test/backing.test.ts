@@ -65,12 +65,13 @@ describe('backing', () => {
     }
   });
 
-  it('comes in after the count, ends with the lesson, and stays out of the scoring', () => {
+  it('leads in under the count, starts its loop with the teacher, ends with the lesson, and stays out of the scoring', () => {
     for (const lesson of lessons) {
       const b = backings.find((x) => x.id === lesson.song)!;
       const plan = planLesson(lesson, curriculum.tiers[lesson.tier]!);
       const notes = lessonTrack(plan, true, b).cues.filter(isNote);
-      expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(4 * plan.rounds[0]!.beat);
+      expect(Math.min(...notes.map((n) => n.at))).toBeGreaterThanOrEqual(0);
+      expect(notes.some((n) => Math.abs(n.at - plan.rounds[0]!.call) < 1e-6)).toBe(true);
       expect(Math.max(...notes.map((n) => n.at + n.length))).toBeLessThanOrEqual(plan.rounds.at(-1)!.end + 1e-6);
       const drums = (t: ReturnType<typeof lessonTrack>) => t.cues.filter((c) => !isNote(c));
       expect(drums(lessonTrack(plan, true, b))).toEqual(drums(lessonTrack(plan, true)));

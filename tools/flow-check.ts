@@ -13,7 +13,7 @@ mkdirSync(out, { recursive: true });
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13']!;
 const screens = { phone: { ...phone, deviceScaleFactor: 1 }, side: { ...phone, deviceScaleFactor: 1, viewport: { width: 844, height: 390 } }, desktop: { viewport: { width: 1280, height: 800 } } };
 const errors: string[] = [];
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 async function run(name: keyof typeof screens) {
   const page = await browser.newPage(screens[name]);
