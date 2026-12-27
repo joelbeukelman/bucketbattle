@@ -18,6 +18,7 @@ first playable version (`packages/battle`, ADR-0006): any order, with bosses unl
 |---|---|
 | System architecture, stack, module boundaries | `docs/ARCHITECTURE.md` |
 | Look & feel rules (the "visual constitution") | `docs/VISUAL_PRINCIPLES.md` |
+| Brand book: logo files, colours, type, voice (for design outside the game) | `docs/brand/README.md` |
 | **Quality bar** (REF-009) and the build loop that gets there | `.claude/skills/quality-bar/SKILL.md` |
 | Reference links/screenshots + what we took from each | `docs/references/README.md` |
 | Why we chose X over Y | `docs/decisions/ADR-*.md` |
