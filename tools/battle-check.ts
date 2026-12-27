@@ -17,10 +17,13 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasT
 page.setDefaultTimeout(30000);
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
-// Bosses only play once the others are beaten.
-const others = ['marching', 'metal', 'rap', 'country', 'kpop'].map((id) => `enc.level-02.${id}`);
+// Bosses only play once the season's six are beaten, and each season has its own boss (ADR-0020).
+const regulars = ['metal', 'rap', 'country', 'kpop', 'marching', 'jazz'].map((id) => `enc.level-02.${id}`);
+const bossOf = { 1: 'Rook', 2: 'Cadence', 3: 'Echo' } as Record<number, string>;
+const bossId = { Rook: 'enc.level-02.rook', Cadence: 'enc.level-02.cadence', Echo: 'enc.level-02.echo' } as Record<string, string>;
 const at = (t: number) => (t > 1 ? `@${t}` : '');
-await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), [...Array.from({ length: tier - 1 }, (_, i) => [...others, 'enc.level-02.jazz'].map((id) => id + at(i + 1))).flat(), ...(who === 'Dot' ? others : who === 'Rudy' ? others.slice(1) : []).map((id) => id + at(tier))]);
+const before = Array.from({ length: tier - 1 }, (_, i) => [...regulars, bossId[bossOf[i + 1]!]!].map((id) => id + at(i + 1))).flat();
+await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), [...before, ...(who === bossOf[tier] ? regulars.map((id) => id + at(tier)) : [])]);
 // Count open audio, to see that leaving a battle really ends it.
 await page.addInitScript(() => {
   const all: AudioContext[] = [];
@@ -94,8 +97,8 @@ if (result?.startsWith('You beat')) {
   await page.locator('.battle-card .primary').click();
   await page.waitForSelector('.battle', { state: 'detached' });
   await page.waitForSelector('.hud:not(.away)');
-  // Beating Dot opens the next tier: the same people, new battles.
-  if (who === 'Dot' && tier < 5) await page.waitForFunction((end) => (window as any).__bb.encounters.every((e: any) => e.id.endsWith(end)), at(tier + 1), { timeout: 5000 }).catch(() => errors.push('beating Dot did not open the next tier'));
+  // Beating the season's boss opens the next season: the same three, new battles.
+  if (who === bossOf[tier] && tier < 3) await page.waitForFunction((end) => (window as any).__bb.encounters.filter((e: any) => !e.retired).every((e: any) => e.id.endsWith(end)), at(tier + 1), { timeout: 5000 }).catch(() => errors.push(`beating ${who} did not open the next season`));
 } else errors.push(`expected a win, got "${result}" (${rounds})`);
 await browser.close();
 

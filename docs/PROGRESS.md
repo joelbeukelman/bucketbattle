@@ -17,12 +17,14 @@ Maintained by the `log-progress` skill.
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
+9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
+
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-27 — Session 73: Type that fits, and the band plays on
+## 2026-12-27 — Session 75: Type that fits, and the band plays on
 - User: bubble secondary text wraps too often and should be body text, not the header face; go through all the UI titling where it wraps oddly and make the type responsive. And in every battle the music stopped for the 4-count and started again with each turn: keep it playing the whole time so you can get into the groove, with the timing lined up.
 - **The band plays on** (ADR-0006, consequences). One loop per stretch, unbroken from the count-in through both turns and every count-off; its top lands on the teacher's first note, so the count-in plays the end of the loop as a lead-in. The slow round has its band too, at its own tempo; a new stretch (tempo or lesson) starts the loop again on its own beat. The band now loads before the beat starts. Tests check every note against one unbroken loop; `pnpm timing-check` now also measures the metronome over the band during the count-off (all 38 pass).
 - **Bubbles.** The count-in names the lesson in Bucket Cut and says "Slow round" or "Full speed" under it in the quiet face, beside the beat. Bubbles may take a balanced second line instead of running off a small screen.
@@ -30,6 +32,26 @@ See `docs/ARCHITECTURE.md` §9.
 - New `pnpm wrap-check`: home, creator, street prompts, every battle bubble, the result, pause and radio at nine sizes; fails on a display title that wraps, text that is cut off or runs off screen, and one word left alone. `ui-check`, `battle-check`, `flow-check` and `timing-check` take `CHROME_PATH`.
 - Card copy: "…then you play it back, with the band all the way through. The first round is slow."
 - Not yet tried on a phone.
+
+## 2026-12-27 — Session 74: All six every season, three new bosses
+- User, after PR 61 merged: all six drummers every season, a boss after them, three times. Bosses: Claude's three suggestions.
+- All six now play three songs a season (7 new grooves for Click and Dot). New bosses **Rook**, **Cadence** and **Echo**, four songs each
+  (10 new grooves), placed on level 2 and drawn from data with borrowed body measurements until they have turnarounds.
+- Tests: every one of the six climbs each season, each boss tops their season and the one before, Echo is the hardest battle in the game.
+- 22 battles: fans 20 and tips 15 a star, level 2 asks 44 stars. `battle-check` and `career-check` updated, not run (no browser here).
+- Open: concept art and turnarounds for the three bosses; how they look and play, by eye and ear on a phone.
+
+## 2026-12-27 — Session 73: Seasons and bosses
+- User: replace "beat everyone, win the level" with seasons: three songs per person, then a boss; go back to the same people with harder
+  patterns; three tiers and three bosses for the whole game. Index the library, and write more grooves that fit the songs we have.
+- **Level 2 is three seasons** (ADR-0020). Deuce, Casey and Bap every season, three songs each; bosses Click, Rudy and Dot, one a season,
+  four songs each, opening after the three. A boss arrives with their season and stays afterwards to replay it.
+- **14 new grooves**, all over bands we already had: a lesson now names the `song` it plays over. Ten lessons wait as encores.
+- **`difficultyOf`** gives every pattern one number; tests check that each regular climbs every season and each boss tops their season.
+- **`docs/LIBRARY.md`** (`pnpm library`): every song, how hard, who plays it, over which band, plus the radio and what's parked. A copy is in the project's files.
+- Fans 35 and tips 25 a star (were 10 and 10), level 2 asks 26 stars (was 62): there are 13 battles now, not 31.
+- Not checked in a browser here (no browser in this session): `battle-check` and `career-check` were updated for seasons and should be run.
+- Open: bosses back as regulars or not; a band of his own for Deuce's later seasons; feel by ear.
 
 ## 2026-12-26 — Session 72: Soft, rounded characters
 - User: up the detail and character style across all characters and extras, polishing the 3D style and moving away from the angular edges; five inspiration sheets attached. Theme and outfits stay.

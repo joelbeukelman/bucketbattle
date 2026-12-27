@@ -29,7 +29,8 @@ export interface OwnedSticks {
 }
 export const EMPTY: Purse = { earned: 0, spent: 0, sticks: {}, records: [], stops: {}, busked: [] };
 
-export const TIPS_PER_STAR = 10;
+/** Was 10 when the game had 31 battles of one or two songs; now 22 of three or four (ADR-0020). */
+export const TIPS_PER_STAR = 15;
 /** What you can spend. Never below nothing, should the marks for a star ever move up. */
 export const tipsOf = ({ purse, ...career }: Career & { purse: Purse }) => Math.max(0, starCount(career) * TIPS_PER_STAR + purse.earned - purse.spent);
 

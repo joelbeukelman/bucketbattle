@@ -1,0 +1,111 @@
+{
+  "id": "25-echo",
+  "name": "Echo",
+  "genre": "AI performer",
+  "form": "sculpted",
+  "stance": "loose",
+  "drumming": "pop",
+  "body": {
+    "height": 1.78,
+    "headScale": 1,
+    "build": 1,
+    "shoulders": 1,
+    "legs": 1,
+    "earScale": 0.95,
+    "neck": 1
+  },
+  "street": {
+    "headScale": 1.05,
+    "build": 0.85,
+    "earScale": 1.2
+  },
+  "measured": {
+    "hip": 0.385,
+    "shoulder": 0.665,
+    "chin": 0.728,
+    "head": 0.262,
+    "headWidth": 0.216,
+    "knee": 0.265,
+    "ankle": 0.095,
+    "shoulderX": 0.076,
+    "hipX": 0.05,
+    "stance": 0.004,
+    "wrist": 0.385,
+    "hand": 0.058,
+    "arm": 0.0135,
+    "leg": 0.0145,
+    "neck": 0.0135,
+    "footLength": 0.19,
+    "footWidth": 0.106,
+    "toeOut": 0.42,
+    "eye": 0.155,
+    "eyeY": 0.415,
+    "eyeX": 0.24,
+    "noseY": 0.27,
+    "mouthY": 0.125,
+    "earY": 0.33,
+    "nose": 0.5,
+    "brow": 0.75,
+    "jaw": 1.1,
+    "scowl": 0.07,
+    "mouth": 0.5,
+    "ankleBack": 0.014
+  },
+  "skin": "#b9c6d3",
+  "face": {
+    "brows": "#e8f4ff",
+    "lids": 0.3,
+    "beard": false,
+    "iris": "#3fe0ff"
+  },
+  "hair": {
+    "kind": "buzz",
+    "color": "#e8f4ff"
+  },
+  "hat": {
+    "kind": "headband",
+    "color": "#3fe0ff"
+  },
+  "top": {
+    "kind": "colorblock-jacket",
+    "color": "#e9eef3",
+    "color2": "#3fe0ff",
+    "color3": "#1b1f27",
+    "under": "#1b1f27"
+  },
+  "bottom": {
+    "kind": "skinny-jeans",
+    "color": "#1b1f27",
+    "color2": "#3fe0ff",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "platform-sneakers",
+    "color": "#e9eef3",
+    "color2": "#3fe0ff",
+    "sole": "#1b1f27",
+    "laces": "#3fe0ff"
+  },
+  "accessories": [
+    {
+      "kind": "glasses",
+      "color": "#3fe0ff",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "double-bucket",
+    "color": "#d9e1ea",
+    "color2": "#3fe0ff"
+  },
+  "history": [
+    {
+      "date": "2026-12-27",
+      "note": "First design: the final boss, season 3 (ADR-0020). The city's machine music given a face: cool, glossy and the same everywhere (NARRATIVE). Body measurements borrowed from Click until Echo has a turnaround."
+    }
+  ]
+}

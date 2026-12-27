@@ -39,7 +39,7 @@ export function Playtest({ id, environmentId: chosen }: { id: string; environmen
         <div className="note-block">
           <h2>{world.name}</h2>
           <Select label="Environment" value={environmentId} options={envs.map((e) => [e.id, e.id === world.environment ? `${e.name} (this map's own)` : e.name] as const)} onChange={(e) => void (location.hash = playHref(id, e === world.environment ? undefined : e))} />
-          {world.tiers.length > 1 && <Select label="Lessons" value={String(tier)} options={world.tiers.map((t) => [String(t), `Tier ${t}`] as const)} onChange={(t) => setTier(Number(t))} />}
+          {world.tiers.length > 1 && <Select label="Lessons" value={String(tier)} options={world.tiers.map((t) => [String(t), `Season ${t}`] as const)} onChange={(t) => setTier(Number(t))} />}
           <div className="rowwrap">
             <Segmented label="Screen" value={frame} options={[['fill', 'Full'], ['phone', 'Phone']]} onChange={setFrame} />
             <button className="btn small" onClick={() => setRun(run + 1)}>

@@ -10,7 +10,7 @@ const game = (g: object) => readSaves(JSON.stringify({ games: [{ id: 'g', who: P
 const result = (score: number) => ({ score }) as BattleResult;
 
 describe('tips for stars', () => {
-  it('pay ten for each new star, whatever the tier, and nothing for the same one again', () => {
+  it('pay 15 for each new star, whatever the tier, and nothing for the same one again', () => {
     resetGame();
     const paid = (id: string, score: number) => {
       const w = winnings(id, result(score), useGame.getState());
@@ -18,27 +18,27 @@ describe('tips for stars', () => {
       expect(tipsOf(useGame.getState())).toBe(w.tips.to);
       return w.tips.to - w.tips.from;
     };
-    expect(paid('a', 0.7)).toBe(10);
+    expect(paid('a', 0.7)).toBe(15);
     expect(paid('a', 0.7)).toBe(0);
-    expect(paid('a', 0.95)).toBe(20);
+    expect(paid('a', 0.95)).toBe(30);
     expect(paid('a', 0.85)).toBe(0);
-    expect(paid('a@5', 0.85)).toBe(20);
+    expect(paid('a@3', 0.85)).toBe(30);
   });
 
   it('are paid once to a save from before there were tips', () => {
     const old = game({ won: ['a', 'b', 'c'], best: { a: 0.95, b: 0.85 } });
     expect(old.purse).toEqual(EMPTY);
-    expect(tipsOf(old)).toBe(60);
-    expect(tipsOf(game(old))).toBe(60);
+    expect(tipsOf(old)).toBe(90);
+    expect(tipsOf(game(old))).toBe(90);
     const [first] = readSaves(null, JSON.stringify({ world: 'w', won: ['a', 'b'] })).games;
-    expect(tipsOf(first!)).toBe(20);
+    expect(tipsOf(first!)).toBe(30);
   });
 
   it('add up with what was earned and spent, and spending leaves the fans alone', () => {
     const g = game({ won: ['a'], best: { a: 1 }, purse: { earned: 25, spent: 40 } });
-    expect(tipsOf(g)).toBe(15);
-    expect(fansOf(g)).toBe(30);
-    expect(tipsOf(game({ won: ['a'], purse: { spent: 40 } }))).toBe(0);
+    expect(tipsOf(g)).toBe(30);
+    expect(fansOf(g)).toBe(60);
+    expect(tipsOf(game({ won: ['a'], purse: { spent: 100 } }))).toBe(0);
   });
 });
 

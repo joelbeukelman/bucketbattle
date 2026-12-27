@@ -23,7 +23,7 @@ function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: n
   const gap = tiers > 1 ? 0.22 : 0;
   const ring = { cx: 24, cy: 24, r: 21, pathLength: tiers, strokeDashoffset: -gap / 2, transform: 'rotate(-90 24 24)' };
   return (
-    <div className="hud-ring" role="img" aria-label={tiers > 1 ? `${name}, tier ${tier} of ${tiers}` : name}>
+    <div className="hud-ring" role="img" aria-label={tiers > 1 ? `${name}, season ${tier} of ${tiers}` : name}>
       <svg viewBox="0 0 48 48" aria-hidden>
         <circle {...ring} strokeDasharray={`${1 - gap} ${gap}`} />
         {tiers > 1 && <circle {...ring} className="lit" strokeDasharray={`${`${1 - gap} ${gap} `.repeat(tier)}0 ${tiers}`} />}
@@ -143,7 +143,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
           <LevelRing name={world.name} tier={world.tiers.indexOf(tier) + 1} tiers={world.tiers.length} />
           <div className="hud-chip hud-level">
             {world.name}
-            {world.tiers.length > 1 && <small>Tier {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
+            {world.tiers.length > 1 && <small>Season {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
           </div>
           {fans > 0 && (
             <div className="hud-chip hud-fans" role="img" aria-label={`${fans} fans, ${tips} tips`}>
@@ -197,7 +197,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
                 )}
               </span>{' '}
               {needed ? (
-                `is a boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
+                `is this season’s boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
               ) : won.has(encounter.id) ? (
                 paid ? 'has tipped you. Busk again after a battle.' : !yours && 'wants a rematch'
               ) : (

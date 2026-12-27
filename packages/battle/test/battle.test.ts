@@ -83,7 +83,7 @@ describe('shipped battles', () => {
   it('the band plays on through the slow round, every count-in and every count-off, on the beat and with nothing dropped', () => {
     const mine = lessons.filter((l) => l.characterId === '00-busker');
     const p = planBattle(mine, curriculum.tiers[0]!);
-    const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.id))).cues;
+    const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.song))).cues;
     expect(p.parts.map((x) => [x.lesson, x.slow])).toEqual([[0, true], [0, false], [1, false], [2, false]]);
     expect(p.rounds[0]!.beat * SLOW).toBeCloseTo(p.rounds[1]!.beat);
     const key = (c: { voice: string; midi: number; at: number }) => `${c.voice}${c.midi}@${c.at.toFixed(4)}`;
@@ -93,7 +93,7 @@ describe('shipped battles', () => {
       const notes = cues.filter((c): c is Extract<typeof c, { voice: string }> => 'voice' in c && c.at >= from - 1e-6 && c.at < to - 1e-6);
       // One loop, unbroken from the count-in to the last reply, its top on the teacher's first note.
       const want = new Set<string>();
-      const loop = backingNotes(backings.find((b) => b.id === mine[lesson]!.id)!);
+      const loop = backingNotes(backings.find((b) => b.id === mine[lesson]!.song)!);
       for (let lap = -1; (lap * BACKING_BEATS) * beat + call < to; lap++)
         for (const n of loop) {
           const at = call + (lap * BACKING_BEATS + n.beat) * beat;
@@ -109,11 +109,24 @@ describe('shipped battles', () => {
       }
     }
   });
-  it('level 2: anyone in any order, then Rudy after 3 wins and Dot after 5', () => {
-    const { encounters } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
-    const need = (won: string[]) => Object.fromEntries(encounters.map((e) => [e.label, winsNeeded(encounters, e, new Set(won.map((n) => encounters.find((x) => x.label === n)!.id)))]));
-    expect(need([])).toEqual({ Rudy: 3, Deuce: 0, Bap: 0, Casey: 0, Dot: 5, Click: 0 });
-    expect(need(['Bap', 'Click', 'Casey'])).toMatchObject({ Rudy: 0, Dot: 2 });
-    expect(need(['Bap', 'Click', 'Casey', 'Deuce', 'Rudy']).Dot).toBe(0);
+  it('level 2: all six every season, in any order, then that season’s boss after all six (ADR-0020)', () => {
+    const { encounters, tiers } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
+    const inSeason = (t: number) => encounters.filter((e) => !e.tiers || e.tiers.includes(t));
+    const six = ['Bap', 'Casey', 'Click', 'Deuce', 'Dot', 'Rudy'];
+    expect(tiers.map((t) => inSeason(t).map((e) => e.label).sort())).toEqual([
+      [...six, 'Rook'].sort(),
+      [...six, 'Cadence'].sort(),
+      [...six, 'Echo'].sort(),
+    ]);
+    const here = inSeason(1);
+    const need = (won: string[]) => Object.fromEntries(here.map((e) => [e.label, winsNeeded(here, e, new Set(won.map((n) => here.find((x) => x.label === n)!.id)))]));
+    expect(need([])).toEqual({ Bap: 0, Casey: 0, Click: 0, Deuce: 0, Dot: 0, Rudy: 0, Rook: 6 });
+    expect(need(['Bap', 'Casey', 'Click', 'Deuce', 'Dot']).Rook).toBe(1);
+    expect(need(six).Rook).toBe(0);
+    // A boss from an earlier season doesn't count toward this one's.
+    const cadence = encounters.find((e) => e.label === 'Cadence')!;
+    const rook = { ...encounters.find((e) => e.label === 'Rook')!, retired: true };
+    expect(winsNeeded([rook, cadence], cadence, new Set([rook.id]))).toBe(6);
+    expect(winsNeeded([rook], rook, new Set([rook.id]))).toBe(0);
   });
 });

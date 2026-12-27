@@ -1,0 +1,113 @@
+{
+  "id": "23-rook",
+  "name": "Rook",
+  "genre": "Busker crew",
+  "form": "sculpted",
+  "stance": "pockets",
+  "drumming": "street",
+  "body": {
+    "height": 1.74,
+    "headScale": 1,
+    "build": 1.08,
+    "shoulders": 1.06,
+    "legs": 1,
+    "earScale": 0.85,
+    "neck": 1
+  },
+  "street": {
+    "headScale": 0.98,
+    "build": 0.9,
+    "shoulders": 1.05,
+    "earScale": 1.25
+  },
+  "measured": {
+    "hip": 0.39,
+    "shoulder": 0.72,
+    "chin": 0.787,
+    "head": 0.213,
+    "headWidth": 0.174,
+    "knee": 0.235,
+    "ankle": 0.11,
+    "shoulderX": 0.084,
+    "hipX": 0.048,
+    "stance": 0.012,
+    "wrist": 0.345,
+    "hand": 0.08,
+    "arm": 0.0135,
+    "neck": 0.018,
+    "footLength": 0.25,
+    "footWidth": 0.1,
+    "toeOut": 0.2,
+    "eye": 0.115,
+    "eyeY": 0.5,
+    "eyeX": 0.245,
+    "noseY": 0.37,
+    "mouthY": 0.2,
+    "earY": 0.33,
+    "nose": 0.72,
+    "brow": 0.95,
+    "jaw": 0.9,
+    "headForward": 0.028,
+    "scowl": 0.13,
+    "mouth": 0.8,
+    "ankleBack": 0.024
+  },
+  "skin": "#6b3e26",
+  "face": {
+    "brows": "#141110",
+    "lids": 0.62,
+    "beard": true,
+    "goatee": false
+  },
+  "hair": {
+    "kind": "twists",
+    "color": "#141110"
+  },
+  "hat": {
+    "kind": "crown",
+    "color": "#e3b23c",
+    "color2": "#c0392b"
+  },
+  "top": {
+    "kind": "bomber",
+    "color": "#7a1f2b",
+    "color2": "#e3b23c",
+    "color3": "#22252b",
+    "under": "#f1ece2"
+  },
+  "bottom": {
+    "kind": "cargo-pants",
+    "color": "#22252b",
+    "color2": "#3a3e46",
+    "length": 1
+  },
+  "socks": {
+    "kind": "none",
+    "color": "#333333"
+  },
+  "shoes": {
+    "kind": "hi-tops",
+    "color": "#f1ece2",
+    "color2": "#7a1f2b",
+    "sole": "#e3b23c",
+    "laces": "#22252b"
+  },
+  "accessories": [
+    {
+      "kind": "chain",
+      "color": "#e3b23c",
+      "size": 1
+    }
+  ],
+  "instrument": {
+    "kind": "bucket-stack",
+    "color": "#e3b23c",
+    "color2": "#7a1f2b"
+  },
+  "history": [
+    {
+      "date": "2026-12-27",
+      "note": "First design: the boss of season 1 (ADR-0020), leader of a rival bucket crew who wears the crown of the corner. Body measurements borrowed from Gallon until Rook has a turnaround."
+    }
+  ]
+}
