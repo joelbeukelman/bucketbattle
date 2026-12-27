@@ -1,5 +1,23 @@
 # ADR-0020: Three seasons, three bosses
-Status: built 2026-12-27 on the `seasons` branch, awaiting user review.
+Status: first version merged 2026-12-27 (PR 61); revised the same day on the user's correction (below), awaiting review.
+
+## Revised (user, 2026-12-27)
+"I want there to be all six players for the first boss and then having to go through all the same six players at an increased level
+for a second boss and then a third time as well." Bosses: the three Claude suggested ("Suggested three").
+- **All six every season,** three songs each, in any order: Deuce, Casey, Bap, Click, Rudy and Dot. Click and Dot got seven new grooves
+  between them (Paradiddle Walk, Hit and Diddle, Reverse Paradiddle, Triplet Steps, Comping, Hemiola, Swing Fill); Rudy uses nine of his flams.
+- **Three new bosses,** one a season, opening after all six: **Rook** (rival bucket crew leader), **Cadence** (drumline captain), **Echo** (an AI
+  performer, the final boss). Four songs each, ten of them new; Cadence also takes Parade Cadence and the Flam Paradiddle-Diddle. Characters in
+  `assets/data/characters/23..25`, roster in `docs/characters/ROSTER.md`. They borrow the body measurements of Gallon, Casey and Click until
+  they have turnarounds. On the map: Rook on the apartments' east pavement, Cadence by the school, Echo at the towers.
+- **No encores left:** every taps-only pattern now has a battle.
+- **Economy for 22 battles:** fans per star 20, tips per star 15, level 2 asks for 44 stars of 66.
+- A test now also holds Echo to being the hardest battle in the game.
+
+The rest of this record is the first version: what still holds is the season mechanics (tiers per encounter, retired bosses, borrowed songs,
+`difficultyOf`, the library index). Who plays what is in `docs/LIBRARY.md`.
+
+## First version
 
 ## Request (user, 2026-12-27)
 "Currently when you play through a player, the exercises get progressively harder in one session. You beat them and then you beat all

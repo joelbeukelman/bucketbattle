@@ -66,45 +66,83 @@
     },
     {
       "characterId": "06-kpop",
-      "focus": "Paradiddles. Boss of season 1",
+      "focus": "Paradiddles",
       "about": "Tight patterns where the hands trade places.",
       "lessons": [
-        { "pattern": "triple-paradiddle", "tier": 1, "bpm": 72 },
+        { "pattern": "paradiddle-walk", "tier": 1, "bpm": 84, "song": "inverted-paradiddle" },
         { "pattern": "double-paradiddle", "tier": 1, "bpm": 84 },
-        { "pattern": "inverted-paradiddle", "tier": 1, "bpm": 76 },
-        { "pattern": "paradiddle-gallop", "tier": 1, "bpm": 76, "song": "triple-paradiddle" },
-        { "pattern": "single-paradiddle-diddle", "tier": 2, "bpm": 108, "encore": true },
-        { "pattern": "paradiddle-flip", "tier": 3, "bpm": 92, "encore": true }
+        { "pattern": "triple-paradiddle", "tier": 1, "bpm": 72 },
+        { "pattern": "inverted-paradiddle", "tier": 2, "bpm": 80 },
+        { "pattern": "reverse-paradiddle", "tier": 2, "bpm": 84, "song": "paradiddle-flip" },
+        { "pattern": "hit-and-diddle", "tier": 2, "bpm": 80, "song": "paradiddle-flip" },
+        { "pattern": "paradiddle-gallop", "tier": 3, "bpm": 92, "song": "triple-paradiddle" },
+        { "pattern": "single-paradiddle-diddle", "tier": 3, "bpm": 108 },
+        { "pattern": "paradiddle-flip", "tier": 3, "bpm": 92 }
       ]
     },
     {
       "characterId": "05-marching",
-      "focus": "Flams. Boss of season 2",
+      "focus": "Flams",
       "about": "Two hands, one fat note. Marching drumming.",
       "lessons": [
+        { "pattern": "flam", "tier": 1, "bpm": 80 },
+        { "pattern": "flam-accent", "tier": 1, "bpm": 80 },
+        { "pattern": "inverted-flam-tap", "tier": 1, "bpm": 72 },
         { "pattern": "flamacue", "tier": 2, "bpm": 76 },
-        { "pattern": "flam-accent", "tier": 2, "bpm": 80 },
+        { "pattern": "flam-paradiddle", "tier": 2, "bpm": 76 },
         { "pattern": "flam-tap", "tier": 2, "bpm": 72 },
-        { "pattern": "parade-cadence", "tier": 2, "bpm": 76, "song": "flam-tap" },
-        { "pattern": "flam", "tier": 1, "bpm": 80, "encore": true },
-        { "pattern": "inverted-flam-tap", "tier": 2, "bpm": 72, "encore": true },
-        { "pattern": "flam-paradiddle", "tier": 2, "bpm": 76, "encore": true },
-        { "pattern": "swiss-army-triplet", "tier": 3, "bpm": 76, "encore": true },
-        { "pattern": "single-flammed-mill", "tier": 3, "bpm": 76, "encore": true },
-        { "pattern": "flam-paradiddle-diddle", "tier": 3, "bpm": 76, "encore": true },
-        { "pattern": "pataflafla", "tier": 3, "bpm": 76, "encore": true }
+        { "pattern": "swiss-army-triplet", "tier": 3, "bpm": 76 },
+        { "pattern": "single-flammed-mill", "tier": 3, "bpm": 76 },
+        { "pattern": "pataflafla", "tier": 3, "bpm": 76 }
       ]
     },
     {
       "characterId": "04-jazz",
-      "focus": "Triplets and cross-rhythms. Boss of season 3",
+      "focus": "Triplets and cross-rhythms",
       "about": "Three against two, three against four.",
       "lessons": [
-        { "pattern": "swing", "tier": 3, "bpm": 120 },
-        { "pattern": "three-over-two", "tier": 3, "bpm": 100 },
-        { "pattern": "waltz-over-four", "tier": 3, "bpm": 112 },
+        { "pattern": "triplet-steps", "tier": 1, "bpm": 96, "song": "triplets" },
+        { "pattern": "triplets", "tier": 1, "bpm": 96 },
+        { "pattern": "comping", "tier": 1, "bpm": 112, "song": "swing" },
+        { "pattern": "hemiola", "tier": 2, "bpm": 104, "song": "waltz-over-four" },
+        { "pattern": "swing-fill", "tier": 2, "bpm": 108, "song": "swing" },
+        { "pattern": "swing", "tier": 2, "bpm": 120 },
         { "pattern": "three-over-four", "tier": 3, "bpm": 112 },
-        { "pattern": "triplets", "tier": 1, "bpm": 96, "encore": true }
+        { "pattern": "waltz-over-four", "tier": 3, "bpm": 112 },
+        { "pattern": "three-over-two", "tier": 3, "bpm": 100 }
+      ]
+    },
+    {
+      "characterId": "23-rook",
+      "focus": "Boss of season 1",
+      "about": "Leads a rival bucket crew and wears the crown of the corner. Plays a bit of everything the first season taught.",
+      "lessons": [
+        { "pattern": "corner-shuffle", "tier": 1, "bpm": 96, "song": "shuffle" },
+        { "pattern": "crown-gallop", "tier": 1, "bpm": 96, "song": "pulse" },
+        { "pattern": "crate-dig", "tier": 1, "bpm": 88, "song": "boom-boom-bap" },
+        { "pattern": "rooks-move", "tier": 1, "bpm": 92, "song": "gallop" }
+      ]
+    },
+    {
+      "characterId": "24-cadence",
+      "focus": "Boss of season 2",
+      "about": "Captain of the school drumline. Flams, runs and a whole line hitting as one.",
+      "lessons": [
+        { "pattern": "parade-cadence", "tier": 2, "bpm": 80, "song": "flam-tap" },
+        { "pattern": "flam-paradiddle-diddle", "tier": 2, "bpm": 76 },
+        { "pattern": "roll-call", "tier": 2, "bpm": 80, "song": "flamacue" },
+        { "pattern": "drumline-break", "tier": 2, "bpm": 84, "song": "flam-accent" }
+      ]
+    },
+    {
+      "characterId": "25-echo",
+      "focus": "Final boss, season 3",
+      "about": "The city's machine music with a face. Copies what you play, faster and colder.",
+      "lessons": [
+        { "pattern": "glitch", "tier": 3, "bpm": 112, "song": "inverted-paradiddle" },
+        { "pattern": "copy-paste", "tier": 3, "bpm": 112, "song": "paradiddle-flip" },
+        { "pattern": "override", "tier": 3, "bpm": 108, "song": "single-paradiddle-diddle" },
+        { "pattern": "overclock", "tier": 3, "bpm": 92, "song": "double-paradiddle" }
       ]
     }
   ]

@@ -30,10 +30,13 @@ describe('game data links up', () => {
     const setlist = (id: string) => Object.fromEntries(createPlayWorld({ world: worlds.find((w) => w.id.endsWith(id))!, ...sources }).encounters.map((e) => [e.label, e.battle.lessons.map((l) => l.id)]));
     expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'single-stroke-roll', 'single-paradiddle'] });
     expect(setlist('level-02')).toEqual({
+      Rudy: ['flam', 'flam-accent', 'inverted-flam-tap'],
       Deuce: ['fours', 'gallop', 'single-stroke-four'],
-      Casey: ['boom-chicka', 'shuffle', 'train'],
       Bap: ['boom-bap', 'boom-boom-bap', 'the-and'],
-      Click: ['triple-paradiddle', 'double-paradiddle', 'inverted-paradiddle', 'paradiddle-gallop'],
+      Casey: ['boom-chicka', 'shuffle', 'train'],
+      Dot: ['triplet-steps', 'triplets', 'comping'],
+      Click: ['paradiddle-walk', 'double-paradiddle', 'triple-paradiddle'],
+      Rook: ['corner-shuffle', 'crown-gallop', 'crate-dig', 'rooks-move'],
     });
     for (const world of worlds) for (const tier of world.tiers) for (const e of createPlayWorld({ world, tier, ...sources }).encounters) expect(e.battle.backings.every(Boolean), e.id).toBe(true);
   });
@@ -44,13 +47,15 @@ describe('game data links up', () => {
     const ids = (tier: number) => at(tier).filter((e) => !e.retired).map((e) => e.id);
     expect(world.tiers).toEqual([1, 2, 3]);
     expect(tierReached(world, [])).toBe(1);
-    expect(at(1).map((e) => e.label)).toEqual(['Deuce', 'Bap', 'Casey', 'Click']);
+    expect(at(1).map((e) => e.label)).toEqual(['Rudy', 'Deuce', 'Bap', 'Casey', 'Dot', 'Click', 'Rook']);
     expect(tierReached(world, ids(1).slice(1))).toBe(1);
     expect(tierReached(world, ids(1))).toBe(2);
-    // Click's season is over: still there, beaten, playing season one again. Rudy has come to town.
-    expect(at(2).map((e) => [e.label, e.retired, e.songs.length])).toEqual([['Rudy', false, 1], ['Deuce', false, 2], ['Bap', false, 2], ['Casey', false, 2], ['Click', true, 1]]);
+    // Rook's season is over: still there, beaten, playing season one again. Cadence has come to town.
+    expect(at(2).map((e) => [e.label, e.retired, e.songs.length])).toEqual([
+      ['Rudy', false, 2], ['Deuce', false, 2], ['Bap', false, 2], ['Casey', false, 2], ['Dot', false, 2], ['Click', false, 2], ['Rook', true, 1], ['Cadence', false, 1],
+    ]);
     expect(tierReached(world, [...ids(1), ...ids(2)])).toBe(3);
-    expect(at(3).map((e) => e.label).sort()).toEqual(['Bap', 'Casey', 'Click', 'Deuce', 'Dot', 'Rudy']);
+    expect(at(3).map((e) => e.label).sort()).toEqual(['Bap', 'Cadence', 'Casey', 'Click', 'Deuce', 'Dot', 'Echo', 'Rook', 'Rudy']);
     expect(tierReached(world, world.tiers.flatMap(ids))).toBe(3);
     expect(createPlayWorld({ world, tier: 2, ...sources }).layout).toBe(createPlayWorld({ world, tier: 1, ...sources }).layout);
   });

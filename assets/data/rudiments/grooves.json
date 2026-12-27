@@ -33,5 +33,22 @@
   {"id": "half-time", "name": "Half Time", "stepsPerBeat": 4, "pattern": "L - - - - - L - R - - - - - - - L - - L - - - - R - - - - - L -", "feel": "Everything at half speed. The high note waits for beat three, and the space is the hard part."},
   {"id": "stutter", "name": "Stutter", "stepsPerBeat": 4, "pattern": ">L - L R - >L - R L - - >R - L R -", "feel": "Short bursts that catch on themselves, like a record skipping."},
   {"id": "paradiddle-gallop", "name": "Paradiddle Gallop", "stepsPerBeat": 4, "pattern": ">R L R R >L - R L >L R L L >R - L R", "feel": "A paradiddle, then a gallop, then both again from the other hand. Click's showdown."},
-  {"id": "parade-cadence", "name": "Parade Cadence", "stepsPerBeat": 4, "pattern": ">fR - L R >fL - R L >fR L R L >fL - - -", "feel": "A street cadence: flam, two taps, flam, then a run into one last fat note. Rudy's showdown."}
+  {"id": "parade-cadence", "name": "Parade Cadence", "stepsPerBeat": 4, "pattern": ">fR - L R >fL - R L >fR L R L >fL - - -", "feel": "A street cadence: flam, two taps, flam, then a run into one last fat note. Rudy's showdown."},
+  {"id": "paradiddle-walk", "name": "Paradiddle Walk", "stepsPerBeat": 2, "pattern": ">R L R R >L R L L", "feel": "A paradiddle at walking pace, in eighths. Feel where the double lands before it gets fast."},
+  {"id": "hit-and-diddle", "name": "Hit and Diddle", "stepsPerBeat": 4, "pattern": ">B - R R >B - L L", "feel": "Both hands together, a breath, then a quick double. Swap sides and do it again."},
+  {"id": "reverse-paradiddle", "name": "Reverse Paradiddle", "stepsPerBeat": 4, "pattern": ">R R L R >L L R L", "feel": "The paradiddle back to front: the double comes first."},
+  {"id": "triplet-steps", "name": "Triplet Steps", "stepsPerBeat": 3, "pattern": "R - - L - - R L R L - -", "feel": "Two walking steps, then a run of three. Learn where a triplet starts and stops."},
+  {"id": "comping", "name": "Comping", "stepsPerBeat": 3, "pattern": "R - L R - - R - - B - L", "feel": "A jazz ride with the other hand answering in the gaps, the way a drummer backs a soloist."},
+  {"id": "hemiola", "name": "Hemiola", "stepsPerBeat": 2, "pattern": ">R - R >L - L >R - R >L - L >R - >L -", "feel": "Accents every three eighths over a four-beat band. It floats, then lands with two."},
+  {"id": "swing-fill", "name": "Swing Fill", "stepsPerBeat": 3, "pattern": "R - - B - R R - - B - R R L R L R L R - - B - -", "feel": "Two bars of swing, then a triplet fill that rolls you back to the top."},
+  {"id": "crown-gallop", "name": "Crown Gallop", "stepsPerBeat": 4, "pattern": ">R - L R >L - R L >R L R - >B - - -", "feel": "Two gallops and a train, then one hit with both hands. Rook's way of saying the corner is his."},
+  {"id": "crate-dig", "name": "Crate Dig", "stepsPerBeat": 4, "pattern": "L - - L >R - L - >R L R R >L R L L", "feel": "Half a boom-bap beat, then two paradiddles straight out of it."},
+  {"id": "corner-shuffle", "name": "Corner Shuffle", "stepsPerBeat": 3, "pattern": ">R - L >fR - L R L R >B - -", "feel": "A shuffle, a flam, a run of triplets and one big hit."},
+  {"id": "rooks-move", "name": "Rook's Move", "stepsPerBeat": 4, "pattern": ">R - L R >L - R L L - R R L - R R >fR - L - >fL - R - >R L R L >R - >B -", "feel": "Everything the first season taught, in two bars: gallop, boom chicka, flams, a run and a landing."},
+  {"id": "roll-call", "name": "Roll Call", "stepsPerBeat": 4, "pattern": ">fR L R L >fL R L R >fR R L L >B - - -", "feel": "Flams leading runs of four, a double, then the whole line hits together."},
+  {"id": "drumline-break", "name": "Drumline Break", "stepsPerBeat": 3, "pattern": ">fR L R >fL R L >R L R L R L", "feel": "Two flam accents, then six even triplets to the line. Cadence's showdown."},
+  {"id": "glitch", "name": "Glitch", "stepsPerBeat": 4, "pattern": ">R L R - L >R - L R L - >R L R >L -", "feel": "The accents skip like a frozen screen: never where the last bar put them."},
+  {"id": "copy-paste", "name": "Copy Paste", "stepsPerBeat": 4, "pattern": ">R - L R - L >R - L R - - >B - R L - >R - L R - L >R - L R - - >B - L", "feel": "One bar, then the same bar a sixteenth late. Echo copies, and never quite right."},
+  {"id": "override", "name": "Override", "stepsPerBeat": 3, "pattern": ">B - - fL R - L - R fL - -", "feel": "Three against four with flams on the floating hand. Every rule you learned, at once."},
+  {"id": "overclock", "name": "Overclock", "stepsPerBeat": 6, "pattern": ">R L R L >R L R L >R L R L", "feel": "Sextuplets at full speed with the accent every fourth note, so the beat slides under you. The machine at full speed."}
 ]

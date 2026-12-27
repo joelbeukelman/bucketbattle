@@ -17,12 +17,20 @@ Maintained by the `log-progress` skill.
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
-9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md` and the 14 new grooves, by ear in the studio (`#lessons`) and on a phone. Decide whether bosses rejoin as regulars, and whether Deuce's later seasons get a band of their own.
+9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-27 — Session 74: All six every season, three new bosses
+- User, after PR 61 merged: all six drummers every season, a boss after them, three times. Bosses: Claude's three suggestions.
+- All six now play three songs a season (7 new grooves for Click and Dot). New bosses **Rook**, **Cadence** and **Echo**, four songs each
+  (10 new grooves), placed on level 2 and drawn from data with borrowed body measurements until they have turnarounds.
+- Tests: every one of the six climbs each season, each boss tops their season and the one before, Echo is the hardest battle in the game.
+- 22 battles: fans 20 and tips 15 a star, level 2 asks 44 stars. `battle-check` and `career-check` updated, not run (no browser here).
+- Open: concept art and turnarounds for the three bosses; how they look and play, by eye and ear on a phone.
 
 ## 2026-12-27 — Session 73: Seasons and bosses
 - User: replace "beat everyone, win the level" with seasons: three songs per person, then a boss; go back to the same people with harder

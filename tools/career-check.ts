@@ -14,9 +14,9 @@ const { defaultBrowserType: _, ...phone } = devices['iPhone 13']!;
 const screens = { phone: { ...phone, deviceScaleFactor: 1 }, side: { ...phone, deviceScaleFactor: 1, viewport: { width: 844, height: 390 } }, desktop: { viewport: { width: 1280, height: 800 } } };
 const errors: string[] = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-// Three regulars every season, and one boss each (ADR-0020).
-const regulars = ['metal', 'rap', 'country'].map((id) => `enc.level-02.${id}`);
-const bosses = ['kpop', 'marching', 'jazz'].map((id) => `enc.level-02.${id}`);
+// All six every season, and a boss of its own (ADR-0020).
+const regulars = ['metal', 'rap', 'country', 'kpop', 'marching', 'jazz'].map((id) => `enc.level-02.${id}`);
+const bosses = ['rook', 'cadence', 'echo'].map((id) => `enc.level-02.${id}`);
 const seasons = (n: number) => Array.from({ length: n }, (_, t) => [...regulars, bosses[t]!].map((id) => (t ? `${id}@${t + 1}` : id))).flat();
 
 async function run(name: keyof typeof screens) {
@@ -74,19 +74,19 @@ async function run(name: keyof typeof screens) {
   if ((await saved()).won.length) fail('practice counted as a win');
   await fight(0.7, 'Try the battle again');
   await says('Two stars at 80%');
-  await says('35 fans');
-  await says('25 tips');
+  await says('20 fans');
+  await says('15 tips');
   await says('You won bubblegum drums');
   await shot('one-star');
   await button('Use now').click();
   await fight(0.96, 'Play again');
-  await says('+70');
+  await says('+40');
   await says('You won a bucket hat');
   await shot('three-stars');
   await fight(0.81, 'Play again');
   await says('Your best is 96%');
-  await says('105 fans');
-  await says('75 tips');
+  await says('60 fans');
+  await says('45 tips');
   const g = await saved();
   if (g.best['enc.level-01.busker'] !== 0.96 || g.gear.paint !== 'bubblegum') fail(`not saved: ${JSON.stringify([g.best, g.gear])}`);
   await shot('no-better');
@@ -106,11 +106,11 @@ async function run(name: keyof typeof screens) {
   await lifted();
   await small();
   await shot('street', 1500);
-  // A save from before there were tips: every star in it must have been paid for, 25 each.
+  // A save from before there were tips: every star in it must have been paid for, 15 each.
   const stars = Object.values<number>((await saved()).best).reduce((n, s) => n + (s >= 0.92 ? 3 : s >= 0.8 ? 2 : 1), 0);
   const chip = await page.locator('.hud-fans').getAttribute('aria-label');
-  if (!chip?.endsWith(` ${stars * 25} tips`)) fail(`${stars} stars should pay ${stars * 25} tips: ${chip}`);
-  const dot = await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Dot'));
+  if (!chip?.endsWith(` ${stars * 15} tips`)) fail(`${stars} stars should pay ${stars * 15} tips: ${chip}`);
+  const dot = await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Echo'));
   await near(dot);
   await page.locator('.hud-prompt.locked').waitFor();
   await shot('boss-prompt', 1500);

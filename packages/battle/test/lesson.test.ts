@@ -16,12 +16,13 @@ describe('the curriculum', () => {
     const parked = (r: RudimentDef) => (r.family === 'roll' && r.n > 3) || r.family === 'drag' || r.id === 'flam-drag';
     expect(lessons.map((l) => l.id).sort()).toEqual([...rudiments.filter((r) => !parked(r)), ...grooves].map((p) => p.id).sort());
   });
-  it('gives the corner to Gallon; every season to Deuce, Casey and Bap, three songs each; and one boss to each season (ADR-0020)', () => {
+  it('gives the corner to Gallon; every season to all six, three songs each; and one boss of their own to each season (ADR-0020)', () => {
     const at = (tier: number) => lessons.filter((l) => l.tier === tier && !l.encore);
     expect([...new Set(at(0).map((l) => l.characterId))]).toEqual(['00-busker']);
-    const bosses = ['06-kpop', '05-marching', '04-jazz'];
+    const six = ['01-rap', '02-metal', '03-country', '04-jazz', '05-marching', '06-kpop'];
+    const bosses = ['23-rook', '24-cadence', '25-echo'];
     for (let t = 1; t < curriculum.tiers.length; t++) {
-      for (const regular of ['01-rap', '02-metal', '03-country']) expect(at(t).filter((l) => l.characterId === regular), `${regular} in season ${t}`).toHaveLength(3);
+      for (const regular of six) expect(at(t).filter((l) => l.characterId === regular), `${regular} in season ${t}`).toHaveLength(3);
       expect([...new Set(at(t).map((l) => l.characterId))].filter((c) => bosses.includes(c))).toEqual([bosses[t - 1]]);
       expect(at(t).filter((l) => l.characterId === bosses[t - 1]), `boss of season ${t}`).toHaveLength(4);
     }
@@ -190,8 +191,8 @@ describe('the seasons climb (ADR-0020)', () => {
   const mean = (ls: typeof lessons) => ls.reduce((n, l) => n + difficultyOf(l).score, 0) / ls.length;
   const played = lessons.filter((l) => !l.encore);
   const season = (t: number, who: string) => played.filter((l) => l.tier === t && l.characterId === who);
-  const bosses = ['06-kpop', '05-marching', '04-jazz'];
-  const regulars = ['01-rap', '02-metal', '03-country'];
+  const bosses = ['23-rook', '24-cadence', '25-echo'];
+  const regulars = ['01-rap', '02-metal', '03-country', '04-jazz', '05-marching', '06-kpop'];
   it.each(regulars)('%s gets harder every season', (who) => {
     const means = [1, 2, 3].map((t) => mean(season(t, who)));
     expect(means, means.map((m) => m.toFixed(2)).join(' → ')).toEqual([...means].sort((a, b) => a - b));
@@ -200,6 +201,10 @@ describe('the seasons climb (ADR-0020)', () => {
     const boss = bosses.map((b, i) => mean(season(i + 1, b)));
     for (let t = 1; t <= 3; t++) expect(boss[t - 1]!).toBeGreaterThan(mean(regulars.flatMap((r) => season(t, r))));
     expect(boss).toEqual([...boss].sort((a, b) => a - b));
+  });
+  it('the final boss is the hardest battle in the game', () => {
+    const echo = mean(season(3, '25-echo'));
+    for (const who of regulars) expect(mean(season(3, who)), who).toBeLessThan(echo);
   });
   it('knows a cross-rhythm when it sees one', () => {
     expect(['three-over-two', 'three-over-four', 'waltz-over-four'].every((id) => difficultyOf(get(id)).cross)).toBe(true);
