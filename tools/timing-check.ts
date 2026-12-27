@@ -88,7 +88,12 @@ const measure = (part: number, parts: number) => `(async () => {
     for (const q of cues) {
       if ('click' in q) off = Math.max(off, Math.abs(onset(clicks, from, q.at) - LATE * 1000));
       // Notes that ring into each other hide the next one's start: only look where there is room.
-      else if ('pad' in q && !cues.some((o) => 'pad' in o && o !== q && q.at - o.at < 0.3 && o.at - q.at < 0.04 && Math.abs(o.at - q.at) > 1e-6)) off = Math.max(off, Math.abs(onset(drums, from, q.at) - LATE * 1000));
+      else if ('pad' in q && !cues.some((o) => 'pad' in o && o !== q && q.at - o.at < 0.3 && o.at - q.at < 0.04 && Math.abs(o.at - q.at) > 1e-6)) {
+        let d = Math.abs(onset(drums, from, q.at) - LATE * 1000);
+        // A loud low bucket can still ring past 0.3 s and hide a soft hit's start: then hear that hit on its own.
+        if (d > 1) d = Math.abs(onset(await render(from, r.end, (x) => 'pad' in x && Math.abs(x.at - q.at) < 1e-6, false), from, q.at) - LATE * 1000);
+        off = Math.max(off, d);
+      }
     }
     // Your turn. The click is what is left of the full sound without the sound without it.
     const start = r.ready - 0.05;
