@@ -12,7 +12,7 @@ const [who = '', tier = 1] = (process.argv[2] ?? 'Deuce').split('@').map((x, i) 
 const url = process.argv[3] ?? `http://localhost:5173/?q=clean&map=level-0${who === 'Gallon' ? 1 : 2}`;
 const lag = Number(process.argv[4] ?? 0) / 1000;
 const errors: string[] = [];
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
 page.setDefaultTimeout(30000);
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));

@@ -135,9 +135,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
-    // The band only comes in after the slow round, so nobody waits for it.
-    void drums.loadBand(playersOf(track));
-    await Promise.all([drums.resume(), drums.load(kit, character.instrument.kind)]);
+    // The band plays from the very first count-in, so it has to be here before the beat starts (it loads while the camera flies in).
+    await Promise.all([drums.resume(), drums.load(kit, character.instrument.kind), drums.loadBand(playersOf(track))]);
     // Left, or started again, while the audio was waking up.
     if (run.current !== mine) return drums.close();
     setAwake(true);
@@ -359,10 +358,11 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
           <p key={at.part} className={`battle-call ${at.part}`} aria-live="polite">
             {at.part === 'count' ? (
               <>
-                {battle.lessons[stretch.lesson]!.name}
-                <br />
-                {stretch.slow ? 'Slowly' : 'With the band'}{' '}
-                <span ref={beat} aria-hidden="true" />
+                <strong>{battle.lessons[stretch.lesson]!.name}</strong>
+                <small>
+                  {stretch.slow ? 'Slow round' : 'Full speed'}
+                  <span ref={beat} aria-hidden="true" />
+                </small>
               </>
             ) : at.part === 'call' ? (
               `Listen to ${label}`
@@ -401,7 +401,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                 progress.won.has(id) && <Stars n={starsOf(id, progress)} />
               )}
               <p>
-                {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back. The first round is slow, then the band joins in. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
+                {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back, with the band all the way through. The first round is slow. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
               </p>
               <div className="battle-actions">
                 <button className="primary" onClick={() => void start()}>

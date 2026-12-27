@@ -138,7 +138,7 @@ Your two drums are your two hands: left drum = L, right drum = R. So a sticking 
 - **Both hands at once** (6).
 - **Timing that sharpens.** Each tier has its own `margin` in `curriculum.json`: a tap counts within 200 ms on the corner, down to 100 ms in tier 5.
   Where notes come fast it is a `share` of the gap between two on one drum (60% down to 36%), so a sloppy tap can't land on the wrong note later on (`lessonWindow`).
-- **Backing audio** comes in after a slow first round with only the click. Four bar turns (tier 3 up) show two bars at a time.
+- **Backing audio** plays the whole battle, slow round included, without stopping for the count-in or the count-offs (2026-12-27). Four bar turns (tier 3 up) show two bars at a time.
 - Accents can be heard and shown but not scored: pads have no loudness.
 
 ## Music

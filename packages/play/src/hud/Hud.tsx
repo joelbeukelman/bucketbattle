@@ -186,26 +186,37 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
         {encounter && !door && (
           <div className={`hud-prompt ${needed ? 'locked' : ''}`}>
             <p>
-              <strong>{encounter.label}</strong>{' '}
+              {/* The name and its stars stay together: a line break between them reads as two things. */}
+              <span className="hud-who">
+                <strong>{encounter.label}</strong>
+                {won.has(encounter.id) && !needed && (
+                  <>
+                    {' '}
+                    <Stars n={starsOf(encounter.id, { won, best })} />
+                  </>
+                )}
+              </span>{' '}
               {needed ? (
                 `is a boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
               ) : won.has(encounter.id) ? (
-                <>
-                  <Stars n={starsOf(encounter.id, { won, best })} /> {paid ? 'has tipped you. Busk again after a battle.' : !yours && 'wants a rematch'}
-                </>
+                paid ? 'has tipped you. Busk again after a battle.' : !yours && 'wants a rematch'
               ) : (
                 'is ready when you are'
               )}
             </p>
-            {yours && !paid && (
-              <button className="bb-quiet" onClick={busk}>
-                Busk
-              </button>
-            )}
-            {open && (
-              <button className="hud-battle" onClick={interact}>
-                {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}
-              </button>
+            {((yours && !paid) || open) && (
+              <div className="hud-prompt-actions">
+                {yours && !paid && (
+                  <button className="bb-quiet" onClick={busk}>
+                    Busk
+                  </button>
+                )}
+                {open && (
+                  <button className="hud-battle" onClick={interact}>
+                    {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}

@@ -3,7 +3,8 @@
  *   pnpm dev   (in another shell)
  *   pnpm timing-check [url] [lesson]
  * Renders the first full-speed round of every lesson in the curriculum, somebody playing it back included, and measures the sound itself:
- * every click and teacher's note is on the beat, playing doesn't turn the metronome down, the metronome is heard over the drums and the band,
+ * every click and teacher's note is on the beat, playing doesn't turn the metronome down, the metronome is heard over the drums and the band
+ * (the count-off included, which the band plays through),
  * your own drum sounds at once, and nothing crackles. Takes about half a minute.
  */
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,7 @@ import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://localhost:5173';
 const only = process.argv[3] ?? '';
 const root = `/@fs${fileURLToPath(new URL('..', import.meta.url))}`;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
 
 interface Found { id: string; /** Furthest a click or a note is from its beat, ms. */ off: number; /** How much your playing turns the click down, dB. */ duck: number; /** The click against all else while you play, dB: usually, and at its worst. */ over: number; worst: number; /** Your drum, ms after the tap. */ tap: number; peak: number }
 /** In the page, as text: tsx rewrites functions into something a page doesn't have. */
@@ -105,7 +106,8 @@ const measure = (part: number, parts: number) => `(async () => {
       for (let k = i; k < i + 960; k++) sum += (x[k] || 0) ** 2;
       return db(Math.sqrt(sum / 960));
     };
-    const beats = Array.from({ length: r.bars * 4 }, (_, i) => r.reply + i * r.beat);
+    // The count-off too: the band plays on under it now, and the four counts still have to come through.
+    const beats = Array.from({ length: Math.round((r.end - r.ready) / r.beat) }, (_, i) => r.ready + i * r.beat);
     const sorted = (f) => beats.map(f).sort((a, b) => a - b);
     const over = sorted((t) => level(heard, t) - level(rest, t));
     const first = r.notes.find((n) => !n.grace);
