@@ -131,7 +131,8 @@
       "position": { "block": [1, 1], "offset": [35, 16] },
       "facing": 45,
       "radius": 5,
-      "boss": { "wins": 3 }
+      "boss": { "wins": 3 },
+      "tiers": [2]
     },
     {
       "id": "enc.level-02.metal",
@@ -164,7 +165,8 @@
       "position": { "block": [2, 2], "offset": [26.2, 16.6] },
       "facing": 45,
       "radius": 5,
-      "boss": { "wins": 5 }
+      "boss": { "wins": 3 },
+      "tiers": [3]
     },
     {
       "id": "enc.level-02.kpop",
@@ -172,7 +174,9 @@
       "label": "Click",
       "position": { "block": [2, 3], "offset": [52.4, 9] },
       "facing": 90,
-      "radius": 5
+      "radius": 5,
+      "boss": { "wins": 3 },
+      "tiers": [1]
     }
   ],
   "places": [
@@ -293,7 +297,7 @@
     { "kind": "planter", "position": { "block": [2, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
     { "kind": "hydrant", "position": { "block": [2, 1], "offset": [0.7, 24.5] } }
   ],
-  "tiers": [1, 2, 3, 4, 5],
+  "tiers": [1, 2, 3],
   "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" },
-  "nextStars": 62
+  "nextStars": 26
 }

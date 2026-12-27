@@ -110,7 +110,12 @@ Fingers can't roll or buzz, so every stroke in the game is a deliberate tap.
 | Waltz Over Four | 2 | `L R R L R R L R R L R R L R R L` | A waltz played over a four-beat track. It drifts out of line, then snaps back every two bars. |
 | Three Over Four | 3 | `B - - L R - L - R L - -` | One hand keeps four, the other floats three across it. |
 
-## The matrix (proposal, 2nd draft)
+## The seasons (built, ADR-0020)
+The matrix below was replaced on 2026-12-27 by three seasons: Deuce, Casey and Bap every season with three songs each, and one boss a season
+(Click, Rudy, Dot). Who plays what, how hard each is, and which band it plays over: `docs/LIBRARY.md` (`pnpm library`). 14 new grooves
+joined the ones below; ten lessons wait as encores.
+
+## The matrix (superseded, kept for its reasoning)
 Gallon teaches the basics. Then each of the six school drummers owns the kind of playing that fits their music, and you come
 back to them once per tier. Data: `curriculum.json`. Hear, play and change every lesson in the studio (`pnpm studio`, `#lessons`).
 

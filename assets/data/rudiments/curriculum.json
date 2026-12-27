@@ -2,10 +2,8 @@
   "tiers": [
     { "bars": 8, "turn": 2, "margin": 0.2, "share": 0.6 },
     { "bars": 8, "turn": 2, "margin": 0.18, "share": 0.55 },
-    { "bars": 8, "turn": 2, "margin": 0.155, "share": 0.5 },
-    { "bars": 16, "turn": 4, "margin": 0.13, "share": 0.45 },
-    { "bars": 16, "turn": 4, "margin": 0.115, "share": 0.4 },
-    { "bars": 16, "turn": 4, "margin": 0.1, "share": 0.36 }
+    { "bars": 8, "turn": 2, "margin": 0.15, "share": 0.48 },
+    { "bars": 16, "turn": 4, "margin": 0.12, "share": 0.4 }
   ],
   "courses": [
     {
@@ -23,11 +21,15 @@
       "focus": "Speed",
       "about": "Bursts and gallops, hand to hand.",
       "lessons": [
+        { "pattern": "fours", "tier": 1, "bpm": 80, "song": "gallop" },
         { "pattern": "gallop", "tier": 1, "bpm": 88 },
-        { "pattern": "single-stroke-four", "tier": 2, "bpm": 72 },
-        { "pattern": "sextuplets", "tier": 3, "bpm": 72 },
-        { "pattern": "single-stroke-seven", "tier": 4, "bpm": 80 },
-        { "pattern": "herta", "tier": 5, "bpm": 88 }
+        { "pattern": "single-stroke-four", "tier": 1, "bpm": 72 },
+        { "pattern": "broken-gallop", "tier": 2, "bpm": 92, "song": "gallop" },
+        { "pattern": "single-stroke-seven", "tier": 2, "bpm": 80 },
+        { "pattern": "blast", "tier": 2, "bpm": 92, "song": "gallop" },
+        { "pattern": "herta", "tier": 3, "bpm": 88 },
+        { "pattern": "tumble", "tier": 3, "bpm": 84, "song": "herta" },
+        { "pattern": "sextuplets", "tier": 3, "bpm": 76 }
       ]
     },
     {
@@ -35,11 +37,15 @@
       "focus": "Drive",
       "about": "Trains, shuffles and big hits that push the song along.",
       "lessons": [
+        { "pattern": "boom-chicka", "tier": 1, "bpm": 92, "song": "train" },
+        { "pattern": "shuffle", "tier": 1, "bpm": 100 },
         { "pattern": "train", "tier": 1, "bpm": 84 },
-        { "pattern": "shuffle", "tier": 2, "bpm": 100 },
-        { "pattern": "three-three-two", "tier": 3, "bpm": 104 },
-        { "pattern": "long-threes", "tier": 4, "bpm": 80 },
-        { "pattern": "walking-accent", "tier": 5, "bpm": 84 }
+        { "pattern": "stomp-shuffle", "tier": 2, "bpm": 96, "song": "shuffle" },
+        { "pattern": "three-three-two", "tier": 2, "bpm": 104 },
+        { "pattern": "running-three-three-two", "tier": 2, "bpm": 92, "song": "long-threes" },
+        { "pattern": "freight", "tier": 3, "bpm": 92, "song": "train" },
+        { "pattern": "walking-accent", "tier": 3, "bpm": 84 },
+        { "pattern": "long-threes", "tier": 3, "bpm": 80 }
       ]
     },
     {
@@ -47,52 +53,58 @@
       "focus": "Syncopation",
       "about": "The beat, and everything around it.",
       "lessons": [
+        { "pattern": "boom-bap", "tier": 1, "bpm": 84, "song": "boom-boom-bap" },
         { "pattern": "boom-boom-bap", "tier": 1, "bpm": 84 },
-        { "pattern": "the-and", "tier": 2, "bpm": 92 },
-        { "pattern": "e-and-a", "tier": 3, "bpm": 88 },
-        { "pattern": "late-backbeat", "tier": 4, "bpm": 88 },
-        { "pattern": "two-bar-pocket", "tier": 5, "bpm": 92 }
+        { "pattern": "the-and", "tier": 1, "bpm": 92 },
+        { "pattern": "lazy-kick", "tier": 2, "bpm": 88, "song": "e-and-a" },
+        { "pattern": "late-backbeat", "tier": 2, "bpm": 88 },
+        { "pattern": "e-and-a", "tier": 2, "bpm": 88 },
+        { "pattern": "half-time", "tier": 3, "bpm": 92, "song": "two-bar-pocket" },
+        { "pattern": "stutter", "tier": 3, "bpm": 96, "song": "late-backbeat" },
+        { "pattern": "two-bar-pocket", "tier": 3, "bpm": 92 }
       ]
     },
     {
       "characterId": "06-kpop",
-      "focus": "Paradiddles",
+      "focus": "Paradiddles. Boss of season 1",
       "about": "Tight patterns where the hands trade places.",
       "lessons": [
-        { "pattern": "triple-paradiddle", "tier": 1, "bpm": 84 },
-        { "pattern": "double-paradiddle", "tier": 2, "bpm": 100 },
-        { "pattern": "inverted-paradiddle", "tier": 3, "bpm": 88 },
-        { "pattern": "single-paradiddle-diddle", "tier": 4, "bpm": 108 },
-        { "pattern": "paradiddle-flip", "tier": 5, "bpm": 92 }
+        { "pattern": "triple-paradiddle", "tier": 1, "bpm": 72 },
+        { "pattern": "double-paradiddle", "tier": 1, "bpm": 84 },
+        { "pattern": "inverted-paradiddle", "tier": 1, "bpm": 76 },
+        { "pattern": "paradiddle-gallop", "tier": 1, "bpm": 76, "song": "triple-paradiddle" },
+        { "pattern": "single-paradiddle-diddle", "tier": 2, "bpm": 108, "encore": true },
+        { "pattern": "paradiddle-flip", "tier": 3, "bpm": 92, "encore": true }
       ]
     },
     {
       "characterId": "05-marching",
-      "focus": "Flams",
+      "focus": "Flams. Boss of season 2",
       "about": "Two hands, one fat note. Marching drumming.",
       "lessons": [
-        { "pattern": "flam", "tier": 1, "bpm": 80 },
-        { "pattern": "flam-accent", "tier": 1, "bpm": 80 },
-        { "pattern": "inverted-flam-tap", "tier": 2, "bpm": 72 },
+        { "pattern": "flamacue", "tier": 2, "bpm": 76 },
+        { "pattern": "flam-accent", "tier": 2, "bpm": 80 },
         { "pattern": "flam-tap", "tier": 2, "bpm": 72 },
-        { "pattern": "flamacue", "tier": 3, "bpm": 76 },
-        { "pattern": "flam-paradiddle", "tier": 3, "bpm": 76 },
-        { "pattern": "swiss-army-triplet", "tier": 4, "bpm": 76 },
-        { "pattern": "single-flammed-mill", "tier": 4, "bpm": 76 },
-        { "pattern": "flam-paradiddle-diddle", "tier": 5, "bpm": 76 },
-        { "pattern": "pataflafla", "tier": 5, "bpm": 76 }
+        { "pattern": "parade-cadence", "tier": 2, "bpm": 76, "song": "flam-tap" },
+        { "pattern": "flam", "tier": 1, "bpm": 80, "encore": true },
+        { "pattern": "inverted-flam-tap", "tier": 2, "bpm": 72, "encore": true },
+        { "pattern": "flam-paradiddle", "tier": 2, "bpm": 76, "encore": true },
+        { "pattern": "swiss-army-triplet", "tier": 3, "bpm": 76, "encore": true },
+        { "pattern": "single-flammed-mill", "tier": 3, "bpm": 76, "encore": true },
+        { "pattern": "flam-paradiddle-diddle", "tier": 3, "bpm": 76, "encore": true },
+        { "pattern": "pataflafla", "tier": 3, "bpm": 76, "encore": true }
       ]
     },
     {
       "characterId": "04-jazz",
-      "focus": "Triplets and cross-rhythms",
+      "focus": "Triplets and cross-rhythms. Boss of season 3",
       "about": "Three against two, three against four.",
       "lessons": [
-        { "pattern": "triplets", "tier": 1, "bpm": 96 },
-        { "pattern": "swing", "tier": 2, "bpm": 120 },
+        { "pattern": "swing", "tier": 3, "bpm": 120 },
         { "pattern": "three-over-two", "tier": 3, "bpm": 100 },
-        { "pattern": "waltz-over-four", "tier": 4, "bpm": 112 },
-        { "pattern": "three-over-four", "tier": 5, "bpm": 112 }
+        { "pattern": "waltz-over-four", "tier": 3, "bpm": 112 },
+        { "pattern": "three-over-four", "tier": 3, "bpm": 112 },
+        { "pattern": "triplets", "tier": 1, "bpm": 96, "encore": true }
       ]
     }
   ]

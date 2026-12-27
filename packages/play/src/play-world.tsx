@@ -26,6 +26,8 @@ export interface PlacedEncounter extends EncounterDef {
   battle: Setlist;
   /** Every battle of theirs so far, one per tier. The last is the one above. */
   songs: Song[];
+  /** Their seasons are over: beaten, they play their old battles again, and a win here counts for nobody (ADR-0020). */
+  retired: boolean;
 }
 
 /** Somewhere to go in, with its door in metres. */
@@ -75,8 +77,12 @@ export const battleId = (world: WorldDef, id: string, tier: number) => (tier ===
 /** Will they battle you if you ask? A boss who won't take you on yet still plays your old battles. */
 export const takesYouOn = (all: PlacedEncounter[], e: PlacedEncounter, won: ReadonlySet<string>) => !winsNeeded(all, e, won) || e.songs.length > 1;
 
-/** The tier a player has reached: the first with somebody left to beat, or the last. */
-export const tierReached = (world: WorldDef, won: readonly string[]) => world.tiers.find((t) => !world.encounters.every((e) => won.includes(battleId(world, e.id, t)))) ?? world.tiers.at(-1)!;
+/** The tiers (seasons, ADR-0020) a musician battles in. */
+export const tiersOf = (world: WorldDef, e: Pick<EncounterDef, 'tiers'>) => world.tiers.filter((t) => !e.tiers || e.tiers.includes(t));
+
+/** The tier a player has reached: the first with somebody in it left to beat, or the last. */
+export const tierReached = (world: WorldDef, won: readonly string[]) =>
+  world.tiers.find((t) => !world.encounters.filter((e) => tiersOf(world, e).includes(t)).every((e) => won.includes(battleId(world, e.id, t)))) ?? world.tiers.at(-1)!;
 
 /** Moving up a tier keeps the city: a new layout would rebuild all of it. */
 const layouts = new WeakMap<WorldDef, WorldLayout>();
@@ -99,19 +105,24 @@ export function createPlayWorld({ world, environments, musicians, characters, cu
     player,
     layout,
     spawn: resolvePoint(layout, world.spawn.position),
-    encounters: world.encounters.map((e) => {
+    // Someone whose first season hasn't come yet isn't in town. Someone whose seasons are over stays, beaten, and plays them again.
+    encounters: world.encounters.flatMap((e): PlacedEncounter[] => {
       const musician = musicians.find((m) => m.id === e.musicianId);
       const character = characters.find((c) => c.id === musician?.characterId);
       if (!musician || !character) throw new Error(`no character for musician "${e.musicianId}"`);
-      const songs = [...world.tiers.slice(0, Math.max(0, world.tiers.indexOf(tier))), tier].map((t): Song => {
-        const length = curriculum.tiers[t];
-        if (!length) throw new Error(`the curriculum has no tier ${t}`);
-        const mine = lessons.filter((l) => l.characterId === character.id && l.tier === t);
-        if (!mine.length) throw new Error(`${character.id} teaches nothing in tier ${t}`);
-        return { id: battleId(world, e.id, t), tier: t, battle: { ...musician.battle, tier: length, lessons: mine, backings: mine.map((l) => backings.find((b) => b.id === l.id)) } };
-      });
+      const reached = world.tiers.slice(0, Math.max(0, world.tiers.indexOf(tier)) + 1);
+      const songs = tiersOf(world, e)
+        .filter((t) => reached.includes(t))
+        .map((t): Song => {
+          const length = curriculum.tiers[t];
+          if (!length) throw new Error(`the curriculum has no tier ${t}`);
+          const mine = lessons.filter((l) => l.characterId === character.id && l.tier === t && !l.encore);
+          if (!mine.length) throw new Error(`${character.id} teaches nothing in tier ${t}`);
+          return { id: battleId(world, e.id, t), tier: t, battle: { ...musician.battle, tier: length, lessons: mine, backings: mine.map((l) => backings.find((b) => b.id === l.song)) } };
+        });
+      if (!songs.length) return [];
       const { id, battle } = songs.at(-1)!;
-      return { ...e, id, at: resolvePoint(layout, e.position), character, battle, songs };
+      return [{ ...e, id, at: resolvePoint(layout, e.position), character, battle, songs, retired: songs.at(-1)!.tier !== tier }];
     }),
     places: world.places.map((p) => {
       const keeper = characters.find((c) => c.id === p.keeperId && c.role === 'shopkeeper');
