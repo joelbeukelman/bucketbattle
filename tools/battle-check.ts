@@ -17,10 +17,10 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasT
 page.setDefaultTimeout(30000);
 page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
 page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
-// Bosses only play once the season's three are beaten, and each season has its own boss (ADR-0020).
-const regulars = ['metal', 'rap', 'country'].map((id) => `enc.level-02.${id}`);
-const bossOf = { 1: 'Click', 2: 'Rudy', 3: 'Dot' } as Record<number, string>;
-const bossId = { Click: 'enc.level-02.kpop', Rudy: 'enc.level-02.marching', Dot: 'enc.level-02.jazz' } as Record<string, string>;
+// Bosses only play once the season's six are beaten, and each season has its own boss (ADR-0020).
+const regulars = ['metal', 'rap', 'country', 'kpop', 'marching', 'jazz'].map((id) => `enc.level-02.${id}`);
+const bossOf = { 1: 'Rook', 2: 'Cadence', 3: 'Echo' } as Record<number, string>;
+const bossId = { Rook: 'enc.level-02.rook', Cadence: 'enc.level-02.cadence', Echo: 'enc.level-02.echo' } as Record<string, string>;
 const at = (t: number) => (t > 1 ? `@${t}` : '');
 const before = Array.from({ length: tier - 1 }, (_, i) => [...regulars, bossId[bossOf[i + 1]!]!].map((id) => id + at(i + 1))).flat();
 await page.addInitScript((won) => localStorage.setItem('bb-progress-v1', JSON.stringify({ won })), [...before, ...(who === bossOf[tier] ? regulars.map((id) => id + at(tier)) : [])]);

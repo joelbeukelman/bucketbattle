@@ -28,8 +28,9 @@ playing against the city, other kids, and eventually the machine-made sound.
 
 ## Level 2: the school yard
 - Picks up on the bucket corner and looks north: the school, its courts and the blocks around it, after school in golden light.
-- Played in **three seasons** (user request, 2026-12-27, ADR-0020). Deuce, Casey and Bap are out every season and battle in any order,
-  three songs each, harder every season. Beat all three and the season's boss opens: **Click**, then **Rudy**, then **Dot**.
+- Played in **three seasons** (user request, 2026-12-27, ADR-0020). All six school drummers are out every season and battle in any order,
+  three songs each, harder every season. Beat all six and the season's boss opens: **Rook**, a rival bucket crew's leader, then
+  **Cadence**, the drumline captain, then **Echo**, an AI performer: the machine music the story is about, as the final boss.
 - A boss comes to town with their season, and stays on their corner afterwards. Each drummer is in a place that suits them.
 
 ## Themes the visuals should carry (see W9)

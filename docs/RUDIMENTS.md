@@ -111,9 +111,9 @@ Fingers can't roll or buzz, so every stroke in the game is a deliberate tap.
 | Three Over Four | 3 | `B - - L R - L - R L - -` | One hand keeps four, the other floats three across it. |
 
 ## The seasons (built, ADR-0020)
-The matrix below was replaced on 2026-12-27 by three seasons: Deuce, Casey and Bap every season with three songs each, and one boss a season
-(Click, Rudy, Dot). Who plays what, how hard each is, and which band it plays over: `docs/LIBRARY.md` (`pnpm library`). 14 new grooves
-joined the ones below; ten lessons wait as encores.
+The matrix below was replaced on 2026-12-27 by three seasons: all six drummers every season with three songs each, and a boss of its own
+each season (Rook, Cadence, Echo). Who plays what, how hard each is, and which band it plays over: `docs/LIBRARY.md` (`pnpm library`).
+31 new grooves joined the ones below.
 
 ## The matrix (superseded, kept for its reasoning)
 Gallon teaches the basics. Then each of the six school drummers owns the kind of playing that fits their music, and you come

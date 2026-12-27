@@ -15,7 +15,7 @@ describe('stars and fans', () => {
   it('count the best result of each battle, later tiers for more', () => {
     const c = { won: ['a', 'a@3'], best: { a: 0.95, 'a@3': 0.85, lost: 1 } };
     expect(starCount(c)).toBe(5);
-    expect(fansOf(c)).toBe(3 * 35 + 2 * 105);
+    expect(fansOf(c)).toBe(3 * 20 + 2 * 60);
   });
 
   it('a win saved before scores were kept is worth one star', () => {
@@ -33,7 +33,7 @@ describe('stars and fans', () => {
     win('a', 0.7);
     expect(useGame.getState()).toBe(first);
     win('a', 0.95);
-    expect(fansOf(useGame.getState())).toBe(105);
+    expect(fansOf(useGame.getState())).toBe(60);
   });
 
   it('damaged saves keep their good scores', () => {
