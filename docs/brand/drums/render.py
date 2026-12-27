@@ -416,3 +416,59 @@ view('i02-overhead', {'b': kit(RED, 0, 0, 0), **crossed(0, 1.5, 0, half=1.75, ri
 view('i03-low-dynamic', {'b': kit(RED, 0, 0, -12), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=38, turn=18)}, ([2.4, 4.4, 5.4], [0, 1.0, 0], 30), 'warm', size=ICON, exposure=1.05, shadow=0.8)
 view('i04-studio', {'b': kit(RED, 0, 0, 0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=40)}, ([0, 6.2, 4.6], [0, 0.95, 0], 30), 'studio', size=ICON, exposure=1.2, shadow=0.85)
 view('i05-clay', {'b': kit(RED, 0, 0, 0, gloss=0.55, coat=0.0), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=40)}, ([0, 6.2, 4.6], [0, 0.95, 0], 30), 'clay', size=ICON, exposure=1.0, shadow=0.7)
+
+# --- Round six: icon 6 (the low, turned view) with the bucket in each kit colour ----------------------------
+for key, col in [('teal', '#2fc6b8'), ('yellow', '#ffd23f'), ('coral', '#ff7a59'), ('orange', '#ff9f1c'), ('cream', '#f3e9d6'), ('ink', '#2a2a31')]:
+    view(f'c-{key}', {'b': kit(col, 0, 0, -12), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=38, turn=18)}, ([2.4, 4.4, 5.4], [0, 1.0, 0], 30), 'warm', size=(1280, 1280), spp=(192, 64, 64), exposure=1.05, shadow=0.8)
+
+# --- The website's drummers, exported posed from the game (export-cast.ts), smoothed like the game's normals -----
+CAST = os.environ.get('CAST')
+
+def smooth_ply(path, crease=60):
+    s = open(path).read().split('end_header\n')[1].split('\n')
+    a = np.array([l.split() for l in s if len(l.split()) == 6], np.float32)
+    V = a[:, :3]; C = srgb2lin(a[:, 3:] / 255)
+    F = np.arange(len(V)).reshape(-1, 3)
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    area = np.linalg.norm(fn, axis=1, keepdims=True); fnu = fn / np.maximum(area, 1e-12)
+    keys = np.round(V / 1e-5).astype(np.int64)
+    _, inv = np.unique(keys, axis=0, return_inverse=True); inv = inv.ravel()
+    corner_face = np.repeat(np.arange(len(F)), 3)
+    order = np.argsort(inv, kind='stable')
+    N = np.zeros_like(V); cosc = math.cos(math.radians(crease))
+    starts = np.r_[0, np.flatnonzero(np.diff(inv[order])) + 1, len(order)]
+    for s0, s1 in zip(starts[:-1], starts[1:]):
+        idx = order[s0:s1]; fs = corner_face[idx]; nrm = fnu[fs]; w = fn[fs]
+        if len(idx) == 1: N[idx] = nrm; continue
+        dots = nrm @ nrm.T
+        acc = (dots > cosc).astype(np.float32) @ w
+        N[idx] = acc / np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12)
+    return write_ply(tmpname(os.path.basename(path)[:-4]), V, F, C, N)
+
+def cast_group(key, xf, scale=3.7, smooth=True):
+    parts = json.load(open(os.path.join(CAST, 'parts.json')))[key]
+    out = {}
+    for i, part in enumerate(parts):
+        p = os.path.join(CAST, part['file'])
+        if part['metalness'] > 0.3: b = metal(0.3)
+        elif part['roughness'] > 0.8: b = {'type': 'principled', 'base_color': {'type': 'mesh_attribute', 'name': 'vertex_color'}, 'roughness': 0.85, 'specular': 0.3}
+        else: b = {'type': 'principled', 'base_color': {'type': 'mesh_attribute', 'name': 'vertex_color'}, 'roughness': max(0.35, part['roughness']), 'specular': 0.4}
+        out[f'{key}{i}'] = shape(smooth_ply(p) if smooth else game_ply(p), b, xf @ T().scale([scale] * 3), face_normals=not smooth, twosided=True)
+    return out
+
+if CAST:
+    K = dict(size=(1536, 1536), spp=(192, 64, 64), shadow=0.75)
+    view('k-casey-bucket', cast_group('casey-bucket', T().rotate([0, 1, 0], -18)), ([0.6, 4.0, 14.0], [0, 2.7, 0], 32), 'warm', **K)
+    view('k-gallon-bucket', cast_group('gallon-bucket', T().rotate([0, 1, 0], 16)), ([-0.6, 4.0, 14.0], [0, 2.6, 0], 32), 'warm', **K)
+    names = ['bap', 'casey', 'click', 'deuce', 'dot', 'gallon', 'rudy']
+    line = {}
+    for i, n in enumerate(names):
+        line.update(cast_group(f'{n}-idle', T().translate([(i - 3) * 2.7, 0, (abs(i - 3)) * 0.35]) @ T().rotate([0, 1, 0], -(i - 3) * 6)))
+    view('k-lineup', line, ([0, 4.4, 30.0], [0, 3.0, 0], 38), 'warm', size=(3072, 1280), spp=(192, 64, 64), shadow=0.7)
+    def behind(n, x=0.0, z=-1.9, turn=0.0, lift=0.0):
+        return cast_group(f'{n}-play', T().translate([x, -2.75 + lift, z]) @ T().rotate([0, 1, 0], turn))
+    drum6 = lambda: {'b': kit(RED, 0, 0, -12), **crossed(0, 1.5, 0, half=1.75, rise=0.06, spread=38, turn=18)}
+    CI = ([2.2, 4.1, 7.4], [0, 1.9, 0], 34)
+    view('k-icon-casey', {**drum6(), **behind('casey', turn=-10)}, CI, 'warm', **K)
+    view('k-icon-gallon', {**drum6(), **behind('gallon', turn=8)}, CI, 'warm', **K)
+    view('k-icon-duo', {**drum6(), **behind('bap', x=-1.25, z=-2.2, turn=14, lift=0.45), **behind('dot', x=1.3, z=-2.3, turn=-16, lift=0.6)}, ([2.0, 4.0, 8.2], [0, 1.8, 0], 36), 'warm', **K)
