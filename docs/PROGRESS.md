@@ -24,6 +24,11 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-27 — Session 75: A band of its own for every song
+- User, merging PR 62: new songs for each season, keeping each drummer's style. 31 new two-bar loops (`backing.json`), one for every lesson
+  that borrowed a band; each drummer-season has its own key and chords (ADR-0020). Our own loops rather than Suno: 6 Suno downloads left this month, no tempo following, drums in every take.
+- Test: every battle lesson plays over a band written for it. Judge by ear on a phone; the new loops follow the rules in the backing-tracks skill but nobody has listened yet.
+
 ## 2026-12-27 — Session 74: All six every season, three new bosses
 - User, after PR 61 merged: all six drummers every season, a boss after them, three times. Bosses: Claude's three suggestions.
 - All six now play three songs a season (7 new grooves for Click and Dot). New bosses **Rook**, **Cadence** and **Echo**, four songs each
