@@ -10,6 +10,7 @@
     { id: 'click', name: 'Click', style: 'K-pop practice pad', kit: 'pad', beat: 'H-H-LH-H' },
   ];
   const HAS_VIDEO = new Set(CAST.map((c) => c.id));
+  const V = '?v=2'; // bump when the videos, posters or faces are re-recorded: they are cached for a week
   const BPM = 92, STEP = 60 / BPM / 2, BAR = STEP * 8, CYCLE = BAR * 2, WINDOW = 0.13;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), sharp = $('sharp'), soft = $('soft'), ctx = soft.getContext('2d');
@@ -118,9 +119,9 @@
     if (!now) stage.classList.add('swap');
     const swap = () => {
       who = i;
-      still = new Image(); still.src = `img/pov-${c.id}.jpg`;
+      still = new Image(); still.src = `img/pov-${c.id}.jpg${V}`;
       sharp.poster = still.src;
-      if (HAS_VIDEO.has(c.id) && !reduce) { sharp.src = `video/pov-${c.id}.mp4`; sharp.play().catch(() => {}); } else { sharp.removeAttribute('src'); sharp.load(); }
+      if (HAS_VIDEO.has(c.id) && !reduce) { sharp.src = `video/pov-${c.id}.mp4${V}`; sharp.play().catch(() => {}); } else { sharp.removeAttribute('src'); sharp.load(); }
       $('name').textContent = c.name; $('style').textContent = c.style;
       row.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
       draw(); if (soundOn()) setSound(true);
@@ -130,7 +131,7 @@
     };
     now ? swap() : setTimeout(swap, 420);
   }
-  row.innerHTML = CAST.map((c, i) => `<li><button aria-pressed="false" aria-label="${c.name}, ${c.style}"><img src="img/face-${c.id}.jpg" alt=""></button></li>`).join('');
+  row.innerHTML = CAST.map((c, i) => `<li><button aria-pressed="false" aria-label="${c.name}, ${c.style}"><img src="img/face-${c.id}.jpg${V}" alt=""></button></li>`).join('');
   row.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => show(i, true)));
 
   // ---------- Dialog ----------
