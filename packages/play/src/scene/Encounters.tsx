@@ -10,8 +10,9 @@ import { cut, ramp } from '../battle/transition';
 import { palette, PEOPLE_SCALE } from '../palette';
 import { quality } from '../quality';
 import { audio } from '../sound';
-import { live, useGame } from '../store';
+import { live, occupied, useGame } from '../store';
 import { useStreetCharacter } from './street-character';
+import { canPerform, PERFORM_REACH, performSpot } from '../busk';
 
 /**
  * Musicians on the street: the studio's map-rendition models (ADR-0002) playing to the audio clock, with a
@@ -26,14 +27,18 @@ export function Encounters() {
   return (
     <>
       {/* Warm light pools faked with additive discs, not a real light, which costs every lit pixel. All in one draw, and the rings in another. */}
-      <Discs ref={pools} count={encounters.length} geometry={<circleGeometry args={[2.1, 32]} />} blending={THREE.AdditiveBlending} />
-      <Discs ref={rings} count={encounters.length + places.length} geometry={<ringGeometry args={[1.7, 1.8, 40]} />} blending={THREE.NormalBlending} />
+      {/* After the musicians' come their performing spots, and the doors' rings sit between the two. */}
+      <Discs ref={pools} count={encounters.length * 2} geometry={<circleGeometry args={[2.1, 32]} />} blending={THREE.AdditiveBlending} />
+      <Discs ref={rings} count={encounters.length * 2 + places.length} geometry={<ringGeometry args={[1.7, 1.8, 40]} />} blending={THREE.NormalBlending} />
       {encounters.map((e, i) => (
         // Not by id: that changes with the tier, and the same people keep standing there.
         <Performer key={i} index={i} pools={pools} rings={rings} encounter={e} locked={winsNeeded(encounters, e, won) > 0} />
       ))}
       {places.map((p, i) => (
         <DoorRing key={p.id} index={encounters.length + i} rings={rings} at={p.at} id={p.id} />
+      ))}
+      {encounters.map((e, i) => (
+        <PerformSpot key={i} ring={encounters.length + places.length + i} pool={encounters.length + i} rings={rings} pools={pools} encounter={e} />
       ))}
     </>
   );
@@ -50,6 +55,40 @@ function DoorRing({ index, rings, at, id }: { index: number; rings: MutableRefOb
     const alpha = mesh.geometry.attributes.aOpacity as THREE.InstancedBufferAttribute;
     alpha.setX(index, (1 - wave) * 0.9);
     for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
+  });
+  return null;
+}
+
+/** Radius of a performing spot's ring and glow, in metres: room to stand with your drums. */
+const SPOT = 1.1;
+
+/**
+ * Where you can street perform (ADR-0022): a steady ring of light on the pavement beside every musician you have beaten, with a warm pool
+ * that breathes, so it reads as a place to stand rather than one more musician's ring. Standing on it after tapping it starts the set.
+ */
+function PerformSpot({ ring, pool, rings, pools, encounter }: { ring: number; pool: number; rings: MutableRefObject<THREE.InstancedMesh>; pools: MutableRefObject<THREE.InstancedMesh>; encounter: PlacedEncounter }) {
+  const { encounters } = usePlay();
+  const at = useMemo(() => performSpot(encounter), [encounter]);
+  useFrame(({ clock }) => {
+    const game = useGame.getState();
+    const open = canPerform(encounters, encounter, game.won) && !occupied(game);
+    const on = open && Math.hypot(live.player.x - at[0], live.player.z - at[1]) < PERFORM_REACH;
+    if (game.toPerform === encounter.id) {
+      if (on) game.setBusking(encounter.id);
+      // Walked off somewhere else, or never got there.
+      else if (!game.target || !open) useGame.setState({ toPerform: null });
+    }
+    const breath = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 2.2);
+    const place = (mesh: THREE.InstancedMesh, index: number, height: number, scale: number, color: string, opacity: number) => {
+      mesh.setMatrixAt(index, m4.compose(p3.set(at[0], CURB_HEIGHT + height, at[1]), q.setFromEuler(e3.set(-Math.PI / 2, 0, 0)), s3.setScalar(scale)));
+      mesh.setColorAt(index, tint.set(color));
+      const alpha = mesh.geometry.attributes.aOpacity as THREE.InstancedBufferAttribute;
+      alpha.setX(index, open ? opacity : 0);
+      for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
+    };
+    // The ring stays put, a little fuller when you stand on it; only the pool inside moves.
+    place(rings.current, ring, 0.11, (SPOT / 1.75) * (on ? 1.06 : 1), palette.accent, on ? 1 : 0.85);
+    place(pools.current, pool, 0.1, (SPOT / 2.1) * 0.95, palette.accent, on ? 0.34 : 0.14 + breath * 0.14);
   });
   return null;
 }
@@ -96,6 +135,7 @@ const tint = new THREE.Color();
 
 function Performer({ index, pools, rings, encounter, locked }: { index: number; pools: MutableRefObject<THREE.InstancedMesh>; rings: MutableRefObject<THREE.InstancedMesh>; encounter: PlacedEncounter; locked: boolean }) {
   const { id, at, facing, boss, battle } = encounter;
+  const { encounters } = usePlay();
   const built = useStreetCharacter(encounter.character, locked ? 'idle' : 'drum');
   const groove = useMemo(() => streetGroove(battle.lessons.at(-1)!), [battle]);
   const life = useMemo(() => Object.assign(createLife(built.rig, encounter.character.id), { fidgets: locked ? WAITING : [] }), [built]);
@@ -149,7 +189,9 @@ function Performer({ index, pools, rings, encounter, locked }: { index: number; 
       alpha.setX(index, opacity);
       for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
     };
-    place(rings.current, 0.1, 1 + wave * (near ? 1 : 0.6), boss ? palette.boss : palette.accent, locked ? 0 : (1 - wave) * (near ? 0.8 : 0.45));
+    // Where their performing spot shows beside them (ADR-0022), their own ring steps back so the two don't read as one.
+    const spot = canPerform(encounters, encounter, useGame.getState().won);
+    place(rings.current, 0.1, 1 + wave * (near ? 1 : 0.6), boss ? palette.boss : palette.accent, locked ? 0 : (1 - wave) * (near ? 0.8 : 0.45) * (spot ? 0.35 : 1));
     place(pools.current, 0.095, 1 + s.pulse * 0.08, boss ? palette.boss : '#ffb347', 0.16 + s.pulse * 0.16);
 
     notes.current.visible = s.parts.some((n) => n.age < 1.7);
