@@ -135,6 +135,7 @@ const tint = new THREE.Color();
 
 function Performer({ index, pools, rings, encounter, locked }: { index: number; pools: MutableRefObject<THREE.InstancedMesh>; rings: MutableRefObject<THREE.InstancedMesh>; encounter: PlacedEncounter; locked: boolean }) {
   const { id, at, facing, boss, battle } = encounter;
+  const { encounters } = usePlay();
   const built = useStreetCharacter(encounter.character, locked ? 'idle' : 'drum');
   const groove = useMemo(() => streetGroove(battle.lessons.at(-1)!), [battle]);
   const life = useMemo(() => Object.assign(createLife(built.rig, encounter.character.id), { fidgets: locked ? WAITING : [] }), [built]);
@@ -188,7 +189,9 @@ function Performer({ index, pools, rings, encounter, locked }: { index: number; 
       alpha.setX(index, opacity);
       for (const a of [mesh.instanceMatrix, mesh.instanceColor!, alpha]) a.needsUpdate = true;
     };
-    place(rings.current, 0.1, 1 + wave * (near ? 1 : 0.6), boss ? palette.boss : palette.accent, locked ? 0 : (1 - wave) * (near ? 0.8 : 0.45));
+    // Where their performing spot shows beside them (ADR-0022), their own ring steps back so the two don't read as one.
+    const spot = canPerform(encounters, encounter, useGame.getState().won);
+    place(rings.current, 0.1, 1 + wave * (near ? 1 : 0.6), boss ? palette.boss : palette.accent, locked ? 0 : (1 - wave) * (near ? 0.8 : 0.45) * (spot ? 0.35 : 1));
     place(pools.current, 0.095, 1 + s.pulse * 0.08, boss ? palette.boss : '#ffb347', 0.16 + s.pulse * 0.16);
 
     notes.current.visible = s.parts.some((n) => n.age < 1.7);
