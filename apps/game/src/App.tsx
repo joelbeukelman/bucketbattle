@@ -40,7 +40,7 @@ function asked(): string | null {
   return game.id;
 }
 
-type Screen = { at: 'home'; /** Changing the look of this game's player. */ dressing?: string } | { at: 'play'; game: string };
+type Screen = { at: 'home'; /** Changing the look of this game's player. */ dressing?: string; /** Their look, or their drums. */ to?: 'look' | 'drums' } | { at: 'play'; game: string };
 
 export function App() {
   const [screen, setScreen] = useState<Screen>(() => {
@@ -66,7 +66,7 @@ export function App() {
   return (
     <>
       {playing ? (
-        <Session key={playing.id} game={playing} onHome={() => drop(() => setScreen({ at: 'home' }))} onChangeLook={() => drop(() => setScreen({ at: 'home', dressing: playing.id }))} onReady={lift} />
+        <Session key={playing.id} game={playing} onHome={() => drop(() => setScreen({ at: 'home' }))} onChangeLook={(to) => drop(() => setScreen({ at: 'home', dressing: playing.id, to }))} onReady={lift} />
       ) : (
         <Home
           play={front}
@@ -74,6 +74,7 @@ export function App() {
           onPlay={open}
           onStart={(who) => open(useSaves.getState().start(who, first.id))}
           dressing={dressed}
+          dressingTab={screen.at === 'home' && screen.to === 'drums' ? 'drums' : undefined}
           drum={dressed && levelOf(dressed).playerInstrument}
           onReady={lift}
         />
@@ -84,7 +85,7 @@ export function App() {
 }
 
 /** One saved game being played: everything that happens in it is written back. */
-function Session({ game, onHome, onChangeLook, onReady }: { game: SavedGame; onHome: () => void; onChangeLook: () => void; onReady: () => void }) {
+function Session({ game, onHome, onChangeLook, onReady }: { game: SavedGame; onHome: () => void; onChangeLook: (to: 'look' | 'drums') => void; onReady: () => void }) {
   const world = levelOf(game);
   const player = lookOf(game.who, useSaves((s) => s.characters), pocket);
   // Moves up when the player is back on the street, not at the winning beat.
