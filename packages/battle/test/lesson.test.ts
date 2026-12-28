@@ -206,6 +206,18 @@ describe('the seasons climb (ADR-0020)', () => {
     const echo = mean(season(3, '25-echo'));
     for (const who of regulars) expect(mean(season(3, who)), who).toBeLessThan(echo);
   });
+  it('the corner is easier than any season, and every battle climbs song by song, in small steps (user, 2026-12-28)', () => {
+    const corner = mean(played.filter((l) => l.tier === 0));
+    for (const t of [1, 2, 3]) expect(mean(regulars.flatMap((r) => season(t, r))), `season ${t}`).toBeGreaterThan(corner);
+    for (const who of ['00-busker', ...regulars, ...bosses])
+      for (const t of [0, 1, 2, 3]) {
+        const scores = season(t, who).map((l) => difficultyOf(l).score);
+        for (let i = 1; i < scores.length; i++) {
+          expect(scores[i]!, `${who} season ${t}: ${scores.map((s) => s.toFixed(1)).join(' → ')}`).toBeGreaterThanOrEqual(scores[i - 1]!);
+          expect(scores[i]! - scores[i - 1]!, `${who} season ${t}: ${scores.map((s) => s.toFixed(1)).join(' → ')}`).toBeLessThanOrEqual(2.5);
+        }
+      }
+  });
   it('knows a cross-rhythm when it sees one', () => {
     expect(['three-over-two', 'three-over-four', 'waltz-over-four'].every((id) => difficultyOf(get(id)).cross)).toBe(true);
     expect(['gallop', 'swing', 'pulse', 'paradiddle-gallop'].some((id) => difficultyOf(get(id)).cross)).toBe(false);

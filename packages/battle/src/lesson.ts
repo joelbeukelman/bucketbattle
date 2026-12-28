@@ -70,6 +70,10 @@ const COUNT_OFF = 4;
 export interface Varied {
   seed: number;
   others: readonly Timed[];
+  /** Gentle changes only, as at the corner (`Tier.gentle`). */
+  gentle?: boolean;
+  /** The battle's next song: the second round looks ahead to it. */
+  next?: Timed;
 }
 
 /** One bar of count-in, then you trade turns with your teacher until the bars are used up. Count-offs come on top. */
@@ -85,14 +89,17 @@ function trade(lesson: Timed, tier: Tier, from: number, varied?: Varied): Lesson
     const reply = ready + COUNT_OFF * beat;
     const round = { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window };
     if (!varied) return { ...round, notes: plain };
-    const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others);
-    return { ...round, notes: lessonNotes({ ...lesson, pattern: v.pattern }, turn * 4), moves: v.moves, pattern: v.pattern };
+    const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others, { gentle: varied.gentle, next: varied.next });
+    const grid = (v.stepsPerBeat ?? lesson.stepsPerBeat) as Timed['stepsPerBeat'];
+    // A look ahead at a quicker song is timed like that song.
+    const timed = v.quicker && varied.next ? Math.min(window, lessonWindow({ ...varied.next, bpm: lesson.bpm }, tier)) : window;
+    return { ...round, window: timed, notes: lessonNotes({ ...lesson, pattern: v.pattern, stepsPerBeat: grid }, turn * 4), moves: v.moves, pattern: v.pattern };
   });
 }
 const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window + LAG_MAX });
 
 /** With a `seed`, every turn is a phrase of its own, as in a battle (ADR-0016). */
-export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [] }));
+export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [], gentle: tier.gentle }));
 
 /** How much slower a battle's first round is than the lesson it introduces. */
 export const SLOW = 0.75;
@@ -116,7 +123,7 @@ export function planBattle(lessons: readonly Timed[], tier: Tier, seed?: number)
   const add = (lesson: number, slow: boolean) => {
     const l = lessons[lesson]!;
     const from = parts.at(-1)?.rounds.at(-1)!.end ?? 0;
-    const varied = seed === undefined ? undefined : { seed: seed + lesson * 977, others: lessons.slice(0, lesson) };
+    const varied = seed === undefined ? undefined : { seed: seed + lesson * 977, others: lessons.slice(0, lesson), gentle: tier.gentle, next: lessons[lesson + 1] };
     parts.push({ lesson, slow, rounds: slow ? trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 2 }, from) : trade(l, tier, from, varied) });
   };
   add(0, true);

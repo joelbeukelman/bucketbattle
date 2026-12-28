@@ -56,6 +56,15 @@ describe('vary (ADR-0016)', () => {
     expect(second).toBeGreaterThan(first);
   });
 
+  it('keeps the corner gentle: no turn there starts from its middle (user, 2026-12-28)', () => {
+    const mine = lessons.filter((l) => l.characterId === '00-busker' && l.tier === 0);
+    const tier = curriculum.tiers[0]!;
+    expect(tier.gentle).toBe(true);
+    const moves = SEEDS.flatMap((seed) => planBattle(mine, tier, seed).rounds.flatMap((r) => r.moves ?? []));
+    expect(moves).not.toContain('rotate');
+    expect(moves.filter(Boolean).length).toBeGreaterThan(0);
+  });
+
   it('one seed is one battle; another seed is another', () => {
     const mine = lessons.filter((l) => l.characterId === '00-busker' && l.tier === 0);
     const tier = curriculum.tiers[0]!;
