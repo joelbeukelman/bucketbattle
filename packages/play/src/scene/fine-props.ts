@@ -181,7 +181,7 @@ function hydrant(k: PropKit) {
 /** A city litter basket: green tapered can with bands and a rolled rim, its bag folded over, a bit of rubbish on top. */
 function trashCan(k: PropKit) {
   k.rcyl(0.3, 0.25, 0.78, '#4e6a58', [0, 0, 0], undefined, 12, 0.03);
-  for (const y of [0.18, 0.5]) k.add(new THREE.CylinderGeometry(0.29 + y * 0.06, 0.288 + y * 0.06, 0.04, 12, 1, true), '#3f5849', [0, y + 0.02, 0]);
+  for (const y of [0.18, 0.5]) k.add(new THREE.CylinderGeometry(0.262 + y * 0.064, 0.26 + y * 0.064, 0.04, 12, 1, true), '#3f5849', [0, y + 0.02, 0]);
   k.add(new THREE.CylinderGeometry(0.33, 0.33, 0.07, 12, 1, true), '#3a5244', [0, 0.765, 0]);
   k.add(new THREE.CircleGeometry(0.28, 12).rotateX(-Math.PI / 2), '#23222a', [0, 0.76, 0]);
   const crease = k.crease;
