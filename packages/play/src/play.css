@@ -55,16 +55,16 @@
 /* Everything the pause menu covers. */
 .bb-fill { position: absolute; inset: 0; }
 .hud-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
-.hud-pause { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
-.hud-pause:active { transform: scale(.9); }
-:is(.hud-pause, .hud-minimap, .hud-battle, .hud-next, .bb-quiet, .pause-views button):focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
+:is(.hud-pause, .hud-view) { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
+:is(.hud-pause, .hud-view, .hud-status):active { transform: scale(.9); }
+:is(.hud-pause, .hud-view, .hud-status, .hud-minimap, .hud-battle, .hud-next, .bb-quiet, .pause-views button):focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
 .hud-chip { background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); padding: 9px 16px 8px; border-radius: 999px; font: 400 var(--t-text)/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hud-ring { position: relative; display: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--pane); color: var(--cream); font: 400 var(--t-name)/1 var(--display); }
 .hud-ring svg { position: absolute; inset: 0; fill: none; stroke: rgba(255,241,216,.28); stroke-width: 3; }
 .hud-ring .lit { stroke: var(--bb-accent); }
 /* On a phone, either way up, the level is only the ring. By the game's own size: the studio also runs it in a phone-sized frame. */
 .hud { container-type: size; }
-@container (max-width: 560px) or (max-height: 480px) { .hud-chips .hud-level { display: none; } .hud-ring { display: grid; } }
+@container (max-width: 560px) or (max-height: 480px) { .hud-status .hud-level { display: none; } .hud-ring { display: grid; } }
 .hud-chip small { display: block; margin-top: 1px; font: 600 var(--t-note)/1.2 var(--quiet); opacity: 0.9; }
 .hud-minimap { flex: none; padding: 0; border: 3px solid #2b231d; border-radius: 50%; overflow: hidden; background: #211a15; box-shadow: 0 0 0 1px rgba(255,241,216,.3); cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
 .hud-minimap:active { transform: scale(.94); }
@@ -313,9 +313,15 @@
 .battle-songs .stars { display: flex; justify-content: center; }
 .battle-songs [aria-pressed=true] { box-shadow: 0 0 0 3px var(--bb-accent); }
 .battle-songs button:disabled { opacity: .55; cursor: default; }
-.hud-chips { display: grid; justify-items: start; gap: 6px; min-width: 0; }
-.hud-chips .hud-chip { box-sizing: border-box; max-width: 100%; }
-.hud-fans { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; }
+/* The level is a button: fans and tips wait behind it, their count on a badge at its corner. */
+.hud-status-wrap { position: relative; flex: 0 1 auto; min-width: 0; }
+.hud-status { position: relative; display: flex; max-width: 100%; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; }
+.hud-status .hud-chip { display: block; box-sizing: border-box; max-width: 100%; min-height: 48px; text-align: left; }
+.hud-badge { position: absolute; top: -5px; right: -7px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: var(--bb-accent); color: var(--bb-ink); box-shadow: 0 0 0 2px var(--pane), 0 1px 3px rgba(0,0,0,.35); font: 700 .75rem/22px var(--quiet); font-variant-numeric: tabular-nums; text-align: center; animation: badge-pop .4s ease-out; pointer-events: none; }
+@keyframes badge-pop { 40% { transform: scale(1.3); } }
+.hud-fans { position: absolute; top: calc(100% + 8px); left: 0; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px 7px 11px; overflow: visible; animation: fans-in .18s ease-out; font-variant-numeric: tabular-nums; }
+@keyframes fans-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .hud-badge, .hud-fans { animation: none; } }
 .hud-fans svg { width: 18px; height: 18px; }
 .hud-fans svg:nth-of-type(2) { margin-left: 6px; }
 @media (max-height: 480px) { .battle-card { width: min(620px, calc(100% - 24px)); padding: 12px 18px 14px; } .battle-card h2:has(+ .stars.pop) { display: inline-block; } .battle-card > .stars.pop { font-size: var(--t-title); margin: 0 0 0 14px; } .prize { margin-top: 6px; padding-block: 4px; } .fans { margin-top: 4px; } .battle-actions { margin-top: 10px; } }

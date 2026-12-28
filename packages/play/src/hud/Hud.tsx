@@ -6,10 +6,10 @@ import { live, occupied, useGame } from '../store';
 import { PauseButton } from './Pause';
 import { drawDoor } from './draw-map';
 import { MapView } from './MapView';
-import { nextView } from '../scene/views';
+import { nextView, VIEW_NAMES, type View } from '../scene/views';
 import { look } from './look';
 import { RadioPlayer } from '../radio/RadioPlayer';
-import { FansIcon, TipsIcon } from './icons';
+import { FansIcon, TipsIcon, ViewIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
 import { tipsOf } from '../purse';
@@ -23,7 +23,7 @@ function LevelRing({ name, tier, tiers }: { name: string; tier: number; tiers: n
   const gap = tiers > 1 ? 0.22 : 0;
   const ring = { cx: 24, cy: 24, r: 21, pathLength: tiers, strokeDashoffset: -gap / 2, transform: 'rotate(-90 24 24)' };
   return (
-    <div className="hud-ring" role="img" aria-label={tiers > 1 ? `${name}, season ${tier} of ${tiers}` : name}>
+    <div className="hud-ring" aria-hidden>
       <svg viewBox="0 0 48 48" aria-hidden>
         <circle {...ring} strokeDasharray={`${1 - gap} ${gap}`} />
         {tiers > 1 && <circle {...ring} className="lit" strokeDasharray={`${`${1 - gap} ${gap} `.repeat(tier)}0 ${tiers}`} />}
@@ -63,6 +63,80 @@ function Legend() {
         </span>
       ))}
     </small>
+  );
+}
+
+/** A badge fits three figures: past that it says 1k, 12k. */
+const short = (n: number) => (n < 1000 ? `${n}` : `${Math.floor(n / 1000)}k`);
+
+/**
+ * The level, with your fans on it as a badge. Fans and tips stay out of the way until you tap it; they put themselves away again after a
+ * few seconds, or at a tap anywhere else.
+ */
+function Status({ name, tier, tiers, fans, tips }: { name: string; tier: number; tiers: number; fans: number; tips: number }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
+    const t = setTimeout(() => setOpen(false), 5000);
+    addEventListener('pointerdown', off, true);
+    return () => {
+      clearTimeout(t);
+      removeEventListener('pointerdown', off, true);
+    };
+  }, [open]);
+  const where = tiers > 1 ? `${name}, season ${tier} of ${tiers}` : name;
+  const counts = `${fans} ${fans === 1 ? 'fan' : 'fans'}, ${tips} ${tips === 1 ? 'tip' : 'tips'}`;
+  return (
+    <div className="hud-status-wrap" ref={wrap}>
+      <button
+        className="hud-status"
+        aria-expanded={open}
+        aria-label={`${where}. ${counts}`}
+        onClick={(e) => {
+          if (e.detail) e.currentTarget.blur();
+          setOpen((o) => !o);
+        }}
+      >
+        <LevelRing name={name} tier={tier} tiers={tiers} />
+        <span className="hud-chip hud-level" aria-hidden>
+          {name}
+          {tiers > 1 && <small>Season {tier} of {tiers}</small>}
+        </span>
+        {fans > 0 && (
+          <b className="hud-badge" key={fans} aria-hidden>
+            {short(fans)}
+          </b>
+        )}
+      </button>
+      {open && (
+        <div className="hud-chip hud-fans" role="status" aria-label={counts}>
+          <FansIcon />
+          {fans} {fans === 1 ? 'fan' : 'fans'}
+          <TipsIcon />
+          {tips} {tips === 1 ? 'tip' : 'tips'}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** How you look at the street: shows the view you are in, and a tap moves on to the next (the V key does the same). */
+function ViewButton() {
+  const view = useGame((s) => s.view);
+  const next: View = nextView(view);
+  return (
+    <button
+      className="hud-view"
+      aria-label={`${VIEW_NAMES[view]}. Switch to ${VIEW_NAMES[next]}`}
+      onClick={(e) => {
+        if (e.detail) e.currentTarget.blur();
+        look(next);
+      }}
+    >
+      <ViewIcon view={view} />
+    </button>
   );
 }
 
@@ -140,21 +214,8 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
       <div className="hud-top">
         <div className="hud-left">
           <PauseButton />
-          <div className="hud-chips">
-          <LevelRing name={world.name} tier={world.tiers.indexOf(tier) + 1} tiers={world.tiers.length} />
-          <div className="hud-chip hud-level">
-            {world.name}
-            {world.tiers.length > 1 && <small>Season {world.tiers.indexOf(tier) + 1} of {world.tiers.length}</small>}
-          </div>
-          {fans > 0 && (
-            <div className="hud-chip hud-fans" role="img" aria-label={`${fans} fans, ${tips} tips`}>
-              <FansIcon />
-              {fans}
-              <TipsIcon />
-              {tips}
-            </div>
-          )}
-          </div>
+          <Status name={world.name} tier={world.tiers.indexOf(tier) + 1} tiers={world.tiers.length} fans={fans} tips={tips} />
+          <ViewButton />
         </div>
         <button
           className="hud-minimap"
