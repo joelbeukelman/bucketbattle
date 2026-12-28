@@ -6,13 +6,19 @@ import { buildGardenProp } from './garden-props';
 import { buildGreenProp } from './green-props';
 import { buildGround } from './grounds';
 import { buildShopProp } from './shop-props';
+import { cutBox, cutCylinder } from './cut-shapes';
+import { buildFineProp } from './fine-props';
 
 type V3 = [number, number, number];
 
 /** Collects coloured primitives and bakes them into one lit and one glowing mesh: two draws for all props. */
 export class PropKit {
   protected lit: THREE.BufferGeometry[] = [];
+  /** Lit too, but kept out of the shadow pass: drawn after `lit`, so `build().casts` can stop the shadow pass before them. */
+  private calm: THREE.BufferGeometry[] = [];
   private glow: THREE.BufferGeometry[] = [];
+  /** What is added now casts no shadow (small parts, flat paint). */
+  quiet = false;
   private base = new THREE.Matrix4();
   private m = new THREE.Matrix4();
   private c = new THREE.Color();
@@ -24,6 +30,15 @@ export class PropKit {
   private ground = NaN;
   /** The piece stands in a shop window: only seen from the front, so `add` leaves out the backs. */
   backed = false;
+  /**
+   * Soft shading, like the characters (ADR-0019, ADR-0021): each part's corners take the normal of the faces that meet there, unless they
+   * fold by more than `crease`, so a cut edge or a round post reads as round and a box's corner stays a corner. Needs a material without
+   * `flatShading`.
+   */
+  soft = false;
+  crease = (50 * Math.PI) / 180;
+  /** Build the close-up version of the street furniture that has one (fine-props.ts, ADR-0021). */
+  fine = false;
 
   at(x: number, y: number, z: number, facing = 0, scale = 1, grounded = false) {
     this.ground = grounded ? y : NaN;
@@ -37,13 +52,14 @@ export class PropKit {
     g.applyMatrix4(this.m);
     g.deleteAttribute('uv');
     g = dropUnseen(g, this.ground, this.backed ? new THREE.Vector3().setFromMatrixColumn(this.base, 2).normalize() : null);
+    if (this.soft && !glow) softenNormals(g, this.crease);
     this.c.set(color);
     if (glow) this.c.multiplyScalar(glow);
     const n = g.attributes.position!.count;
     const colors = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) colors.set([this.c.r, this.c.g, this.c.b], i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    (glow ? this.glow : this.lit).push(g);
+    (glow ? this.glow : this.quiet ? this.calm : this.lit).push(g);
     return this;
   }
   box(w: number, h: number, d: number, color: string, pos: V3, rot?: V3, glow?: number) {
@@ -52,6 +68,27 @@ export class PropKit {
   cyl(r1: number, r2: number, h: number, color: string, pos: V3, rot?: V3, seg = 8, glow?: number) {
     return this.add(new THREE.CylinderGeometry(r1, r2, h, seg).translate(0, h / 2, 0), color, pos, rot, glow);
   }
+  /** A box with its edges cut off (44 triangles): with `soft` they read as rounded. `bevel` in metres, at most a quarter of the thinnest side. */
+  rbox(w: number, h: number, d: number, color: string, pos: V3, rot?: V3, bevel = 0.04) {
+    const b = Math.min(bevel, Math.min(w, h, d) * 0.25);
+    return this.add(cutBox(w, h, d, b), color, pos, rot);
+  }
+  /** A cylinder with both rims cut off, standing on its base. */
+  rcyl(r1: number, r2: number, h: number, color: string, pos: V3, rot?: V3, seg = 12, bevel = 0.03) {
+    const b = Math.min(bevel, Math.min(r1, r2, h) * 0.25);
+    return this.add(cutCylinder(r1, r2, h, seg, b), color, pos, rot);
+  }
+  /** A round lump, squashed or stretched by `size` (x, y, z radii); `lumps` 0..1 pushes some points in and out, like foliage. */
+  ball(size: V3, color: string, pos: V3, rot?: V3, detail = 1, lumps = 0, seed = 0) {
+    const g = new THREE.IcosahedronGeometry(1, detail);
+    const p = g.attributes.position!;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      const k = 1 + (lumpAt(x, y, z, seed) - 0.5) * lumps;
+      p.setXYZ(i, x * size[0] * k, y * size[1] * k, z * size[2] * k);
+    }
+    return this.add(g, color, pos, rot);
+  }
   blob(r: number, color: string, pos: V3, rot?: V3) {
     return this.add(new THREE.IcosahedronGeometry(r, 0), color, pos, rot);
   }
@@ -59,10 +96,11 @@ export class PropKit {
   bud(r: number, color: string, pos: V3, rot?: V3) {
     return this.add(new THREE.OctahedronGeometry(r, 0), color, pos, rot);
   }
-  /** Vertices added so far that will be in `lit`. */
+  /** Vertices added so far that will be in `lit` and cast shadows. */
   get litCount() {
     return this.lit.reduce((n, g) => n + g.attributes.position!.count, 0);
   }
+  /** `casts`: how many of `lit`'s vertices cast shadows; the quiet ones come after them. */
   build() {
     const merge = (list: THREE.BufferGeometry[]) => {
       if (!list.length) return new THREE.BufferGeometry();
@@ -70,8 +108,64 @@ export class PropKit {
       list.forEach((x) => x.dispose());
       return g;
     };
-    return { lit: merge(this.lit), glow: merge(this.glow) };
+    const casts = this.litCount;
+    return { lit: merge([...this.lit, ...this.calm]), glow: merge(this.glow), casts };
   }
+}
+
+/** The same point gets the same push however the triangles around it are listed. */
+const lumpAt = (x: number, y: number, z: number, seed: number) => {
+  const v = Math.sin(Math.round(x * 1000) * 0.0127 + Math.round(y * 1000) * 0.0311 + Math.round(z * 1000) * 0.0173 + seed * 7.13) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/**
+ * Soft normals for one non-indexed part (as smoothNormals in packages/characters, ADR-0019): each corner takes the area-weighted normal
+ * of the faces meeting at that point, unless they fold by more than `crease`. Points match to a tenth of a millimetre; numeric keys,
+ * because the whole city's props go through here at load.
+ */
+function softenNormals(g: THREE.BufferGeometry, crease: number) {
+  const p = g.attributes.position!;
+  const n = p.count;
+  const area = new Float32Array(n);
+  const unit = new Float32Array(n);
+  const at = new Map<number, number[]>();
+  const key = (i: number) => (Math.imul(Math.round(p.getX(i) * 1e4), 73856093) ^ Math.imul(Math.round(p.getY(i) * 1e4), 19349663) ^ Math.imul(Math.round(p.getZ(i) * 1e4), 83492791)) >>> 0;
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let f = 0; f < n; f += 3) {
+    a.fromBufferAttribute(p, f);
+    b.fromBufferAttribute(p, f + 1);
+    c.fromBufferAttribute(p, f + 2);
+    c.sub(b);
+    b.sub(a).negate();
+    c.cross(b);
+    area.set([c.x, c.y, c.z], f);
+    const l = c.length() || 1;
+    unit.set([c.x / l, c.y / l, c.z / l], f);
+    for (let k = 0; k < 3; k++) {
+      const id = key(f + k);
+      const list = at.get(id);
+      if (list) list.push(f);
+      else at.set(id, [f]);
+    }
+  }
+  const out = new Float32Array(n * 3);
+  const cos = Math.cos(crease);
+  for (let i = 0; i < n; i++) {
+    const f = i - (i % 3);
+    const [ux, uy, uz] = [unit[f]!, unit[f + 1]!, unit[f + 2]!];
+    let [sx, sy, sz] = [0, 0, 0];
+    for (const o of at.get(key(i))!) {
+      if (o !== f && unit[o]! * ux + unit[o + 1]! * uy + unit[o + 2]! * uz < cos) continue;
+      sx += area[o]!;
+      sy += area[o + 1]!;
+      sz += area[o + 2]!;
+    }
+    const l = Math.hypot(sx, sy, sz);
+    if (l < 1e-12) out.set([ux, uy, uz], i * 3);
+    else out.set([sx / l, sy / l, sz / l], i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 }
 
 /** Leave out triangles that face down and lie on (or under) the ground, and those that face away from `front`. */
@@ -106,7 +200,7 @@ export function buildProp(k: PropKit, p: PlacedProp) {
   // Things hung on a wall can be seen from below; everything else stands on the road or the pavement.
   k.at(p.x, p.y, p.z, p.facing, HANDLED[p.kind], p.y < 0.35);
   k.backed = p.kind.endsWith('-window');
-  if (buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p) || buildGardenProp(k, p)) return;
+  if ((k.fine && buildFineProp(k, p)) || buildGround(k, p) || buildGreenProp(k, p) || buildShopProp(k, p) || buildGardenProp(k, p)) return;
   const v = p.v;
   switch (p.kind) {
     case 'lamp':

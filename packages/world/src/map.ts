@@ -1,4 +1,4 @@
-import type { Rect } from './types';
+import type { Rect, WorldLayout } from './types';
 
 /**
  * The single world → map projection shared by the minimap and the full map (world-builder
@@ -28,3 +28,18 @@ export function createMapProjection(bounds: Rect, size: { w: number; h: number }
   return { toMap, toWorld, scale, rotation };
 }
 export type MapProjection = ReturnType<typeof createMapProjection>;
+
+/** Open lots you walk on grass or sand in; everywhere else underfoot is paving, asphalt or a court. */
+const SOFT_FEATURES: ReadonlySet<string> = new Set(['park', 'garden']);
+/** What is underfoot at (x, z): soft in a park or garden, hard anywhere else. For footsteps. */
+export function groundAt(layout: Pick<WorldLayout, 'blocks'>, x: number, z: number): 'hard' | 'soft' {
+  for (const b of layout.blocks) {
+    const o = b.interior;
+    if (x < o.x || x > o.x + o.w || z < o.z || z > o.z + o.d) continue;
+    for (const lot of b.lots) {
+      const r = lot.rect;
+      if (lot.kind === 'open' && SOFT_FEATURES.has(lot.feature) && x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d) return 'soft';
+    }
+  }
+  return 'hard';
+}

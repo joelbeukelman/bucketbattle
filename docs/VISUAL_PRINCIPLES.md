@@ -39,6 +39,7 @@ Format for each principle: **rule** — why — how to check it.
   low-res trim sheet** for windows/brick courses. Detail comes from shape and
   props, not photo textures. Structural refs (REF-006–008) inform layout, not
   fidelity. (REF-001, REF-003, REF-008)
+  Street props and trees are shaded soft, like the characters (C7), with a rounded close-up build near the camera (ADR-0021, user 2026-12-28); buildings and the ground stay flat.
 - **W7 Miniature post-processing, every effect optional.** Effects in order of
   cost: edge vignette → cloud shadows (projected texture, cheap) → bloom on
   emissives → screen-edge blur (tilt-shift) → subtle CRT/scanline. Each one
@@ -140,6 +141,7 @@ All **[provisional]**: our reading of "this is the quality bar" as *level of fin
   on its side the right one. Nothing to read or press lies across the middle of the long side, where the Duo folds. Pictures (the map, the notes) may.
 
 ## Change log
+- 2026-12-28: W6 note: street props and trees soft-shaded, with close-up builds near the camera (ADR-0021).
 - 2026-12-26: C7 turned round: soft, rounded 3D instead of hard facets, for the cast, shopkeepers, street people and pets (user, with inspiration images). C5 to match.
 - 2026-12-25: F7 added: rooms at the characters' level of finish (user).
 - 2026-12-25: F8 added: no two rooms share a layout (user).
