@@ -19,12 +19,25 @@ Maintained by the `log-progress` skill.
 
 9. Small steps (ADR-0024): play Gallon's corner and Rudy's season 1 on a phone, above all the look-ahead rounds.
    Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
-10. Street furniture close up and the new footsteps and sticks (ADR-0021): user review by eye and ear, on a phone; run `pnpm sweep` and `pnpm soak` on level 2.
+10. The street people's wardrobe and runners (ADR-0026): user look in the playtest and while performing, on a phone; frame rate there.
+11. Street furniture close up and the new footsteps and sticks (ADR-0021): user review by eye and ear, on a phone; run `pnpm sweep` and `pnpm soak` on level 2.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-28 — Session 81: A wardrobe for the street people, and runners who run
+- User: runner polish and a detail update across all the extras; the fans look low-fidelity next to the clothes and accessories of the
+  cast, bosses and playables (ADR-0026).
+- **Clothes**: each person now brings a second colour too, for prints, raglan sleeves, jacket trims, socks, laces, headphones, wristbands
+  and braces (`#ff00ff` in a body's character). 35 bodies (was 16): a second outfit for every age and hairstyle and three runners, with
+  chains, headphones, glasses, sunglasses, earrings and braces. A corner's crowd shares one outfit set, so it costs no extra draws.
+- **Moving**: elbows bend; joggers wear running kit and run with bent arms swinging against the legs (they swung with them), a lean, knee
+  drive and heel kick; walkers bob the right way; clappers clap in front of the chest; followers who catch up run.
+- **Performing**: the front rows may get the battle build where the frame has room; crowd bodies are built ahead of need.
+- Checked: typecheck, tests (new: outfits, runners, second colour, gait), pictures from the studio and level 2 (`pnpm extras-shots`,
+  `pnpm fans-shots`, both new) in `docs/progress/2026-12-28-fans/`. Performing view 294,000 triangles (283,000 on `main`). **Not tried on a phone.**
 
 ## 2026-12-28 — Session 80: The pause menu puts you first
 - User: the pause menu is hard to parse and the character view gets lost; maybe a little avatar that shows you can change your character

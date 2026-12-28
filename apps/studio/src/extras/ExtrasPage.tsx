@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EXTRAS } from '@bb/play';
+import { BODIES, EXTRAS } from '@bb/play';
 import { Check, Section, Segmented } from '@bb/ui';
 import { Editor } from '../shared/Editor';
 import { environments } from '../shared/docs';
@@ -89,8 +89,9 @@ export function ExtrasPage({ item }: { item: string }) {
               </p>
               <p>In the game they fill the crowds at the corners, walk round the blocks with their dogs, and cats lie by the doors. Open the playtest to see them there.</p>
               <p>
-                <b>Drawn</b> switches between the three ways people are drawn. Close up they have the shopkeepers' build, sixteen bodies for four ages and four hairstyles
-                (<code>bodies</code> in the same file); on the street the drummers' build; far off the simple shape. The game picks by how big someone is on screen.
+                <b>Drawn</b> switches between the three ways people are drawn. Close up they have the shopkeepers' build, {BODIES.length} bodies: two outfits for each of four ages
+                and four hairstyles, and running kit for joggers (<code>bodies</code> in the same file). Each person brings their own colours, a second one for prints,
+                sleeves, laces and gear included. On the street they have the drummers' build; far off the simple shape. The game picks by how big someone is on screen.
               </p>
               <p>To add a kind or change one, describe it in the chat.</p>
             </>

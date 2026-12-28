@@ -20,4 +20,5 @@ export { fansOf, starCount } from './career';
 export { tipsOf } from './purse';
 export { People, STREET_DETAIL, BATTLE_DETAIL, PERFORM_DETAIL, NO_DETAIL, type Detail, type Look, type Stance } from './scene/people';
 export { Pets, lookOfPet, type PetLook, type PetStance } from './scene/pets';
+export { BODIES } from './scene/bodies';
 export { EXTRAS, lookOfExtra, armsFor, gait, PACE, type Arms, type Gait } from './scene/extras';

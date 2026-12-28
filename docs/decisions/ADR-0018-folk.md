@@ -1,5 +1,5 @@
 # ADR-0018: Street people built like the shopkeepers
-Status: built 2026-12-26, awaiting user review in the studio (`#extras`, **Drawn**) and the playtest, on a phone above all.
+Status: built 2026-12-26, awaiting user review in the studio (`#extras`, **Drawn**) and the playtest, on a phone above all. Outfits, a second colour and elbows: ADR-0026.
 
 User, 2026-12-26: "The NPC players are still so low fidelity. The characters you made for the stores were great. Use that as a base for
 improving the library of characters for the city."
