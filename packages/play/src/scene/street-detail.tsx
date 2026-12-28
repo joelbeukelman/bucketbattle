@@ -28,6 +28,8 @@ const ALLOWANCE = { full: 36_000, mood: 24_000, clean: 10_000 } as const;
 /** The whole frame stays this far under the triangle budget. */
 const BUDGET = 300_000;
 const MARGIN = 6_000;
+/** What is already drawn close up may stay a little past the allowance, so the last block in doesn't flicker in and out. Under MARGIN. */
+const SLACK = 4_000;
 /** Seconds between two plans. */
 const EVERY = 0.25;
 
@@ -111,8 +113,9 @@ export function StreetFurniture() {
     () => () => {
       for (const c of chunks) for (const b of [c.plain, c.fine]) if (b) [b.lit, b.glow].forEach((g) => g.dispose());
       glowMesh.current?.geometry.dispose();
+      glow.dispose();
     },
-    [chunks],
+    [chunks, glow],
   );
   const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), { cutaway: true }), []);
   const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
@@ -158,7 +161,7 @@ export function StreetFurniture() {
     const without = Math.max(0, frameStats.triangles - s.extra);
     let left = Math.min(ALLOWANCE[tier], frameStats.triangles ? BUDGET - MARGIN - without : ALLOWANCE[tier]);
 
-    type Want = { px: number; extra: number; take: () => void };
+    type Want = { px: number; extra: number; near: boolean; take: () => void };
     const wants: Want[] = [];
     const wantNear = new Array<boolean>(chunks.length).fill(false);
     const treeNear = new Set<number>();
@@ -166,18 +169,18 @@ export function StreetFurniture() {
       if (!frustum.intersectsBox(c.box)) return;
       const px = pxPerMetre / Math.max(1, c.box.distanceToPoint(cam.position));
       if (px < (c.near ? NEAR_PX.out : NEAR_PX.in)) return;
-      wants.push({ px, extra: c.fine ? c.fine.triangles - c.plain.triangles : 2_500, take: () => (wantNear[i] = true) });
+      wants.push({ px, extra: c.fine ? c.fine.triangles - c.plain.triangles : 2_500, near: c.near, take: () => (wantNear[i] = true) });
     });
     trees.forEach((t, i) => {
       sphere.set(point.set(t.top.x, 3 * t.top.h, t.top.z), 3 * t.top.h);
       if (!frustum.intersectsSphere(sphere)) return;
       const px = pxPerMetre / Math.max(1, sphere.distanceToPoint(cam.position) + sphere.radius);
       if (px < (nearTrees.has(i) ? NEAR_PX.out : NEAR_PX.in)) return;
-      wants.push({ px, extra: geo.extra, take: () => treeNear.add(i) });
+      wants.push({ px, extra: geo.extra, near: nearTrees.has(i), take: () => treeNear.add(i) });
     });
     wants.sort((a, b) => b.px - a.px);
     for (const w of wants) {
-      if (w.extra > left) continue;
+      if (w.extra > left + (w.near ? SLACK : 0)) continue;
       left -= w.extra;
       w.take();
     }
