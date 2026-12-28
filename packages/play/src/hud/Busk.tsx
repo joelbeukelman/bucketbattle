@@ -6,6 +6,7 @@ import { usePlayerDrums } from '../battle/BattleStage';
 import { stageSpot } from '../battle/stage-layout';
 import { beside, planWalk } from '../battle/walk';
 import { busk, buskAt, cornerId, leanOf, onBeat, paying, planBusk, pleased, resetBusk, type BuskPlan } from '../busk';
+import { feelOf, songFrom, songOf } from '../sets';
 import { fansOf, rankAt } from '../career';
 import { listenersAt, wakeOf } from '../scene/corner';
 import { crowd } from '../scene/crowd';
@@ -27,8 +28,11 @@ const SETTLE = 0.12;
 export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Tips as they land. */ onTips: (tips: number) => void }) {
   const { encounters, world } = usePlay();
   const { kit, colors } = usePlayerDrums();
+  /** Their own song to play along with (ADR-0023), or else the groove they play on the street. */
+  const song = useMemo(() => songOf(encounter.character.id), [encounter]);
   const groove = useMemo(() => streetGroove(encounter.battle.lessons.at(-1)!), [encounter]);
-  const step = stepSeconds(groove);
+  /** How close to the grid a tap must land is judged on their song's own feel. */
+  const step = song ? 60 / song.bpm / feelOf(encounter.character.id) : stepSeconds(groove);
   const [listeners] = useState(() => {
     const { won, best } = useGame.getState();
     const corner = crowd.corners[encounters.indexOf(encounter)];
@@ -49,7 +53,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
 
   useEffect(() => {
     resetBusk();
-    planWalk(encounter);
+    planWalk(encounter, true);
     audio.tune(kit);
     let plan: BuskPlan | null = null;
     let shown: number | null = null;
@@ -63,7 +67,8 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
       const now = audio.now();
       if (!plan) {
         if (!beside()) return;
-        plan = planBusk(groove, now);
+        plan = song ? planBusk(song, now, song.steps / song.stepsPerBeat) : planBusk(groove, now);
+        if (song) busk.song = songFrom(song, plan.start);
         setPlan(plan);
         useGame.setState({ busking: { id: encounter.id, on: true } });
       }
@@ -75,7 +80,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
       const from = start + i * phrase;
       if (now < from + phrase + SETTLE) return;
       const mine = hits.current.filter((t) => t >= from - step / 2 && t < from + phrase - step / 2);
-      const share = pleased(mine, hits.current, step);
+      const share = pleased(mine, hits.current, step, plan.beats);
       const n = paying(listeners, share);
       counted.push(n);
       setPaid([...counted]);
@@ -96,6 +101,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(last);
+      busk.song = null;
     };
   }, []);
 

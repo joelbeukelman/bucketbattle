@@ -199,7 +199,7 @@ export function Player() {
       const now = audio.now();
       const stroke = (at: number) => ({ since: Math.max(0, now - at), until: 9, next: 1 });
       playSticks(built.rig, stroke(busk.hit.low), stroke(busk.hit.high));
-      addGroove(built.rig, (now * (encounters.find((e) => e.id === game.busking?.id)?.battle.lessons.at(-1)?.bpm ?? 90)) / 60, 0.7);
+      addGroove(built.rig, (now * (busk.song?.bpm ?? encounters.find((e) => e.id === game.busking?.id)?.battle.lessons.at(-1)?.bpm ?? 90)) / 60, 0.7);
     }
     addStride(built.rig, gait.phase, gait.amount, gait.run);
     const l = lean.current;
