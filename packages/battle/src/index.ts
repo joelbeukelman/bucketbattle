@@ -9,3 +9,4 @@ export * from './tap';
 export * from './stars';
 export * from './wireless';
 export { difficultyOf, type Difficulty } from './difficulty';
+export { createFoley, type Foley, type FoleyPlayer } from './foley';

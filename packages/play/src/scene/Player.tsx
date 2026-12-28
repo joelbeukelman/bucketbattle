@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
 import * as THREE from 'three';
 import { addGroove, addStride, applyPose, createLife, playSticks, type Gesture } from '@bb/characters';
-import { CURB_HEIGHT, resolveCircle, route } from '@bb/world';
+import { CURB_HEIGHT, groundAt, resolveCircle, route } from '@bb/world';
 import { winsNeeded } from '@bb/battle';
 import { takesYouOn, usePlay } from '../play-world';
 import { cut, turnTo } from '../battle/transition';
@@ -172,7 +172,7 @@ export function Player() {
       moving = travelled > 1e-4;
       const steps = Math.floor(gait.phase * 2);
       gait.phase += travelled / STRIDE;
-      if (Math.floor(gait.phase * 2) !== steps) audio.footstep();
+      if (Math.floor(gait.phase * 2) !== steps) audio.footstep((gait.ground = groundAt(layout, p.x, p.z)));
       if (moving) useGame.getState().reach('walked');
       const want = Math.atan2(dir.x, dir.y);
       let delta = want - p.heading;

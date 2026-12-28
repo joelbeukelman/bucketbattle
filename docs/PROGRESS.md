@@ -18,11 +18,24 @@ Maintained by the `log-progress` skill.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
 9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
+10. Street furniture close up and the new footsteps and sticks (ADR-0021): user review by eye and ear, on a phone; run `pnpm sweep` and `pnpm soak` on level 2.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-28 — Session 77: Street furniture close up; recorded footsteps and sticks
+- User: another round of fidelity, polish and detail on the map elements (cars, trees, the rest) to match the characters; higher-fidelity
+  sounds for the transition sticks and the walking.
+- **Props** (ADR-0021): every street prop and tree is soft-shaded now, like the characters. Cars, lamps, signals, hydrants, bins,
+  newspaper boxes, benches, planters and trees have a close-up build, rounded and with the small parts (car windows, wheels in arches,
+  lights, plates, mirrors; lamp arms and heads; signal hoods; tree canopies of soft lumps), drawn only on blocks near the camera inside a
+  triangle allowance that never takes the frame over 300k. Small parts skip the shadow pass.
+- **Sounds**: footsteps are recordings (Kenney, CC0), hard on pavement and soft in parks and gardens; the curtain between places is a
+  count-in on real sticks (VCSL claves, CC0) and the bucket. Sources in `packages/battle/src/samples/README.md`.
+- Checked offline: renders of both builds side by side (Mitsuba, from the game's own geometry), tests (new `fine-props.test.ts`), typecheck,
+  build. **Not run: `pnpm sweep` and `pnpm soak` (no browser here); not tried on a phone or heard by anyone.**
 
 ## 2026-12-27 — Session 76: Type that fits, and the band plays on
 - User: bubble secondary text wraps too often and should be body text, not the header face; go through all the UI titling where it wraps oddly and make the type responsive. And in every battle the music stopped for the 4-count and started again with each turn: keep it playing the whole time so you can get into the groove, with the timing lined up.

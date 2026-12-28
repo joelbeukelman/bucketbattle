@@ -28,6 +28,8 @@ describe('drum samples', () => {
     });
     for (const k of InstrumentKind.options) await fresh.loadHits(ctx, k);
     await (await import('../src/band')).loadBand(ctx, BackingVoice.options);
+    const foley = (await import('../src/foley')).createFoley(ctx, {} as AudioNode);
+    for (const set of ['stick-soft', 'stick-loud', 'step-hard', 'step-soft'] as const) await foley.load(set);
     expect([...asked].sort()).toEqual(readdirSync(dir).filter((f) => f.endsWith('.flac')).sort());
   });
 
@@ -36,7 +38,10 @@ describe('drum samples', () => {
     // A player only fetches the lesson's own drum and band.
     const drum = Math.max(...['bucket', 'double', 'snare', 'pad', 'marching'].map((k) => size(`${k}-`)));
     for (const b of BackingDef.array().parse(backings)) expect(drum + voicesOf(b).reduce((n, v) => n + size(`${v}-`), 0), b.id).toBeLessThan(500_000);
-    expect(size('')).toBeLessThan(2_000_000);
+    // Sticks and footsteps (foley.ts) load on the street, not in a battle: kept apart, and small.
+    const foley = size('stick-') + size('step-');
+    expect(foley).toBeLessThan(200_000);
+    expect(size('') - foley).toBeLessThan(2_000_000);
   });
 
   it('plays accents from the hard hits', () => {

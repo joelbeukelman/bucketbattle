@@ -87,6 +87,7 @@ function Festoons() {
   const which = encounters.map((e) => (wakeOf(e, world.tiers.length, won) >= LIT ? 1 : 0)).join('');
   const { lit, glow } = useMemo(() => {
     const kit = new PropKit();
+    kit.soft = true;
     encounters.forEach((e, n) => {
       const { poles } = cornerOf(layout, e);
       if (which[n] !== '1' || !poles.length) return;
@@ -119,7 +120,7 @@ function Festoons() {
   }, [layout, encounters.length, which]);
   useEffect(() => () => [lit, glow].forEach((g) => g.dispose()), [lit, glow]);
   const { litMat, glowMat } = useMemo(() => ({
-    litMat: applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide }), { cutaway: true }),
+    litMat: applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), { cutaway: true }),
     glowMat: applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }),
   }), []);
   useEffect(() => () => [litMat, glowMat].forEach((m) => m.dispose()), [litMat, glowMat]);
