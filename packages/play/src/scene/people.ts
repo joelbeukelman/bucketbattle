@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ExtraDef } from '@bb/schema';
 import { applyCity } from './city-material';
 import type { QualityTier } from '@bb/engine';
+import { frameStats } from './frame-stats';
 import { bodyFor } from './bodies';
-import { Folk, type FolkSlot } from './folk';
+import { ELBOW_MOST, ELBOW_PACK, Folk, type FolkSlot } from './folk';
 import { box, EYES, HAIR, ITEMS, LEGS, LIMB, loft, SHOES, SKIN, STYLES, things, TOP, type Item } from './people-parts';
 export { BOARD, ITEMS, STYLES, WEARS, type Item } from './people-parts';
 
@@ -179,7 +180,10 @@ export function lookOfPerson(seed: number): Look {
   };
   const pick = <T,>(all: T[], n: number) => all[Math.floor(r(n) * all.length)]!;
   const style = Math.floor(r(5) * STYLES);
-  return { skin: pick(SKINS, 1), top: pick(CLOTHES, 2), legs: pick(TROUSERS, 3), hair: pick(HAIRS, 4), style, size: 0.84 + r(6) * 0.24, body: bodyFor('adult', style) };
+  const top = pick(CLOTHES, 2);
+  // A second colour for the trims and gear of a full body: another of the clothes colours.
+  const thing = CLOTHES[(CLOTHES.indexOf(top) + 1 + Math.floor(r(7) * (CLOTHES.length - 1))) % CLOTHES.length]!;
+  return { skin: pick(SKINS, 1), top, legs: pick(TROUSERS, 3), hair: pick(HAIRS, 4), style, size: 0.84 + r(6) * 0.24, thing, body: bodyFor('adult', style, undefined, Math.floor(r(8) * 997)) };
 }
 /** Everybody's colours, for the extras that don't bring their own. */
 export const PALETTE = { skins: SKINS, hairs: HAIRS, clothes: CLOTHES, trousers: TROUSERS };
@@ -194,6 +198,11 @@ export interface Stance {
   armL: number;
   armR: number;
   legs: number;
+  /** Radians each elbow bends, forearm forward and up. Close up only. */
+  elbowL?: number;
+  elbowR?: number;
+  /** A runner's lean forward, in radians: their knees come up too. Close up only. */
+  run?: number;
   look: Look;
 }
 
@@ -213,6 +222,10 @@ export interface Detail {
 export const STREET_DETAIL: Detail = { hero: 4, heroPx: 150, map: 24, mapPx: 34, triangles: 30_000 };
 /** Behind a battle the crowd is close. */
 export const BATTLE_DETAIL: Detail = { hero: 12, heroPx: 70, map: 40, mapPx: 16, triangles: 90_000 };
+/** Performing on the street (ADR-0023), the camera looks straight at the crowd: the front rows get the battle build where there is room. */
+export const PERFORM_DETAIL: Detail = { hero: 12, heroPx: 70, map: 24, mapPx: 20, triangles: 90_000 };
+/** The whole frame's triangles (ARCHITECTURE §7), less a margin. A battle build goes in place of a street build only where it fits under this. */
+const FRAME_BUDGET = 300_000 - 6_000;
 /** No full bodies: the simple people alone, as before. */
 export const NO_DETAIL: Detail = { hero: 0, heroPx: Infinity, map: 0, mapPx: Infinity, triangles: 0 };
 /** How much of the detail each quality tier keeps (F6): slower phones get fewer full bodies, the slowest none of the battle build. */
@@ -224,7 +237,7 @@ type Instanced = 'aSkin' | 'aTop' | 'aLegs' | 'aHair' | 'aMove' | 'aGear' | 'aTh
 type Slot = { mesh: THREE.InstancedMesh; at: Record<Instanced, THREE.InstancedBufferAttribute>; i: number };
 
 /** One person into one instance: where they are, their colours, what they hold and how their limbs swing. */
-function write({ mesh, at, i }: Slot, { x, y, z, heading, armL, armR, legs, look }: Stance, size: number, shadowOnly = false) {
+function write({ mesh, at, i }: Slot, { x, y, z, heading, armL, armR, legs, look, elbowL = 0, elbowR = 0 }: Stance, size: number, shadowOnly = false) {
   mesh.setMatrixAt(i, m4.compose(p3.set(x, y, z), q.setFromEuler(e3.set(0, heading, 0)), s3.setScalar(size)));
   const paint = (a: THREE.InstancedBufferAttribute, color: string) => {
     c.set(color);
@@ -235,23 +248,27 @@ function write({ mesh, at, i }: Slot, { x, y, z, heading, armL, armR, legs, look
   paint(at.aLegs, look.legs);
   // A cap is as bright as a shirt.
   paint(at.aHair, look.style === 3 ? look.top : look.hair);
-  at.aMove.setXYZW(i, armL, armR, legs, look.style);
+  // No elbows here: a straight arm goes about where the bent one puts the hand.
+  at.aMove.setXYZW(i, armL - elbowL * 0.55, armR - elbowR * 0.55, legs, look.style);
   paint(at.aThing, look.thing ?? look.top);
   at.aGear.setXYZW(i, ITEMS[look.item ?? 'none'], look.wear ?? 0, (look.head ?? 1) * (shadowOnly ? -1 : 1), look.stoop ?? 0);
 }
 
+/** An elbow's bend as the fraction folk.ts reads beside a whole number. */
+const elbow = (radians = 0) => (Math.min(ELBOW_MOST, Math.max(0, radians)) / ELBOW_MOST) * ELBOW_PACK;
+
 /** The same for a full body (folk.ts), which packs what it has and wears in with its colours. */
-function writeFolk({ mesh, at, i }: FolkSlot, { x, y, z, heading, armL, armR, legs, look }: Stance, size: number) {
+function writeFolk({ mesh, at, i }: FolkSlot, { x, y, z, heading, armL, armR, legs, look, elbowL, elbowR, run }: Stance, size: number) {
   mesh.setMatrixAt(i, m4.compose(p3.set(x, y, z), q.setFromEuler(e3.set(0, heading, 0)), s3.setScalar(size)));
   c.set(look.skin);
-  at.aSkin.setXYZW(i, c.r, c.g, c.b, look.wear ?? 0);
+  at.aSkin.setXYZW(i, c.r, c.g, c.b, (look.wear ?? 0) + elbow(elbowL));
   c.set(look.top);
-  at.aTop.setXYZW(i, c.r, c.g, c.b, ITEMS[look.item ?? 'none']);
+  at.aTop.setXYZW(i, c.r, c.g, c.b, ITEMS[look.item ?? 'none'] + elbow(elbowR));
   for (const [a, color] of [[at.aLegs, look.legs], [at.aHair, look.hair], [at.aThing, look.thing ?? look.top]] as const) {
     c.set(color);
     a.setXYZ(i, c.r, c.g, c.b);
   }
-  at.aMove.setXYZW(i, armL, armR, legs, look.stoop ?? 0);
+  at.aMove.setXYZW(i, armL, armR, legs, run ? -Math.max(0.01, run) : (look.stoop ?? 0));
 }
 
 const eye = new THREE.Vector3();
@@ -279,7 +296,13 @@ export class People {
   private framed = false;
   private tier: QualityTier = 'full';
 
-  constructor(private readonly most: number, near: boolean, private readonly detail: Detail = near ? BATTLE_DETAIL : STREET_DETAIL) {
+  /** How many full bodies, of which build, from how big: may change from frame to frame (PERFORM_DETAIL while performing). */
+  detail: Detail;
+  /** What the full bodies drew last frame beyond the street build: the rest of that frame is everything else. */
+  private upgraded = 0;
+
+  constructor(private readonly most: number, near: boolean, detail: Detail = near ? BATTLE_DETAIL : STREET_DETAIL) {
+    this.detail = detail;
     const g = personGeometry(near);
     const attributes = () => {
       const attribute = (size: number) => {
@@ -297,7 +320,7 @@ export class People {
     this.mesh.count = 0;
     this.mesh.customDepthMaterial = depthMaterial();
     this.mesh.castShadow = true;
-    this.folk = new Folk(Math.max(detail.hero, detail.map, 1));
+    this.folk = new Folk(Math.max(detail.hero, detail.map, PERFORM_DETAIL.hero, PERFORM_DETAIL.map, 1));
     this.object.add(this.mesh, this.folk.group);
   }
   /** Whether everybody casts a shadow. */
@@ -313,6 +336,11 @@ export class People {
     this.framed = true;
     const fov = camera instanceof THREE.PerspectiveCamera ? camera.getEffectiveFOV() : 30;
     this.pxPerMetre = height / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
+  }
+  /** Builds the street build of these bodies ahead of need (in a worker), so a crowd isn't drawn simple while it is made. */
+  prepare(bodies: Iterable<number | undefined>) {
+    if (SIMPLE || !this.detail.map) return;
+    for (const b of new Set(bodies)) if (b !== undefined && b >= 0) this.folk.prepare(b, 'map');
   }
   begin() {
     this.crowd.length = 0;
@@ -338,18 +366,25 @@ export class People {
     let hero = SIMPLE ? 0 : Math.round(detail.hero * keep.hero);
     let map = SIMPLE ? 0 : Math.round(detail.map * keep.map);
     let triangles = detail.triangles * keep.map;
+    // A battle build costs more than the street build it stands in for: that much more has to fit in what the last frame left over
+    // (frameStats, which only the game keeps). The street builds themselves go on as they always have.
+    let room = frameStats.triangles ? FRAME_BUDGET - Math.max(0, frameStats.triangles - this.upgraded) : Infinity;
+    this.upgraded = 0;
     for (const i of order) {
       const s = crowd[i]!;
       const body = s.look.body ?? -1;
       const tier = body < 0 ? null : hero > 0 && sizes[i]! >= detail.heroPx ? 'hero' : map > 0 && sizes[i]! >= detail.mapPx ? 'map' : null;
       // Until a body is built, or when there are not enough triangles left for it, the street build stands in for the battle build,
       // and the simple one for both.
-      const can = (t: 'hero' | 'map') => folk.eyes(body, t) !== null && folk.triangles(body, t) <= triangles;
+      const more = (t: 'hero' | 'map') => (t === 'hero' ? folk.triangles(body, 'hero') - (folk.eyes(body, 'map') !== null ? folk.triangles(body, 'map') : 0) : 0);
+      const can = (t: 'hero' | 'map') => folk.eyes(body, t) !== null && folk.triangles(body, t) <= triangles && more(t) <= room;
       const fits = tier && (can(tier) ? tier : tier === 'hero' && map > 0 && can('map') ? 'map' : null);
       const slot = fits && folk.slot(body, fits);
       if (!slot || !fits) continue;
       full[i] = true;
       triangles -= folk.triangles(body, fits);
+      room -= more(fits);
+      this.upgraded += more(fits);
       if (fits === 'hero') hero--;
       else map--;
       // The same height as the simple body would have, measured to the eyes.

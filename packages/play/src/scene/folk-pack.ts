@@ -16,11 +16,13 @@ export interface PackedBody {
   normal: Float32Array;
   base: Float32Array;
   w: Float32Array;
+  accent: Float32Array;
   limb: Float32Array;
   shoulder: [number, number];
   hip: number;
   knee: [number, number];
   ankle: [number, number];
+  elbow: [number, number];
   hand: V3;
   arm: V3;
   eyes: V3;
@@ -39,11 +41,13 @@ export function packBody(b: CrowdBody): PackedBody {
     normal: arr('normal'),
     base: arr('color'),
     w: arr('aW'),
+    accent: arr('aAccent'),
     limb: arr('aLimb'),
     shoulder: b.shoulder,
     hip: b.hip,
     knee: b.knee,
     ankle: b.ankle,
+    elbow: b.elbow,
     hand: b.hands.right.toArray() as V3,
     arm: b.arm.toArray() as V3,
     eyes: b.eyes.toArray() as V3,

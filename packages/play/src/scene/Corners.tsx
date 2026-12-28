@@ -11,7 +11,7 @@ import { live, useGame } from '../store';
 import { applyCity } from './city-material';
 import { cornerOf, CROWD, FOLLOWERS, wakeOf } from './corner';
 import { crowd, disperse, drawCrowd, gather, stepCrowd } from './crowd';
-import { People } from './people';
+import { People, PERFORM_DETAIL, STREET_DETAIL } from './people';
 import { Pets } from './pets';
 import { leadLines } from './leads';
 import { PropKit } from './props';
@@ -54,11 +54,15 @@ function Crowd({ grow = false, at }: { grow?: boolean; /** The battle they are s
   const pets = useMemo(() => new Pets(PETS), []);
   const leads = useMemo(() => leadLines(32), []);
   useEffect(() => () => people.dispose(), [people]);
+  // The corners' crowds first, then whoever is out walking.
+  useEffect(() => people.prepare([...crowd.fans, ...crowd.followers, ...crowd.walkers].map((s) => s.look.body)), [people]);
   useEffect(() => () => (pets.dispose(), leads.dispose()), [pets, leads]);
   useFrame(({ camera, size }) => {
     stepCrowd(grow && !useGame.getState().battle, reducedMotion());
     // Zoomed right out they are specks, and their shadows would be a second draw of everyone.
     people.shadows = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    // Performing, the camera looks straight at the crowd (ADR-0023): the front rows get the battle build where there is room.
+    if (grow) people.detail = useGame.getState().busking ? PERFORM_DETAIL : STREET_DETAIL;
     people.view(camera, size.height, useQuality.getState().tier);
     drawCrowd(people, pets, leads, at);
   });
