@@ -40,7 +40,7 @@ function Corner({ id }: { id: string }) {
   }, []);
   useFrame((_, dt) => {
     const now = audio.now();
-    crowd.battle = { corner, beats: (now * groove.bpm) / 60, cheer: now < busk.cheer };
+    crowd.battle = { corner, beats: (now * (busk.song ?? groove).bpm) / 60, cheer: now < busk.cheer };
     const c = throwing.current;
     c.since += Math.min(dt, 0.1);
     if (busk.times !== c.times) {

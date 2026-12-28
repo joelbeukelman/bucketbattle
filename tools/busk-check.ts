@@ -4,7 +4,7 @@
  *   pnpm busk-check [outDir] [url]
  * On a phone, on a corner you have won: busks on the beat and fails unless every listener pays each time, the tips are saved, and the corner
  * then waits for a finished battle. Pauses halfway, and stops once from the menu. A second page looks at the controls on every kind of
- * screen with the safe areas simulated, first person included. Saves pictures. Takes about a minute. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
+ * screen with the safe areas simulated, first person included. Saves pictures. Takes a few minutes: each set is a whole song. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -18,7 +18,8 @@ const WON = 'enc.level-01.busker';
 
 async function open(options: object): Promise<Page> {
   const page = await (await browser.newContext({ ...options, deviceScaleFactor: 1 })).newPage();
-  page.setDefaultTimeout(40000);
+  // A set is the performer's whole song now (ADR-0023), over a minute long.
+  page.setDefaultTimeout(120000);
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   if (process.env.WIRELESS) await page.addInitScript(`localStorage.setItem('bb-wireless', '{"on":true,"delay":${Number(process.env.WIRELESS) / 1000}}')`);
   await page.addInitScript('window.__name = (f) => f');
