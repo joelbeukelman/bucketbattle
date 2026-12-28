@@ -41,6 +41,13 @@ Rudy's and Casey's bands now play in a season other than the one their key was c
 - **Long turns change more**: season 3's four-bar turns of a one-beat pattern changed two bars of sixteen; now about one in six on the first
   round and one in three on the second.
 
+## The band's downbeat is every turn's downbeat (user, 2026-12-28)
+"I've noticed that with the continuous music the downbeat of the song doesn't always line up, which makes some of the grooves a little
+odd." Not the songs: the timing. A band is a two-bar loop and a turn is two or four bars, but the count-off between their turn and yours is
+one bar, so with the loop running straight on, every other turn began in its middle: 206 of the 320 turn starts in the game. Now the loop
+starts over on every turn, theirs and yours, and the count-in and each count-off play its last bar, which leads back to the top. It still
+never stops. No new songs were needed; a test holds every battle to it.
+
 ## Open
 - By thumb on a phone: whether the look-ahead bars feel like a step or a trip, Rudy's tighter third round above all.
 - Whether a battle should be shorter (no slow round, or two songs at the corner).

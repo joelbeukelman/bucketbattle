@@ -80,35 +80,46 @@ describe('shipped battles', () => {
       expect(scoreRound(r, hitsOf(p, mash, i, lagOf(p, mash))).score).toBeLessThan(0.6);
     });
   });
-  it('the band plays on through the slow round, every count-in and every count-off, on the beat and with nothing dropped', () => {
+  it('the band plays on through the slow round, every count-in and every count-off, and every turn starts on its downbeat (user, 2026-12-28)', () => {
     const mine = lessons.filter((l) => l.characterId === '00-busker');
     const p = planBattle(mine, curriculum.tiers[0]!);
-    const cues = battleTrack(p, mine.map((l) => backings.find((b) => b.id === l.song))).cues;
     expect(p.parts.map((x) => [x.lesson, x.slow])).toEqual([[0, true], [0, false], [1, false], [2, false]]);
     expect(p.rounds[0]!.beat * SLOW).toBeCloseTo(p.rounds[1]!.beat);
+    // Every battle in the game, every seed: the band's loop starts over on every turn, theirs and yours.
+    const battles = new Map<string, typeof lessons>();
+    for (const l of lessons.filter((x) => !x.encore)) battles.set(`${l.characterId}@${l.tier}`, [...(battles.get(`${l.characterId}@${l.tier}`) ?? []), l]);
     const key = (c: { voice: string; midi: number; at: number }) => `${c.voice}${c.midi}@${c.at.toFixed(4)}`;
-    for (const { lesson, rounds } of p.parts) {
-      const [from, to] = [rounds[0]!.start, rounds.at(-1)!.end];
-      const { beat, call } = rounds[0]!;
-      const notes = cues.filter((c): c is Extract<typeof c, { voice: string }> => 'voice' in c && c.at >= from - 1e-6 && c.at < to - 1e-6);
-      // One loop, unbroken from the count-in to the last reply, its top on the teacher's first note.
-      const want = new Set<string>();
-      const loop = backingNotes(backings.find((b) => b.id === mine[lesson]!.song)!);
-      for (let lap = -1; (lap * BACKING_BEATS) * beat + call < to; lap++)
-        for (const n of loop) {
-          const at = call + (lap * BACKING_BEATS + n.beat) * beat;
-          if (at >= from - 1e-6 && at < to - 1e-6) want.add(key({ ...n, at }));
+    for (const [id, ls] of battles) {
+      const battle = planBattle(ls, curriculum.tiers[ls[0]!.tier]!, 3);
+      const cues = battleTrack(battle, ls.map((l) => backings.find((b) => b.id === l.song))).cues;
+      const notes = cues.filter((c): c is Extract<typeof c, { voice: string }> => 'voice' in c);
+      for (const { lesson, rounds } of battle.parts) {
+        const loop = backingNotes(backings.find((b) => b.id === ls[lesson]!.song)!);
+        const { beat } = rounds[0]!;
+        /** What the band plays from `top`, the loop's top, between `from` and `to`. */
+        const want = (top: number, from: number, to: number) =>
+          new Set(
+            [-1, 0, 1].flatMap((lap) =>
+              loop.map((n) => ({ ...n, at: top + (lap * BACKING_BEATS + n.beat) * beat })).filter((n) => n.at >= from - 1e-6 && n.at < to - 1e-6).map(key),
+            ),
+          );
+        const heard = (from: number, to: number) => new Set(notes.filter((n) => n.at >= from - 1e-6 && n.at < to - 1e-6).map(key));
+        for (const r of rounds) {
+          expect(heard(r.call, r.ready), `${id} their turn`).toEqual(want(r.call, r.call, r.ready));
+          expect(heard(r.reply, r.end), `${id} your turn`).toEqual(want(r.reply, r.reply, r.end));
+          // The count-off plays the loop's last bar, into the top; the four count clicks still come over it.
+          expect(heard(r.ready, r.reply), `${id} count-off`).toEqual(want(r.reply, r.ready, r.reply));
+          expect(heard(r.ready, r.reply).size, `${id} count-off`).toBeGreaterThan(0);
+          expect(cues.filter((c) => 'click' in c && c.at > r.ready - 1e-6 && c.at < r.reply - 0.1).map((c) => 'click' in c && c.click)).toEqual(['count', 'count', 'count', 'count']);
         }
-      expect(new Set(notes.map(key))).toEqual(want);
-      expect(notes.every((n) => n.at + n.length <= to + 1e-6)).toBe(true);
-      // The music fills the count-in and every count-off; the four count clicks still come over it.
-      expect(notes.some((n) => n.at < call - 1e-6)).toBe(true);
-      for (const r of rounds) {
-        expect(notes.some((n) => n.at >= r.ready - 1e-6 && n.at < r.reply - 1e-6)).toBe(true);
-        expect(cues.filter((c) => 'click' in c && c.at > r.ready - 1e-6 && c.at < r.reply - 0.1).map((c) => 'click' in c && c.click)).toEqual(['count', 'count', 'count', 'count']);
+        expect(heard(rounds[0]!.start, rounds[0]!.call).size, `${id} count-in`).toBeGreaterThan(0);
+        // Nothing rings on into the next piece.
+        for (const r of rounds) for (const [from, to] of [[r.call, r.ready], [r.ready, r.reply], [r.reply, r.end]] as const)
+          for (const n of notes) if (n.at >= from - 1e-6 && n.at < to - 1e-6) expect(n.at + n.length, id).toBeLessThanOrEqual(to + 1e-6);
       }
     }
   });
+
   it('level 2: all six every season, in any order, then that season’s boss after all six (ADR-0020)', () => {
     const { encounters, tiers } = WorldDef.parse(JSON.parse(readFileSync('assets/data/worlds/level-02.json', 'utf8')));
     const inSeason = (t: number) => encounters.filter((e) => !e.tiers || e.tiers.includes(t));
