@@ -13,7 +13,11 @@ import { JOINTS } from './rig';
  * of that colour the vertex took; and a third build does the hair in red. The shader puts any skin, top, trousers and hair back in.
  */
 export interface CrowdBody {
-  /** `position`, `normal`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aLimb` (limb, and along a leg thigh, shin or foot). */
+  /**
+   * `position`, `normal`, `color` (the fixed part, linear), `aW` (how much skin, top, trousers, hair), `aAccent` (how much of the
+   * person's second colour, SECOND_COLOUR), `aLimb` (limb, and along a leg thigh, shin or foot, along an arm upper
+   * arm or forearm and hand).
+   */
   geometry: THREE.BufferGeometry;
   /** Where the arms turn (height and depth) and the legs (height), in the units asked for. */
   shoulder: [number, number];
@@ -21,6 +25,8 @@ export interface CrowdBody {
   /** Where the knees and ankles bend: height and depth. */
   knee: [number, number];
   ankle: [number, number];
+  /** Where the elbows bend: height and depth. */
+  elbow: [number, number];
   /** Each hand hanging, the middle of the eyes, and the top of the head, hair and hat included. */
   hands: { left: THREE.Vector3; right: THREE.Vector3 };
   eyes: THREE.Vector3;
@@ -41,8 +47,8 @@ export interface CrowdBody {
 /** Which part of a person swings with what: the same numbers as the street people's shader. */
 export const LIMBS = { none: 0, armL: 1, armR: 2, legL: 3, legR: 4 } as const;
 
-/** Along a leg: 0 the thigh, 1 the shin, 2 the foot, so a knee and an ankle can bend. */
-const segmentOf = (bone: string) => (/(Left|Right)Leg$/.test(bone) ? 1 : /(Left|Right)Foot$/.test(bone) ? 2 : 0);
+/** Along a leg: 0 the thigh, 1 the shin, 2 the foot, so a knee and an ankle can bend. Along an arm: 0 the upper arm, 1 the forearm and hand, for the elbow. */
+const segmentOf = (bone: string) => (/(Left|Right)(Leg|ForeArm|Hand)$/.test(bone) ? 1 : /(Left|Right)Foot$/.test(bone) ? 2 : 0);
 
 const limbOf = (bone: string) =>
   /^Left(Shoulder|Arm|ForeArm|Hand)$/.test(bone) ? LIMBS.armL
@@ -51,16 +57,28 @@ const limbOf = (bone: string) =>
         : /^Right(UpLeg|Leg|Foot)$/.test(bone) ? LIMBS.legR
           : LIMBS.none;
 
-function paint(def: CharacterDef, skin: string, top: string, legs: string, hair: string): CharacterDef {
+/**
+ * In a crowd body's definition this colour stands for each person's second colour (their `thing` colour): a print, a raglan's sleeves, laces,
+ * socks' stripes, headphones. Anything else keeps the colour it is given.
+ */
+export const SECOND_COLOUR = '#ff00ff';
+
+/** The body in these colours: skin, top, trousers and hair, and `second` wherever the definition says SECOND_COLOUR. */
+function paint(def: CharacterDef, skin: string, top: string, legs: string, hair: string, second: string): CharacterDef {
+  const swap = <T extends object>(o: T): T =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === SECOND_COLOUR ? second : v])) as T;
   return {
     ...def,
     skin,
     face: { ...def.face, brows: hair },
     hair: { ...def.hair, color: hair },
     // A cap or a hat goes with the top.
-    hat: { ...def.hat, color: top },
-    top: { ...def.top, color: top },
-    bottom: { ...def.bottom, color: legs },
+    hat: { ...swap(def.hat), color: top },
+    top: { ...swap(def.top), color: top },
+    bottom: { ...swap(def.bottom), color: legs },
+    socks: swap(def.socks),
+    shoes: swap(def.shoes),
+    accessories: def.accessories.map(swap),
   };
 }
 
@@ -114,14 +132,16 @@ function bake(def: CharacterDef, rendition: Rendition): Baked & { rig: ReturnTyp
 
 /** Build one body, in the battle (`hero`) or street (`map`) rendition. `scale` takes it to the units of whoever draws it. */
 export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 1): CrowdBody {
-  const K = '#000000';
-  const none = bake(paint(def, K, K, K, K), rendition);
-  const firsts = bake(paint(def, '#ff0000', '#00ff00', '#0000ff', K), rendition);
-  const hair = bake(paint(def, K, K, K, '#ff0000'), rendition);
+  const [K, R] = ['#000000', '#ff0000'];
+  const none = bake(paint(def, K, K, K, K, K), rendition);
+  const firsts = bake(paint(def, R, '#00ff00', '#0000ff', K, K), rendition);
+  const hair = bake(paint(def, K, K, K, R, K), rendition);
+  const second = bake(paint(def, K, K, K, K, R), rendition);
   const n = none.position.length / 3;
   if (none.limb.length !== n * 2) throw new Error(`${def.id}: limbs and points differ`);
-  if (firsts.position.length !== none.position.length || hair.position.length !== none.position.length) throw new Error(`${def.id}: builds differ`);
+  if ([firsts, hair, second].some((b) => b.position.length !== none.position.length)) throw new Error(`${def.id}: builds differ`);
   const w = new Float32Array(n * 4);
+  const accent = new Float32Array(n);
   const clamp = (x: number) => Math.min(1.2, Math.max(0, x));
   for (let i = 0; i < n; i++) {
     const [r, g, b] = [none.color[i * 3]!, none.color[i * 3 + 1]!, none.color[i * 3 + 2]!];
@@ -129,6 +149,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
     w[i * 4 + 1] = clamp(firsts.color[i * 3 + 1]! - g);
     w[i * 4 + 2] = clamp(firsts.color[i * 3 + 2]! - b);
     w[i * 4 + 3] = clamp(hair.color[i * 3]! - r);
+    accent[i] = clamp(second.color[i * 3]! - r);
   }
   const position = none.position.map((x) => x * scale);
   const geometry = new THREE.BufferGeometry();
@@ -136,6 +157,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
   geometry.setAttribute('normal', new THREE.BufferAttribute(none.normal, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(none.color, 3));
   geometry.setAttribute('aW', new THREE.BufferAttribute(w, 4));
+  geometry.setAttribute('aAccent', new THREE.BufferAttribute(accent, 1));
   geometry.setAttribute('aLimb', new THREE.BufferAttribute(none.limb, 2));
   geometry.computeBoundingBox();
 
@@ -145,6 +167,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
   const hipY = (at('LeftUpLeg').y + at('RightUpLeg').y) / 2;
   const knee = at('LeftLeg').add(at('RightLeg')).multiplyScalar(0.5);
   const ankle = at('LeftFoot').add(at('RightFoot')).multiplyScalar(0.5);
+  const elbow = at('LeftForeArm').add(at('RightForeArm')).multiplyScalar(0.5);
   // A hand: past the wrist by a little.
   const hand = (side: 'Left' | 'Right') => {
     const wrist = at(`${side}Hand`);
@@ -179,6 +202,7 @@ export function buildCrowdBody(def: CharacterDef, rendition: Rendition, scale = 
     hip: hipY,
     knee: [knee.y, knee.z],
     ankle: [ankle.y, ankle.z],
+    elbow: [elbow.y, elbow.z],
     hands: { left: hand('Left'), right: hand('Right') },
     eyes,
     crown,

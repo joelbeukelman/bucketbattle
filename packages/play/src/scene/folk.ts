@@ -91,7 +91,8 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
     eyes: [0, 0, 0],
     band: [0, 0, 0],
   };
-  const put = (g: THREE.BufferGeometry, slot: number, part: number, item: number, wear: number, move: [number, number, number] = [0, 0, 0]) => {
+  /** `fore`: it goes with the forearm, as what is held in a hand does, so it turns at the elbow too. */
+  const put = (g: THREE.BufferGeometry, slot: number, part: number, item: number, wear: number, move: [number, number, number] = [0, 0, 0], fore = false) => {
     const flat = g.index ? g.toNonIndexed() : g;
     if (!flat.attributes.normal) flat.computeVertexNormals();
     const p = flat.attributes.position!;
@@ -102,14 +103,14 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
       nor.push(nn.getX(i), nn.getY(i), nn.getZ(i));
       base.push(dark, dark, dark, slot === THING ? 1 : 0);
       w.push(0, 0, 0, 0);
-      limb.push(part, item, wear, 0);
+      limb.push(part, item, wear, fore ? 1 : 0);
     }
     if (flat !== g) flat.dispose();
     g.dispose();
   };
   things((g, slot, part = LIMB.none, _style, item = 0, wear = 0, anchor) => {
     if (anchor === 'eyes' || anchor === 'band') return g.dispose();
-    put(g, slot, part, item, wear, anchor && moves[anchor]);
+    put(g, slot, part, item, wear, anchor && moves[anchor], anchor === 'hand');
   }, true);
   // Glasses and a headband made to fit this head.
   const { eyes, eyeGap, band } = b;
@@ -131,7 +132,8 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   P.set(b.position);
   W.set(b.w);
   for (let i = 0; i < n; i++) {
-    B.set([b.base[i * 3]!, b.base[i * 3 + 1]!, b.base[i * 3 + 2]!, 0], i * 4);
+    // The fourth is how much of the person's second colour the body takes, as a thing takes its colour.
+    B.set([b.base[i * 3]!, b.base[i * 3 + 1]!, b.base[i * 3 + 2]!, b.accent[i]!], i * 4);
     L[i * 4] = b.limb[i * 2]!;
     L[i * 4 + 3] = b.limb[i * 2 + 1]!;
   }
@@ -148,47 +150,65 @@ function assemble(b: PackedBody): THREE.BufferGeometry {
   return g;
 }
 
-/** Arms swing from the shoulders, legs from the hips with a bend at the knee; things not had fold away; an elder stoops. Normals turn with them. */
+/**
+ * Arms swing from the shoulders and bend at the elbows, legs from the hips with a bend at the knee; things not had fold away; an elder
+ * stoops, a runner leans into it. Normals turn with them.
+ *
+ * Packed in with other things, to stay inside WebGL's 16 attributes: the left elbow's bend is the fraction of `aSkin.w` (the whole part is
+ * the worn things), the right elbow's the fraction of `aTop.w` (the whole part is the thing held), each up to ELBOW_PACK for ELBOW_MOST
+ * radians. A lean below 0 in `aMove.w` is a runner's: they lean forward that far and their knees come up.
+ */
+export const ELBOW_PACK = 0.45;
+export const ELBOW_MOST = 1.9;
 export const FOLK_MOVE = `
   {
     // Things they don't have fold away inside the body.
-    if (aLimb.y > 0.5 && abs(aLimb.y - aTop.w) > 0.5) transformed = vec3(0.0, uPivot.z, 0.0);
+    if (aLimb.y > 0.5 && abs(aLimb.y - floor(aTop.w + 0.001)) > 0.5) transformed = vec3(0.0, uPivot.z, 0.0);
     if (aLimb.z > 0.5 && mod(floor(aSkin.w / aLimb.z), 2.0) < 0.5) transformed = vec3(0.0, uPivot.z, 0.0);
     float limb = aLimb.x;
+    float part = aLimb.w;
+    float run = aMove.w < 0.0 ? 1.0 : 0.0;
     if (limb > 2.5) {
-      // A leg: the thigh swings from the hip, the knee bends as the leg trails behind, and the foot stays near flat.
+      // A leg: the thigh swings from the hip, the knee bends as the leg trails behind, and the foot stays near flat. Running, the knee
+      // drives forward and the heel kicks up behind.
       float a = (limb < 3.5 ? aMove.z : -aMove.z) * 0.8;
-      float knee = 0.05 + max(0.0, a) * 1.7;
-      float part = aLimb.w;
+      a = a < 0.0 ? a * (1.0 + run * 0.3) : a;
+      float knee = run > 0.5 ? 0.25 + max(0.0, a) * 1.6 + max(0.0, -a) * 0.9 : 0.05 + max(0.0, a) * 1.7;
       if (part > 1.5) { transformed = turn(transformed, uLeg.zw, -(a + knee) * 0.75); objectNormal = turnN(objectNormal, -(a + knee) * 0.75); }
       if (part > 0.5) { transformed = turn(transformed, uLeg.xy, knee); objectNormal = turnN(objectNormal, knee); }
       transformed = turn(transformed, vec2(uPivot.z, 0.0), a);
       objectNormal = turnN(objectNormal, a);
     } else if (limb > 0.5) {
       float a = limb < 1.5 ? aMove.x : aMove.y;
+      float bend = (limb < 1.5 ? fract(aSkin.w) : fract(aTop.w + 0.001) - 0.001) * ${(ELBOW_MOST / ELBOW_PACK).toFixed(4)};
+      // The forearm and the hand come forward and up from the elbow, before the whole arm swings.
+      if (part > 0.5) { transformed = turn(transformed, uElbow, -bend); objectNormal = turnN(objectNormal, -bend); }
       transformed = turn(transformed, uPivot.xy, a);
       objectNormal = turnN(objectNormal, a);
       // Raised arms open out a little.
       transformed.x += sign(transformed.x) * max(0.0, -cos(a)) * 0.14;
     }
-    if (aMove.w > 0.0 && transformed.y > uPivot.z && (limb < 2.5 || limb > 4.5)) {
+    float lean = abs(aMove.w);
+    if (lean > 0.0 && transformed.y > uPivot.z && (limb < 2.5 || limb > 4.5)) {
       float y = transformed.y - uPivot.z;
       float z = transformed.z;
-      transformed.y = uPivot.z + y * cos(aMove.w) - z * sin(aMove.w);
-      transformed.z = y * sin(aMove.w) + z * cos(aMove.w);
-      objectNormal = turnN(objectNormal, aMove.w);
+      transformed.y = uPivot.z + y * cos(lean) - z * sin(lean);
+      transformed.z = y * sin(lean) + z * cos(lean);
+      objectNormal = turnN(objectNormal, lean);
     }
   }`;
 
-function material(pivot: THREE.Vector3, leg: THREE.Vector4) {
+function material(pivot: THREE.Vector3, leg: THREE.Vector4, elbow: THREE.Vector2) {
   const m = applyCity(new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.FrontSide }));
   const city = m.onBeforeCompile;
   const uPivot = { value: pivot };
   const uLeg = { value: leg };
+  const uElbow = { value: elbow };
   m.onBeforeCompile = (shader, gl) => {
     city(shader, gl);
     shader.uniforms.uPivot = uPivot;
     shader.uniforms.uLeg = uLeg;
+    shader.uniforms.uElbow = uElbow;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         /** The vertex's fixed colour, and how much of the thing colour it takes. */
@@ -197,18 +217,20 @@ function material(pivot: THREE.Vector3, leg: THREE.Vector4) {
         attribute vec4 aW;
         /** Limb, which thing (ITEMS), which worn things (WEARS bits). */
         attribute vec4 aLimb;
-        /** Each person: skin and what they wear (WEARS bits), top and what they have (ITEMS), trousers, hair, thing. */
+        /** Each person: skin and what they wear (WEARS bits, and the left elbow's bend), top and what they have (ITEMS, and the right elbow's), trousers, hair, second colour. */
         attribute vec4 aSkin;
         attribute vec4 aTop;
         attribute vec3 aLegs;
         attribute vec3 aHair;
         attribute vec3 aThing;
-        /** Left arm, right arm, legs, stoop. */
+        /** Left arm, right arm, legs, stoop (below 0: a runner's lean). */
         attribute vec4 aMove;
         /** Shoulder height and depth, hip height. */
         uniform vec3 uPivot;
         /** Knee height and depth, ankle height and depth. */
         uniform vec4 uLeg;
+        /** Elbow height and depth. */
+        uniform vec2 uElbow;
         /** Turn a point about a pivot at (height, depth), forward and up negative. */
         vec3 turn(vec3 p, vec2 at, float a) {
           float y = p.y - at.x;
@@ -274,7 +296,7 @@ export class Folk {
       g.setAttribute(k, a);
       at[k] = a;
     }
-    const mesh = new THREE.InstancedMesh(g, material(new THREE.Vector3(b.shoulder[0], b.shoulder[1], b.hip), new THREE.Vector4(b.knee[0], b.knee[1], b.ankle[0], b.ankle[1])), this.most);
+    const mesh = new THREE.InstancedMesh(g, material(new THREE.Vector3(b.shoulder[0], b.shoulder[1], b.hip), new THREE.Vector4(b.knee[0], b.knee[1], b.ankle[0], b.ankle[1]), new THREE.Vector2(b.elbow[0], b.elbow[1])), this.most);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     mesh.count = 0;
@@ -283,6 +305,11 @@ export class Folk {
     const kind = { mesh, at, n: 0, eyes: b.eyes[1] };
     this.kinds.set(key, kind);
     return kind.eyes;
+  }
+
+  /** Has a body built ahead of need, in the worker, so it is ready when someone comes close. */
+  prepare(body: number, tier: Tier) {
+    bodyOf(body, tier);
   }
 
   begin() {

@@ -1,6 +1,6 @@
 import { CURB_HEIGHT, type WorldLayout } from '@bb/world';
 import type { ExtraDef } from '@bb/schema';
-import { armsFor, extraFor, PACE, petFor } from './extras';
+import { extraFor, gait, PACE, petFor } from './extras';
 import { BOARD, type Look, type Stance } from './people';
 import { COLLAR, type PetStance } from './pets';
 
@@ -169,12 +169,11 @@ export function stepStreet(walkers: Walker[], loungers: Lounger[], dt: number, n
     const moving = w.wait <= 0;
     const rideOn = activity === 'skate';
     const lift = rideOn ? BOARD * LIFE * w.look.size : 0;
-    const swing = moving && !reduced ? Math.sin(now * w.speed * (activity === 'jog' ? 3.6 : 4.4) + w.phase) : 0;
-    const stride = rideOn ? 0 : activity === 'jog' ? 0.85 : activity === 'cane' ? 0.4 : 0.6;
-    w.legs = swing * stride;
-    w.y = CURB_HEIGHT + lift + Math.abs(swing) * (activity === 'jog' ? 0.09 : 0.04);
-    const idle = Math.sin(now * 1.1 + w.phase) * 0.08;
-    [w.armL, w.armR] = armsFor(activity, moving ? -swing * 0.55 : idle, moving ? swing * 0.55 : -idle, swing);
+    const g = gait(activity, now, w.speed, w.phase, moving, reduced);
+    w.legs = g.legs;
+    w.y = CURB_HEIGHT + lift + g.bob * LIFE * w.look.size;
+    [w.armL, w.armR, w.elbowL, w.elbowR] = g.arms;
+    w.run = g.run;
     if (w.pet) follow(w, w.pet, dt, now, moving, reduced);
   }
   for (const c of loungers) {

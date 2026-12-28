@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { EnvironmentDef, ExtraDef, PetDef } from '@bb/schema';
-import { armsFor, EXTRAS, lookOfExtra, lookOfPet, PACE, People, Pets, type Detail, type Look, type PetStance, type Stance } from '@bb/play';
+import { gait, EXTRAS, lookOfExtra, lookOfPet, PACE, People, Pets, type Detail, type Look, type PetStance, type Stance } from '@bb/play';
 import { Room } from '../shared/Room';
 
 /** How far apart they stand, in metres. */
@@ -56,12 +56,13 @@ function Lineup({ kind, pet, walk, build }: { kind: string | null; pet: string |
         const p = s.person;
         const activity = p.kind.activity;
         const moving = walk && activity !== 'watch';
-        const swing = moving ? Math.sin(t * PACE[activity] * 4.4 + p.phase) : 0;
-        const idle = Math.sin(t * 1.1 + p.phase) * 0.08;
-        p.legs = activity === 'skate' ? 0 : swing * (activity === 'jog' ? 0.85 : 0.6);
+        // The same walk, run or ride as on the street (gait in extras.ts).
+        const g = gait(activity, t, PACE[activity], p.phase, moving);
+        p.legs = g.legs;
         // A skater stands on the board; the board hangs below the feet.
-        p.y = (activity === 'skate' ? 0.13 * p.look.size : 0) + Math.abs(swing) * 0.04;
-        [p.armL, p.armR] = armsFor(activity, moving ? -swing * 0.55 : idle, moving ? swing * 0.55 : -idle, swing);
+        p.y = (activity === 'skate' ? 0.13 * p.look.size : 0) + g.bob * p.look.size;
+        [p.armL, p.armR, p.elbowL, p.elbowR] = g.arms;
+        p.run = g.run;
         people.add(p);
       } else {
         const d = s.pet;
