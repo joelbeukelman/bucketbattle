@@ -17,13 +17,24 @@ Maintained by the `log-progress` skill.
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
-9. Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
+9. Small steps (ADR-0023): play Gallon's corner and Rudy's season 1 on a phone, above all the look-ahead rounds.
+   Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
 10. Street furniture close up and the new footsteps and sticks (ADR-0021): user review by eye and ear, on a phone; run `pnpm sweep` and `pnpm soak` on level 2.
 
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-28 — Session 78: Small steps, and every repeat leads on
+- User: Gallon has 7 exercises and the 4th is a wall of singles; the last ones (the paradiddle) belong in season 3. Then: the same for Rudy,
+  easy flams that repeat, then very hard ones; each battle should climb in steps and not repeat itself (ADR-0023).
+- **Rounds**: unchanged, 7 a battle (slow first song, then each song twice), 9 for a boss. Gallon has as many as everyone.
+- **Corner**: Quarters and Eighths, Run and Walk, Speed Up (new). Single Stroke Roll and Single Paradiddle are season 3 encores.
+- **Reordered** Rudy, Dot, Casey, Echo, and slowed Click's Double Paradiddle, so every battle climbs with no step over 2.5 (test).
+- **Phrases**: the second round of a song looks ahead to the next one; no rotation at the corner or in season 1; season 3's long turns
+  change more bars.
+- Checked: tests, typecheck, build, the library. **Not run in a browser; not played on a phone or heard by anyone.**
 
 ## 2026-12-28 — Session 77: Street furniture close up; recorded footsteps and sticks
 - User: another round of fidelity, polish and detail on the map elements (cars, trees, the rest) to match the characters; higher-fidelity

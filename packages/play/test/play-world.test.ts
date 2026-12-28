@@ -28,13 +28,13 @@ describe('game data links up', () => {
 
   it('everyone on a map teaches their own lessons of its tier, with a band', () => {
     const setlist = (id: string) => Object.fromEntries(createPlayWorld({ world: worlds.find((w) => w.id.endsWith(id))!, ...sources }).encounters.map((e) => [e.label, e.battle.lessons.map((l) => l.id)]));
-    expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'single-stroke-roll', 'single-paradiddle'] });
+    expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'run-and-walk', 'speed-up'] });
     expect(setlist('level-02')).toEqual({
-      Rudy: ['flam', 'flam-accent', 'inverted-flam-tap'],
+      Rudy: ['flam', 'flamacue', 'flam-accent'],
       Deuce: ['fours', 'gallop', 'single-stroke-four'],
       Bap: ['boom-bap', 'boom-boom-bap', 'the-and'],
       Casey: ['boom-chicka', 'shuffle', 'train'],
-      Dot: ['triplet-steps', 'triplets', 'comping'],
+      Dot: ['triplet-steps', 'hemiola', 'comping'],
       Click: ['paradiddle-walk', 'double-paradiddle', 'triple-paradiddle'],
       Rook: ['corner-shuffle', 'crown-gallop', 'crate-dig', 'rooks-move'],
     });

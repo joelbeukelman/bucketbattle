@@ -26,3 +26,6 @@ lesson were the same notes.
 - How it feels by thumb, above all the rotated bars of the groove lessons (boom-boom-bap starting on its "bap").
 - Whether the second round should be allowed one harder change (more notes) at the higher tiers. Not done: the request was to keep the
   climb, and more notes would be the climb of the next lesson.
+
+## Later
+ADR-0023 (2026-12-28): the second round looks ahead to the next song; no rotation at the corner or in season 1; long turns change more.

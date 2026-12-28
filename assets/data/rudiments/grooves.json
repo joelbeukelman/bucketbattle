@@ -50,5 +50,7 @@
   {"id": "glitch", "name": "Glitch", "stepsPerBeat": 4, "pattern": ">R L R - L >R - L R L - >R L R >L -", "feel": "The accents skip like a frozen screen: never where the last bar put them."},
   {"id": "copy-paste", "name": "Copy Paste", "stepsPerBeat": 4, "pattern": ">R - L R - L >R - L R - - >B - R L - >R - L R - L >R - L R - - >B - L", "feel": "One bar, then the same bar a sixteenth late. Echo copies, and never quite right."},
   {"id": "override", "name": "Override", "stepsPerBeat": 3, "pattern": ">B - - fL R - L - R fL - -", "feel": "Three against four with flams on the floating hand. Every rule you learned, at once."},
-  {"id": "overclock", "name": "Overclock", "stepsPerBeat": 6, "pattern": ">R L R L >R L R L >R L R L", "feel": "Sextuplets at full speed with the accent every fourth note, so the beat slides under you. The machine at full speed."}
+  {"id": "overclock", "name": "Overclock", "stepsPerBeat": 6, "pattern": ">R L R L >R L R L >R L R L", "feel": "Sextuplets at full speed with the accent every fourth note, so the beat slides under you. The machine at full speed."},
+  {"id": "run-and-walk", "name": "Run and Walk", "stepsPerBeat": 4, "pattern": "R L R L R - L - R - - - L - - -", "feel": "Four quick singles, two eighths, two quarters: run, jog, walk. Hand to hand all the way."},
+  {"id": "speed-up", "name": "Speed Up", "stepsPerBeat": 4, "pattern": "R - L - R - L - R L R L R L R L", "feel": "Four eighths, then eight singles twice as fast. Keep the hands trading."}
 ]

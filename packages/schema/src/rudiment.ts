@@ -49,6 +49,8 @@ export const CurriculumDef = z.object({
         margin: z.number().min(0.05).max(0.2),
         /** Where notes come fast, the margin is at most this share of the gap between two on one drum. */
         share: z.number().min(0.3).max(0.6),
+        /** Every round answers the pattern with the gentle changes only, and bars borrowed from easier songs: no turn starts from its middle. The corner (user, 2026-12-28). */
+        gentle: z.boolean().optional(),
       }),
     )
     .min(1),

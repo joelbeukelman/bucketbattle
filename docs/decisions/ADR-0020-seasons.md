@@ -21,6 +21,8 @@ for a second boss and then a third time as well." Bosses: the three Claude sugge
 - **Economy for 22 battles:** fans per star 20, tips per star 15, level 2 asks for 44 stars of 66.
 - A test now also holds Echo to being the hardest battle in the game.
 
+ADR-0023 (2026-12-28) reorders Rudy, Dot, Casey and Echo so every battle climbs in small steps, and rebuilds Gallon's corner.
+
 The rest of this record is the first version: what still holds is the season mechanics (tiers per encounter, retired bosses, borrowed songs,
 `difficultyOf`, the library index). Who plays what is in `docs/LIBRARY.md`.
 
