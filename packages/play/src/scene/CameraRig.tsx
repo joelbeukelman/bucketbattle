@@ -7,6 +7,7 @@ import { winsNeeded } from '@bb/battle';
 import { live, occupied, useGame } from '../store';
 import { aimCamera, cameraPose, crane, cut, ramp, reducedMotion, turnTo } from '../battle/transition';
 import { gait } from '../battle/walk';
+import { stageSpot } from '../battle/stage-layout';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
 import { createGestures } from './gestures';
 import { pick } from './aim';
@@ -32,6 +33,11 @@ const LOOKING = 1200;
 const LEAD = { share: 0.1, most: 6 };
 /** A busk is seen from this close, with the two of you this share of the distance above the middle of the screen, upright and on its side. */
 const BUSK = { distance: 28, over: [0.06, 0.02], /** And how far it looks from you two towards the crowd. */ crowd: 0.3 } as const;
+/**
+ * Street performing is seen as you see it (ADR-0023): from just behind the two of you, a little above your heads, looking out at the
+ * people listening, wide enough to keep the musician beside you in the picture. Metres, and degrees of view; [wide screen, upright].
+ */
+const SET = { back: [3.4, 6.2], up: [3, 3.9], ahead: 6, look: 1.3, fov: [54, 68] } as const;
 /** Going in at a door is seen from this close. */
 const DOOR = 20;
 /** Metres you can slide the city view away from yourself. */
@@ -56,7 +62,7 @@ export function CameraRig() {
   /** The views on the street: how far up or down you look in each, and how far back the camera hangs, as asked and as there is room for. */
   const street = useRef({ bird: BIRD.pitch as number, eyes: EYES.pitch as number, back: BIRD.distance as number, room: BIRD.distance as number });
   /** On the way from one view to the next. */
-  const change = useRef({ view: 'city' as View, k: 1, from: cameraPose(), to: cameraPose() });
+  const change = useRef({ view: 'city' as View | 'set', k: 1, from: cameraPose(), to: cameraPose() });
   const dist = useRef(framing.distance);
   const zoom = useRef(framing.distance);
   const stage = useRef(0);
@@ -229,8 +235,9 @@ export function CameraRig() {
     const tall = size.width < size.height;
     const c = change.current;
     const game = useGame.getState();
-    // The crowd stands round you, so a busk is always seen from above.
-    const chosen = game.busking ? 'city' : game.view;
+    // Street performing, you look out at the crowd with your partner beside you.
+    const partner = game.busking && encounters.find((e) => e.id === game.busking!.id);
+    const chosen = partner ? 'set' : game.view;
     if (chosen !== c.view) {
       // Go from wherever the camera is now, even halfway through the last change.
       Object.assign(c.from, { fov: cut.street.fov });
@@ -263,7 +270,16 @@ export function CameraRig() {
       stand.eye = live.eye;
       stand.ground = live.ground;
       const s = street.current;
-      if (chosen === 'eyes') {
+      if (partner) {
+        const { x, z, yaw } = stageSpot(partner);
+        const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
+        const i = tall ? 1 : 0;
+        c.to.position.set(x + fx * SET.back[i], stand.ground + SET.up[i], z + fz * SET.back[i]);
+        c.to.target.set(x - fx * SET.ahead, stand.ground + SET.look, z - fz * SET.ahead);
+        c.to.fov = SET.fov[i];
+        // Looking the way you face, so the street view you come back to starts there.
+        live.cameraYaw = yaw;
+      } else if (chosen === 'eyes') {
         if (!reducedMotion()) stand.ground += Math.abs(Math.sin(gait.phase * Math.PI * 2)) * 0.07 * gait.amount;
         eyesPose(stand, live.cameraYaw, s.eyes, tall, c.to);
       } else {
@@ -307,7 +323,7 @@ export function CameraRig() {
     cityUniforms.uBBCamera.value.copy(camera.position);
     cityUniforms.uBBPlayer.value.set(p.x, 1, p.z).lerp(cut.stage.target, flying ? ramp(cut.zoom) : 0);
     // Behind you, only a tree or a lamp can come between. Your own eyes see everything.
-    const cutaway = chosen === 'city' ? CUTAWAY_RADIUS : chosen === 'bird' ? 1.3 : 0;
+    const cutaway = chosen === 'city' ? CUTAWAY_RADIUS : chosen === 'bird' || chosen === 'set' ? 1.3 : 0;
     cityUniforms.uBBRadius.value = cutaway * (flying ? 1 - ramp(cut.zoom, 0.7, 1) : 1);
 
     updateEdgeArrow(camera, size, encounters, chosen === 'city' ? null : walls);

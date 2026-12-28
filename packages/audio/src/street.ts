@@ -1,6 +1,6 @@
-import { createFoley, createKit, type DrumKit, type FoleyPlayer } from '@bb/battle';
+import { createFoley, createKit, loadBand, playNote, type DrumKit, type FoleyPlayer } from '@bb/battle';
 import type { InstrumentKind, StopSound } from '@bb/schema';
-import { hitsBetween, type Groove } from './groove';
+import { hitsBetween, notesBetween, type Groove } from './groove';
 import { Radio } from './radio';
 import { landing, takeoff, TAKES } from './wings';
 
@@ -140,7 +140,12 @@ export class StreetAudio {
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
     this.playing = groove && { groove, drum };
-    if (groove && this.ctx) void this.drums.load(drum);
+    if (groove && this.ctx) this.load(groove, drum);
+  }
+  /** Their drum, and the players of their band if they have one. */
+  private load(groove: Groove, drum: InstrumentKind) {
+    void this.drums.load(drum);
+    if (groove.notes?.length) void loadBand(this.ctx!, [...new Set(groove.notes.map((n) => n.voice))]);
   }
 
   /** The songs of the station you're tuned to, as URLs; none is off. */
@@ -204,7 +209,7 @@ export class StreetAudio {
     this.yours = createKit(ctx, this.master);
     this.foley = createFoley(ctx, this.master);
     void this.foley.load('step-hard').then(() => this.foley?.load('step-soft'));
-    if (this.playing) void this.drums.load(this.playing.drum);
+    if (this.playing) this.load(this.playing.groove, this.playing.drum);
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -285,7 +290,10 @@ export class StreetAudio {
     const from = Math.max(this.scheduledTo, now);
     const to = now + LOOKAHEAD;
     if (to <= from) return;
-    if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
+    if (this.level > 0.01 && this.playing) {
+      for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
+      for (const { time, length, note } of notesBetween(this.playing.groove, from, to)) playNote(ctx, this.bandGain, note.voice, note.midi, Math.max(ctx.currentTime, time - this.offset), length);
+    }
     if (this.loop && this.loopLevel > 0.01)
       for (let n = Math.ceil(from / this.loop.step - 1e-6); n * this.loop.step < to; n++) {
         // The first beat of the bar leans a little.

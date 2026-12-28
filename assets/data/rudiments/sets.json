@@ -1,0 +1,667 @@
+[
+ {
+  "characterId": "00-busker",
+  "title": "First Coins",
+  "bpm": 76,
+  "grooves": {
+   "count": {
+    "stepsPerBeat": 4,
+    "pattern": "R - - - L - - - R - - - L - - -"
+   },
+   "a": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - R - - - L - L - R - - -"
+   },
+   "b": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - L R - - - L - L - R - L - L - - L R - - - L L - - R - R -"
+   },
+   "roll": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L R L R L R L R L >B - - -"
+   },
+   "diddle": {
+    "stepsPerBeat": 4,
+    "pattern": ">R L R R >L R L L >R L R R >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L R L R L >B - - - - - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "count",
+    "band": "pulse"
+   },
+   {
+    "bars": 8,
+    "drums": "a",
+    "band": "pulse",
+    "fill": "roll"
+   },
+   {
+    "bars": 8,
+    "drums": "b",
+    "band": "single-stroke-roll",
+    "fill": "diddle"
+   },
+   {
+    "bars": 4,
+    "drums": "a",
+    "band": "single-paradiddle",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "02-metal",
+  "title": "Gallop Down Fifth",
+  "bpm": 88,
+  "grooves": {
+   "hits": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - - - - - - - - - - - - - - - - - - - - - >B - - - >B - - -"
+   },
+   "gallop": {
+    "stepsPerBeat": 4,
+    "pattern": ">L - L L R - L L >L - L L R - L L"
+   },
+   "blast": {
+    "stepsPerBeat": 4,
+    "pattern": ">L R L R >L R L R >L R L R >L R L R"
+   },
+   "half": {
+    "stepsPerBeat": 4,
+    "pattern": "L - L L - - - - R - - - - - L L L - L L - - L - R - - - R - R -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "L L R R L L R R >L R >L R >B - >B -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L L R L R >L L >R R >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - >B - - - >B - >B - >B - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "hits",
+    "band": "fours"
+   },
+   {
+    "bars": 8,
+    "drums": "gallop",
+    "band": "fours",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "blast",
+    "band": "gallop",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "half",
+    "band": "gallop"
+   },
+   {
+    "bars": 6,
+    "drums": "gallop",
+    "band": "fours",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "blast",
+    "band": "gallop",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "03-country",
+  "title": "Last Train Out",
+  "bpm": 92,
+  "grooves": {
+   "train": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R - L R L - R L R - L R L -"
+   },
+   "boom": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - R - R - L - - - R - R - L - - - R - R - L - L - R - R -"
+   },
+   "drive": {
+    "stepsPerBeat": 4,
+    "pattern": ">R L R L >R L R L >R L R L >R L R L"
+   },
+   "stomp": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - >R - - - L - L - >R - - -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "R R L L R R L L >R - >R - >B - - -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L R L R L R L R L >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - - - - - >B - >B - >B - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "train",
+    "band": "train"
+   },
+   {
+    "bars": 8,
+    "drums": "boom",
+    "band": "train",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "drive",
+    "band": "walking-accent",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "stomp",
+    "band": "long-threes"
+   },
+   {
+    "bars": 6,
+    "drums": "boom",
+    "band": "train",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "drive",
+    "band": "long-threes",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "01-rap",
+  "title": "Stoop Sessions",
+  "bpm": 90,
+  "grooves": {
+   "tick": {
+    "stepsPerBeat": 4,
+    "pattern": "- - R - - - R - - - R - - - R -"
+   },
+   "bap": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - L R - - - L - L - R - - L"
+   },
+   "pocket": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - R - - L - L L - R - - - L - - L R - - - - L - L R - R -"
+   },
+   "half": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - - - L - R - - - - - - - L - - L - - - - R - - - - - L -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "L - R - L - R R L R L R >R - >L -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R - R R - R - R L L R R >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - - - - - - - - - >B - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "tick",
+    "band": "half-time"
+   },
+   {
+    "bars": 8,
+    "drums": "bap",
+    "band": "half-time",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "pocket",
+    "band": "stutter",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "half",
+    "band": null
+   },
+   {
+    "bars": 6,
+    "drums": "bap",
+    "band": "stutter",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "pocket",
+    "band": "half-time",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "06-kpop",
+  "title": "Switch Hands",
+  "bpm": 92,
+  "grooves": {
+   "tick": {
+    "stepsPerBeat": 4,
+    "pattern": "R - L - R - L - R - L - R - L -"
+   },
+   "diddle": {
+    "stepsPerBeat": 4,
+    "pattern": ">R L R R >L R L L >R L R R >L R L L"
+   },
+   "floor": {
+    "stepsPerBeat": 4,
+    "pattern": ">L - R - >L - R - >L - R - >L - R R"
+   },
+   "drop": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - R - - - L - - - R - R R"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R R L R L L R L R R >B - >B -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R L L R L R R L >R - >L - >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - >B - >B - - - >B - - - - - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "tick",
+    "band": "inverted-paradiddle"
+   },
+   {
+    "bars": 8,
+    "drums": "diddle",
+    "band": "hit-and-diddle",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "floor",
+    "band": "paradiddle-gallop",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "drop",
+    "band": "inverted-paradiddle"
+   },
+   {
+    "bars": 6,
+    "drums": "diddle",
+    "band": "hit-and-diddle",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "floor",
+    "band": "paradiddle-gallop",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "05-marching",
+  "title": "Down the Avenue",
+  "bpm": 80,
+  "grooves": {
+   "step": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - - - - - - - >fL - - - - - - -"
+   },
+   "march": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - L R >fL - R L >fR L R L >fL - - -"
+   },
+   "parade": {
+    "stepsPerBeat": 4,
+    "pattern": "fR - R L fL - L R >fR L R R >fL R L L"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR L R L >fL R L R >fR L R L >B - - -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L R L R L R L R L >B - >B -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - - - >fL - - - >B - - - - - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "step",
+    "band": "flam"
+   },
+   {
+    "bars": 8,
+    "drums": "march",
+    "band": "flam",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "parade",
+    "band": "flamacue",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "march",
+    "band": "flam-paradiddle",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "04-jazz",
+  "title": "Late Set at the Corner",
+  "bpm": 112,
+  "grooves": {
+   "ride": {
+    "stepsPerBeat": 3,
+    "pattern": "R - - R - R R - - R - R"
+   },
+   "comp": {
+    "stepsPerBeat": 3,
+    "pattern": "R - - B - R R - L B - R"
+   },
+   "kick": {
+    "stepsPerBeat": 3,
+    "pattern": "R - - B - R R L - B - R R - L B - R R - - B L R"
+   },
+   "space": {
+    "stepsPerBeat": 3,
+    "pattern": "L - - - - - L - - - - -"
+   },
+   "f1": {
+    "stepsPerBeat": 3,
+    "pattern": "R L R L R L R L R >B - -"
+   },
+   "f2": {
+    "stepsPerBeat": 3,
+    "pattern": "R - L R - L R - L >B - -"
+   },
+   "end": {
+    "stepsPerBeat": 3,
+    "pattern": ">B - - - - - >B - - - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "ride",
+    "band": "swing"
+   },
+   {
+    "bars": 8,
+    "drums": "comp",
+    "band": "swing",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "kick",
+    "band": "swing-fill",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "space",
+    "band": "swing"
+   },
+   {
+    "bars": 6,
+    "drums": "comp",
+    "band": "swing-fill",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "kick",
+    "band": "swing",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "23-rook",
+  "title": "Crown of the Corner",
+  "bpm": 92,
+  "grooves": {
+   "pulse": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - R - - - L - - - R - - -"
+   },
+   "pocket": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - L R - L - - L - L R - - R"
+   },
+   "move": {
+    "stepsPerBeat": 4,
+    "pattern": ">R - L R >L - R L L - R R L - R R"
+   },
+   "crew": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - L R - - - L - L - R - - -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - L - >fL - R - >R L R L >R - >B -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L L R L R R L R L >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - >B - - - >B - >B - >B - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "pulse",
+    "band": "crate-dig"
+   },
+   {
+    "bars": 8,
+    "drums": "pocket",
+    "band": "crown-gallop",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "move",
+    "band": "rooks-move",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "crew",
+    "band": null
+   },
+   {
+    "bars": 6,
+    "drums": "pocket",
+    "band": "crate-dig",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "move",
+    "band": "rooks-move",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "24-cadence",
+  "title": "Halftime Show",
+  "bpm": 80,
+  "grooves": {
+   "call": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - - - R - - - >fL - - - L - - -"
+   },
+   "cadence": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - L R >fL - R L >fR L R L >fL - - -"
+   },
+   "line": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L >fR - L - R L R L >fL - R -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "R L R L R L R L >fR L R L >B - - -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": ">fR - >fL - >fR - >fL - R L R L >B - >B -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - - - - - >B - >B - >B - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "call",
+    "band": "roll-call"
+   },
+   {
+    "bars": 8,
+    "drums": "cadence",
+    "band": "parade-cadence",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "line",
+    "band": "roll-call",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "cadence",
+    "band": "parade-cadence",
+    "fill": "end"
+   }
+  ]
+ },
+ {
+  "characterId": "25-echo",
+  "title": "Copy That",
+  "bpm": 112,
+  "grooves": {
+   "floor": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - L - - - L - - - L - - -"
+   },
+   "drive": {
+    "stepsPerBeat": 4,
+    "pattern": ">L - R - L L R - >L - R - L - R R"
+   },
+   "glitch": {
+    "stepsPerBeat": 4,
+    "pattern": ">R L R - L >R - L R L - >R L R >L -"
+   },
+   "space": {
+    "stepsPerBeat": 4,
+    "pattern": "L - - - - - - - - - - - - - - -"
+   },
+   "f1": {
+    "stepsPerBeat": 4,
+    "pattern": "R R R R L L L L R R L L >B - >B -"
+   },
+   "f2": {
+    "stepsPerBeat": 4,
+    "pattern": ">R - L - R - >L - R L R L >B - - -"
+   },
+   "end": {
+    "stepsPerBeat": 4,
+    "pattern": ">B - - - - - - - - - - - - - - -"
+   }
+  },
+  "sections": [
+   {
+    "bars": 4,
+    "drums": "floor",
+    "band": "glitch"
+   },
+   {
+    "bars": 8,
+    "drums": "drive",
+    "band": "glitch",
+    "fill": "f1"
+   },
+   {
+    "bars": 8,
+    "drums": "glitch",
+    "band": "copy-paste",
+    "fill": "f2"
+   },
+   {
+    "bars": 4,
+    "drums": "space",
+    "band": "copy-paste"
+   },
+   {
+    "bars": 6,
+    "drums": "drive",
+    "band": "glitch",
+    "fill": "f1"
+   },
+   {
+    "bars": 2,
+    "drums": "glitch",
+    "band": "copy-paste",
+    "fill": "end"
+   }
+  ]
+ }
+]
