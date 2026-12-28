@@ -46,6 +46,17 @@ export const FansIcon = () => (
     <path d="M16 5.400a3 3 0 010 5.900M18 14.300c1.900.7 3 2.400 3.200 5.200" />
   </Icon>
 );
+export const StarIcon = () => (
+  <Icon>
+    <path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" fill="var(--bb-accent)" stroke="var(--bb-accent)" strokeWidth="1.2" />
+  </Icon>
+);
+export const HeadphonesIcon = () => (
+  <Icon>
+    <path d="M4 15v-3a8 8 0 0116 0v3" />
+    <path d="M4 14.5h3v6H5.5A1.5 1.5 0 014 19zM20 14.5h-3v6h1.5a1.5 1.5 0 001.5-1.5z" fill="currentColor" />
+  </Icon>
+);
 export const TipsIcon = () => (
   <Icon>
     <circle cx="12" cy="12" r="8.5" fill="var(--bb-accent)" />

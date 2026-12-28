@@ -25,6 +25,8 @@ export interface HomeProps {
   onStart: (who: string) => void;
   /** Came here from the pause menu to change how this game's player looks. */
   dressing?: SavedGame;
+  /** Open the creator on this tab, as asked for in the pause menu. */
+  dressingTab?: Tab;
   /** The level `dressing` is on. */
   drum?: WorldDef['playerInstrument'];
   onReady: () => void;
@@ -46,12 +48,12 @@ const when = (t: number) => {
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 };
 
-export function Home({ play: world, levelName, onPlay, onStart, dressing, drum = world.world.playerInstrument, onReady }: HomeProps) {
+export function Home({ play: world, levelName, onPlay, onStart, dressing, dressingTab, drum = world.world.playerInstrument, onReady }: HomeProps) {
   const saves = useSaves();
   const { games, characters, draft } = saves;
   const pocket = world.player;
   const [screen, setScreen] = useState<Screen>(dressing ? { at: 'create', id: dressing.who === POCKET ? undefined : dressing.who, from: 'game' } : { at: 'menu' });
-  const [tab, setTab] = useState<Tab>('outfit');
+  const [tab, setTab] = useState<Tab>(dressing && dressingTab ? dressingTab : 'outfit');
   const [reaction, setReaction] = useState<Reaction | null>(null);
   /** What the creator is working on. */
   const [editing, setEditing] = useState<CharacterDef>(() => (dressing ? lookOf(dressing.who, characters, pocket) : pocket));

@@ -265,17 +265,62 @@
 .bb-big:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
 
 .pause { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--top) var(--right) var(--bottom) var(--left); box-sizing: border-box; overflow: auto; background: rgba(24,17,12,.5); color: var(--cream); animation: hud-in .16s ease-out; }
-.pause-card { box-sizing: border-box; width: min(340px, 100%); padding: 28px 20px 20px; border-radius: 30px; background: var(--plate); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--plate-shadow); text-align: center; animation: pause-in .26s cubic-bezier(.2,1.3,.4,1); }
-@keyframes pause-in { from { transform: scale(.9); } }
-.pause-card h2 { margin: 0; }
-.pause-card p { margin: 12px 0 18px; font-size: var(--t-text); line-height: 1.45; }
-.pause-card .bb-big + .bb-big { margin-top: 2px; }
+.pause-card { box-sizing: border-box; width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px 16px 14px; border-radius: 30px; background: var(--plate); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--plate-shadow); text-align: center; animation: pause-in .26s cubic-bezier(.2,1.3,.4,1); }
+@keyframes pause-in { from { transform: translateY(14px); opacity: 0; } }
+/* Taller than the screen, the whole card scrolls: nothing in it is squeezed. */
+.pause-card > * { flex: none; }
+.pause-head h2 { margin: 0; }
+.pause-head p { margin: 4px 0 0; font-size: var(--t-text); line-height: 1.3; opacity: .78; }
+/* You, first (ADR-0025): a picture on the light window, your name in the wordmark's letters, and the next reward. */
+.pause-me { display: grid; gap: 10px; padding: 12px; border-radius: 22px; background: var(--well); box-shadow: var(--well-edge); text-align: left; }
+.pause-id { display: flex; align-items: center; gap: 14px; }
+.pause-face { flex: none; }
+.pause-face canvas { display: block; width: 80px; height: 80px; border-radius: 18px; background: var(--window); }
+.pause-who { min-width: 0; display: grid; gap: 2px; }
+.pause-who b { overflow: hidden; font: 400 var(--t-name)/1.15 var(--display); letter-spacing: .04em; text-overflow: ellipsis; white-space: nowrap; }
+.pause-who > span { font: 600 var(--t-note)/1.25 var(--quiet); opacity: .78; }
+.pause-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font: 700 var(--t-text)/1 var(--quiet); font-variant-numeric: tabular-nums; }
+.pause-stats li { display: flex; align-items: center; gap: 5px; }
+.pause-stats svg { width: 18px; height: 18px; }
+.pause-next { display: grid; gap: 7px; font-size: var(--t-note); line-height: 1.3; }
+.pause-next b { font-weight: 700; }
+.pause-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255,241,216,.12); }
+.pause-bar i { display: block; width: calc(var(--p) * 100%); min-width: 8px; height: 100%; border-radius: inherit; background: var(--bb-accent); }
+.pause-dress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pause-dress button { display: flex; align-items: center; gap: 9px; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: 16px; background: rgba(255,241,216,.1); box-shadow: var(--plate-edge); color: var(--cream); font: 700 var(--t-note)/1.2 var(--quiet); text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .1s ease-out, background-color .15s; }
+.pause-dress button:active { transform: scale(.97); background: rgba(255,241,216,.16); }
+.pause-dress canvas { flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--window); }
+.pause-dress small { display: block; margin-top: 2px; font-weight: 600; opacity: .7; }
+.pause-later { margin: 0; font-size: var(--t-note); line-height: 1.35; opacity: .78; }
 /* How you look at the street: one of three. */
-.pause-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 14px 0 6px; padding: 4px; border-radius: 20px; background: var(--well); }
-.pause-views button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 62px; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
+.pause-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 20px; background: var(--well); }
+.pause-views button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; padding: 5px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
 .pause-views [aria-pressed=true] { background: rgba(255,241,216,.14); color: var(--bb-accent); }
-.pause-card small { display: block; margin-top: 14px; font-size: var(--t-text); line-height: 1.35; }
-@media (max-height: 480px) { .pause-card { width: min(560px, 100%); } .pause-card { display: flex; flex-wrap: wrap; justify-content: center; padding: 12px 20px 10px; } .pause-card :is(h2, p, small, .pause-views) { width: 100%; } .pause-card :is(.pause-views, small) { order: 1; } .pause-card small { margin-top: 4px; } .pause-card p { margin: 6px 0 10px; } .pause-views { margin: 4px 3px; } .pause-views button { display: flex; justify-content: center; align-items: center; min-height: 44px; } .pause-card .bb-big { width: calc(50% - 6px); min-height: 44px; margin: 0 3px 3px !important; } }
+/* The two settings side by side, as quiet as the views. */
+.pause-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 20px; background: var(--well); }
+.pause-settings button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 4px 6px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
+.pause-settings button:active { background: rgba(255,241,216,.1); }
+.pause-settings [aria-pressed=false] { opacity: .62; }
+.pause-settings svg { flex: none; width: 20px; height: 20px; }
+.pause-go { display: grid; gap: 2px; }
+.pause-go .bb-big.primary { margin-bottom: 2px; }
+.pause-go small { display: block; margin-top: 6px; font-size: var(--t-note); line-height: 1.35; opacity: .78; }
+:is(.pause-dress, .pause-settings) button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+/* Short screens, a phone on its side: you on the left, the rest on the right. */
+@media (max-height: 480px) {
+  .pause-card { width: min(720px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; gap: 8px 16px; padding: 14px 16px 12px; }
+  .pause-head { grid-column: 1; grid-row: 1; display: flex; align-items: baseline; gap: 10px; text-align: left; }
+  .pause-head p { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+  .pause-me { grid-column: 1; grid-row: 2 / span 2; gap: 10px; padding: 10px; }
+  .pause-face canvas { width: 72px; height: 72px; }
+  .pause-dress button { min-height: 52px; }
+  .pause-dress canvas { width: 40px; height: 40px; }
+  :is(.pause-views, .pause-settings, .pause-go) { grid-column: 2; }
+  .pause-views button { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 46px; }
+  .pause-settings button { min-height: 44px; }
+  .pause-go .bb-big { min-height: 44px; }
+  .pause-go small { margin-top: 2px; }
+}
 @media (prefers-reduced-motion: reduce) { .pause, .pause-card { animation: none; } }
 
 .phones-pad { display: grid; place-content: center; width: 132px; aspect-ratio: 1; margin: 0 auto; padding: 0; border: 7px solid color-mix(in srgb, var(--main), #1c140e 32%); border-radius: 50%; background: var(--main); color: var(--main-ink); font: 400 var(--t-title)/1.1 var(--display); letter-spacing: .04em; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -334,13 +379,10 @@
  */
 @container game (orientation: portrait) and (min-width: 560px) and (min-height: 800px) {
   .pause { place-items: end center; }
-  .pause-card { width: min(560px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 18px 20px 14px; }
-  .pause-card :is(h2, p, small, .pause-views) { width: 100%; }
-  .pause-card :is(.pause-views, small) { order: 1; }
-  .pause-card p { margin: 4px 0 8px; }
-  .pause-card .bb-big { width: calc(50% - 4px); min-height: 54px; margin: 0 !important; }
-  .pause-views { margin: 8px 0 0; }
-  .pause-card small { margin-top: 4px; }
+  .pause-card { width: min(640px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; gap: 10px 18px; padding: 18px 20px 16px; }
+  .pause-head { grid-column: 1 / -1; }
+  .pause-me { grid-column: 1; grid-row: 2 / span 2; }
+  :is(.pause-views, .pause-settings, .pause-go) { grid-column: 2; }
   .battle-card { width: min(560px, calc(100% - 32px)); max-height: calc(50cqh - var(--bottom) - 8px); }
 }
 @container game (orientation: landscape) and (min-width: 800px) and (min-height: 481px) {

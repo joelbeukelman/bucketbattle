@@ -107,7 +107,7 @@ async function run(name: keyof typeof screens) {
 
   // Change looks from inside the game.
   await button('Pause').click();
-  await button('Your look and drums').click();
+  await button('Change your look').click();
   await page.getByRole('tab', { name: 'Extras' }).click();
   await lifted();
   await button('Beanie').click();

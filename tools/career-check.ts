@@ -126,7 +126,7 @@ async function run(name: keyof typeof screens) {
   await page.locator('.battle').waitFor({ state: 'detached' });
   await button('Pause').click();
   await shot('pause');
-  await button('Your look and drums').click();
+  await button('Drums and upgrades').click();
   await page.getByRole('tab', { name: 'Drums' }).click();
   await lifted();
   await button(/^Gold/).click();
