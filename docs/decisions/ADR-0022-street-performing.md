@@ -16,7 +16,7 @@ highlight where you can start.
 - **Always open, tipped or not.** A crowd still tips once between battles, as ADR-0012 says. Playing again before a battle is for fun:
   the crowd listens and cheers, keeps its coins, and the set says tips come back after your next battle. The map's coin fades meanwhile.
 - **A performing spot on the pavement**: a steady ring of the accent yellow with a breathing pool inside, where a set walks you to, beside
-  each such musician. It traces to C-principle "musicians and their stage spot carry a marker (light pool or icon)". It shares the
+  each such musician. It traces to W2: "musicians and their stage spot carry a marker (light pool or icon)". It shares the
   musicians' two instanced draws, so it costs no new draw call.
 - **Tap the ring and you walk there and start**; standing next to the musician, the prompt's primary button is now **Street perform**, and
   Rematch steps back to a quiet button. P (or B) on a keyboard.
