@@ -108,7 +108,7 @@ async function run(name: keyof typeof screens) {
   await shot('street', 1500);
   // A save from before there were tips: every star in it must have been paid for, 15 each.
   const stars = Object.values<number>((await saved()).best).reduce((n, s) => n + (s >= 0.92 ? 3 : s >= 0.8 ? 2 : 1), 0);
-  const chip = await page.locator('.hud-fans').getAttribute('aria-label');
+  const chip = await page.locator('.hud-status').getAttribute('aria-label');
   if (!chip?.endsWith(` ${stars * 15} tips`)) fail(`${stars} stars should pay ${stars * 15} tips: ${chip}`);
   const dot = await page.evaluate(() => (window as any).__bb.encounters.findIndex((e: any) => e.label === 'Echo'));
   await near(dot);
