@@ -28,4 +28,4 @@ lesson were the same notes.
   climb, and more notes would be the climb of the next lesson.
 
 ## Later
-ADR-0023 (2026-12-28): the second round looks ahead to the next song; no rotation at the corner or in season 1; long turns change more.
+ADR-0024 (2026-12-28): the second round looks ahead to the next song; no rotation at the corner or in season 1; long turns change more.

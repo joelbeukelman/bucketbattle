@@ -1,4 +1,4 @@
-# ADR-0023: Small steps, and every repeat leads on
+# ADR-0024: Small steps, and every repeat leads on
 Status: built 2026-12-28, awaiting user review on a phone.
 
 ## Request (user, 2026-12-28)
