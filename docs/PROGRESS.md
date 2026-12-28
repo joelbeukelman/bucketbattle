@@ -26,6 +26,12 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-28 — Session 79: The band's downbeat on every turn
+- User: with the continuous music the song's downbeat doesn't always line up, so some grooves feel odd.
+- Cause: a one-bar count-off between two-bar turns put every other turn in the middle of the band's two-bar loop (206 of 320 turn starts).
+  Now the loop starts over on every turn and the count-in and count-offs play its last bar (`grooveCues`, ADR-0024). No new songs.
+- Checked: tests (a new one over every battle), typecheck, build. **Not heard by anyone yet.**
+
 ## 2026-12-28 — Session 78: Small steps, and every repeat leads on
 - User: Gallon has 7 exercises and the 4th is a wall of singles; the last ones (the paradiddle) belong in season 3. Then: the same for Rudy,
   easy flams that repeat, then very hard ones; each battle should climb in steps and not repeat itself (ADR-0024).

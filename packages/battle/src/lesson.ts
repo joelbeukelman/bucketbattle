@@ -191,17 +191,28 @@ export function loopTrack(lesson: Timed, beats: number, click: boolean, backing?
 }
 
 /**
- * The backing for a whole stretch, one loop that never stops: through the count-in, both turns and every count-off,
- * so the player can settle into the groove and play along. Its top lands on the teacher's first note; the count-in plays
- * the end of the loop as a lead-in. Every note sits on the stretch's own beat, so a change of tempo starts a new stretch.
+ * The backing for a whole stretch. It never stops, through the count-in, both turns and every count-off, so the player can settle into the
+ * groove, and every turn, theirs and yours, starts on the top of the loop: the band's downbeat is the turn's downbeat (user, 2026-12-28).
+ * A turn is a whole number of loops (two or four bars); the count-in and each one-bar count-off play the loop's last bar, which leads back
+ * to its top. Before, the loop simply ran on, and a one-bar count-off put every other turn in the middle of it. Every note sits on the
+ * stretch's own beat, so a change of tempo starts a new stretch.
  */
-function grooveCues(backing: BackingDef, round: Pick<LessonRound, 'start' | 'call' | 'beat'>, end: number): Cue[] {
-  const { start, call, beat } = round;
+function grooveCues(backing: BackingDef, rounds: readonly LessonRound[]): Cue[] {
+  const { beat } = rounds[0]!;
   const loop = BACKING_BEATS * beat;
-  const from = call - Math.ceil((call - start) / loop - 1e-9) * loop;
-  const beats = Math.round((end - from) / beat);
-  // A note that began before the stretch would come in halfway: leave it out.
-  return backingCues(backing, beat, from, beats).filter((c) => c.at >= start - 1e-6);
+  /** The loop with its top at `top`, round and round, from `from` up to `to`. A note cut off at `to`; one begun before `from` left out. */
+  const piece = (top: number, from: number, to: number) => {
+    const laps = Math.ceil((top - from) / loop - 1e-9);
+    const first = top - laps * loop;
+    return backingCues(backing, beat, first, Math.round((to - first) / beat)).filter((c) => c.at >= from - 1e-6);
+  };
+  return rounds.flatMap((r) => [
+    // The count-in (or the end of the turn before): the last bar, into the top.
+    ...piece(r.call, r.start, r.call),
+    ...piece(r.call, r.call, r.ready),
+    ...piece(r.reply, r.ready, r.reply),
+    ...piece(r.reply, r.reply, r.end),
+  ]);
 }
 
 /** The teacher's half of a stretch of rounds. The count-in and the count-offs always click, over the backing, which plays on throughout. */
@@ -214,7 +225,7 @@ function teach(rounds: LessonRound[], click: boolean, backing?: BackingDef): Cue
     ...rounds.flatMap((r) => drumCues(r.notes, r.call)),
     ...clicks(click ? beats : 4, beat, start).filter((c) => !counting(c.at)),
     ...rounds.flatMap((r) => Array.from({ length: COUNT_OFF }, (_, i): Cue => ({ at: r.ready + i * beat, click: 'count' }))),
-    ...(backing ? grooveCues(backing, rounds[0]!, end) : []),
+    ...(backing ? grooveCues(backing, rounds) : []),
   ];
 }
 
