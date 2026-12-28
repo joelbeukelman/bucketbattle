@@ -1,7 +1,7 @@
 export * from './rhythm';
 export * from './unlock';
 export { createDrums, createKit, createMix, type DrumKit, type Drums } from './drums';
-export { nearest, RECORDED } from './band';
+export { loadBand, nearest, playNote, RECORDED } from './band';
 export * from './lesson';
 export { vary, type Move, type Variation } from './vary';
 export * from './player';

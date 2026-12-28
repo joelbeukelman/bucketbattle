@@ -8,3 +8,4 @@ export * from './radio';
 export * from './sticks';
 export * from './stop';
 export * from './extras';
+export * from './set';
