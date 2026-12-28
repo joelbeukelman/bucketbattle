@@ -14,7 +14,7 @@ For Joel to edit. Character limits are Apple's.
 >
 > • Battle street drummers in call-and-response rounds that grow with you
 > • Real drum patterns, built from the rudiments drummers practise
-> • Busk on the corners you've won to earn tips, then spend them on new sticks and records
+> • Street perform on the corners you've won to earn tips, then spend them on new sticks and records
 > • Make your own character and explore the block from above, from just behind you or in first person
 > • Wireless headphones? Calibrate once and every note lands on time
 > • No account, no ads, no tracking. Your progress stays on your phone

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Groove } from '@bb/audio';
-import { buskAt, cornerId, earn, isYours, onBeat, leanOf, paying, PHRASE_BEATS, planBusk, pleased, refresh } from '../src/busk';
+import { buskAt, canPerform, cornerId, earn, isYours, onBeat, leanOf, paying, performSpot, PHRASE_BEATS, planBusk, pleased, refresh } from '../src/busk';
+import type { PlacedEncounter } from '../src/play-world';
 import { EMPTY, purseFrom, tipsOf } from '../src/purse';
 import { crowdAt, FOLLOWERS, listenersAt, type Corner } from '../src/scene/corner';
 
@@ -95,5 +96,27 @@ describe('tips from a corner', () => {
     expect(isYours(e, new Set())).toBe(false);
     expect(isYours(e, new Set(['enc.a']))).toBe(true);
     expect(isYours(e, new Set(['enc.b']))).toBe(false);
+  });
+});
+
+describe('street performing (ADR-0022)', () => {
+  const at: [number, number] = [10, 20];
+  const drummer = { id: 'enc.a@2', at, songs: [{ id: 'enc.a@1' }, { id: 'enc.a@2' }] } as unknown as PlacedEncounter;
+  const boss = { id: 'enc.b@2', at, boss: { wins: 3 }, songs: [{ id: 'enc.b@1' }, { id: 'enc.b@2' }] } as unknown as PlacedEncounter;
+  const all = [drummer, boss];
+  it('is open on any block whose performer you have beaten, tipped or not', () => {
+    expect(canPerform(all, drummer, new Set(['enc.a@2']))).toBe(true);
+    expect(canPerform(all, drummer, new Set())).toBe(false);
+  });
+  it('waits while that block has a battle open for you, since walking up starts it', () => {
+    expect(canPerform(all, drummer, new Set(['enc.a@1']))).toBe(false);
+  });
+  it('is open beside a boss you beat last season who is locked this season', () => {
+    expect(canPerform(all, boss, new Set(['enc.b@1']))).toBe(true);
+  });
+  it('puts its spot on the pavement beside the musician, where a set walks you to', () => {
+    const [x, z] = performSpot({ at, battleView: 0 });
+    expect(Math.hypot(x - at[0], z - at[1])).toBeGreaterThan(1.8);
+    expect(Math.hypot(x - at[0], z - at[1])).toBeLessThan(2.8);
   });
 });

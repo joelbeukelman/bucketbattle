@@ -13,7 +13,7 @@ import { FansIcon, TipsIcon } from './icons';
 import { Stars } from './Stars';
 import { fansOf, starsOf } from '../career';
 import { tipsOf } from '../purse';
-import { cornerId, isYours } from '../busk';
+import { canPerform, cornerId } from '../busk';
 
 /** Wins the HUD has already reacted to. It unmounts during battles, so this outlives it. */
 let announced: ReadonlySet<string> = new Set();
@@ -47,11 +47,11 @@ function DoorIcon({ kind }: { kind: PlaceKind }) {
 /** What the markers on the big map mean: only those that are on it. */
 function Legend() {
   const { encounters, places } = usePlay();
-  const { won, purse } = useGame.getState();
+  const { won } = useGame.getState();
   const free = encounters.filter((e) => !winsNeeded(encounters, e, won));
   const rows = [
     free.some((e) => !won.has(e.id)) && (['battle', 'Battle'] as const),
-    free.some((e) => won.has(e.id) && !purse.busked.includes(cornerId(e.id))) && (['busk', 'Busk'] as const),
+    encounters.some((e) => canPerform(encounters, e, won)) && (['busk', 'Street perform'] as const),
     ...places.map((p) => [p.kind, p.label] as const),
   ].filter((r) => !!r);
   return (
@@ -95,8 +95,9 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   const old = !!encounter && encounter.songs.length > 1;
   const open = !!encounter && takesYouOn(encounters, encounter, won);
 
-  /** Their corner is yours, and they are there to play along with. */
-  const yours = !!encounter && !needed && isYours(encounter, won);
+  /** Their corner is yours, and they are there to play along with (ADR-0022): always, tipped or not. */
+  const yours = !!encounter && canPerform(encounters, encounter, won);
+  /** The crowd here has tipped you since your last battle: you play for fun. */
   const paid = yours && purse.busked.includes(cornerId(encounter.id));
 
   // Coming back from a win that opened a boss: say so once.
@@ -118,7 +119,7 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
   };
 
   const busk = () => {
-    if (yours && !paid && !occupied(useGame.getState())) useGame.getState().setBusking(encounter.id);
+    if (yours && !occupied(useGame.getState())) useGame.getState().setBusking(encounter.id);
   };
 
   useEffect(() => {
@@ -126,13 +127,13 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === 'e' || k === ' ') interact();
-      if (k === 'b' && !e.repeat) busk();
+      if ((k === 'p' || k === 'b') && !e.repeat) busk();
       if (k === 'v' && !e.repeat && !useGame.getState().battle) look(nextView(useGame.getState().view));
       if (k === 'm') useGame.getState().toggleMap();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [encounter, door, open, yours, paid, away, paused]);
+  }, [encounter, door, open, yours, away, paused]);
 
   return (
     <div className={`hud ${away ? 'away' : ''}`} ref={root}>
@@ -199,21 +200,22 @@ export function Hud({ onNext, away = false }: { onNext?: () => void; /** Fades o
               {needed ? (
                 `is this season’s boss. Win ${needed} more ${needed === 1 ? 'battle' : 'battles'} first${old ? ', or replay an old one' : ''}.`
               ) : won.has(encounter.id) ? (
-                paid ? 'has tipped you. Busk again after a battle.' : !yours && 'wants a rematch'
+                paid ? 'has tipped you. Play for fun, or win tips again after a battle.' : 'will back you up. Street perform here for tips.'
               ) : (
                 'is ready when you are'
               )}
             </p>
-            {((yours && !paid) || open) && (
+            {(yours || open) && (
               <div className="hud-prompt-actions">
-                {yours && !paid && (
-                  <button className="bb-quiet" onClick={busk}>
-                    Busk
+                {open && (
+                  <button className={yours ? 'bb-quiet' : 'hud-battle'} onClick={interact}>
+                    {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}
                   </button>
                 )}
-                {open && (
-                  <button className="hud-battle" onClick={interact}>
-                    {needed ? 'Replay' : won.has(encounter.id) ? 'Rematch' : 'Battle'}
+                {/* On a corner you have won, playing there is the thing to do: the rematch steps back. */}
+                {yours && (
+                  <button className="hud-battle" onClick={busk}>
+                    Street perform
                   </button>
                 )}
               </div>

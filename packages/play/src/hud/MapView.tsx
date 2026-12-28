@@ -4,7 +4,7 @@ import { winsNeeded } from '@bb/battle';
 import { usePlay } from '../play-world';
 import { palette } from '../palette';
 import { CITY_YAW } from '../scene/views';
-import { cornerId, isYours } from '../busk';
+import { canPerform, cornerId } from '../busk';
 import { drawCoin, drawDoor, drawMap, markOf, spread } from './draw-map';
 import { upTo } from '../scene/aim';
 import { live, useGame } from '../store';
@@ -70,10 +70,11 @@ export function MapView({ size, full = false }: { size: number; full?: boolean }
       for (const e of encounters) {
         const beaten = won.has(e.id);
         const [x, y] = proj.toMap(e.at[0], e.at[1]);
-        const open = !winsNeeded(encounters, e, won);
-        // Beaten, and there is something to earn.
-        if (beaten && open && isYours(e, won) && !purse.busked.includes(cornerId(e.id))) {
+        // A corner to street perform on (ADR-0022): a coin, faded once its crowd has tipped you until your next battle.
+        if (canPerform(encounters, e, won)) {
+          ctx.globalAlpha = purse.busked.includes(cornerId(e.id)) ? 0.55 : 1;
           drawCoin(ctx, x, y, full ? 8 : 4.5);
+          ctx.globalAlpha = 1;
           continue;
         }
         if (!beaten && !winsNeeded(encounters, e, won)) {

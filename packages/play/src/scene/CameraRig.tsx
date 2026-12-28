@@ -10,6 +10,7 @@ import { gait } from '../battle/walk';
 import { cityUniforms, CUTAWAY_RADIUS } from './city-material';
 import { createGestures } from './gestures';
 import { pick } from './aim';
+import { canPerform, PERFORM_REACH, performSpot } from '../busk';
 import { crowd } from './crowd';
 import { BIRD, birdPose, CITY_YAW, EYES, eyesPose, freeWay, STREET_HAZE, type Stand, type View, type Wall } from './views';
 
@@ -128,6 +129,17 @@ export function CameraRig() {
         const game = useGame.getState();
         if (occupied(game)) return;
         const { at, who } = spot.current(x, y);
+        // A performing spot (ADR-0022), nearer the tap than its musician is: go and stand on it, and you start playing.
+        const away = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const stage = who && 'keeper' in who ? undefined : encounters.find((e) => canPerform(encounters, e, game.won) && away(performSpot(e), at) < Math.min(PERFORM_REACH, away(e.at, at)));
+        if (stage) {
+          const to = performSpot(stage);
+          if (away(to, [live.player.x, live.player.z]) < PERFORM_REACH) return game.setBusking(stage.id);
+          live.turned = -Infinity;
+          game.setTarget(to);
+          useGame.setState({ toPerform: stage.id });
+          return;
+        }
         if (who && 'keeper' in who) {
           live.turned = -Infinity;
           return who.id === game.nearbyPlace ? game.visit(who.id) : game.setTarget(at, who.id);

@@ -47,7 +47,7 @@ export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, o
       <div className="pause-card" ref={card}>
         <h2>Paused</h2>
         <p>
-          {player.name}, {fighting ? `battling ${fighting}` : busking ? `busking with ${busking}` : visiting ? visiting : world.name}
+          {player.name}, {fighting ? `battling ${fighting}` : busking ? `street performing with ${busking}` : visiting ? visiting : world.name}
           <br />
           <b>{RANKS[rankAt(fans)]!.name}</b>, {fans} {fans === 1 ? 'fan' : 'fans'}, {stars} {stars === 1 ? 'star' : 'stars'}, {tips} {tips === 1 ? 'tip' : 'tips'}
           {next && (
@@ -85,7 +85,7 @@ export function PauseMenu({ fighting, busking, visiting, end, onLeave, onHome, o
               useGame.getState().setBusking(null);
             }}
           >
-            Stop busking
+            Stop performing
           </button>
         )}
         {!fighting && !busking && !visiting && (

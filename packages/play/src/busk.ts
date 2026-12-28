@@ -1,11 +1,13 @@
-import type { Pad } from '@bb/battle';
+import { winsNeeded, type Pad } from '@bb/battle';
 import { stepSeconds, type Groove } from '@bb/audio';
 import type { PlacedEncounter } from './play-world';
 import type { Purse } from './purse';
+import { SPREAD, stageSpot, STAGE_SCALE } from './battle/stage-layout';
 
 /**
- * Busking (ADR-0012): on a corner you have won you play along with its musician, whatever you like. Every 8 beats each listener who was
- * kept on the beat drops a tip. Everything here is worked out from times on the street's audio clock; hud/Busk.tsx runs it.
+ * Street performing (ADR-0012, ADR-0022; "busking" in the code): on a corner you have won you play along with its musician, whatever you
+ * like. Every 8 beats each listener who was kept on the beat drops a tip. Everything here is worked out from times on the street's audio
+ * clock; hud/Busk.tsx runs it. Players only ever read "street perform".
  */
 export const BUSK_SECONDS = 30;
 export const PHRASE_BEATS = 8;
@@ -15,6 +17,19 @@ const COUNT_IN = 4;
 export const cornerId = (encounter: string) => encounter.split('@')[0]!;
 /** Somebody plays here and you have beaten them, now or in an earlier tier. */
 export const isYours = (e: Pick<PlacedEncounter, 'songs'>, won: ReadonlySet<string>) => e.songs.some((s) => won.has(s.id));
+/**
+ * You can street perform here (ADR-0022): you have beaten whoever plays on this block, and no battle there is waiting for you, since walking
+ * up to an open battle starts it. Whether the crowd has tipped you since your last battle doesn't matter: you can always play.
+ */
+export const canPerform = (encounters: PlacedEncounter[], e: PlacedEncounter, won: ReadonlySet<string>) =>
+  isYours(e, won) && (won.has(e.id) || winsNeeded(encounters, e, won) > 0);
+/** The spot on the pavement where you stand to perform: beside the musician, where walk.ts's BESIDE puts you. In city metres. */
+export function performSpot(e: Pick<PlacedEncounter, 'at' | 'battleView'>): [number, number] {
+  const s = stageSpot(e);
+  return [s.x + STAGE_SCALE * SPREAD * Math.cos(s.yaw), s.z - STAGE_SCALE * SPREAD * Math.sin(s.yaw)];
+}
+/** How far from that spot still counts as standing on it, and as tapping it, in metres. */
+export const PERFORM_REACH = 1.4;
 
 export interface BuskPlan {
   /** When the first phrase starts, and how long each is, in seconds. The count-in is the four beats before it. */
