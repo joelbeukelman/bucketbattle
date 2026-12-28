@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
-   Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
+   Pause menu (ADR-0025): user review on a phone. Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
    Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. The side stops (ADR-0015): user review, by ear on a phone above all, and the words; first the three with a game of their own. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
@@ -25,6 +25,15 @@ Maintained by the `log-progress` skill.
 See `docs/ARCHITECTURE.md` §9.
 
 ---
+
+## 2026-12-28 — Session 80: The pause menu puts you first
+- User: the pause menu is hard to parse and the character view gets lost; maybe a little avatar that shows you can change your character
+  and see your upgrades; other polish with the art department (ADR-0025).
+- **You first**: picture, name, rank, fans, stars, tips and a bar to the next reward, with **Change your look** and **Drums and upgrades**
+  (opens the Drums tab) right on it. Settings as two tiles; Resume moved down under the thumb.
+- Checked: typecheck, tests, `flow-check` upright, on its side and on a computer (the computer and on-its-side runs still stop at
+  "Save for later is off the screen" in the creator, as they do on `main`), a script that opens Drums from the menu.
+  `career-check` and `stick-check` stop at a battle step before the menu, on `main` too. **Not tried on a phone.**
 
 ## 2026-12-28 — Session 79: The band's downbeat on every turn
 - User: with the continuous music the song's downbeat doesn't always line up, so some grooves feel odd.

@@ -104,7 +104,7 @@ function Prize({ reward: { kind, id, name }, gear, onGear }: { reward: Reward; g
       <p>
         <b>You won {name}</b>
         {kind === 'wear' && <br />}
-        {kind === 'wear' && 'Find it under “Your look and drums” in the pause menu.'}
+        {kind === 'wear' && 'Find it under “Change your look” in the pause menu.'}
       </p>
       {kind !== 'wear' && onGear && (
         <button disabled={using} onClick={() => (play('pick'), onGear({ ...gear, [kind]: id }))}>

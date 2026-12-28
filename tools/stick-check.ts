@@ -48,7 +48,7 @@ async function street() {
 
   // The creator: only what you own, and it stays picked.
   await button('Pause').click();
-  await button('Your look and drums').click();
+  await button('Drums and upgrades').click();
   await page.getByRole('tab', { name: 'Drums' }).click();
   await lifted(page);
   await page.waitForTimeout(2500);
