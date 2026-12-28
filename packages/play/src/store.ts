@@ -32,6 +32,8 @@ interface GameState {
   battle: string | null;
   /** Whose corner you are busking on, and whether your drums are out yet. Nobody walks meanwhile. */
   busking: { id: string; on: boolean } | null;
+  /** The corner whose performing spot you tapped, on your way there: you start performing once you stand on it (ADR-0022). */
+  toPerform: string | null;
   /** The place you are going into, are in, or are coming out of. The street is only drawn on the way. */
   visiting: { id: string; stage: 'in' | 'inside' | 'out' } | null;
   mapOpen: boolean;
@@ -80,6 +82,7 @@ export const useGame = create<GameState>((set, get) => ({
   purse: EMPTY,
   battle: null,
   busking: null,
+  toPerform: null,
   visiting: null,
   mapOpen: false,
   paused: false,
@@ -99,7 +102,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ wireless });
     saveWireless(wireless);
   },
-  setTarget: (target, asked = null) => set({ target, asked }),
+  // Somewhere new to go is not the performing spot you were on your way to.
+  setTarget: (target, asked = null) => set({ target, asked, ...(target && { toPerform: null }) }),
   setNearby: (nearbyEncounter) => {
     set({ nearbyEncounter });
     if (!nearbyEncounter) return;
@@ -113,11 +117,11 @@ export const useGame = create<GameState>((set, get) => ({
     if (!won.has(id) || score > (best[id] ?? 0)) set({ won: new Set([...won, id]), best: { ...best, [id]: Math.max(score, best[id] ?? 0) } });
   },
   setBattle: (battle) => {
-    set({ battle, target: null, asked: null, ...(battle && { mapOpen: false }) });
+    set({ battle, target: null, asked: null, ...(battle && { mapOpen: false, toPerform: null }) });
   },
-  setBusking: (id) => set({ busking: id ? { id, on: false } : null, target: null, asked: null, mapOpen: false }),
+  setBusking: (id) => set({ busking: id ? { id, on: false } : null, target: null, asked: null, toPerform: null, mapOpen: false }),
   visit: (id) => {
-    if (!occupied(get())) set({ visiting: { id, stage: 'in' }, target: null, asked: null, mapOpen: false });
+    if (!occupied(get())) set({ visiting: { id, stage: 'in' }, target: null, asked: null, toPerform: null, mapOpen: false });
   },
   toggleMap: (open) => {
     const mapOpen = open ?? !get().mapOpen;
@@ -166,7 +170,7 @@ export const live = {
 /** Back to the start of a run: nobody nearby, only the given battles won and blocks seen. */
 export function resetGame({ won = [], best = {}, discovered = [], gear = PLAIN, purse = EMPTY }: { won?: Iterable<string>; best?: Record<string, number>; discovered?: Iterable<string>; gear?: Gear; purse?: Purse } = {}) {
   live.steer = null;
-  useGame.setState({ target: null, asked: null, nearbyEncounter: null, nearbyPlace: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, busking: null, visiting: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
+  useGame.setState({ target: null, asked: null, nearbyEncounter: null, nearbyPlace: null, met: new Set(), won: new Set(won), best, gear, purse, battle: null, busking: null, toPerform: null, visiting: null, mapOpen: false, paused: false, discovered: new Set(discovered), toast: null, milestones: new Set() });
 }
 
 /** Put the player at a world position (metres). The camera catches up on its own. */
