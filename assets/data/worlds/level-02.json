@@ -130,8 +130,7 @@
       "label": "Rudy",
       "position": { "block": [1, 1], "offset": [35, 16] },
       "facing": 45,
-      "radius": 5,
-      "boss": { "wins": 3 }
+      "radius": 5
     },
     {
       "id": "enc.level-02.metal",
@@ -163,8 +162,7 @@
       "label": "Dot",
       "position": { "block": [2, 2], "offset": [26.2, 16.6] },
       "facing": 45,
-      "radius": 5,
-      "boss": { "wins": 5 }
+      "radius": 5
     },
     {
       "id": "enc.level-02.kpop",
@@ -173,6 +171,36 @@
       "position": { "block": [2, 3], "offset": [52.4, 9] },
       "facing": 90,
       "radius": 5
+    },
+    {
+      "id": "enc.level-02.rook",
+      "musicianId": "musician.crew.bucket-stack",
+      "label": "Rook",
+      "position": { "block": [0, 0], "offset": [52.4, 14] },
+      "facing": 90,
+      "radius": 5,
+      "boss": { "wins": 6 },
+      "tiers": [1]
+    },
+    {
+      "id": "enc.level-02.cadence",
+      "musicianId": "musician.drumline.marching-snare",
+      "label": "Cadence",
+      "position": { "block": [1, 1], "offset": [52.4, 9] },
+      "facing": 90,
+      "radius": 5,
+      "boss": { "wins": 6 },
+      "tiers": [2]
+    },
+    {
+      "id": "enc.level-02.echo",
+      "musicianId": "musician.ai.double-bucket",
+      "label": "Echo",
+      "position": { "block": [1, 3], "offset": [52.4, 14] },
+      "facing": 90,
+      "radius": 5,
+      "boss": { "wins": 6 },
+      "tiers": [3]
     }
   ],
   "places": [
@@ -293,7 +321,7 @@
     { "kind": "planter", "position": { "block": [2, 1], "offset": [16.4, 29.3] }, "variant": 0.6 },
     { "kind": "hydrant", "position": { "block": [2, 1], "offset": [0.7, 24.5] } }
   ],
-  "tiers": [1, 2, 3, 4, 5],
+  "tiers": [1, 2, 3],
   "playerInstrument": { "kind": "snare", "color": "#2fc6b8", "color2": "#f6b91f" },
-  "nextStars": 62
+  "nextStars": 44
 }

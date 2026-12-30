@@ -40,6 +40,9 @@ battle prototype (phase 3) starts now.
 - **Wireless headphones (2026-12-25, user request).** They are 0.15 to 0.5 s late: more than `lagOf` may correct, and working out a lag from taps can't move the lane or take away the echo
   of your own drum. So here there is a calibration after all, in the pause menu, and only for those who need it. The measured delay replaces what the browser reports. The click is slow (0.8 s) so a late tap can't be
   mistaken for an early one. Your own drum goes silent, because no sound can reach the headphones in time.
+- **The band plays on (2026-12-27, user request).** The backing used to stop for every count-in and count-off and start from the top with each turn, and the slow round had none.
+  Now each stretch (one lesson at one tempo) is one unbroken loop from its count-in to its last reply, the slow round included, so a player can settle into the groove.
+  The loop's top lands on the teacher's first note, which keeps a turn and the loop on the same bar lines; the count-in plays the loop's end as a lead-in. The four count clicks still sound over it.
 - Still open: checking that on a real phone, XP, dialogue, editing beats in the studio.
 
 - **Recorded drums (2026-12-23, user request: the synth sounded digital).** Hits are now CC0 recordings in `packages/battle/src/samples`,

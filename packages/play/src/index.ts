@@ -1,5 +1,5 @@
 export { Game, type GameProps } from './Game';
-export { createPlayWorld, tierReached, PlayProvider, usePlay, type PlayWorld, type PlacedEncounter, type PlaySources } from './play-world';
+export { createPlayWorld, tierReached, tiersOf, PlayProvider, usePlay, type PlayWorld, type PlacedEncounter, type PlaySources } from './play-world';
 export { RoomView } from './places/RoomView';
 export { City } from './scene/City';
 export { Encounters } from './scene/Encounters';
@@ -18,7 +18,8 @@ export { waitFor } from './wireless';
 export { useMeasure } from './hud/useMeasure';
 export { fansOf, starCount } from './career';
 export { tipsOf } from './purse';
-export { People, type Look, type Stance } from './scene/people';
+export { People, STREET_DETAIL, BATTLE_DETAIL, PERFORM_DETAIL, NO_DETAIL, type Detail, type Look, type Stance } from './scene/people';
 export { Pets, lookOfPet, type PetLook, type PetStance } from './scene/pets';
-export { EXTRAS, lookOfExtra, armsFor, PACE } from './scene/extras';
+export { BODIES } from './scene/bodies';
+export { EXTRAS, lookOfExtra, armsFor, gait, PACE, type Arms, type Gait } from './scene/extras';
 export { KEPT_KEYS, mirrorKept } from './device-storage';

@@ -19,7 +19,7 @@ Where each figure stands on its sheet is in `tools/turnaround-sheets.ts`.
 
 Overlap per view, in the order they stand on the sheet:
 
-| | Before | Now | Triangles (limit 15,000) |
+| | Before | Now | Triangles (limit 15,000 then; see ADR-0019 for the rounder look) |
 |---|---|---|---|
 | Gallon | 84% 78% 82% 81% | 87% 87% 87% 86% | 9,145 → 8,427 |
 | Bap | 85% 82% 77% 83% | 89% 88% 87% 89% | 9,969 → 10,275 |
@@ -48,7 +48,7 @@ Gallon's front view has no beanie, Click's headband comes and goes, and Dot's si
 6. **Colour**: deeper than what we had.
 
 ## Still short of the art
-- Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture (C7: hard facets).
+- Patches, prints and shoe panels are simpler than drawn. Knit, denim and felt have no surface texture yet.
 - Ears are rounder than the tall flat ones on Deuce, Casey and Rudy. Rudy's lips are full, like Casey's.
 - The art has cooler, more directional light. That is lighting, not modelling, and would touch every scene.
 - With arms straight up, a small ball shows at the shoulder.
@@ -71,6 +71,11 @@ so Click's bag and Dot's shorts keep their look.
 - The mouth is one surface with a fixed set of facets (`parts/lips.ts`). `setFace` gives it a curve and how far it is open, and it is redrawn in place inside the merged mesh, so it costs no extra draw call.
 - The deadpan is a mild frown; the full one is kept for a wince. An open mouth loses the frown and stops short of the chin, and the upper lip lifts where the chin is close (Click).
 - `face.lips` (0.6 to 1.4) sets how full they are, `face.mouth` the resting curve.
+
+## Eyes, brows and nose (2026-12-26, ADR-0019)
+Pupils fill 80% of the eye (irises 76%), with two catchlights on the same side in both eyes. A lash line runs along the lid's edge and
+flicks out at the corner. Brows are soft arches, full by the nose and pointed at the temple. The nose has a round rosy ball at the tip and
+two round wings over a narrower bridge.
 
 ## Eyelids
 

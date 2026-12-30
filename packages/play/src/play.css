@@ -57,16 +57,16 @@
 /* Everything the pause menu covers. */
 .bb-fill { position: absolute; inset: 0; }
 .hud-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; padding-right: 10px; }
-.hud-pause { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
-.hud-pause:active { transform: scale(.9); }
-:is(.hud-pause, .hud-minimap, .hud-battle, .hud-next, .bb-quiet, .pause-views button):focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
+:is(.hud-pause, .hud-view) { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
+:is(.hud-pause, .hud-view, .hud-status):active { transform: scale(.9); }
+:is(.hud-pause, .hud-view, .hud-status, .hud-minimap, .hud-battle, .hud-next, .bb-quiet, .pause-views button):focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 3px; }
 .hud-chip { background: var(--pane); box-shadow: var(--chip-shadow); color: var(--cream); padding: 9px 16px 8px; border-radius: 999px; font: 400 var(--t-text)/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hud-ring { position: relative; display: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--pane); color: var(--cream); font: 400 var(--t-name)/1 var(--display); }
 .hud-ring svg { position: absolute; inset: 0; fill: none; stroke: rgba(255,241,216,.28); stroke-width: 3; }
 .hud-ring .lit { stroke: var(--bb-accent); }
 /* On a phone, either way up, the level is only the ring. By the game's own size: the studio also runs it in a phone-sized frame. */
 .hud { container-type: size; }
-@container (max-width: 560px) or (max-height: 480px) { .hud-chips .hud-level { display: none; } .hud-ring { display: grid; } }
+@container (max-width: 560px) or (max-height: 480px) { .hud-status .hud-level { display: none; } .hud-ring { display: grid; } }
 .hud-chip small { display: block; margin-top: 1px; font: 600 var(--t-note)/1.2 var(--quiet); opacity: 0.9; }
 .hud-minimap { flex: none; padding: 0; border: 3px solid #2b231d; border-radius: 50%; overflow: hidden; background: #211a15; box-shadow: 0 0 0 1px rgba(255,241,216,.3); cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; }
 .hud-minimap:active { transform: scale(.94); }
@@ -81,10 +81,15 @@
 /* The bottom edge, from the top down: who is in front of you, then the dock. */
 .hud-low { position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); display: grid; gap: 14px; pointer-events: none; }
 .hud-low > * { pointer-events: auto; }
-.hud-prompt { justify-self: center; display: flex; align-items: center; justify-content: center; gap: 16px; box-sizing: border-box; min-height: 64px; max-width: min(460px, 100%); padding: 10px 10px 10px 20px; border-radius: 32px; background: var(--plate); box-shadow: var(--plate-shadow); color: var(--cream); animation: battle-up .3s ease-out; }
+.hud-prompt { justify-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; box-sizing: border-box; min-height: 64px; max-width: min(460px, 100%); padding: 10px 10px 10px 20px; border-radius: 32px; background: var(--plate); box-shadow: var(--plate-shadow); color: var(--cream); animation: battle-up .3s ease-out; }
 .hud-prompt.locked { min-height: 0; }
 .hud-prompt:not(:has(button)) { padding: 14px 20px; }
-.hud-prompt p { margin: 0; font-size: var(--t-text); line-height: 1.35; text-wrap: balance; }
+.hud-prompt p { flex: 1 1 6em; min-width: 0; margin: 0; font-size: var(--t-text); line-height: 1.35; text-wrap: balance; }
+/* A name and its stars never part. On a narrow phone the buttons go under the words instead of off the edge. */
+.hud-who { white-space: nowrap; }
+.hud-prompt-actions { display: flex; align-items: center; gap: 8px; }
+.hud-prompt:has(.hud-prompt-actions) p { text-align: left; }
+.hud-prompt:has(button) p { padding-block: 2px; }
 .hud-prompt strong { font: 400 var(--t-button)/1 var(--display); letter-spacing: .04em; }
 .hud-battle, .hud-next { flex: none; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--main); color: var(--main-ink); font: 400 var(--t-button)/1.15 var(--display); letter-spacing: .05em; cursor: pointer; touch-action: manipulation; transition: transform .1s ease-out; }
 :is(.hud-battle, .hud-next):active { transform: scale(.96); }
@@ -116,8 +121,9 @@
 .battle-rounds .now { background: #fff; color: var(--bb-ink); box-shadow: none; }
 .battle-rounds .won { background: #1f7a5c; }
 .battle-rounds .lost { background: #a92c38; }
-.battle-say { position: absolute; top: var(--top); left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
-.battle-say p { margin: 0; border-radius: 999px; white-space: nowrap; animation: battle-down .22s ease-out; }
+.battle-say { position: absolute; top: var(--top); left: 0; right: 0; box-sizing: border-box; padding-inline: var(--left) var(--right); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
+/* Bubbles may take a second line rather than run off a small screen; balanced, so the lines come out even. */
+.battle-say p { box-sizing: border-box; max-width: min(100%, 26em); margin: 0; border-radius: 26px; text-wrap: balance; animation: battle-down .22s ease-out; }
 .battle-call { padding: 11px 22px 10px; background: var(--plate); box-shadow: var(--chip-shadow); font: 400 var(--t-name)/1.25 var(--display); text-align: center; }
 .battle-hint { padding: 6px 14px; background: var(--well); box-shadow: var(--well-edge); font-weight: 600; font-size: var(--t-text); line-height: 1.2; }
 @media (max-width: 480px) { .battle-rounds { gap: 3px; padding: 6px; } .battle-rounds li { min-width: 26px; height: 28px; padding: 0 5px; box-sizing: border-box; font-size: var(--t-note); } }
@@ -125,6 +131,11 @@
 @media (max-width: 760px) { .battle-say { top: calc(var(--top) + 58px); flex-direction: column; } }
 .battle-call.reply { background: var(--bb-accent); box-shadow: none; color: var(--bb-ink); }
 .battle-call span { display: inline-block; min-width: 1ch; }
+/* The count-in: the lesson's name is the title; what kind of round it is reads as plain words under it, with the beat. */
+.battle-call.count { display: grid; justify-items: center; gap: 1px; padding: 10px 24px 9px; }
+.battle-call.count strong { font: 400 var(--t-name)/1.15 var(--display); letter-spacing: .04em; }
+.battle-call.count small { display: flex; align-items: baseline; gap: 7px; font: 600 var(--t-text)/1.3 var(--quiet); letter-spacing: 0; }
+.battle-call.count small span { font: 400 var(--t-name)/1 var(--display); color: var(--bb-accent); }
 /* The count-off is read from the corner of an eye, on the way to the drums. */
 .battle-call.ready { font-size: var(--t-title); }
 .battle-call.ready span { margin-left: 6px; color: var(--bb-accent); font-size: var(--t-big); line-height: 1; vertical-align: -3px; }
@@ -256,17 +267,62 @@
 .bb-big:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
 
 .pause { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--top) var(--right) var(--bottom) var(--left); box-sizing: border-box; overflow: auto; background: rgba(24,17,12,.5); color: var(--cream); animation: hud-in .16s ease-out; }
-.pause-card { box-sizing: border-box; width: min(340px, 100%); padding: 28px 20px 20px; border-radius: 30px; background: var(--plate); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--plate-shadow); text-align: center; animation: pause-in .26s cubic-bezier(.2,1.3,.4,1); }
-@keyframes pause-in { from { transform: scale(.9); } }
-.pause-card h2 { margin: 0; }
-.pause-card p { margin: 12px 0 18px; font-size: var(--t-text); line-height: 1.45; }
-.pause-card .bb-big + .bb-big { margin-top: 2px; }
+.pause-card { box-sizing: border-box; width: min(360px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 20px 16px 14px; border-radius: 30px; background: var(--plate); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost); box-shadow: var(--plate-shadow); text-align: center; animation: pause-in .26s cubic-bezier(.2,1.3,.4,1); }
+@keyframes pause-in { from { transform: translateY(14px); opacity: 0; } }
+/* Taller than the screen, the whole card scrolls: nothing in it is squeezed. */
+.pause-card > * { flex: none; }
+.pause-head h2 { margin: 0; }
+.pause-head p { margin: 4px 0 0; font-size: var(--t-text); line-height: 1.3; opacity: .78; }
+/* You, first (ADR-0025): a picture on the light window, your name in the wordmark's letters, and the next reward. */
+.pause-me { display: grid; gap: 10px; padding: 12px; border-radius: 22px; background: var(--well); box-shadow: var(--well-edge); text-align: left; }
+.pause-id { display: flex; align-items: center; gap: 14px; }
+.pause-face { flex: none; }
+.pause-face canvas { display: block; width: 80px; height: 80px; border-radius: 18px; background: var(--window); }
+.pause-who { min-width: 0; display: grid; gap: 2px; }
+.pause-who b { overflow: hidden; font: 400 var(--t-name)/1.15 var(--display); letter-spacing: .04em; text-overflow: ellipsis; white-space: nowrap; }
+.pause-who > span { font: 600 var(--t-note)/1.25 var(--quiet); opacity: .78; }
+.pause-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font: 700 var(--t-text)/1 var(--quiet); font-variant-numeric: tabular-nums; }
+.pause-stats li { display: flex; align-items: center; gap: 5px; }
+.pause-stats svg { width: 18px; height: 18px; }
+.pause-next { display: grid; gap: 7px; font-size: var(--t-note); line-height: 1.3; }
+.pause-next b { font-weight: 700; }
+.pause-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255,241,216,.12); }
+.pause-bar i { display: block; width: calc(var(--p) * 100%); min-width: 8px; height: 100%; border-radius: inherit; background: var(--bb-accent); }
+.pause-dress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pause-dress button { display: flex; align-items: center; gap: 9px; min-height: 56px; padding: 6px 10px 6px 6px; border: 0; border-radius: 16px; background: rgba(255,241,216,.1); box-shadow: var(--plate-edge); color: var(--cream); font: 700 var(--t-note)/1.2 var(--quiet); text-align: left; cursor: pointer; touch-action: manipulation; transition: transform .1s ease-out, background-color .15s; }
+.pause-dress button:active { transform: scale(.97); background: rgba(255,241,216,.16); }
+.pause-dress canvas { flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--window); }
+.pause-dress small { display: block; margin-top: 2px; font-weight: 600; opacity: .7; }
+.pause-later { margin: 0; font-size: var(--t-note); line-height: 1.35; opacity: .78; }
 /* How you look at the street: one of three. */
-.pause-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 14px 0 6px; padding: 4px; border-radius: 20px; background: var(--well); }
-.pause-views button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 62px; padding: 6px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
+.pause-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 20px; background: var(--well); }
+.pause-views button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; padding: 5px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
 .pause-views [aria-pressed=true] { background: rgba(255,241,216,.14); color: var(--bb-accent); }
-.pause-card small { display: block; margin-top: 14px; font-size: var(--t-text); line-height: 1.35; }
-@media (max-height: 480px) { .pause-card { width: min(560px, 100%); } .pause-card { display: flex; flex-wrap: wrap; justify-content: center; padding: 12px 20px 10px; } .pause-card :is(h2, p, small, .pause-views) { width: 100%; } .pause-card :is(.pause-views, small) { order: 1; } .pause-card small { margin-top: 4px; } .pause-card p { margin: 6px 0 10px; } .pause-views { margin: 4px 3px; } .pause-views button { display: flex; justify-content: center; align-items: center; min-height: 44px; } .pause-card .bb-big { width: calc(50% - 6px); min-height: 44px; margin: 0 3px 3px !important; } }
+/* The two settings side by side, as quiet as the views. */
+.pause-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 20px; background: var(--well); }
+.pause-settings button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 4px 6px; border: 0; border-radius: 16px; background: none; color: inherit; font: 600 var(--t-note)/1.2 var(--quiet); cursor: pointer; touch-action: manipulation; }
+.pause-settings button:active { background: rgba(255,241,216,.1); }
+.pause-settings [aria-pressed=false] { opacity: .62; }
+.pause-settings svg { flex: none; width: 20px; height: 20px; }
+.pause-go { display: grid; gap: 2px; }
+.pause-go .bb-big.primary { margin-bottom: 2px; }
+.pause-go small { display: block; margin-top: 6px; font-size: var(--t-note); line-height: 1.35; opacity: .78; }
+:is(.pause-dress, .pause-settings) button:focus-visible { outline: 3px solid var(--bb-accent); outline-offset: 2px; }
+/* Short screens, a phone on its side: you on the left, the rest on the right. */
+@media (max-height: 480px) {
+  .pause-card { width: min(720px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; gap: 8px 16px; padding: 14px 16px 12px; }
+  .pause-head { grid-column: 1; grid-row: 1; display: flex; align-items: baseline; gap: 10px; text-align: left; }
+  .pause-head p { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+  .pause-me { grid-column: 1; grid-row: 2 / span 2; gap: 10px; padding: 10px; }
+  .pause-face canvas { width: 72px; height: 72px; }
+  .pause-dress button { min-height: 52px; }
+  .pause-dress canvas { width: 40px; height: 40px; }
+  :is(.pause-views, .pause-settings, .pause-go) { grid-column: 2; }
+  .pause-views button { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 46px; }
+  .pause-settings button { min-height: 44px; }
+  .pause-go .bb-big { min-height: 44px; }
+  .pause-go small { margin-top: 2px; }
+}
 @media (prefers-reduced-motion: reduce) { .pause, .pause-card { animation: none; } }
 
 .phones-pad { display: grid; place-content: center; width: 132px; aspect-ratio: 1; margin: 0 auto; padding: 0; border: 7px solid color-mix(in srgb, var(--main), #1c140e 32%); border-radius: 50%; background: var(--main); color: var(--main-ink); font: 400 var(--t-title)/1.1 var(--display); letter-spacing: .04em; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -292,10 +348,10 @@
 .fans .gain { padding: 1px 9px; border-radius: 999px; background: #1f7a5c; color: var(--cream); font: 400 var(--t-text)/1.4 var(--display); }
 .fans-bar { height: 12px; margin: 7px 0; padding: 3px; border-radius: 999px; background: var(--well); box-shadow: var(--well-edge); overflow: hidden; }
 .fans-bar i { display: block; height: 100%; border-radius: 999px; background: #fff; transform-origin: 0 50%; }
-.prize { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--bb-accent); color: var(--bb-ink); text-align: left; }
+.prize { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 10px; padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--bb-accent); color: var(--bb-ink); text-align: left; }
 .prize b { font: 400 var(--t-button)/1.15 var(--display); }
-.battle-card .prize p { margin: 0; line-height: 1.3; }
-.prize button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--well); color: var(--cream); font: 600 var(--t-text)/1 var(--quiet); }
+.battle-card .prize p { flex: 1 1 11em; margin: 0; line-height: 1.3; }
+.prize button { flex: none; margin-left: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--well); color: var(--cream); font: 600 var(--t-text)/1 var(--quiet); }
 .prize button:disabled { background: none; color: inherit; cursor: default; }
 .battle-card { max-height: calc(100% - 90px); overflow-y: auto; }
 .battle-songs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-top: 10px; }
@@ -304,9 +360,15 @@
 .battle-songs .stars { display: flex; justify-content: center; }
 .battle-songs [aria-pressed=true] { box-shadow: 0 0 0 3px var(--bb-accent); }
 .battle-songs button:disabled { opacity: .55; cursor: default; }
-.hud-chips { display: grid; justify-items: start; gap: 6px; min-width: 0; }
-.hud-chips .hud-chip { box-sizing: border-box; max-width: 100%; }
-.hud-fans { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 10px; }
+/* The level is a button: fans and tips wait behind it, their count on a badge at its corner. */
+.hud-status-wrap { position: relative; flex: 0 1 auto; min-width: 0; }
+.hud-status { position: relative; display: flex; max-width: 100%; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; transition: transform .12s ease-out; -webkit-tap-highlight-color: transparent; }
+.hud-status .hud-chip { display: block; box-sizing: border-box; max-width: 100%; min-height: 48px; text-align: left; }
+.hud-badge { position: absolute; top: -5px; right: -7px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: var(--bb-accent); color: var(--bb-ink); box-shadow: 0 0 0 2px var(--pane), 0 1px 3px rgba(0,0,0,.35); font: 700 .75rem/22px var(--quiet); font-variant-numeric: tabular-nums; text-align: center; animation: badge-pop .4s ease-out; pointer-events: none; }
+@keyframes badge-pop { 40% { transform: scale(1.3); } }
+.hud-fans { position: absolute; top: calc(100% + 8px); left: 0; z-index: 1; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px 7px 11px; overflow: visible; animation: fans-in .18s ease-out; font-variant-numeric: tabular-nums; }
+@keyframes fans-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .hud-badge, .hud-fans { animation: none; } }
 .hud-fans svg { width: 18px; height: 18px; }
 .hud-fans svg:nth-of-type(2) { margin-left: 6px; }
 @media (max-height: 480px) { .battle-card { width: min(620px, calc(100% - 24px)); padding: 12px 18px 14px; } .battle-card h2:has(+ .stars.pop) { display: inline-block; } .battle-card > .stars.pop { font-size: var(--t-title); margin: 0 0 0 14px; } .prize { margin-top: 6px; padding-block: 4px; } .fans { margin-top: 4px; } .battle-actions { margin-top: 10px; } }
@@ -319,13 +381,10 @@
  */
 @container game (orientation: portrait) and (min-width: 560px) and (min-height: 800px) {
   .pause { place-items: end center; }
-  .pause-card { width: min(560px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 18px 20px 14px; }
-  .pause-card :is(h2, p, small, .pause-views) { width: 100%; }
-  .pause-card :is(.pause-views, small) { order: 1; }
-  .pause-card p { margin: 4px 0 8px; }
-  .pause-card .bb-big { width: calc(50% - 4px); min-height: 54px; margin: 0 !important; }
-  .pause-views { margin: 8px 0 0; }
-  .pause-card small { margin-top: 4px; }
+  .pause-card { width: min(640px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; gap: 10px 18px; padding: 18px 20px 16px; }
+  .pause-head { grid-column: 1 / -1; }
+  .pause-me { grid-column: 1; grid-row: 2 / span 2; }
+  :is(.pause-views, .pause-settings, .pause-go) { grid-column: 2; }
   .battle-card { width: min(560px, calc(100% - 32px)); max-height: calc(50cqh - var(--bottom) - 8px); }
 }
 @container game (orientation: landscape) and (min-width: 800px) and (min-height: 481px) {
@@ -476,3 +535,14 @@
 }
 .hud-legend .to-battle { background: #ff7a1a; }
 .hud-legend .to-busk { background: var(--bb-accent); }
+
+/*
+ * Type that fits every screen (2026-12-27, user request). Titles, names and buttons in Bucket Cut keep to one line where they can:
+ * on the narrowest phones the display sizes step down a notch, and with room to spare (iPad, a computer) they step up one.
+ * Running text wraps evenly and never leaves a word on its own; buttons that must wrap split in half rather than drop one word.
+ */
+@container game (max-width: 359px) { .bb-game > * { --t-name: 1.125rem; --t-title: 1.375rem; --t-big: 1.875rem; } }
+@container game (min-width: 1024px) and (min-height: 700px) { .bb-game > * { --t-name: 1.375rem; --t-title: 1.875rem; --t-big: 2.625rem; } }
+:where(.bb-game, .curtain) :where(p, small, li) { text-wrap: pretty; }
+:where(.bb-game, .curtain) :where(h1, h2, h3, button) { text-wrap: balance; }
+.radio-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

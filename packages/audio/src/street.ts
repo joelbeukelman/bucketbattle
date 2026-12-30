@@ -1,6 +1,6 @@
-import { createKit, type DrumKit } from '@bb/battle';
+import { createFoley, createKit, loadBand, playNote, type DrumKit, type FoleyPlayer } from '@bb/battle';
 import type { InstrumentKind, StopSound } from '@bb/schema';
-import { hitsBetween, type Groove } from './groove';
+import { hitsBetween, notesBetween, type Groove } from './groove';
 import { Radio } from './radio';
 import { landing, takeoff, TAKES } from './wings';
 
@@ -126,6 +126,8 @@ export class StreetAudio {
   private drums!: DrumKit;
   /** Yours, at full strength next to the band. */
   private yours!: DrumKit;
+  /** Recorded footsteps (samples/README.md). */
+  private foley: FoleyPlayer | null = null;
   private radio: Radio | null = null;
   private songs: readonly string[] = [];
   private radioHeld = false;
@@ -138,7 +140,12 @@ export class StreetAudio {
   /** Who is playing nearby; null = nobody. */
   setBand(groove: Groove | null, drum: InstrumentKind = 'bucket-stack') {
     this.playing = groove && { groove, drum };
-    if (groove && this.ctx) void this.drums.load(drum);
+    if (groove && this.ctx) this.load(groove, drum);
+  }
+  /** Their drum, and the players of their band if they have one. */
+  private load(groove: Groove, drum: InstrumentKind) {
+    void this.drums.load(drum);
+    if (groove.notes?.length) void loadBand(this.ctx!, [...new Set(groove.notes.map((n) => n.voice))]);
   }
 
   /** The songs of the station you're tuned to, as URLs; none is off. */
@@ -200,7 +207,9 @@ export class StreetAudio {
     this.loopGain.connect(this.master);
     this.drums = createKit(ctx, this.bandGain);
     this.yours = createKit(ctx, this.master);
-    if (this.playing) void this.drums.load(this.playing.drum);
+    this.foley = createFoley(ctx, this.master);
+    void this.foley.load('step-hard').then(() => this.foley?.load('step-soft'));
+    if (this.playing) this.load(this.playing.groove, this.playing.drum);
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -281,7 +290,10 @@ export class StreetAudio {
     const from = Math.max(this.scheduledTo, now);
     const to = now + LOOKAHEAD;
     if (to <= from) return;
-    if (this.level > 0.01 && this.playing) for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
+    if (this.level > 0.01 && this.playing) {
+      for (const { time, hit } of hitsBetween(this.playing.groove, from, to)) this.drums.hit(this.playing.drum, hit.pad, Math.max(ctx.currentTime, time - this.offset), hit.loudness);
+      for (const { time, length, note } of notesBetween(this.playing.groove, from, to)) playNote(ctx, this.bandGain, note.voice, note.midi, Math.max(ctx.currentTime, time - this.offset), length);
+    }
     if (this.loop && this.loopLevel > 0.01)
       for (let n = Math.ceil(from / this.loop.step - 1e-6); n * this.loop.step < to; n++) {
         // The first beat of the bar leans a little.
@@ -341,10 +353,15 @@ export class StreetAudio {
   tune(drum: InstrumentKind) {
     if (this.ctx) void this.yours.load(drum);
   }
-  footstep() {
+  /** One step, on `ground` that is hard (pavement, road, courts) or soft (grass, sand). */
+  footstep(ground: 'hard' | 'soft' = 'hard') {
     const t = this.ready();
-    // Under the radio, but there. No two steps alike.
-    if (t !== null) this.burst(this.master, t, 380 * (0.9 + Math.random() * 0.2), 0.9, 0.45 * (0.85 + Math.random() * 0.3), 0.06);
+    if (t === null) return;
+    // Under the radio, but there. No two steps alike: another take, a little louder or softer, a slightly bigger or smaller foot.
+    const loud = 0.85 + Math.random() * 0.3;
+    if (this.foley?.play(ground === 'soft' ? 'step-soft' : 'step-hard', t, (ground === 'soft' ? 0.2 : 0.17) * loud, 0.94 + Math.random() * 0.12)) return;
+    // Until the recordings are in.
+    this.burst(this.master, t, 380 * (0.9 + Math.random() * 0.2), 0.9, 0.45 * loud, 0.06);
   }
   tap() {
     const t = this.ready();

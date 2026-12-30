@@ -25,7 +25,7 @@ export function dress(def: CharacterDef, d: Dims, rig: Rig, put: Put) {
   const cloth = (c: string) => mat(c, 'cloth');
   const cut = (rows: Cut, n = 2.7): Ring[] => rows.map(([v, rx, rz, z]) => ({ y: hipY + d.torsoLen * v, rx: H * rx * wide, rz: H * rz, z: H * (z ?? 0), n: v > 1 ? 2.2 : n }));
   /** Cloth is never one flat colour: each facet is a hair lighter or darker. */
-  const weave = (c: string, seed = 4): LoftOpts['paint'] => ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.024);
+  const weave = (c: string, seed = 4): LoftOpts['paint'] => ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.0072);
   /** Broad folds: columns break at different heights. */
   const fold = (amount: number): LoftOpts['shape'] => (p, _a, row, col) => void (row > 0 && row < 4 && (p.y += (noise(col % 14, row, 5) - 0.5) * H * amount));
   const shell = (rings: Ring[], c: string, o: LoftOpts = {}) => put('Spine2', loft(rings, { segments: 12, jitter: 0.04, seed: 6, capTop: false, shape: fold(0.03), paint: weave(c), ...o }), cloth(c), yoke(d));
@@ -171,7 +171,7 @@ function collarHood(d: Dims, put: Put, color: string) {
         if (row > 0 && row < 5) p.z -= Math.max(0, Math.cos(a) - 0.9) * H * 0.12;
         if (row > 0 && row < 4) p.z -= back ** 1.5 * H * [0, 0.022, 0.016, 0.004][row]!;
       },
-      paint: ({ row, col }) => (row >= 4 ? mix(color, '#04100e', 0.55) : shade(color, (noise(row, col, 8) - 0.5) * 0.03 + (row === 3 ? 0.02 : 0))),
+      paint: ({ row, col }) => (row >= 4 ? mix(color, '#04100e', 0.55) : shade(color, (noise(row, col, 8) - 0.5) * 0.009 + (row === 3 ? 0.02 : 0))),
     }),
     mat(color, 'cloth'),
   );
@@ -192,7 +192,7 @@ function baseballTee(def: CharacterDef, d: Dims, rig: Rig, put: Put, { cut, shel
   const a = d.armR / H;
   d.torso = cut([[0.11, 0.0785, 0.068], [0.3, 0.0745, 0.0635], [0.6, 0.0655, 0.055], [0.85, 0.058, 0.0465], [0.96, 0.048, 0.038], [1.02, 0.034, 0.031], [1.06, 0.025, 0.025]]);
   // The seam climbs from the armpit to the collar.
-  shell(d.torso, t.color, { paint: ({ v, a: r, row, col }) => shade(v > 0.62 && Math.abs(Math.sin(r)) > 1.45 - v * 0.75 ? c2 : t.color, (noise(row, col, 4) - 0.5) * 0.024) });
+  shell(d.torso, t.color, { paint: ({ v, a: r, row, col }) => shade(v > 0.62 && Math.abs(Math.sin(r)) > 1.45 - v * 0.75 ? c2 : t.color, (noise(row, col, 4) - 0.5) * 0.0072) });
   shell(cut([[0.085, 0.077, 0.0665], [0.095, 0.081, 0.0705], [0.185, 0.0805, 0.0695], [0.195, 0.077, 0.066]]), shade(t.color, 0.012), { shape: undefined });
   const collar = torus(H * 0.0255, H * 0.0055, { radial: 4, tubular: 12 });
   collar.rotateX(Math.PI / 2 - 0.16);
@@ -331,7 +331,7 @@ export function hat(def: CharacterDef, d: Dims, rig: Rig) {
       p.y += H * (0.026 * x * x * Math.abs(x) - 0.036 * z * z + 0.012 * z);
     };
     const flat = (r: number, dy: number): Ring => ({ y: base + H * dy, rx: R * r, rz: R * r, z: mid, n: 2 });
-    add(head, loft([flat(0.3, -0.004), flat(0.65, -0.004), flat(0.985, -0.003), flat(1, 0.002), flat(0.65, 0.004), flat(0.3, 0.005)], { segments: 22, shape: curl, paint: ({ row, col }) => shade(color, row < 2 ? -0.1 : row === 2 ? 0.05 : (noise(col, row) - 0.5) * 0.02) }), cloth);
+    add(head, loft([flat(0.3, -0.004), flat(0.65, -0.004), flat(0.985, -0.003), flat(1, 0.002), flat(0.65, 0.004), flat(0.3, 0.005)], { segments: 22, shape: curl, paint: ({ row, col }) => shade(color, row < 2 ? -0.1 : row === 2 ? 0.05 : (noise(col, row) - 0.5) * 0.006) }), cloth);
     const [cx, cz] = [H * 0.0625 * def.body.headScale, H * 0.092 * def.body.headScale];
     const c = (dy: number, k: number, n = 2.6): Ring => ({ y: base + H * dy, rx: cx * k, rz: cz * k, z: mid, n });
     add(head, loft([c(-0.012, 1), c(0.018, 0.99), c(0.074, 0.9, 2.8), c(0.092, 0.74, 2.8), c(0.078, 0.14)], {
@@ -343,7 +343,7 @@ export function hat(def: CharacterDef, d: Dims, rig: Rig) {
         if (row >= 1 && row < 4 && Math.abs(a) < 0.3) p.z -= H * 0.004;
         if (row < 2) p.y += H * (0.012 * f - 0.02 * f * f);
       },
-      paint: ({ row, col }) => shade(color, row === 3 ? -0.07 : (noise(col, 5) - 0.5) * 0.045),
+      paint: ({ row, col }) => shade(color, row === 3 ? -0.07 : (noise(col, 5) - 0.5) * 0.0135),
     }), cloth);
     return;
   }
@@ -579,7 +579,7 @@ function dayPack(d: Dims, rig: Rig, color: string, accent: string) {
   const cloth = mat(color, 'cloth');
   /** [up, half width, front, back], both measured behind the body. */
   const bag = (rows: [v: number, rx: number, near: number, far: number][], c: string, x = 0, seed = 2) =>
-    add(rig.Spine2, loft(rows.map(([v, rx, near, far]) => ({ y: tall * v, rx: H * rx, rz: (H * (far - near)) / 2, z: front - (H * (far + near)) / 2, n: 3 })), { segments: 12, jitter: 0.03, seed, paint: ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.022) }), cloth, [x, y0, 0]);
+    add(rig.Spine2, loft(rows.map(([v, rx, near, far]) => ({ y: tall * v, rx: H * rx, rz: (H * (far - near)) / 2, z: front - (H * (far + near)) / 2, n: 3 })), { segments: 12, jitter: 0.03, seed, paint: ({ row, col }) => shade(c, (noise(row, col, seed) - 0.5) * 0.0066) }), cloth, [x, y0, 0]);
   bag([[0, 0.078, 0.008, 0.09], [0.04, 0.09, 0, 0.102], [0.4, 0.0915, -0.004, 0.105], [0.7, 0.085, -0.014, 0.098], [0.86, 0.073, -0.02, 0.087], [0.96, 0.052, -0.016, 0.072], [1, 0.03, -0.006, 0.054]], color);
   bag([[0.03, 0.06, 0.08, 0.13], [0.06, 0.07, 0.08, 0.146], [0.36, 0.071, 0.08, 0.143], [0.47, 0.058, 0.08, 0.127], [0.53, 0.034, 0.08, 0.11]], shade(color, 0.012), 0, 5);
   for (const sx of [1, -1]) {
@@ -607,7 +607,7 @@ function backpack(d: Dims, rig: Rig, color: string, accent: string) {
   const [w, dp] = [H * 0.093, H * 0.058];
   const z = back - dp * 0.72;
   const bag = (rows: [v: number, rx: number, rz: number, dz?: number][], c: string) =>
-    loft(rows.map(([v, rx, rz, dz]) => ({ y: tall * v, rx: w * rx, rz: dp * rz, z: dp * (dz ?? 0), n: 3.4 })), { segments: 12, jitter: 0.03, paint: ({ row, col }) => shade(c, (noise(row, col, 2) - 0.5) * 0.02) });
+    loft(rows.map(([v, rx, rz, dz]) => ({ y: tall * v, rx: w * rx, rz: dp * rz, z: dp * (dz ?? 0), n: 3.4 })), { segments: 12, jitter: 0.03, paint: ({ row, col }) => shade(c, (noise(row, col, 2) - 0.5) * 0.006) });
   const at: [number, number, number] = [0, chestLocal(d, y0), z];
   const cloth = mat(color, 'cloth');
   add(rig.Spine2, bag([[0, 0.86, 0.8], [0.06, 1, 0.98], [0.45, 1, 1], [0.8, 0.92, 0.86], [0.92, 0.7, 0.6]], color), cloth, at);

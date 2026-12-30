@@ -10,12 +10,15 @@
     { id: 'click', name: 'Click', style: 'K-pop practice pad', kit: 'pad', beat: 'H-H-LH-H' },
   ];
   const HAS_VIDEO = new Set(CAST.map((c) => c.id));
+  const V = '?v=2'; // bump when the videos, posters or faces are re-recorded: they are cached for a week
   const BPM = 92, STEP = 60 / BPM / 2, BAR = STEP * 8, CYCLE = BAR * 2, WINDOW = 0.13;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), sharp = $('sharp'), soft = $('soft'), ctx = soft.getContext('2d');
   const lens = $('lens'), row = $('cast-row');
   const [theirs, yours] = document.querySelectorAll('.bar');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Phones and short windows get no lens (landing.css): no beat lane to play on and no soft-focus canvas to paint.
+  const small = matchMedia('(max-width: 900px), (max-height: 560px)');
   let who = CAST.findIndex((c) => c.id === 'casey'), start = performance.now() / 1000, chosen = false;
 
   // ---------- Sound: off until the visitor asks for it ----------
@@ -87,6 +90,7 @@
     if (note && Math.abs(at - i) * STEP <= WINDOW && note.classList.contains(pad)) note.classList.add('got');
   }
   stage.addEventListener('pointerdown', (e) => {
+    if (small.matches) return;
     if (e.target.closest('a, button, dialog, .call, nav')) return;
     if (e.clientY < innerHeight * .45) return;
     hit(e.clientX < innerWidth / 2 ? 'low' : 'high');
@@ -100,21 +104,25 @@
 
   // ---------- The scene: one video, drawn small into a canvas for the soft focus outside the lens ----------
   let still = null;
+  let painting = false;
   function paintSoft() {
+    if (small.matches) { painting = false; return; }
+    painting = true;
     const src = !sharp.paused && sharp.readyState >= 2 ? sharp : still;
     if (src && (src.complete !== false)) { try { ctx.drawImage(src, 0, 0, soft.width, soft.height); } catch {} }
-    if (!reduce || !sharp.paused) requestAnimationFrame(paintSoft);
+    if (!reduce || !sharp.paused) requestAnimationFrame(paintSoft); else painting = false;
   }
+  small.addEventListener?.('change', () => { if (!small.matches && !painting) requestAnimationFrame(paintSoft); });
   function show(i, byHand, now) {
     if (byHand) chosen = true;
     const c = CAST[i];
     if (!now) stage.classList.add('swap');
     const swap = () => {
       who = i;
-      still = new Image(); still.src = `img/pov-${c.id}.jpg`;
+      still = new Image(); still.src = `img/pov-${c.id}.jpg${V}`;
       sharp.poster = still.src;
-      if (HAS_VIDEO.has(c.id) && !reduce) { sharp.src = `video/pov-${c.id}.mp4`; sharp.play().catch(() => {}); } else { sharp.removeAttribute('src'); sharp.load(); }
-      $('name').textContent = c.name; $('style').textContent = c.style; $('cast-name').textContent = c.name;
+      if (HAS_VIDEO.has(c.id) && !reduce) { sharp.src = `video/pov-${c.id}.mp4${V}`; sharp.play().catch(() => {}); } else { sharp.removeAttribute('src'); sharp.load(); }
+      $('name').textContent = c.name; $('style').textContent = c.style;
       row.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
       draw(); if (soundOn()) setSound(true);
       start = performance.now() / 1000; lastStep = -1; lastCycle = -1;
@@ -123,12 +131,11 @@
     };
     now ? swap() : setTimeout(swap, 420);
   }
-  row.innerHTML = CAST.map((c, i) => `<li><button aria-pressed="false" aria-label="${c.name}, ${c.style}"><img src="img/face-${c.id}.jpg" alt=""></button></li>`).join('');
+  row.innerHTML = CAST.map((c, i) => `<li><button aria-pressed="false" aria-label="${c.name}, ${c.style}"><img src="img/face-${c.id}.jpg${V}" alt=""></button></li>`).join('');
   row.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => show(i, true)));
 
   // ---------- Dialog ----------
   document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => $(b.dataset.open).showModal()));
-  document.querySelector('a[href="#cast"]').addEventListener('click', (e) => { e.preventDefault(); row.querySelector('[aria-pressed=true]').focus(); });
 
   show(who, false, true);
   requestAnimationFrame(paintSoft);

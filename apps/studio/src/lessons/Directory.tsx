@@ -10,7 +10,7 @@ import { usePlayback } from './usePlayback';
 
 /** Every strip shows two bars, so the patterns line up under each other. */
 const BEATS = 8;
-export const tierName = (tier: number) => (tier ? `Tier ${tier}` : 'Corner');
+export const tierName = (tier: number) => (tier ? `Season ${tier}` : 'Corner');
 export const teacherOf = (id: string) => characterFiles.find((c) => c.id === id)!;
 
 type Group = { key: string; title: string; kind: string; about: string; image?: string; lessons: LessonDef[] };
@@ -46,7 +46,7 @@ export function Directory({ characterId }: { characterId?: string }) {
     if (head.current) head.current.style.left = `${((Math.max(0, t) % loop.current) / loop.current) * 100}%`;
   });
   const trackOf = (l: LessonDef, withClick: boolean, withBand: boolean) => {
-    const track = loopTrack(l, BEATS, withClick, withBand ? backingFor(l.id) : undefined);
+    const track = loopTrack(l, BEATS, withClick, withBand ? backingFor(l.song) : undefined);
     loop.current = track.period!;
     return track;
   };

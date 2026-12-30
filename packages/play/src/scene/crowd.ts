@@ -8,7 +8,7 @@ import { stageSpot, type StageSpot } from '../battle/stage-layout';
 import { cityUniforms, WAKES } from './city-material';
 import { cornerOf, crowdAt, FOLLOWERS, inFront, spareSpots, wakeOf, type Corner } from './corner';
 import { type People, type Stance } from './people';
-import { armsFor, extraFor, handsFull, petFor } from './extras';
+import { armsFor, extraFor, gait, handsFull, petFor } from './extras';
 import type { Pets, PetStance } from './pets';
 import { leadOf, loungersOf, roundsOf, stepStreet, walkersOf, type Lounger, type Walker } from './street-life';
 
@@ -84,7 +84,8 @@ export function gather(play: PlayWorld) {
       const seed = corner * 31 + place * 7 + 3;
       const was = same ? before.find((f) => f.corner === corner && f.place === place) : undefined;
       const here = was?.here ?? (place < crowdAt(crowd.wake[corner]!) ? 1 : 0);
-      const look = extraFor('corner', seed);
+      // Everyone at a corner wears the same outfit for their age and hair: a crowd costs a draw for each body in it.
+      const look = extraFor('corner', seed, corner);
       const heading = Math.atan2(x - home[0], z - home[1]);
       // Every third corner has a dog in the crowd, sitting by someone with their hands free.
       const dog = place === 2 && corner % 3 === 0 && !handsFull(look.activity ?? 'watch');
@@ -105,31 +106,37 @@ function dance(s: Stance & { mood: number }, ground: number, beats: number | nul
   moveTo(s, ground, beats, cheer, t);
   // Whatever is in their hands stays there: they dance with the other arm.
   const activity = s.look.activity;
-  if (activity && handsFull(activity)) [s.armL, s.armR] = armsFor(activity, s.armL, s.armR, 0);
+  if (activity && handsFull(activity)) [s.armL, s.armR, s.elbowL, s.elbowR] = armsFor(activity, s.armL, s.armR, 0, s.elbowL);
 }
 function moveTo(s: Stance & { mood: number }, ground: number, beats: number | null, cheer: boolean, t: number) {
+  s.run = 0;
   if (cheer) {
     const hop = Math.abs(Math.sin(t * 7 + s.mood * 9));
     s.y = ground + hop * 0.22;
     s.armL = -2.6 + Math.sin(t * 11 + s.mood * 5) * 0.35;
     s.armR = -2.6 - Math.sin(t * 11 + s.mood * 5) * 0.35;
+    s.elbowL = s.elbowR = 0.25 + hop * 0.2;
     return;
   }
   if (beats === null) {
     s.y = ground;
     s.armL = Math.sin(t * 1.1 + s.mood * 6) * 0.1;
     s.armR = -s.armL;
+    s.elbowL = s.elbowR = 0.12;
     return;
   }
   const down = Math.abs(Math.sin(beats * Math.PI));
   s.y = ground + down * (0.03 + s.mood * 0.07);
   if (s.mood > 0.6) {
-    // Clapping on two and four.
-    const clap = Math.cos(beats * Math.PI) * 0.22;
-    s.armL = s.armR = -1.45 + clap;
+    // Clapping on two and four, hands meeting in front of the chest.
+    const clap = Math.cos(beats * Math.PI);
+    s.armL = s.armR = -0.62 + clap * 0.12;
+    s.elbowL = s.elbowR = 1.15 - clap * 0.12;
   } else {
-    s.armL = -0.35 + Math.sin(beats * Math.PI) * 0.4;
-    s.armR = -0.35 - Math.sin(beats * Math.PI) * 0.4;
+    // Swaying, the elbows loose, the hands keeping time.
+    s.armL = -0.2 + Math.sin(beats * Math.PI) * 0.32;
+    s.armR = -0.2 - Math.sin(beats * Math.PI) * 0.32;
+    s.elbowL = s.elbowR = 0.45 + down * 0.25;
   }
 }
 
@@ -246,8 +253,9 @@ function follow(play: PlayWorld, state: ReturnType<typeof useGame.getState>, dt:
     f.heading = turnTo(f.heading, face, Math.min(1, dt * 9));
     const ground = play.layout.blocks.some(({ outer: r }) => f.x >= r.x && f.x <= r.x + r.w && f.z >= r.z && f.z <= r.z + r.d) ? heightAt(play, f.x, f.z) : 0;
     if (speed > 0.6) {
-      const swing = Math.sin(now * 10 + i * 1.7) * Math.min(1, speed / 4);
-      Object.assign(f, { y: ground + Math.abs(swing) * 0.06, legs: swing * 0.75, armL: -swing * 0.7, armR: swing * 0.7 });
+      // Catching up at a run, or walking the last few steps.
+      const g = gait(speed > 2.2 ? 'jog' : 'watch', now, Math.min(speed, 4), i * 1.7, true, reduced);
+      Object.assign(f, { y: ground + g.bob, legs: g.legs, armL: g.arms[0], armR: g.arms[1], elbowL: g.arms[2], elbowR: g.arms[3], run: g.run });
     } else {
       f.legs = 0;
       const nearby = play.encounters.findIndex((e) => e.id === state.nearbyEncounter);

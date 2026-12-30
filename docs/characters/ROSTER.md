@@ -47,6 +47,12 @@ The youngest and smallest in the cast, on the way to school with music in their 
 - **Face**: eyes wide open and a small smile, where everyone they battle is half-lidded and deadpan.
 - **No instrument** until the bucket corner. Gender is left open (they/them).
 
+## The season bosses (ADR-0020, user pick 2026-12-27)
+First designs, made in data with no concept art yet. Each borrows the body measurements of a sculpted drummer until it has a turnaround of its own.
+- **Rook** (`23-rook`, season 1): leads a rival bucket crew and wears the crown of the corner. Maroon bomber, gold chain, gold and maroon bucket stack. Body from Gallon.
+- **Cadence** (`24-cadence`, season 2): captain of the school drumline, white and gold where Rudy wears green. Shako, medal, sash, blue marching snare. Body from Casey.
+- **Echo** (`25-echo`, season 3, the final boss): the city's machine music with a face. Pale blue-grey skin, silver buzz cut, cyan glasses, a chrome double bucket. Body from Click.
+
 ## Open
 - ~~Buckets vs. drums~~: answered. Level 1 is a **bucket street performer** on a
   corner (separate from the six kids; age and look TBD). Each later level brings a new drum

@@ -10,8 +10,13 @@ const lessons = lessonsOf(curriculum, [...RudimentDef.array().parse(read('pas-40
 const isNote = (c: Cue): c is Extract<Cue, { voice: string }> => 'voice' in c;
 
 describe('backing', () => {
-  it('covers every lesson once', () => {
-    expect(backings.map((b) => b.id).sort()).toEqual(lessons.map((l) => l.id).sort());
+  it('gives every lesson in a battle a band of its own, so no season repeats another’s songs (user, 2026-12-27)', () => {
+    for (const l of lessons.filter((x) => !x.encore)) expect(l.song, l.id).toBe(l.id);
+  });
+
+  it('gives every lesson a song, and every song a lesson that was written for it', () => {
+    expect(backings.map((b) => b.id).sort()).toEqual(lessons.filter((l) => l.song === l.id).map((l) => l.id).sort());
+    for (const l of lessons) expect(backings.some((b) => b.id === l.song), l.id).toBe(true);
   });
 
   it('reads notes, chords, holds and rests', () => {
@@ -44,27 +49,29 @@ describe('backing', () => {
 
   it('answers the drums instead of copying them', () => {
     const key = (beat: number) => beat.toFixed(3);
-    for (const b of backings) {
-      const lesson = lessons.find((l) => l.id === b.id)!;
+    // Every lesson over its own song, including the grooves that borrow one (ADR-0020).
+    for (const lesson of lessons) {
+      const b = backings.find((x) => x.id === lesson.song)!;
       const strokes = rudimentStrokes(lesson);
       // What stands out in the pattern: its accents or both hands together. Without either, every stroke does, unless they never stop.
       const both = (beat: number) => strokes.filter((s) => s.beat === beat).length > 1;
       let loud = strokes.filter((s) => s.accent || both(s.beat));
       if (!loud.length && lesson.pattern.includes('-')) loud = strokes;
       const every = rudimentBeats(lesson);
-      const hits = new Set(loud.flatMap((s) => Array.from({ length: BACKING_BEATS / every }, (_, i) => key(i * every + s.beat))));
+      const hits = new Set(loud.flatMap((s) => Array.from({ length: Math.ceil(BACKING_BEATS / every) }, (_, i) => key(i * every + s.beat))));
       const moments = [...new Set(backingNotes(b).map((n) => key(n.beat)))];
       expect(moments, `${b.id} starts on beat one`).toContain(key(0));
-      expect(moments.filter((m) => hits.has(m)).length / moments.length, b.id).toBeLessThanOrEqual(0.6);
+      expect(moments.filter((m) => hits.has(m)).length / moments.length, `${lesson.id} over ${b.id}`).toBeLessThanOrEqual(0.6);
     }
   });
 
-  it('comes in after the count, ends with the lesson, and stays out of the scoring', () => {
-    for (const b of backings) {
-      const lesson = lessons.find((l) => l.id === b.id)!;
+  it('leads in under the count, starts its loop with the teacher, ends with the lesson, and stays out of the scoring', () => {
+    for (const lesson of lessons) {
+      const b = backings.find((x) => x.id === lesson.song)!;
       const plan = planLesson(lesson, curriculum.tiers[lesson.tier]!);
       const notes = lessonTrack(plan, true, b).cues.filter(isNote);
-      expect(Math.min(...notes.map((n) => n.at))).toBeCloseTo(4 * plan.rounds[0]!.beat);
+      expect(Math.min(...notes.map((n) => n.at))).toBeGreaterThanOrEqual(0);
+      expect(notes.some((n) => Math.abs(n.at - plan.rounds[0]!.call) < 1e-6)).toBe(true);
       expect(Math.max(...notes.map((n) => n.at + n.length))).toBeLessThanOrEqual(plan.rounds.at(-1)!.end + 1e-6);
       const drums = (t: ReturnType<typeof lessonTrack>) => t.cues.filter((c) => !isNote(c));
       expect(drums(lessonTrack(plan, true, b))).toEqual(drums(lessonTrack(plan, true)));

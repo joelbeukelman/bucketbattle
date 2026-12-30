@@ -2,18 +2,25 @@ import { useEffect, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { EnvironmentDef, ExtraDef, PetDef } from '@bb/schema';
-import { armsFor, EXTRAS, lookOfExtra, lookOfPet, PACE, People, Pets, type Look, type PetStance, type Stance } from '@bb/play';
+import { gait, EXTRAS, lookOfExtra, lookOfPet, PACE, People, Pets, type Detail, type Look, type PetStance, type Stance } from '@bb/play';
 import { Room } from '../shared/Room';
 
 /** How far apart they stand, in metres. */
 const GAP = 1.1;
 /** A row for each age, then the animals. */
 const AGES: ExtraDef['age'][] = ['child', 'teen', 'adult', 'elder'];
+/** How they are drawn: the battle build, the street build the drummers have, or the simple people that stand in far off. */
+export type Build = 'hero' | 'map' | 'simple';
+const DETAIL: Record<Build, Detail> = {
+  hero: { hero: 64, heroPx: 0, map: 64, mapPx: 0, triangles: Infinity },
+  map: { hero: 0, heroPx: Infinity, map: 64, mapPx: 0, triangles: Infinity },
+  simple: { hero: 0, heroPx: Infinity, map: 0, mapPx: Infinity, triangles: 0 },
+};
 
 type Shown = { person: Stance & { look: Look; kind: ExtraDef; phase: number } } | { pet: PetStance & { phase: number } };
 
 /** Everyone in the library standing in rows, or one kind several times over in its colours. `walk`: on the spot, as they go along the street. */
-function Lineup({ kind, pet, walk }: { kind: string | null; pet: string | null; walk: boolean }) {
+function Lineup({ kind, pet, walk, build }: { kind: string | null; pet: string | null; walk: boolean; build: Build }) {
   const shown = useMemo<Shown[]>(() => {
     const person = (def: ExtraDef, seed: number, x: number, z: number): Shown => ({
       person: { x, y: 0, z, heading: 0, scale: 1, armL: 0, armR: 0, legs: 0, look: lookOfExtra(def, seed), kind: def, phase: seed * 1.7 },
@@ -36,11 +43,12 @@ function Lineup({ kind, pet, walk }: { kind: string | null; pet: string | null; 
       ...EXTRAS.pets.map((def, i) => animal(def, i, (i - (EXTRAS.pets.length - 1) / 2) * GAP * 0.8, 1.4)),
     ];
   }, [kind, pet]);
-  const people = useMemo(() => new People(64, true), []);
+  const people = useMemo(() => new People(64, true, DETAIL[build]), [build]);
   const pets = useMemo(() => new Pets(32), []);
   useEffect(() => () => (people.dispose(), pets.dispose()), [people, pets]);
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera, size }) => {
     const t = clock.elapsedTime;
+    people.view(camera, size.height);
     people.begin();
     pets.begin();
     for (const s of shown) {
@@ -48,12 +56,13 @@ function Lineup({ kind, pet, walk }: { kind: string | null; pet: string | null; 
         const p = s.person;
         const activity = p.kind.activity;
         const moving = walk && activity !== 'watch';
-        const swing = moving ? Math.sin(t * PACE[activity] * 4.4 + p.phase) : 0;
-        const idle = Math.sin(t * 1.1 + p.phase) * 0.08;
-        p.legs = activity === 'skate' ? 0 : swing * (activity === 'jog' ? 0.85 : 0.6);
+        // The same walk, run or ride as on the street (gait in extras.ts).
+        const g = gait(activity, t, PACE[activity], p.phase, moving);
+        p.legs = g.legs;
         // A skater stands on the board; the board hangs below the feet.
-        p.y = (activity === 'skate' ? 0.13 * p.look.size : 0) + Math.abs(swing) * 0.04;
-        [p.armL, p.armR] = armsFor(activity, moving ? -swing * 0.55 : idle, moving ? swing * 0.55 : -idle, swing);
+        p.y = (activity === 'skate' ? 0.13 * p.look.size : 0) + g.bob * p.look.size;
+        [p.armL, p.armR, p.elbowL, p.elbowR] = g.arms;
+        p.run = g.run;
         people.add(p);
       } else {
         const d = s.pet;
@@ -68,18 +77,18 @@ function Lineup({ kind, pet, walk }: { kind: string | null; pet: string | null; 
   });
   return (
     <>
-      <primitive object={people.mesh} dispose={null} />
+      <primitive object={people.object} dispose={null} />
       <primitive object={pets.mesh} dispose={null} />
     </>
   );
 }
 
-export function ExtrasView({ kind, pet, walk, environment }: { kind: string | null; pet: string | null; walk: boolean; environment: EnvironmentDef }) {
+export function ExtrasView({ kind, pet, walk, build, environment }: { kind: string | null; pet: string | null; walk: boolean; build: Build; environment: EnvironmentDef }) {
   const all = !kind && !pet;
   return (
     <Canvas key={all ? 'all' : 'one'} shadows dpr={[1, 2]} camera={{ fov: 30, position: all ? [0, 7, 15] : [0, 1.6, 6.5], near: 0.05, far: 200 }}>
       <Room environment={environment} />
-      <Lineup kind={kind} pet={pet} walk={walk} />
+      <Lineup kind={kind} pet={pet} walk={walk} build={build} />
       <OrbitControls target={all ? [0, 0.6, -1.6] : [0, 0.7, 0]} enablePan minDistance={0.6} maxDistance={40} makeDefault />
     </Canvas>
   );

@@ -22,32 +22,47 @@ const sources = {
 };
 
 describe('game data links up', () => {
-  it('every map plays in its own environment with its whole cast', () => {
-    for (const world of worlds) expect(createPlayWorld({ world, ...sources }).encounters).toHaveLength(world.encounters.length);
+  it('every map plays in its own environment, with everyone who is in town by its last season', () => {
+    for (const world of worlds) expect(createPlayWorld({ world, tier: world.tiers.at(-1), ...sources }).encounters).toHaveLength(world.encounters.length);
   });
 
   it('everyone on a map teaches their own lessons of its tier, with a band', () => {
     const setlist = (id: string) => Object.fromEntries(createPlayWorld({ world: worlds.find((w) => w.id.endsWith(id))!, ...sources }).encounters.map((e) => [e.label, e.battle.lessons.map((l) => l.id)]));
-    expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'single-stroke-roll', 'single-paradiddle'] });
-    expect(setlist('level-02')).toEqual({ Deuce: ['gallop'], Casey: ['train'], Bap: ['boom-boom-bap'], Click: ['triple-paradiddle'], Rudy: ['flam', 'flam-accent'], Dot: ['triplets'] });
+    expect(setlist('level-01')).toEqual({ Gallon: ['pulse', 'run-and-walk', 'speed-up'] });
+    expect(setlist('level-02')).toEqual({
+      Rudy: ['flam', 'flamacue', 'flam-accent'],
+      Deuce: ['fours', 'gallop', 'single-stroke-four'],
+      Bap: ['boom-bap', 'boom-boom-bap', 'the-and'],
+      Casey: ['boom-chicka', 'shuffle', 'train'],
+      Dot: ['triplet-steps', 'hemiola', 'comping'],
+      Click: ['paradiddle-walk', 'double-paradiddle', 'triple-paradiddle'],
+      Rook: ['corner-shuffle', 'crown-gallop', 'crate-dig', 'rooks-move'],
+    });
     for (const world of worlds) for (const tier of world.tiers) for (const e of createPlayWorld({ world, tier, ...sources }).encounters) expect(e.battle.backings.every(Boolean), e.id).toBe(true);
   });
 
-  it('beating everyone moves a level up a tier, on the same map; old saves still count', () => {
+  it('beating everyone moves a level up a season, on the same map, with that season’s boss in town (ADR-0020)', () => {
     const world = worlds.find((w) => w.tiers.length > 1)!;
-    const ids = (tier: number) => createPlayWorld({ world, tier, ...sources }).encounters.map((e) => e.id);
+    const at = (tier: number) => createPlayWorld({ world, tier, ...sources }).encounters;
+    const ids = (tier: number) => at(tier).filter((e) => !e.retired).map((e) => e.id);
+    expect(world.tiers).toEqual([1, 2, 3]);
     expect(tierReached(world, [])).toBe(1);
-    expect(ids(1)).toEqual(world.encounters.map((e) => e.id));
+    expect(at(1).map((e) => e.label)).toEqual(['Rudy', 'Deuce', 'Bap', 'Casey', 'Dot', 'Click', 'Rook']);
     expect(tierReached(world, ids(1).slice(1))).toBe(1);
     expect(tierReached(world, ids(1))).toBe(2);
+    // Rook's season is over: still there, beaten, playing season one again. Cadence has come to town.
+    expect(at(2).map((e) => [e.label, e.retired, e.songs.length])).toEqual([
+      ['Rudy', false, 2], ['Deuce', false, 2], ['Bap', false, 2], ['Casey', false, 2], ['Dot', false, 2], ['Click', false, 2], ['Rook', true, 1], ['Cadence', false, 1],
+    ]);
     expect(tierReached(world, [...ids(1), ...ids(2)])).toBe(3);
-    expect(tierReached(world, world.tiers.flatMap(ids))).toBe(5);
+    expect(at(3).map((e) => e.label).sort()).toEqual(['Bap', 'Cadence', 'Casey', 'Click', 'Deuce', 'Dot', 'Echo', 'Rook', 'Rudy']);
+    expect(tierReached(world, world.tiers.flatMap(ids))).toBe(3);
     expect(createPlayWorld({ world, tier: 2, ...sources }).layout).toBe(createPlayWorld({ world, tier: 1, ...sources }).layout);
   });
 
   it('together the levels teach every lesson once', () => {
-    const taught = worlds.flatMap((world) => world.tiers.flatMap((tier) => createPlayWorld({ world, tier, ...sources }).encounters.flatMap((e) => e.battle.lessons.map((l) => l.id))));
-    expect(taught.sort()).toEqual(sources.lessons.map((l) => l.id).sort());
+    const taught = worlds.flatMap((world) => world.tiers.flatMap((tier) => createPlayWorld({ world, tier, ...sources }).encounters.filter((e) => !e.retired).flatMap((e) => e.battle.lessons.map((l) => l.id))));
+    expect(taught.sort()).toEqual(sources.lessons.filter((l) => !l.encore).map((l) => l.id).sort());
   });
 
   it('every environment works on the map it is framed for', () => {
@@ -97,7 +112,8 @@ describe('battles are staged where the musician was met', () => {
 });
 
 describe('corners that wake up (ADR-0009)', () => {
-  const plays = worlds.map((world) => createPlayWorld({ world, ...sources }));
+  // Their last season, so every musician is in town.
+  const plays = worlds.map((world) => createPlayWorld({ world, tier: world.tiers.at(-1), ...sources }));
 
   it('have room for people, on the pavement, out of walls, and never between you and the battle', () => {
     for (const { encounters, layout } of plays)

@@ -70,6 +70,10 @@ const COUNT_OFF = 4;
 export interface Varied {
   seed: number;
   others: readonly Timed[];
+  /** Gentle changes only, as at the corner (`Tier.gentle`). */
+  gentle?: boolean;
+  /** The battle's next song: the second round looks ahead to it. */
+  next?: Timed;
 }
 
 /** One bar of count-in, then you trade turns with your teacher until the bars are used up. Count-offs come on top. */
@@ -85,14 +89,17 @@ function trade(lesson: Timed, tier: Tier, from: number, varied?: Varied): Lesson
     const reply = ready + COUNT_OFF * beat;
     const round = { start: i ? call : from, call, ready, reply, end: reply + length, bars: turn, beat, window };
     if (!varied) return { ...round, notes: plain };
-    const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others);
-    return { ...round, notes: lessonNotes({ ...lesson, pattern: v.pattern }, turn * 4), moves: v.moves, pattern: v.pattern };
+    const v = vary(lesson, turn * 4, i, varied.seed * 7919 + i * 131 + Math.round(from * 10), varied.others, { gentle: varied.gentle, next: varied.next });
+    const grid = (v.stepsPerBeat ?? lesson.stepsPerBeat) as Timed['stepsPerBeat'];
+    // A look ahead at a quicker song is timed like that song.
+    const timed = v.quicker && varied.next ? Math.min(window, lessonWindow({ ...varied.next, bpm: lesson.bpm }, tier)) : window;
+    return { ...round, window: timed, notes: lessonNotes({ ...lesson, pattern: v.pattern, stepsPerBeat: grid }, turn * 4), moves: v.moves, pattern: v.pattern };
   });
 }
 const planOf = (rounds: LessonRound[]): LessonPlan => ({ rounds, end: rounds.at(-1)!.end + rounds.at(-1)!.window + LAG_MAX });
 
 /** With a `seed`, every turn is a phrase of its own, as in a battle (ADR-0016). */
-export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [] }));
+export const planLesson = (lesson: Timed, tier: Tier, seed?: number): LessonPlan => planOf(trade(lesson, tier, 0, seed === undefined ? undefined : { seed, others: [], gentle: tier.gentle }));
 
 /** How much slower a battle's first round is than the lesson it introduces. */
 export const SLOW = 0.75;
@@ -101,7 +108,7 @@ export const SLOW = 0.75;
 export interface Stretch {
   /** Index into the battle's lessons. */
   lesson: number;
-  /** The first try: slow, and only the click. */
+  /** The first try: slow, played as written. */
   slow: boolean;
   rounds: LessonRound[];
 }
@@ -116,7 +123,7 @@ export function planBattle(lessons: readonly Timed[], tier: Tier, seed?: number)
   const add = (lesson: number, slow: boolean) => {
     const l = lessons[lesson]!;
     const from = parts.at(-1)?.rounds.at(-1)!.end ?? 0;
-    const varied = seed === undefined ? undefined : { seed: seed + lesson * 977, others: lessons.slice(0, lesson) };
+    const varied = seed === undefined ? undefined : { seed: seed + lesson * 977, others: lessons.slice(0, lesson), gentle: tier.gentle, next: lessons[lesson + 1] };
     parts.push({ lesson, slow, rounds: slow ? trade({ ...l, bpm: l.bpm * SLOW }, { ...tier, bars: tier.turn * 2 }, from) : trade(l, tier, from, varied) });
   };
   add(0, true);
@@ -183,24 +190,50 @@ export function loopTrack(lesson: Timed, beats: number, click: boolean, backing?
   return { cues: [...drumCues(lessonNotes(lesson, beats), 0), ...(click ? clicks(beats, beat) : []), ...(backing ? backingCues(backing, beat, 0, beats) : [])], period: beats * beat };
 }
 
-/** The teacher's half of a stretch of rounds. The count-in and the count-offs always click; the backing stops for both, and starts from the top with every turn. */
+/**
+ * The backing for a whole stretch. It never stops, through the count-in, both turns and every count-off, so the player can settle into the
+ * groove, and every turn, theirs and yours, starts on the top of the loop: the band's downbeat is the turn's downbeat (user, 2026-12-28).
+ * A turn is a whole number of loops (two or four bars); the count-in and each one-bar count-off play the loop's last bar, which leads back
+ * to its top. Before, the loop simply ran on, and a one-bar count-off put every other turn in the middle of it. Every note sits on the
+ * stretch's own beat, so a change of tempo starts a new stretch.
+ */
+function grooveCues(backing: BackingDef, rounds: readonly LessonRound[]): Cue[] {
+  const { beat } = rounds[0]!;
+  const loop = BACKING_BEATS * beat;
+  /** The loop with its top at `top`, round and round, from `from` up to `to`. A note cut off at `to`; one begun before `from` left out. */
+  const piece = (top: number, from: number, to: number) => {
+    const laps = Math.ceil((top - from) / loop - 1e-9);
+    const first = top - laps * loop;
+    return backingCues(backing, beat, first, Math.round((to - first) / beat)).filter((c) => c.at >= from - 1e-6);
+  };
+  return rounds.flatMap((r) => [
+    // The count-in (or the end of the turn before): the last bar, into the top.
+    ...piece(r.call, r.start, r.call),
+    ...piece(r.call, r.call, r.ready),
+    ...piece(r.reply, r.ready, r.reply),
+    ...piece(r.reply, r.reply, r.end),
+  ]);
+}
+
+/** The teacher's half of a stretch of rounds. The count-in and the count-offs always click, over the backing, which plays on throughout. */
 function teach(rounds: LessonRound[], click: boolean, backing?: BackingDef): Cue[] {
-  const { start, beat, bars } = rounds[0]!;
-  const beats = Math.round((rounds.at(-1)!.end - start) / beat);
+  const { start, beat } = rounds[0]!;
+  const end = rounds.at(-1)!.end;
+  const beats = Math.round((end - start) / beat);
   const counting = (at: number) => rounds.some((r) => at > r.ready - 1e-6 && at < r.reply - 1e-6);
   return [
     ...rounds.flatMap((r) => drumCues(r.notes, r.call)),
     ...clicks(click ? beats : 4, beat, start).filter((c) => !counting(c.at)),
     ...rounds.flatMap((r) => Array.from({ length: COUNT_OFF }, (_, i): Cue => ({ at: r.ready + i * beat, click: 'count' }))),
-    ...(backing ? rounds.flatMap((r) => [r.call, r.reply].flatMap((from) => backingCues(backing, beat, from, bars * 4))) : []),
+    ...(backing ? grooveCues(backing, rounds) : []),
   ];
 }
 
 export const lessonTrack = (plan: LessonPlan, click: boolean, backing?: BackingDef): Track => ({ cues: teach(plan.rounds, click, backing) });
 
-/** Everything they play in a battle. `backings` go with its lessons; the slow round has none. */
+/** Everything they play in a battle. `backings` go with its lessons, the slow round's too, at its own tempo. */
 export const battleTrack = ({ parts }: { parts: Stretch[] }, backings: readonly (BackingDef | undefined)[]): Track => ({
-  cues: parts.flatMap((p) => teach(p.rounds, true, p.slow ? undefined : backings[p.lesson])),
+  cues: parts.flatMap((p) => teach(p.rounds, true, backings[p.lesson])),
 });
 
 /** Who plays the track's backing, if it has one. */

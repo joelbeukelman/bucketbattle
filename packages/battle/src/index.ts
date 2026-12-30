@@ -1,10 +1,12 @@
 export * from './rhythm';
 export * from './unlock';
 export { createDrums, createKit, createMix, type DrumKit, type Drums } from './drums';
-export { nearest, RECORDED } from './band';
+export { loadBand, nearest, playNote, RECORDED } from './band';
 export * from './lesson';
 export { vary, type Move, type Variation } from './vary';
 export * from './player';
 export * from './tap';
 export * from './stars';
 export * from './wireless';
+export { difficultyOf, type Difficulty } from './difficulty';
+export { createFoley, type Foley, type FoleyPlayer } from './foley';

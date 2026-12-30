@@ -6,7 +6,7 @@ Maintained by the `log-progress` skill.
 ## Next up
 - **New proportions: user review of all seven musicians and Pocket in battle, on a phone too** (`docs/characters/SCULPTED.md`).
 0. Stars, fans and the waking city (ADR-0009): user review, on a phone too. The numbers are first guesses: star marks (80%, 92%), fans per reward, 62 stars for level 3. Then level 3 itself.
-   Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
+   Pause menu (ADR-0025): user review on a phone. Home, creator and pause still want a look on a phone (sound, frame rate and touch are unmeasured there).
    Drum shop (ADR-0012, ADR-0013): polish the sticks in the studio (`#sticks`) and decide when to build their playing effects, Tune and Show. The shop is open on level 2 and so is the record shop (ADR-0014): user review. Decide whether the drum shop's keeper becomes Bea, from the side stops doc. The side stops (ADR-0015): user review, by ear on a phone above all, and the words; first the three with a game of their own. Busking is built: user review on a phone, above all whether staying on the beat feels fair.
 1. Look at the merged corner, level 2's light and the street sound on a phone; frame rate is unmeasured on real hardware.
 2. Iterate characters by chat in the studio (https://claude.ai/artifact/MFTEEDnycEzCvnRYUyRdbe), one change request at a time.
@@ -17,18 +17,134 @@ Maintained by the `log-progress` skill.
 7. Battles: user review of the feel (now also the camera moves and first person), the unlock counts (Rudy after 3 wins, Dot after 5) and the beats; check audio delay on a real phone.
 8. Rudiments: user review of the lessons in the studio (`#lessons`) and the matrix in `docs/RUDIMENTS.md`, judge the rewritten backing loops by ear (all 38, session 40), and play the new battles on a phone, all five tiers (the studio's playtest can start at any).
 
+9. Small steps (ADR-0024): play Gallon's corner and Rudy's season 1 on a phone, above all the look-ahead rounds.
+   Seasons (ADR-0020): user review of the matrix in `docs/LIBRARY.md`, the new grooves and the three bosses (Rook, Cadence, Echo), by eye and ear on a phone. Turnarounds for the bosses. Whether Deuce's later seasons get a band of their own.
+10. The street people's wardrobe and runners (ADR-0026): user look in the playtest and while performing, on a phone; frame rate there.
+11. Street furniture close up and the new footsteps and sticks (ADR-0021): user review by eye and ear, on a phone; run `pnpm sweep` and `pnpm soak` on level 2.
+
 ## Open questions
 See `docs/ARCHITECTURE.md` §9.
 
 ---
 
-## 2026-12-25 — Session 70: The iPhone app
+## 2026-12-30 — Session 82: The iPhone app (built Dec 25–26, brought up to date with main)
 - User: start wrapping the game for iOS, after the site and domain were set up and PR 50 merged.
 - **Capacitor 8** in `apps/game` (`capacitor.config.ts`, Xcode project in `apps/game/ios`, Swift Package Manager, no CocoaPods). Loop: `pnpm ios` (build and copy into the app), then `pnpm ios:open` on a Mac with Xcode 26.
 - **Saves that survive** (`packages/play/src/device-storage.ts`): saves, headphone delay and radio station still read localStorage, but in the app every write is copied to the phone's own settings store (`@capacitor/preferences`) and put back before the game loads (`apps/game/src/device.ts`). The web game is unchanged.
 - Defaults Claude picked, each a one-line change: bundle ID `com.underscorefinal.bucketbattle` (can't change once the app exists in App Store Connect), iPhone only, portrait and landscape, sound plays on silent (`.playback` in `AppDelegate.swift`), status bar hidden, version 1.0.0 build 1, draft bucket icon, launch screen in the game's paper colour, privacy manifest saying nothing is collected or tracked.
 - Joel built it on his Mac and ran it on an iPhone 16 (and the simulator): it opened, but loading and the curtain between places were slow and jerky. Changes: the curtain now lifts only once every shader is compiled (`compileAsync`) and frames run smoothly (at most 4 s), panels are solid in the app (no blur over the 3D), and the app's saves are restored before any game code reads them (`device.ts` no longer loads the whole `@bb/play`). Not yet seen on the phone again.
 - Open: Joel's Apple Developer enrolment and a Mac (or a hosted Mac build service); the rest of `IOS-LAUNCH.md` §0.
+- Dec 30: merged main (sessions 70–81: seasons, bosses, street performing, pause menu, the new street people) into the app branch, so one phone test covers everything.
+
+## 2026-12-28 — Session 81: A wardrobe for the street people, and runners who run
+- User: runner polish and a detail update across all the extras; the fans look low-fidelity next to the clothes and accessories of the
+  cast, bosses and playables (ADR-0026).
+- **Clothes**: each person now brings a second colour too, for prints, raglan sleeves, jacket trims, socks, laces, headphones, wristbands
+  and braces (`#ff00ff` in a body's character). 35 bodies (was 16): a second outfit for every age and hairstyle and three runners, with
+  chains, headphones, glasses, sunglasses, earrings and braces. A corner's crowd shares one outfit set, so it costs no extra draws.
+- **Moving**: elbows bend; joggers wear running kit and run with bent arms swinging against the legs (they swung with them), a lean, knee
+  drive and heel kick; walkers bob the right way; clappers clap in front of the chest; followers who catch up run.
+- **Performing**: the front rows may get the battle build where the frame has room; crowd bodies are built ahead of need.
+- Checked: typecheck, tests (new: outfits, runners, second colour, gait), pictures from the studio and level 2 (`pnpm extras-shots`,
+  `pnpm fans-shots`, both new) in `docs/progress/2026-12-28-fans/`. Performing view 294,000 triangles (283,000 on `main`). **Not tried on a phone.**
+
+## 2026-12-28 — Session 80: The pause menu puts you first
+- User: the pause menu is hard to parse and the character view gets lost; maybe a little avatar that shows you can change your character
+  and see your upgrades; other polish with the art department (ADR-0025).
+- **You first**: picture, name, rank, fans, stars, tips and a bar to the next reward, with **Change your look** and **Drums and upgrades**
+  (opens the Drums tab) right on it. Settings as two tiles; Resume moved down under the thumb.
+- Checked: typecheck, tests, `flow-check` upright, on its side and on a computer (the computer and on-its-side runs still stop at
+  "Save for later is off the screen" in the creator, as they do on `main`), a script that opens Drums from the menu.
+  `career-check` and `stick-check` stop at a battle step before the menu, on `main` too. **Not tried on a phone.**
+
+## 2026-12-28 — Session 79: The band's downbeat on every turn
+- User: with the continuous music the song's downbeat doesn't always line up, so some grooves feel odd.
+- Cause: a one-bar count-off between two-bar turns put every other turn in the middle of the band's two-bar loop (206 of 320 turn starts).
+  Now the loop starts over on every turn and the count-in and count-offs play its last bar (`grooveCues`, ADR-0024). No new songs.
+- Checked: tests (a new one over every battle), typecheck, build. **Not heard by anyone yet.**
+
+## 2026-12-28 — Session 78: Small steps, and every repeat leads on
+- User: Gallon has 7 exercises and the 4th is a wall of singles; the last ones (the paradiddle) belong in season 3. Then: the same for Rudy,
+  easy flams that repeat, then very hard ones; each battle should climb in steps and not repeat itself (ADR-0024).
+- **Rounds**: unchanged, 7 a battle (slow first song, then each song twice), 9 for a boss. Gallon has as many as everyone.
+- **Corner**: Quarters and Eighths, Run and Walk, Speed Up (new). Single Stroke Roll and Single Paradiddle are season 3 encores.
+- **Reordered** Rudy, Dot, Casey, Echo, and slowed Click's Double Paradiddle, so every battle climbs with no step over 2.5 (test).
+- **Phrases**: the second round of a song looks ahead to the next one; no rotation at the corner or in season 1; season 3's long turns
+  change more bars.
+- Checked: tests, typecheck, build, the library. **Not run in a browser; not played on a phone or heard by anyone.**
+
+## 2026-12-28 — Session 77: Street furniture close up; recorded footsteps and sticks
+- User: another round of fidelity, polish and detail on the map elements (cars, trees, the rest) to match the characters; higher-fidelity
+  sounds for the transition sticks and the walking.
+- **Props** (ADR-0021): every street prop and tree is soft-shaded now, like the characters. Cars, lamps, signals, hydrants, bins,
+  newspaper boxes, benches, planters and trees have a close-up build, rounded and with the small parts (car windows, wheels in arches,
+  lights, plates, mirrors; lamp arms and heads; signal hoods; tree canopies of soft lumps), drawn only on blocks near the camera inside a
+  triangle allowance that never takes the frame over 300k. Small parts skip the shadow pass.
+- **Sounds**: footsteps are recordings (Kenney, CC0), hard on pavement and soft in parks and gardens; the curtain between places is a
+  count-in on real sticks (VCSL claves, CC0) and the bucket. Sources in `packages/battle/src/samples/README.md`.
+- Checked offline: renders of both builds side by side (Mitsuba, from the game's own geometry), tests (new `fine-props.test.ts`), typecheck,
+  build. **Not run: `pnpm sweep` and `pnpm soak` (no browser here); not tried on a phone or heard by anyone.**
+
+## 2026-12-27 — Session 76: Type that fits, and the band plays on
+- User: bubble secondary text wraps too often and should be body text, not the header face; go through all the UI titling where it wraps oddly and make the type responsive. And in every battle the music stopped for the 4-count and started again with each turn: keep it playing the whole time so you can get into the groove, with the timing lined up.
+- **The band plays on** (ADR-0006, consequences). One loop per stretch, unbroken from the count-in through both turns and every count-off; its top lands on the teacher's first note, so the count-in plays the end of the loop as a lead-in. The slow round has its band too, at its own tempo; a new stretch (tempo or lesson) starts the loop again on its own beat. The band now loads before the beat starts. Tests check every note against one unbroken loop; `pnpm timing-check` now also measures the metronome over the band during the count-off, and hears a soft hit on its own when a loud low bucket is still ringing over it (Rook's Crown Gallop and Rook's Move were flagged 24 to 26 ms off that way; alone they sit 0.3 ms from the beat). All 69 lessons pass.
+- **Bubbles.** The count-in names the lesson in Bucket Cut and says "Slow round" or "Full speed" under it in the quiet face, beside the beat. Bubbles may take a balanced second line instead of running off a small screen.
+- **Prompts and cards.** A name and its stars stay together; on a 320 px phone the buttons go under the words instead of off the edge. The prize line and its button wrap instead of squeezing the title to three lines. The radio pill shortens with an ellipsis. Running text wraps with `text-wrap: pretty` (no word alone on a line), titles and buttons with `balance`. Display sizes step down below 360 px wide and up from 1024 by 700.
+- New `pnpm wrap-check`: home, creator, street prompts, every battle bubble, the result, pause and radio at nine sizes; fails on a display title that wraps, text that is cut off or runs off screen, and one word left alone. `ui-check`, `battle-check`, `flow-check` and `timing-check` take `CHROME_PATH`.
+- Card copy: "…then you play it back, with the band all the way through. The first round is slow."
+- Not yet tried on a phone.
+
+## 2026-12-27 — Session 75: A band of its own for every song
+- User, merging PR 62: new songs for each season, keeping each drummer's style. 31 new two-bar loops (`backing.json`), one for every lesson
+  that borrowed a band; each drummer-season has its own key and chords (ADR-0020). Our own loops rather than Suno: 6 Suno downloads left this month, no tempo following, drums in every take.
+- Test: every battle lesson plays over a band written for it. Judge by ear on a phone; the new loops follow the rules in the backing-tracks skill but nobody has listened yet.
+
+## 2026-12-27 — Session 74: All six every season, three new bosses
+- User, after PR 61 merged: all six drummers every season, a boss after them, three times. Bosses: Claude's three suggestions.
+- All six now play three songs a season (7 new grooves for Click and Dot). New bosses **Rook**, **Cadence** and **Echo**, four songs each
+  (10 new grooves), placed on level 2 and drawn from data with borrowed body measurements until they have turnarounds.
+- Tests: every one of the six climbs each season, each boss tops their season and the one before, Echo is the hardest battle in the game.
+- 22 battles: fans 20 and tips 15 a star, level 2 asks 44 stars. `battle-check` and `career-check` updated, not run (no browser here).
+- Open: concept art and turnarounds for the three bosses; how they look and play, by eye and ear on a phone.
+
+## 2026-12-27 — Session 73: Seasons and bosses
+- User: replace "beat everyone, win the level" with seasons: three songs per person, then a boss; go back to the same people with harder
+  patterns; three tiers and three bosses for the whole game. Index the library, and write more grooves that fit the songs we have.
+- **Level 2 is three seasons** (ADR-0020). Deuce, Casey and Bap every season, three songs each; bosses Click, Rudy and Dot, one a season,
+  four songs each, opening after the three. A boss arrives with their season and stays afterwards to replay it.
+- **14 new grooves**, all over bands we already had: a lesson now names the `song` it plays over. Ten lessons wait as encores.
+- **`difficultyOf`** gives every pattern one number; tests check that each regular climbs every season and each boss tops their season.
+- **`docs/LIBRARY.md`** (`pnpm library`): every song, how hard, who plays it, over which band, plus the radio and what's parked. A copy is in the project's files.
+- Fans 35 and tips 25 a star (were 10 and 10), level 2 asks 26 stars (was 62): there are 13 battles now, not 31.
+- Not checked in a browser here (no browser in this session): `battle-check` and `career-check` were updated for seasons and should be run.
+- Open: bosses back as regulars or not; a band of his own for Deuce's later seasons; feel by ear.
+
+## 2026-12-26 — Session 72: Soft, rounded characters
+- User: up the detail and character style across all characters and extras, polishing the 3D style and moving away from the angular edges; five inspiration sheets attached. Theme and outfits stay.
+- **C7 turned round** (ADR-0019): soft shading for everyone, made once at the merge (`smoothNormals`). Edges sharper than 58° stay sharp; colours stay per facet, so prints keep their lines.
+- Faces rounder (20-sided head, rounder sections), warm cheeks, rounder ears and beard. Jitter and colour speckle cut to 30%.
+- Then the user: "Push harder on the faces and details like eyes nose and mouth". Bigger dark pupils with catchlights, a lash line with a flick, arched tapering brows, a narrower nose with a round rosy tip and wings, smoother lips.
+- Street people carry normals, turned with their limbs in the shader; pets rebuilt from rounded pieces.
+- Cost: battle builds about 1,800 to 2,600 triangles more (hero budget 15k to 17k), street builds unchanged, street people close up up to about 9.7k (budget 10k), pets about 1,500.
+- Tried and dropped: splitting curved triangles further (PN triangles). It cost 4k to 5k triangles a character, showed little at game size, and pushed sock stripes and other things laid on the cloth under the surface.
+- Open: frame rate on a real phone; freckles and cloth texture if the user wants more detail.
+
+## 2026-12-26 — Session 71: A simpler landing page
+- User: the website's layout is rough and needs to be simplified; run the art-department against it, critique and fix.
+- `art-department` is the index of the 3D craft skills, so it has nothing for a web page; the review went by its order of rules instead (user's words, `VISUAL_PRINCIPLES.md`, our own `visual-review` loop) with screenshots at 1440, 1280, 1024, phone and phone landscape.
+- Desktop had nine separate groups on one screen, three ways to open How it plays, two Play buttons, the drummer's name over their drum, and muddy soft focus.
+- Now (`apps/site/index.html`, `landing.css`, `landing.js`): wordmark top left, How it plays and sound top right; the pitch on the left and who you're facing on the right, both resting on the frame's bottom edge; the frame holds only the beat lane. The facts, the top Play button, the nav and the city panel are gone (the walk-the-block line moved into How it plays). Soft focus is darker and calmer. Phones keep their layout, with the drummer's style under the name.
+- Open: Play on the web still points at `#play`, a placeholder until the web game opens. Legal pages still use the first version's look (`site.css`).
+- Shots: `docs/progress/2026-12-26-site/`.
+
+## 2026-12-26 — Session 70: Street people built like the shopkeepers
+- User: the NPCs are still low fidelity; the store characters were great, so use them as the base for the city's people.
+- **Sixteen bodies** (ADR-0018, `bodies` in `assets/data/extras.json`), one per age and hairstyle, each a sculpted character like a shopkeeper. The 21 kinds of people keep their colours, things and ages and take the body for their age and hair.
+- **Drawn three ways** by how big someone is on screen: the battle build close up and behind battles, the drummers' street build on the street, the simple body far off. Colours come from building each body three times (`buildCrowdBody`); bodies are built in a worker the first time they are needed. Shadows now swing with the arms.
+- Studio `#extras` has **Drawn**: Close up, Street, Far off. `?folk=0` in the game draws everyone simple, to compare. Shots: `docs/progress/2026-12-26-extras/`.
+- Cost on the phone tier: 10k to 17k more triangles on the street, 46k more in a battle. The budget sweep matches `main`, where city and bird views were already at the line.
+- Open: frame rate and worker time on a real phone; round hair is a close cut on the full bodies; pushchair, skateboard and backpack are still boxes.
+- Then, after PR 53 went live, the user: "The walking looks crazy. Can we add knees". The full bodies' legs now bend at the knee as they trail and keep the foot near flat, with a little less swing from the hip. The simple far-off people are unchanged.
 
 ## 2026-12-25 — Session 69: Ready for the web and the App Store
 - User: find a domain, put a one-screen download page on Squarespace with the legal pages an app needs, then get the game onto the App Store; figure out everything that takes.

@@ -20,13 +20,13 @@ order is:
 |---|---|---|
 | Any Three.js code in `apps/*` or `packages/*` (geometry, materials, lighting, disposal, instancing, mobile) | `art-threejs` | Rules target three r182+ (TSL, WebGPU); we're on **three ~0.170 with WebGL**, so skip the TSL/WebGPU/WebXR rules until we upgrade. |
 | React Three Fiber components, `useFrame`, drei, zustand | `art-r3f` | Matches what we already do: mutate refs in `useFrame`, keep per-frame values out of React state (`live` objects in `packages/play/src/store.ts`). |
-| Mesh topology, UVs, LODs, glTF export checks, retopology of AI image-to-3D output | `art-3d-modeling` | Its "quads for anything that deforms" applies to Blender/sculpted characters. Our procedural studio meshes are faceted primitives by design (C7). |
+| Mesh topology, UVs, LODs, glTF export checks, retopology of AI image-to-3D output | `art-3d-modeling` | Its "quads for anything that deforms" applies to Blender/sculpted characters. Our procedural studio meshes are lofted primitives, given soft normals at the merge (C7, ADR-0019). |
 | General modeling technique (hard surface vs organic, edge flow) | `art-modeling` | — |
 | Blender interface, workflows, export | `art-blender` | Its export presets are for Unity/Unreal. **Ours are in `asset-pipeline`**: glTF binary, +Y up, 1 unit = 1 m, origin at feet. |
 | Writing Blender Python (bpy/bmesh) to generate geometry | `art-blender-procedural` | Blender is Z-up; export with +Y up. Good for kit pieces (stoops, fire escapes, buckets). |
 | Rigging, skin weights, IK | `art-rigging` | Bone names must stay Mixamo-style (`mixamorig*`) so animations retarget across hero and map renditions (ADR-0002). |
 | Animation principles, keyframing, loops | `art-animation` | Drum loops are ~100 bpm today (`packages/characters/src/rig.ts`); battle timing will come from the audio clock. |
-| UVs, PBR, texture painting | `art-texturing` | We colour through palette slots and flat shading (C3, C6, C7). Use PBR advice sparingly; the map rendition wants tiny nearest-filtered pixel textures (C4). |
+| UVs, PBR, texture painting | `art-texturing` | We colour through palette slots and per-facet vertex colour on soft-shaded characters (C3, C6, C7). Use PBR advice sparingly; the map rendition wants tiny nearest-filtered pixel textures (C4). |
 | Poly budgets, LODs, texture compression, draw calls | `art-asset-optimization` | Our budgets are in ARCHITECTURE §7 (iPhone 12 / WKWebView); those win over its generic numbers. |
 | Game architecture, object pooling, delta time, profiling | `art-game-developer` | Unity/Unreal/C++ specifics don't apply; the engine-agnostic patterns (pooling, cached references, frame-rate independence, no hard-coded values) do. Physics: **ADR-0004** (simple collision, no Rapier yet). |
 

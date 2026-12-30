@@ -5,7 +5,8 @@ import { usePlay, type PlacedEncounter } from '../play-world';
 import { usePlayerDrums } from '../battle/BattleStage';
 import { stageSpot } from '../battle/stage-layout';
 import { beside, planWalk } from '../battle/walk';
-import { busk, buskAt, leanOf, onBeat, paying, planBusk, pleased, resetBusk, type BuskPlan } from '../busk';
+import { busk, buskAt, cornerId, leanOf, onBeat, paying, planBusk, pleased, resetBusk, type BuskPlan } from '../busk';
+import { feelOf, songFrom, songOf } from '../sets';
 import { fansOf, rankAt } from '../career';
 import { listenersAt, wakeOf } from '../scene/corner';
 import { crowd } from '../scene/crowd';
@@ -20,19 +21,25 @@ const PADS: [Pad, string, string][] = [['low', 'Low', 'F'], ['high', 'High', 'J'
 const SETTLE = 0.12;
 
 /**
- * Busking on a corner of your own (ADR-0012): no notes to read and nothing to lose. The street stays in view, the musician keeps playing,
- * and you drum along on two pads under your thumbs.
+ * Street performing on a corner of your own (ADR-0012, ADR-0022): no notes to read and nothing to lose. The street stays in view, the
+ * musician keeps playing, and you drum along on two pads under your thumbs. A crowd that has tipped you since your last battle still
+ * listens and cheers, but keeps its coins.
  */
 export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Tips as they land. */ onTips: (tips: number) => void }) {
   const { encounters, world } = usePlay();
   const { kit, colors } = usePlayerDrums();
+  /** Their own song to play along with (ADR-0023), or else the groove they play on the street. */
+  const song = useMemo(() => songOf(encounter.character.id), [encounter]);
   const groove = useMemo(() => streetGroove(encounter.battle.lessons.at(-1)!), [encounter]);
-  const step = stepSeconds(groove);
+  /** How close to the grid a tap must land is judged on their song's own feel. */
+  const step = song ? 60 / song.bpm / feelOf(encounter.character.id) : stepSeconds(groove);
   const [listeners] = useState(() => {
     const { won, best } = useGame.getState();
     const corner = crowd.corners[encounters.indexOf(encounter)];
     return corner ? listenersAt(corner, wakeOf(encounter, world.tiers.length, won), rankAt(fansOf({ won, best })), stageSpot(encounter)) : 0;
   });
+  /** This crowd hasn't tipped you since your last battle. */
+  const [fresh] = useState(() => !useGame.getState().purse.busked.includes(cornerId(encounter.id)));
   const [plan, setPlan] = useState<BuskPlan | null>(null);
   /** Beats until you come in, 0 once you have. */
   const [count, setCount] = useState<number | null>(null);
@@ -46,7 +53,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
 
   useEffect(() => {
     resetBusk();
-    planWalk(encounter);
+    planWalk(encounter, true);
     audio.tune(kit);
     let plan: BuskPlan | null = null;
     let shown: number | null = null;
@@ -60,7 +67,8 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
       const now = audio.now();
       if (!plan) {
         if (!beside()) return;
-        plan = planBusk(groove, now);
+        plan = song ? planBusk(song, now, song.steps / song.stepsPerBeat) : planBusk(groove, now);
+        if (song) busk.song = songFrom(song, plan.start);
         setPlan(plan);
         useGame.setState({ busking: { id: encounter.id, on: true } });
       }
@@ -72,15 +80,15 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
       const from = start + i * phrase;
       if (now < from + phrase + SETTLE) return;
       const mine = hits.current.filter((t) => t >= from - step / 2 && t < from + phrase - step / 2);
-      const share = pleased(mine, hits.current, step);
+      const share = pleased(mine, hits.current, step, plan.beats);
       const n = paying(listeners, share);
       counted.push(n);
       setPaid([...counted]);
-      if (n) {
+      if (n && fresh) {
         Object.assign(busk, { paid: n, times: busk.times + 1, cheer: n === listeners ? now + 1 : busk.cheer });
         play('tips');
         done.current(n);
-      }
+      } else if (n === listeners) busk.cheer = now + 1;
       if (counted.length < phrases) return;
       cancelAnimationFrame(raf);
       // The last coins are still in the air, and there is a line to read.
@@ -93,6 +101,7 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(last);
+      busk.song = null;
     };
   }, []);
 
@@ -134,13 +143,17 @@ export function Busk({ encounter, onTips }: { encounter: PlacedEncounter; /** Ti
 
   const last = paid.at(-1);
   const over = !!plan && paid.length === plan.phrases;
-  const say = over
+  const say = !fresh
+    ? over
+      ? 'Nice set. Tips come back after your next battle'
+      : last === undefined ? 'Just for fun: this crowd has tipped you' : last === listeners ? 'Everyone loves it' : last ? `${last} of ${listeners} are into it. Stay on the beat` : 'Tap with the beat'
+    : over
     ? tips
       ? `You made ${tips} ${tips === 1 ? 'tip' : 'tips'}`
       : 'No tips this time. Try again'
     : last === undefined ? 'Play what you like, on the beat' : last === listeners ? 'Everyone paid' : last ? `${last} of ${listeners} paid. Stay on the beat` : 'Nobody paid. Tap with the beat';
   return (
-    <div className="busk" style={{ '--low': colors.low, '--high': colors.high } as CSSProperties} role="group" aria-label={`Busking with ${encounter.label}`}>
+    <div className="busk" style={{ '--low': colors.low, '--high': colors.high } as CSSProperties} role="group" aria-label={`Street performing with ${encounter.label}`}>
       <div className="hud-top">
         <PauseButton />
         <div className="busk-purse">

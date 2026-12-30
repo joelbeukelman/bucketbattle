@@ -1,5 +1,5 @@
 import { rudimentBeats, type LessonDef } from '@bb/schema';
-import { closestTaps, regrid, withBeats } from './lesson';
+import { closestTaps, regrid, THUMB, withBeats } from './lesson';
 
 type Timed = Pick<LessonDef, 'pattern' | 'stepsPerBeat' | 'bpm'>;
 
@@ -14,10 +14,12 @@ type Timed = Pick<LessonDef, 'pattern' | 'stepsPerBeat' | 'bpm'>;
  */
 
 /** Ways one bar of a phrase can differ from the pattern. */
-export type Move = 'mirror' | 'accents' | 'space' | 'rotate' | 'borrow' | 'land';
+export type Move = 'mirror' | 'accents' | 'space' | 'rotate' | 'borrow' | 'land' | 'preview';
 /** The first round of a lesson keeps to these; the second may use any. */
 const GENTLE: Move[] = ['accents', 'space', 'mirror'];
 const BOLD: Move[] = ['mirror', 'rotate', 'borrow', 'accents', 'space'];
+/** The second round at a gentle tier (the corner): the gentle three, or a bar of an easier song. Nothing starts from its middle. */
+const SOFT: Move[] = ['accents', 'space', 'mirror', 'borrow'];
 
 function random(seed: number) {
   let a = (seed * 2654435761 + 1013904223) >>> 0 || 1;
@@ -84,6 +86,9 @@ function apply(move: Move, cell: string[], spb: number, next: () => number, borr
     }
     case 'borrow':
       return borrowed;
+    case 'preview':
+      // Made from the next song, not from this bar (`preview`).
+      return null;
     case 'land': {
       // Halfway through, one big note on the leading hand, then quiet: the turn is over.
       const half = Math.max(spb, Math.floor(cell.length / 2 / spb) * spb);
@@ -112,8 +117,12 @@ function borrowFrom(others: readonly Timed[], l: Timed, length: number, next: ()
 }
 
 export interface Variation {
-  /** The whole turn, on the lesson's grid. */
+  /** The whole turn, on the lesson's grid, or on `stepsPerBeat` where a preview needed a finer one. */
   pattern: string;
+  /** The grid of `pattern`, where it isn't the lesson's: a preview of a song on another grid (triplets after sixteenths). */
+  stepsPerBeat?: number;
+  /** The preview plays the next song at its own speed, quicker than this one: time the round with the next song's window. */
+  quicker?: boolean;
   /** What happened to each bar; null for a bar played as written. */
   moves: (Move | null)[];
 }
@@ -121,8 +130,10 @@ export interface Variation {
 /**
  * The pattern for one turn of `beats`. `round` 0 is a lesson's first round in a battle, 1 its second. `others` are the battle's earlier
  * lessons, to borrow from. The same `seed` always gives the same phrase.
+ * `gentle` keeps the second round to the gentle changes too (the corner and season 1). `next` is the battle's next song: the second
+ * round gives a bar of it before it lands, so each song leads into the next instead of going round again (user, 2026-12-28).
  */
-export function vary(lesson: Timed, beats: number, round: number, seed: number, others: readonly Timed[] = []): Variation {
+export function vary(lesson: Timed, beats: number, round: number, seed: number, others: readonly Timed[] = [], { gentle = false, next: coming }: VaryOptions = {}): Variation {
   const spb = lesson.stepsPerBeat;
   // A bar of the phrase is the pattern, or half of it where the turn would otherwise hold only one or two: a four-beat pattern
   // in a two-bar turn says two things, not one.
@@ -158,14 +169,78 @@ export function vary(lesson: Timed, beats: number, round: number, seed: number, 
     // The pattern is always said once as written first: one bar, or two halves.
     const kept = halve ? 2 : 1;
     const middle = Array.from({ length: Math.max(0, last - kept) }, (_, i) => i + kept);
-    const changes = round === 0 ? Math.min(1, middle.length) : Math.min(2, middle.length);
+    // A long turn (season 3's four bars of a one-beat pattern) gets more changes, so it isn't the same beat sixteen times.
+    const changes = Math.min(middle.length, round === 0 ? Math.max(1, Math.ceil(middle.length / 6)) : Math.max(2, Math.ceil(middle.length / 3)));
     // Later bars first: the phrase states the pattern, then answers it.
     const order = round === 0 ? [...middle].reverse() : shuffled(middle, next);
     let done = 0;
-    for (const at of order) if (done < changes && change(at, shuffled(round === 0 ? GENTLE : BOLD, next))) done++;
+    const later = gentle ? SOFT : BOLD;
+    for (const at of order) if (done < changes && change(at, shuffled(round === 0 ? GENTLE : later, next))) done++;
     // The last bar: the first round lands; the second lands half the time and otherwise answers too, always where there is little else to change.
     if (round === 0 || (middle.length > 1 && next() < 0.5)) change(last, ['land']);
-    else if (!change(last, shuffled(BOLD, next))) change(last, ['land']);
+    else if (!change(last, shuffled(later, next))) change(last, ['land']);
+    // The second round looks ahead: the bar before the end is the next song, then it lands.
+    if (round > 0 && coming && middle.length) {
+      const ahead = preview(cells, middle.at(-1)!, lesson, coming);
+      if (ahead) {
+        moves[middle.at(-1)!] = 'preview';
+        if (moves[last] !== 'land' && moves[last] !== null) {
+          const landed = apply('land', ahead.cells[last]!, ahead.grid, next, null);
+          if (landed && tightest([...ahead.cells.slice(0, last), landed].flat().join(' '), { ...lesson, stepsPerBeat: ahead.grid as Timed['stepsPerBeat'] }) >= ahead.limit) {
+            ahead.cells[last] = landed;
+            moves[last] = 'land';
+          }
+        }
+        return { pattern: ahead.cells.flat().join(' '), moves, quicker: ahead.quicker, ...(ahead.grid === spb ? {} : { stepsPerBeat: ahead.grid }) };
+      }
+    }
   }
   return { pattern: cells.flat().join(' '), moves };
+}
+
+export interface VaryOptions {
+  gentle?: boolean;
+  /** The battle's next song, to look ahead to. */
+  next?: Timed;
+}
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/** Grids a phrase may be written on: the lessons' own, and twelve for sixteenths and triplets together. */
+const GRIDS = [2, 3, 4, 6, 8, 12];
+
+/**
+ * The turn with bar `at` replaced by the start of the next song, on a grid both fit, at this song's tempo. First like every other change:
+ * no thumb gets less time than this song already asks for, so where the next song is quicker its notes that come too fast are left out and
+ * the bar brings its rhythm, sticking and accents but not its speed. Where too little would be left (plain flams before a flamacue), the
+ * bar is the next song as written, and `quicker` says so: that round's timing window is then the next song's. Null where they share no grid.
+ */
+function preview(cells: string[][], at: number, lesson: Timed, coming: Timed) {
+  const spb = lesson.stepsPerBeat;
+  const grid = (spb * coming.stepsPerBeat) / gcd(spb, coming.stepsPerBeat);
+  if (!GRIDS.includes(grid) || coming.pattern === lesson.pattern) return null;
+  const to = grid as Timed['stepsPerBeat'];
+  const on = { ...lesson, stepsPerBeat: to };
+  const up = (cell: string[]) => (grid === spb ? [...cell] : regrid({ pattern: cell.join(' '), stepsPerBeat: spb }, to).split(' '));
+  const beats = cells[at]!.length / spb;
+  const full = withBeats({ pattern: regrid(coming, to), stepsPerBeat: to }, beats).split(' ');
+  const turn = cells.map(up);
+  const same = (bar: string[]) => bar.join(' ') === turn[at]!.join(' ');
+  const plays = (bar: string[], limit: number) => tightest(turn.map((c, k) => (k === at ? bar : c)).flat().join(' '), on) >= limit;
+  const mine = Math.max(THUMB, closestTaps(lesson)) - 1e-9;
+  // Note by note, keeping each one that leaves every thumb enough time.
+  const bar = full.map(() => '-');
+  for (let i = 0; i < full.length; i++) {
+    if (!isNote(full[i]!)) continue;
+    bar[i] = full[i]!;
+    if (!plays(bar, mine)) bar[i] = '-';
+  }
+  const kept = bar.filter(isNote).length;
+  if (kept >= 2 && kept >= full.filter(isNote).length / 2 && !same(bar)) {
+    turn[at] = bar;
+    return { cells: turn, grid, limit: mine, quicker: false };
+  }
+  const theirs = Math.max(THUMB, Math.min(closestTaps(lesson), closestTaps({ ...coming, bpm: lesson.bpm }))) - 1e-9;
+  if (same(full) || !plays(full, theirs)) return null;
+  turn[at] = full;
+  return { cells: turn, grid, limit: theirs, quicker: true };
 }

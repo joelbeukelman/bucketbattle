@@ -1,10 +1,10 @@
 /**
- * Busking check. Usage:
+ * Street performing check ("busking" in the code). Usage:
  *   pnpm dev   (in another shell)
  *   pnpm busk-check [outDir] [url]
  * On a phone, on a corner you have won: busks on the beat and fails unless every listener pays each time, the tips are saved, and the corner
  * then waits for a finished battle. Pauses halfway, and stops once from the menu. A second page looks at the controls on every kind of
- * screen with the safe areas simulated, first person included. Saves pictures. Takes about a minute. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
+ * screen with the safe areas simulated, first person included. Saves pictures. Takes a few minutes: each set is a whole song. With WIRELESS=280 it is all played through wireless headphones that are that many ms late.
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, devices, type Page } from 'playwright';
@@ -18,7 +18,8 @@ const WON = 'enc.level-01.busker';
 
 async function open(options: object): Promise<Page> {
   const page = await (await browser.newContext({ ...options, deviceScaleFactor: 1 })).newPage();
-  page.setDefaultTimeout(40000);
+  // A set is the performer's whole song now (ADR-0023), over a minute long.
+  page.setDefaultTimeout(120000);
   page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
   if (process.env.WIRELESS) await page.addInitScript(`localStorage.setItem('bb-wireless', '{"on":true,"delay":${Number(process.env.WIRELESS) / 1000}}')`);
   await page.addInitScript('window.__name = (f) => f');
@@ -40,7 +41,7 @@ async function stand(page: Page) {
   }
   await page.locator('.hud-prompt').waitFor();
 }
-const busk = (page: Page) => page.getByRole('button', { name: 'Busk', exact: true });
+const busk = (page: Page) => page.getByRole('button', { name: 'Street perform', exact: true });
 const pause = (page: Page) => page.getByRole('button', { name: 'Pause' }).click();
 const purse = (page: Page) => page.evaluate(`window.__bb.game().purse`) as Promise<{ earned: number; busked: string[] }>;
 /** Plays eighth notes by the street's own clock, low and high in turn, until stopped. */
@@ -73,7 +74,7 @@ async function play() {
   await page.locator('.busk-pad.low').waitFor();
   await pause(page);
   await page.screenshot({ path: `${out}/paused.png` });
-  await page.getByRole('button', { name: 'Stop busking' }).click();
+  await page.getByRole('button', { name: 'Stop performing' }).click();
   await busk(page).click();
 
   await page.locator('.busk-say.ready span').waitFor();
@@ -109,12 +110,28 @@ async function play() {
   await page.locator('.hud-prompt').waitFor();
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${out}/paid.png` });
-  if (await busk(page).count()) errors.push('a corner that has paid can be busked on again');
+  // Still yours to play on (ADR-0022), but this crowd keeps its coins until your next battle.
+  if (!(await busk(page).count())) errors.push('a corner that has tipped can no longer be performed on');
+  else {
+    await busk(page).click();
+    await page.locator('.busk-pad.low').waitFor();
+    await page.waitForFunction('window.__bbBusk.plan()');
+    await page.evaluate('clearInterval(window.__drumming)');
+    await drum(page);
+    await page.waitForFunction('window.__bbBusk.paid.length === 1');
+    await page.evaluate('clearInterval(window.__drumming)');
+    await page.screenshot({ path: `${out}/for-fun.png` });
+    if ((await purse(page)).earned !== tips) errors.push('a crowd that had tipped paid again before a battle');
+    await pause(page);
+    await page.getByRole('button', { name: 'Stop performing' }).click();
+    await page.locator('.busk').waitFor({ state: 'detached' });
+    await page.locator('.hud-prompt').waitFor();
+  }
 
   // Kept, and open again after a battle, even a lost one.
   const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('bb-save-v2')).games[0].purse`) as Promise<typeof p>;
   if (JSON.stringify(await saved()) !== JSON.stringify(p)) errors.push(`saved ${JSON.stringify(await saved())}`);
-  await page.locator('.hud-battle').click();
+  await page.getByRole('button', { name: 'Rematch' }).click();
   await page.locator('.battle-card .primary').click();
   await page.locator('.battle.playing').waitFor();
   await page.evaluate('window.__bbBattle.end(.1)');

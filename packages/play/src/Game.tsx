@@ -10,7 +10,7 @@ import { Lighting } from './scene/Lighting';
 import { Stats } from './scene/Stats';
 import { Freeze } from './scene/Freeze';
 import { Hud } from './hud/Hud';
-import { PauseMenu } from './hud/Pause';
+import { PauseMenu, type Dressing } from './hud/Pause';
 import { PlayProvider, type PlayWorld } from './play-world';
 import { enableCutaway } from './scene/city-material';
 import { Busking } from './scene/Busking';
@@ -59,8 +59,8 @@ export interface GameProps {
   onPlace?: (at: Spot, discovered: string[]) => void;
   /** Leave for the home screen. Without it, as in the studio, the pause menu doesn't offer it. */
   onHome?: () => void;
-  /** Go and change how the player looks. */
-  onChangeLook?: () => void;
+  /** Go and change how the player looks, or their drums. */
+  onChangeLook?: (to: Dressing) => void;
   /** The street has been drawn. */
   onReady?: () => void;
 }
@@ -109,7 +109,10 @@ export function Game({ play, won, best, gear, onGear, purse, onPurse, onWin, onT
   useEffect(() => {
     if (!allWon || battle || nextTier === undefined || !onTier) return;
     onTier(nextTier);
-    useGame.getState().showToast('Everyone has new lessons for you');
+    // A boss comes to town with their season (ADR-0020).
+    const boss = world.encounters.find((e) => e.boss && e.tiers?.[0] === nextTier);
+    const season = world.tiers.indexOf(nextTier) + 1;
+    useGame.getState().showToast(boss ? `Season ${season}: harder songs, and ${boss.label} is in town` : `Season ${season}: everyone has harder songs for you`);
   }, [allWon, battle, nextTier]);
   const dpr = useQuality((s) => Math.min(window.devicePixelRatio, QUALITY[s.tier].dpr) * s.scale);
   useEffect(() => {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Hard-faceted building blocks (C7): low segment counts, flat shading, and a little
- * deterministic jitter so surfaces read as hand-cut planes rather than perfect primitives.
+ * Building blocks for every character. Shapes are drawn as profiles and lofts; `smoothNormals` then shades
+ * them soft (C7, 2026-12-26: soft, rounded 3D, not hard facets), keeping only the sharp edges a real object has.
  */
 
 export type Anchor = 'bottom' | 'center' | 'top';
@@ -69,6 +69,12 @@ export interface LoftOpts {
   paint?: (f: Facet) => string;
 }
 
+/** Whether the model being built is the close-up (battle) one; `buildCharacter` sets it for the length of a build. */
+export const detail = { close: true };
+
+/** How much of a loft's `jitter` is kept (C7, 2026-12-26). */
+const JITTER = 0.3;
+
 const superR = (a: number, n: number) => (Math.abs(Math.sin(a)) ** n + Math.abs(Math.cos(a)) ** n) ** (-1 / n);
 
 export function ringAt(rings: Ring[], y: number): Required<Ring> {
@@ -106,9 +112,10 @@ export function loft(input: Ring[], o: LoftOpts = {}): THREE.BufferGeometry {
       const rad = superR(a, r.n ?? 2) * k;
       const p = new THREE.Vector3((r.x ?? 0) + Math.sin(a) * rad * r.rx, r.y, (r.z ?? 0) + Math.cos(a) * rad * (r.rz ?? r.rx));
       if (o.jitter) {
+        // Kept to a trace: with soft shading, the old hand-cut wobble reads as lumps.
         const c = o.gap ? col : col % seg;
-        p.x += (hash3(row, c, 1, o.seed ?? 1) - 0.5) * o.jitter * r.rx;
-        p.z += (hash3(row, c, 2, o.seed ?? 1) - 0.5) * o.jitter * r.rx;
+        p.x += (hash3(row, c, 1, o.seed ?? 1) - 0.5) * o.jitter * JITTER * r.rx;
+        p.z += (hash3(row, c, 2, o.seed ?? 1) - 0.5) * o.jitter * JITTER * r.rx;
       }
       o.shape?.(p, a, row, col);
       return p;
@@ -163,12 +170,27 @@ export function plate(points: [number, number][], depth: number, bevel = 0.9, si
   const cy = points.reduce((s, p) => s + p[1], 0) / points.length;
   const pos: number[] = [];
   const top = points.map(([x, y]) => [cx + (x - cx) * bevel, cy + (y - cy) * bevel] as const);
+  // Close up, a shoulder between the side and the top, so the edge rolls over instead of breaking (2026-12-26).
+  const k = detail.close ? 1 - (1 - bevel) * 0.3 : 1;
+  const zs = depth - Math.min(depth + sink, Math.max(depth, 0) * 1.6) * 0.18;
+  const mid = points.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k] as const);
+  const quad = (p: readonly number[], q: readonly number[], pz: number, b: readonly number[], a: readonly number[], tz: number) =>
+    pos.push(p[0]!, p[1]!, pz, q[0]!, q[1]!, pz, b[0]!, b[1]!, tz, p[0]!, p[1]!, pz, b[0]!, b[1]!, tz, a[0]!, a[1]!, tz);
   points.forEach((p, i) => {
     const j = (i + 1) % points.length;
-    const q = points[j]!;
+    if (detail.close) {
+      quad(p, points[j]!, -sink, mid[j]!, mid[i]!, zs);
+      quad(mid[i]!, mid[j]!, zs, top[j]!, top[i]!, depth);
+    } else quad(p, points[j]!, -sink, top[j]!, top[i]!, depth);
     const [a, b] = [top[i]!, top[j]!];
-    pos.push(p[0], p[1], -sink, q[0], q[1], -sink, b[0], b[1], depth, p[0], p[1], -sink, b[0], b[1], depth, a[0], a[1], depth, a[0], a[1], depth, b[0], b[1], depth, cx, cy, depth);
+    pos.push(a[0], a[1], depth, b[0], b[1], depth, cx, cy, depth);
   });
+  const g = flat(pos);
+  g.userData.crease = (80 * Math.PI) / 180;
+  return g;
+}
+
+function flat(pos: number[]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
@@ -179,10 +201,7 @@ export function plate(points: [number, number][], depth: number, bevel = 0.9, si
 export function decal(points: [number, number][], z = 0): THREE.BufferGeometry {
   const pos: number[] = [];
   for (let i = 1; i < points.length - 1; i++) for (const [x, y] of [points[0]!, points[i]!, points[i + 1]!]) pos.push(x, y, z);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
+  return flat(pos);
 }
 
 /** Drop the points of a profile that barely change its outline (street rendition). */
@@ -249,10 +268,7 @@ export function patches(at: (a: number, y: number) => THREE.Vector3, cells: { a:
 export function facets(points: THREE.Vector3[]): THREE.BufferGeometry {
   const pos: number[] = [];
   for (let i = 1; i < points.length - 1; i++) for (const p of [points[0]!, points[i]!, points[i + 1]!]) pos.push(p.x, p.y, p.z);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
+  return flat(pos);
 }
 
 /** Flat strap through points: suspenders, sashes, zips. `out` gives the outward direction at each point. */
@@ -272,10 +288,7 @@ export function ribbon(points: THREE.Vector3[], out: THREE.Vector3[], width: num
     const [f, g] = [frames[i]!, frames[i + 1]!];
     for (let k = 0; k < 3; k++) quad(f[k]!, f[k + 1]!, g[k + 1]!, g[k]!);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
+  return flat(pos);
 }
 
 /** Faceted blob (icosahedron) scaled to radii, optionally jittered and shaped. */
@@ -328,6 +341,57 @@ export function rng(seed: string | number) {
   };
 }
 
+/**
+ * Soft shading for a list of triangles: every corner takes the area-weighted average of the faces that meet there, unless the
+ * faces fold by more than `crease` (radians), so a sole, a brim or a cuff keeps its edge while a cheek or a sleeve turns round.
+ * Points are matched by position, to a tenth of a millimetre, so separate parts that only touch don't share normals by accident
+ * unless they are in the same geometry.
+ */
+export function smoothNormals(g: THREE.BufferGeometry, crease = (58 * Math.PI) / 180): THREE.BufferGeometry {
+  const geo = g.index ? g.toNonIndexed() : g;
+  const p = geo.attributes.position as THREE.BufferAttribute;
+  const n = p.count;
+  const faces = new Float32Array((n / 3) * 3);
+  const units = new Float32Array((n / 3) * 3);
+  const [a, b, c, e1, e2] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const key = (i: number) => `${Math.round(p.getX(i) * 1e4)},${Math.round(p.getY(i) * 1e4)},${Math.round(p.getZ(i) * 1e4)}`;
+  const at = new Map<string, number[]>();
+  for (let f = 0; f < n / 3; f++) {
+    a.fromBufferAttribute(p, f * 3);
+    b.fromBufferAttribute(p, f * 3 + 1);
+    c.fromBufferAttribute(p, f * 3 + 2);
+    e1.subVectors(c, b).cross(e2.subVectors(a, b));
+    faces.set([e1.x, e1.y, e1.z], f * 3);
+    const l = e1.length() || 1;
+    units.set([e1.x / l, e1.y / l, e1.z / l], f * 3);
+    for (let k = 0; k < 3; k++) {
+      const id = key(f * 3 + k);
+      const list = at.get(id);
+      if (list) list.push(f);
+      else at.set(id, [f]);
+    }
+  }
+  const out = new Float32Array(n * 3);
+  const cos = Math.cos(crease);
+  const sum = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const f = Math.floor(i / 3);
+    const [ux, uy, uz] = [units[f * 3]!, units[f * 3 + 1]!, units[f * 3 + 2]!];
+    sum.set(0, 0, 0);
+    for (const o of at.get(key(i))!) {
+      if (o !== f && units[o * 3]! * ux + units[o * 3 + 1]! * uy + units[o * 3 + 2]! * uz < cos) continue;
+      sum.x += faces[o * 3]!;
+      sum.y += faces[o * 3 + 1]!;
+      sum.z += faces[o * 3 + 2]!;
+    }
+    if (sum.lengthSq() < 1e-20) sum.set(ux, uy, uz);
+    sum.normalize();
+    out.set([sum.x, sum.y, sum.z], i * 3);
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+  return geo;
+}
+
 export type Finish = 'matte' | 'metal' | 'cloth' | 'gloss';
 
 const roughness = (f: Finish) => (f === 'metal' ? 0.35 : f === 'gloss' ? 0.4 : f === 'cloth' ? 0.95 : 0.8);
@@ -348,7 +412,7 @@ export function finishMaterial(finish: Finish): THREE.Material {
   const f = finish === 'cloth' ? 'matte' : finish;
   let m = finishes.get(f);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: f === 'matte' ? 0.9 : roughness(f), metalness: f === 'metal' ? 0.3 : 0 });
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: f === 'matte' ? 0.9 : roughness(f), metalness: f === 'metal' ? 0.3 : 0 });
     finishes.set(f, m);
   }
   return m;

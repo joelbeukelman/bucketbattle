@@ -39,7 +39,7 @@ export type GrooveDef = z.infer<typeof GrooveDef>;
 
 /** Who teaches what, when. */
 export const CurriculumDef = z.object({
-  /** Tier 0 is the bucket corner. Bars in a lesson after the count-in, and how many of them are one turn. */
+  /** Tier 0 is the bucket corner; 1 to 3 are the school yard's three seasons (ADR-0020). Bars in a lesson after the count-in, and how many of them are one turn. */
   tiers: z
     .array(
       z.object({
@@ -49,6 +49,8 @@ export const CurriculumDef = z.object({
         margin: z.number().min(0.05).max(0.2),
         /** Where notes come fast, the margin is at most this share of the gap between two on one drum. */
         share: z.number().min(0.3).max(0.6),
+        /** Every round answers the pattern with the gentle changes only, and bars borrowed from easier songs: no turn starts from its middle. The corner (user, 2026-12-28). */
+        gentle: z.boolean().optional(),
       }),
     )
     .min(1),
@@ -59,8 +61,12 @@ export const CurriculumDef = z.object({
       characterId: z.string(),
       focus: z.string(),
       about: z.string(),
-      /** `pattern` is the id of a rudiment or groove. */
-      lessons: z.array(z.object({ pattern: Slug, tier: z.number().int().min(0), bpm: Bpm })).min(1),
+      /**
+       * `pattern` is the id of a rudiment or groove. `song` is the band it plays over, by the id of the pattern that song was
+       * written for (`backing.json`); its own if left out. A new groove can borrow a song that fits it (ADR-0020).
+       * An `encore` is ready to play and kept in the studio, but no battle uses it yet.
+       */
+      lessons: z.array(z.object({ pattern: Slug, tier: z.number().int().min(0), bpm: Bpm, song: Slug.optional(), encore: z.boolean().optional() }).strict()).min(1),
     }),
   ),
 });
@@ -71,6 +77,10 @@ export const LessonDef = z
   .object({
     /** The id of its rudiment or groove. */
     id: Slug,
+    /** The band it plays over: the id of the pattern its song in `backing.json` was written for. */
+    song: Slug,
+    /** Kept for later: no battle plays it yet (ADR-0020). */
+    encore: z.boolean().default(false),
     characterId: z.string(),
     tier: z.number().int().min(0),
     bpm: Bpm,
@@ -85,10 +95,10 @@ export type LessonDef = z.infer<typeof LessonDef>;
 /** Every lesson, course by course. */
 export const lessonsOf = ({ courses }: CurriculumDef, patterns: readonly (RudimentDef | GrooveDef)[]): LessonDef[] =>
   courses.flatMap(({ characterId, lessons }) =>
-    lessons.map(({ pattern: id, tier, bpm }) => {
+    lessons.map(({ pattern: id, tier, bpm, song = id, encore = false }) => {
       const p = patterns.find((x) => x.id === id);
       if (!p) throw new Error(`${characterId} teaches "${id}", which is not a rudiment or a groove`);
-      return LessonDef.parse({ id, characterId, tier, bpm, name: p.name, stepsPerBeat: p.stepsPerBeat, pattern: p.pattern, feel: p.feel });
+      return LessonDef.parse({ id, song, encore, characterId, tier, bpm, name: p.name, stepsPerBeat: p.stepsPerBeat, pattern: p.pattern, feel: p.feel });
     }),
   );
 

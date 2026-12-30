@@ -6,11 +6,12 @@ import { stageSpot, type StageSpot } from '../battle/stage-layout';
 import { reducedMotion } from '../battle/transition';
 import type { Performance } from '../battle/BattleStage';
 import { usePlay, type PlacedEncounter } from '../play-world';
+import { useQuality } from '../quality';
 import { live, useGame } from '../store';
 import { applyCity } from './city-material';
 import { cornerOf, CROWD, FOLLOWERS, wakeOf } from './corner';
 import { crowd, disperse, drawCrowd, gather, stepCrowd } from './crowd';
-import { People } from './people';
+import { People, PERFORM_DETAIL, STREET_DETAIL } from './people';
 import { Pets } from './pets';
 import { leadLines } from './leads';
 import { PropKit } from './props';
@@ -53,16 +54,21 @@ function Crowd({ grow = false, at }: { grow?: boolean; /** The battle they are s
   const pets = useMemo(() => new Pets(PETS), []);
   const leads = useMemo(() => leadLines(32), []);
   useEffect(() => () => people.dispose(), [people]);
+  // The corners' crowds first, then whoever is out walking.
+  useEffect(() => people.prepare([...crowd.fans, ...crowd.followers, ...crowd.walkers].map((s) => s.look.body)), [people]);
   useEffect(() => () => (pets.dispose(), leads.dispose()), [pets, leads]);
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     stepCrowd(grow && !useGame.getState().battle, reducedMotion());
     // Zoomed right out they are specks, and their shadows would be a second draw of everyone.
-    people.mesh.castShadow = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    people.shadows = pets.mesh.castShadow = !grow || live.cameraDist < 80;
+    // Performing, the camera looks straight at the crowd (ADR-0023): the front rows get the battle build where there is room.
+    if (grow) people.detail = useGame.getState().busking ? PERFORM_DETAIL : STREET_DETAIL;
+    people.view(camera, size.height, useQuality.getState().tier);
     drawCrowd(people, pets, leads, at);
   });
   return (
     <>
-      <primitive object={people.mesh} dispose={null} />
+      <primitive object={people.object} dispose={null} />
       <primitive object={pets.mesh} dispose={null} />
       <primitive object={leads.object} dispose={null} />
     </>
@@ -85,6 +91,7 @@ function Festoons() {
   const which = encounters.map((e) => (wakeOf(e, world.tiers.length, won) >= LIT ? 1 : 0)).join('');
   const { lit, glow } = useMemo(() => {
     const kit = new PropKit();
+    kit.soft = true;
     encounters.forEach((e, n) => {
       const { poles } = cornerOf(layout, e);
       if (which[n] !== '1' || !poles.length) return;
@@ -117,7 +124,7 @@ function Festoons() {
   }, [layout, encounters.length, which]);
   useEffect(() => () => [lit, glow].forEach((g) => g.dispose()), [lit, glow]);
   const { litMat, glowMat } = useMemo(() => ({
-    litMat: applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide }), { cutaway: true }),
+    litMat: applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), { cutaway: true }),
     glowMat: applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }),
   }), []);
   useEffect(() => () => [litMat, glowMat].forEach((m) => m.dispose()), [litMat, glowMat]);

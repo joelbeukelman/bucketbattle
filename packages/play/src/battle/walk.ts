@@ -11,7 +11,7 @@ import { cut, reducedMotion, stepCut, turnTo } from './transition';
  * musician for the side-by-side view, then round to face them for first person. This moves `live.player` itself, and
  * both canvases draw that, so it is one walk however many scenes it is seen in. The musician never moves.
  */
-export const gait = { phase: 0, amount: 0, /** 0 walking, 1 running. */ run: 0 };
+export const gait = { phase: 0, amount: 0, /** 0 walking, 1 running. */ run: 0, /** What is underfoot, for the sound of each step; the street keeps it up to date. */ ground: 'hard' as 'hard' | 'soft' };
 
 /** Metres per two steps: matches the leg swing, so feet don't skate. */
 export const STRIDE = 2;
@@ -32,13 +32,16 @@ let spot: StageSpot | null = null;
 /** How far along the first walk, 0 to 1, and how long it takes. */
 let along = 1;
 let seconds = 1;
+/** Street performing: once there, turn round to face the crowd (ADR-0023). */
+let crowdward = false;
 
 const toCity = (s: StageSpot, x: number, z: number, out: THREE.Vector2) =>
   out.set(s.x + STAGE_SCALE * (x * Math.cos(s.yaw) + z * Math.sin(s.yaw)), s.z + STAGE_SCALE * (z * Math.cos(s.yaw) - x * Math.sin(s.yaw)));
 
-/** Plan both walks from where the player stands now. */
-export function planWalk(encounter: Pick<PlacedEncounter, 'at' | 'battleView'>) {
+/** Plan both walks from where the player stands now. `crowd`: a street performance, where you end up facing the people listening. */
+export function planWalk(encounter: Pick<PlacedEncounter, 'at' | 'battleView'>, crowd = false) {
   spot = stageSpot(encounter);
+  crowdward = crowd;
   toBeside.v0.set(live.player.x, live.player.z);
   toCity(spot, BESIDE.x, BESIDE.z, toBeside.v2);
   toBeside.v1.addVectors(toBeside.v0, toBeside.v2).multiplyScalar(0.5);
@@ -81,7 +84,7 @@ export function stepWalk(dt: number) {
   p.z = at.y;
   // Look where you're going; when you get there, turn to where you should face.
   const walking = moved / dt > 0.9 && !instant;
-  const want = walking ? Math.atan2(dx, dz) : spot.yaw + (cut.pov > 0.5 ? OPPOSITE : BESIDE).turn;
+  const want = walking ? Math.atan2(dx, dz) : spot.yaw + (cut.pov > 0.5 ? OPPOSITE.turn : crowdward ? Math.PI : BESIDE.turn);
   const gap = Math.abs(turnTo(0, want - p.heading, 1));
   p.heading = turnTo(p.heading, want, instant ? 1 : 1 - Math.exp(-dt * 8));
   gait.run *= Math.exp(-dt * 6);
@@ -90,7 +93,7 @@ export function stepWalk(dt: number) {
   const turning = !walking && gap > 0.35;
   const before = Math.floor(gait.phase * 2);
   gait.phase += moved / STRIDE + (turning ? dt * 1.3 : 0);
-  if (Math.floor(gait.phase * 2) !== before) audio.footstep();
+  if (Math.floor(gait.phase * 2) !== before) audio.footstep(gait.ground);
   gait.amount += ((walking ? 1 : turning ? 0.4 : 0) - gait.amount) * (1 - Math.exp(-dt * 12));
 }
 

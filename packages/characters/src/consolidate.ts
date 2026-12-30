@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { JOINTS, type BoneName, type Rig } from './rig';
 import type { MouthShape } from './parts/lips';
-import { finishMaterial, noise, type Finish } from './geometry';
+import { finishMaterial, noise, smoothNormals, type Finish } from './geometry';
 
 /** Optional `mesh.userData.weights`: how a point (character space, rest pose) is shared between up to four joints, adding up to 1. */
 export type Weigh = (p: THREE.Vector3) => [BoneName, number][];
@@ -47,16 +47,15 @@ export function consolidate(root: THREE.Group, pivots: Rig): { rig: Rig } {
   const take = (mesh: THREE.Mesh, boneIndex: number | null) => {
     const m = mesh.material as THREE.MeshStandardMaterial;
     sources.add(m);
-    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
-    g.applyMatrix4(mesh.matrixWorld);
+    const g = smoothNormals((mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld), mesh.geometry.userData.crease);
     const n = g.attributes.position!.count;
     g.deleteAttribute('uv');
     // Painted lofts bring their own facet colours; everything else takes the part's colour.
     const painted = g.attributes.color as THREE.BufferAttribute | undefined;
     const c = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      // Slight value change per facet so flat areas still read as hand-cut planes (C7).
-      const k = 1 + (noise(Math.floor(i / 3), sources.size, buckets.size) - 0.5) * 0.09;
+      // A whisper of value change per part, so two pieces in the same colour still read apart.
+      const k = 1 + (noise(sources.size, buckets.size, 3) - 0.5) * 0.03;
       const [r, gr, b] = painted ? [painted.getX(i), painted.getY(i), painted.getZ(i)] : [m.color.r, m.color.g, m.color.b];
       c.set([r * k, gr * k, b * k], i * 3);
     }

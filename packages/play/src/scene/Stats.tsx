@@ -8,6 +8,9 @@ declare global {
   }
 }
 
+import { frameStats } from './frame-stats';
+export { frameStats };
+
 /**
  * Whole-frame renderer stats for the visual-review skill (checks against ARCHITECTURE §7), counting
  * shadow and post passes. With `adapt`, also steps quality down when the device can't keep up (F6).
@@ -22,6 +25,7 @@ export function Stats({ adapt = false }: { adapt?: boolean }) {
   useFrame((_, dt) => {
     const a = acc.current;
     const { render, memory } = gl.info;
+    frameStats.triangles = render.triangles;
     a.frames++;
     a.time += dt;
     if (a.time >= 1) {

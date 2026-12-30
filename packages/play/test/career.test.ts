@@ -8,14 +8,14 @@ import { readSaves } from '../src/saves';
 import { resetGame, useGame } from '../src/store';
 
 const worlds = readdirSync('assets/data/worlds').map((f) => WorldDef.parse(JSON.parse(readFileSync(`assets/data/worlds/${f}`, 'utf8'))));
-const all = worlds.flatMap((w) => w.tiers.flatMap((t, i) => w.encounters.map((e) => (i ? `${e.id}@${t}` : e.id))));
+const all = worlds.flatMap((w) => w.tiers.flatMap((t, i) => w.encounters.filter((e) => !e.tiers || e.tiers.includes(t)).map((e) => (i ? `${e.id}@${t}` : e.id))));
 const perfect = (score: number) => ({ won: all, best: Object.fromEntries(all.map((id) => [id, score])) });
 
 describe('stars and fans', () => {
   it('count the best result of each battle, later tiers for more', () => {
     const c = { won: ['a', 'a@3'], best: { a: 0.95, 'a@3': 0.85, lost: 1 } };
     expect(starCount(c)).toBe(5);
-    expect(fansOf(c)).toBe(3 * 10 + 2 * 30);
+    expect(fansOf(c)).toBe(3 * 20 + 2 * 60);
   });
 
   it('a win saved before scores were kept is worth one star', () => {
@@ -33,7 +33,7 @@ describe('stars and fans', () => {
     win('a', 0.7);
     expect(useGame.getState()).toBe(first);
     win('a', 0.95);
-    expect(fansOf(useGame.getState())).toBe(30);
+    expect(fansOf(useGame.getState())).toBe(60);
   });
 
   it('damaged saves keep their good scores', () => {

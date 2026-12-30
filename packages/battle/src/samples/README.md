@@ -48,3 +48,18 @@ Single notes, named by MIDI number: `bass-45` is A2, `keys-67` is G4. Mono 16-bi
 
 The guitar's notes were stacked into power chords (root, fifth, octave) **before** the distortion, as an amp would hear them, then
 filtered like a speaker cabinet. The chugs are the same chord with the highs and the ring taken off first.
+
+## Sticks and footsteps
+
+Played by `src/foley.ts` (ADR-0021): mono 16-bit FLAC, cut to start on the hit, faded out and levelled; sticks at 32 kHz, footsteps at 24 kHz.
+Named `<set>-<take>.flac`. Prepared on 2026-12-28 from these originals:
+
+| Files | Source | Licence |
+|---|---|---|
+| `stick-soft-1`, `stick-soft-2`, `stick-loud-1`, `stick-loud-2` | VCSL Claves (two hardwood sticks struck together): `Claves1_Hit_v2`, `Claves2_Hit_v2`, `Claves1_Hit_v3`, `Claves2_Hit_v3`, https://github.com/sgossner/VCSL | CC0 1.0 |
+| `step-hard-1` to `-5` | Kenney, Impact Sounds 1.0: `footstep_concrete_000` to `004`, www.kenney.nl | CC0 1.0 |
+| `step-soft-1` to `-5` | Kenney, Impact Sounds 1.0: `footstep_grass_000` to `004`, www.kenney.nl | CC0 1.0 |
+
+Kenney's licence file reads: "License: (Creative Commons Zero, CC0) … This content is free to use in personal, educational and commercial
+projects." (read 2026-12-28, from the copy of Impact Sounds kept with its licence in https://github.com/Robj1925/free-sfx-library). Credit is
+not required; we give it here anyway.

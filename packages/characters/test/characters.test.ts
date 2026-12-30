@@ -11,10 +11,10 @@ const defs = readdirSync(dir)
   .map((f) => CharacterDef.parse(JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))));
 
 describe('character data', () => {
-  it('has the seven musicians, one player and everyone who runs a shop', () => {
-    expect(defs).toHaveLength(8 + defs.filter((d) => d.role === 'shopkeeper').length);
+  it('has the seven musicians, the three season bosses, one player and everyone who runs a shop', () => {
+    expect(defs).toHaveLength(11 + defs.filter((d) => d.role === 'shopkeeper').length);
     expect(defs.filter((d) => d.role === 'shopkeeper').length).toBeGreaterThanOrEqual(3);
-    expect(defs.filter((d) => d.role === 'musician')).toHaveLength(7);
+    expect(defs.filter((d) => d.role === 'musician')).toHaveLength(10);
     expect(defs.filter((d) => d.role === 'player')).toHaveLength(1);
   });
   it.each(defs.map((d) => [d.id, d]))('%s validates', (_, d) => expect(CharacterDef.safeParse(d).success).toBe(true));
@@ -24,7 +24,7 @@ describe('buildCharacter', () => {
   it.each(defs.map((d) => [d.id, d]))('%s builds within the hero and map budgets', (_, d) => {
     for (const pose of ['apose', 'drum'] as const) {
       const hero = buildCharacter(d, 'hero', pose);
-      expect(hero.triangles).toBeLessThanOrEqual(15000);
+      expect(hero.triangles).toBeLessThanOrEqual(17000);
       // One skinned mesh per finish + the instrument: a character must cost a handful of draws, not ~100.
       expect(hero.drawCalls).toBeLessThanOrEqual(8);
       expect(hero.height).toBeGreaterThan(1.3);

@@ -126,7 +126,7 @@ export function drawDoor(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: numb
   if (kind === 'record-shop' || kind === 'showroom') ctx.fill();
 }
 
-/** A coin: a corner that pays you for busking. */
+/** A coin: a corner you can street perform on for tips. */
 export function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

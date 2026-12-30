@@ -8,7 +8,7 @@ import { mouthLayout, mouthZ } from './body';
 export type MouthShape = (curve: number, open: number, out: Float32Array) => void;
 
 /** Facets across the mouth, and down its inside: enough to follow the curve of the face. */
-const ACROSS = 10;
+const ACROSS = 14;
 const INSIDE = 5;
 /** Lips in shares of the head's height: how wide to one side, how tall, how far they stand out. */
 const WIDE = 0.2;
@@ -43,7 +43,7 @@ export function buildLips(def: CharacterDef, d: Dims, rig: Rig) {
   const wide = WIDE * h * (0.5 + 0.5 * (d.measured?.mouth ?? 1));
   const { lips: full } = def.face;
   const rose = '#a8433a';
-  const upper = mix(mix(def.skin, rose, 0.3), '#1a0806', 0.34);
+  const upper = mix(mix(def.skin, rose, 0.32), '#1a0806', 0.2);
   const lower = mix(mix(def.skin, rose, 0.34), '#ffd9c4', 0.1);
   const crease = mix(def.skin, '#2a0c08', 0.62);
   const us = Array.from({ length: ACROSS + 1 }, (_, i) => (i / ACROSS) * 2 - 1);

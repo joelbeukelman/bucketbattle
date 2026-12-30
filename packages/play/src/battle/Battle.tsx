@@ -135,9 +135,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
     setStage('entering');
     flyToPov(true);
     useGame.getState().reach('challenged');
-    // The band only comes in after the slow round, so nobody waits for it.
-    void drums.loadBand(playersOf(track));
-    await Promise.all([drums.resume(), drums.load(kit, character.instrument.kind)]);
+    // The band plays from the very first count-in, so it has to be here before the beat starts (it loads while the camera flies in).
+    await Promise.all([drums.resume(), drums.load(kit, character.instrument.kind), drums.loadBand(playersOf(track))]);
     // Left, or started again, while the audio was waking up.
     if (run.current !== mine) return drums.close();
     setAwake(true);
@@ -359,10 +358,11 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
           <p key={at.part} className={`battle-call ${at.part}`} aria-live="polite">
             {at.part === 'count' ? (
               <>
-                {battle.lessons[stretch.lesson]!.name}
-                <br />
-                {stretch.slow ? 'Slowly' : 'With the band'}{' '}
-                <span ref={beat} aria-hidden="true" />
+                <strong>{battle.lessons[stretch.lesson]!.name}</strong>
+                <small>
+                  {stretch.slow ? 'Slow round' : 'Full speed'}
+                  <span ref={beat} aria-hidden="true" />
+                </small>
               </>
             ) : at.part === 'call' ? (
               `Listen to ${label}`
@@ -390,9 +390,9 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                   {songs.map((s, i) => {
                     const closed = needed > 0 && i === songs.length - 1;
                     return (
-                      <button key={s.id} aria-pressed={i === song} disabled={closed} onClick={() => (play('pick'), setSong(i))} aria-label={`Tier ${s.tier}`}>
+                      <button key={s.id} aria-pressed={i === song} disabled={closed} onClick={() => (play('pick'), setSong(i))} aria-label={`Season ${s.tier}`}>
                         {closed ? `${needed} to go` : <Stars n={starsOf(s.id, progress)} />}
-                        <span>Tier {s.tier}</span>
+                        <span>Season {s.tier}</span>
                       </button>
                     );
                   })}
@@ -401,7 +401,8 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                 progress.won.has(id) && <Stars n={starsOf(id, progress)} />
               )}
               <p>
-                {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back. The first round is slow, then the band joins in. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
+                {boss && !encounter.retired && songs[song]!.tier === songs.at(-1)!.tier ? `${label} is this season's boss. ` : ''}
+                {label} plays {list(battle.lessons.map((l) => l.name))}, then you play it back, with the band all the way through. The first round is slow. Win {Math.floor(plan.rounds.length / 2) + 1} of {plan.rounds.length} rounds.
               </p>
               <div className="battle-actions">
                 <button className="primary" onClick={() => void start()}>
@@ -435,7 +436,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                     You took {result.rounds} of {plan.rounds.length} rounds and need {Math.floor(plan.rounds.length / 2) + 1}. {battle.lessons[weakest]!.name} gave you the most trouble: play it slowly first, or go again.
                   </p>
                 )}
-                {result.won && newLessons && <p>Everyone has new lessons for you now.</p>}
+                {result.won && newLessons && <p>A new season starts: everyone has harder songs for you now.</p>}
                 {result.won && end && <p>That’s every drummer here. {end.stars < end.needed ? `The next neighbourhood opens at ${end.needed} stars and you have ${end.stars}. Play your old battles again to win more.` : 'The next neighbourhood is still being built.'}</p>}
                 <div className="battle-actions">
                   {result.won ? (

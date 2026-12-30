@@ -6,9 +6,10 @@ import { createRng, CURB_HEIGHT, hashSeed, isShop, type BlockLayout, type Buildi
 import { usePlay } from '../play-world';
 import { facadeColor, glowing, landmarkSign, openGround, palette, wallColor } from '../palette';
 import { applyCity, cityUniforms, type CityMaterialOptions } from './city-material';
-import { acGeometry, buildProp, PropKit, tankGeometry, treeGeometry, trunkGeometry } from './props';
+import { acGeometry, tankGeometry } from './props';
 import { ALL_FACES, CITY_FACES, facesFrom, fillInstances, setFaces, unitBox, type BoxInstance } from './instancing';
 import { useGame } from '../store';
+import { StreetFurniture } from './street-detail';
 
 /**
  * The whole city, built from WorldLayout. Everything repeated is instanced, so draw
@@ -48,9 +49,8 @@ export function City({ onGround, tap = true }: { onGround?: (x: number, z: numbe
       {tap && !onGround && <Backs />}
       {tap && !onGround && <Skyline />}
       <RoofProps />
-      <StreetProps />
+      <StreetFurniture />
       <Markings />
-      <Trees />
       {signed.length > 0 && <LandmarkSigns lots={signed} />}
     </group>
   );
@@ -235,7 +235,7 @@ function RoofProps() {
 /** Instances of a vertex-coloured kit piece; `color` tints it. */
 function Kit({ geometry, items, castShadow, receiveShadow, cutaway, sway }: { geometry: THREE.BufferGeometry; items: BoxInstance[]; castShadow?: boolean; receiveShadow?: boolean } & CityMaterialOptions) {
   const ref = useRef<THREE.InstancedMesh>(null!);
-  const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), { cutaway, sway }), [cutaway, sway]);
+  const material = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { cutaway, sway }), [cutaway, sway]);
   useLayoutEffect(() => fillInstances(ref.current, items), [items]);
   return <instancedMesh ref={ref} args={[geometry, material, Math.max(1, items.length)]} castShadow={castShadow} receiveShadow={receiveShadow} />;
 }
@@ -255,47 +255,6 @@ function byBlock<T extends { x: number; z: number }>(blocks: BlockLayout[], item
   return out.filter((l) => l.length);
 }
 
-/** Shop fronts, which sit under their awnings, and things flat or all but flat on the ground. */
-const SHADOWLESS = /-(window|door|paint)$|^(manhole|pond|meadow)$/;
-
-/** All street furniture and stage dressing, merged: one lit draw per block, one glowing draw for all. */
-function StreetProps() {
-  const { layout } = usePlay();
-  const { chunks, glow } = useMemo(() => {
-    const built = byBlock(layout.blocks, layout.props).map((props) => {
-      const kit = new PropKit();
-      // What casts no shadow you would see goes last, so the shadow pass can stop before it (`casts`).
-      props.filter((p) => !SHADOWLESS.test(p.kind)).forEach((p) => buildProp(kit, p));
-      const casts = kit.litCount;
-      props.filter((p) => SHADOWLESS.test(p.kind)).forEach((p) => buildProp(kit, p));
-      return { ...kit.build(), casts };
-    });
-    const glows = built.map((b) => b.glow).filter((g) => g.attributes.position);
-    const merged = glows.length ? mergeGeometries(glows)! : new THREE.BufferGeometry();
-    glows.forEach((g) => g.dispose());
-    return { chunks: built.map(({ lit, casts }) => ({ lit, casts })), glow: merged };
-  }, [layout]);
-  useEffect(() => () => [...chunks.map((c) => c.lit), glow].forEach((g) => g.dispose()), [chunks, glow]);
-  const litMat = useMemo(() => applyCity(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.75 }), { cutaway: true }), []);
-  const glowMat = useMemo(() => applyCity(new THREE.MeshBasicMaterial({ vertexColors: true }), { cutaway: true }), []);
-  return (
-    <>
-      {chunks.map(({ lit, casts }, i) => (
-        <mesh
-          key={i}
-          geometry={lit}
-          material={litMat}
-          castShadow
-          receiveShadow
-          onBeforeShadow={() => lit.setDrawRange(0, casts)}
-          onAfterShadow={() => lit.setDrawRange(0, Infinity)}
-        />
-      ))}
-      <mesh geometry={glow} material={glowMat} />
-    </>
-  );
-}
-
 const patch = new THREE.Color();
 function Markings() {
   const { layout, environment: { surfaces } } = usePlay();
@@ -304,28 +263,6 @@ function Markings() {
     [layout, surfaces],
   );
   return <Boxes items={items} receiveShadow flat />;
-}
-
-/** Hue, saturation and lightness steps around the environment's foliage colour, so no two neighbours match. */
-const CANOPY_SHIFTS: [number, number, number][] = [[0, 0, 0], [-0.04, 0.05, 0.06], [0.02, 0, -0.05], [-0.09, 0.15, 0.08], [0.01, -0.05, 0.04]];
-
-/** The odd tree has turned (REF-006). */
-const AUTUMN = '#b8623a';
-
-function Trees() {
-  const { layout, environment: { surfaces } } = usePlay();
-  const canopy = useMemo(treeGeometry, []);
-  const trunk = useMemo(() => trunkGeometry(palette.trunk), []);
-  const [tops, trunks] = useMemo(() => {
-    const at = layout.trees.map((t, i) => ({ x: t.x, z: t.z, y: CURB_HEIGHT, w: t.scale * 1.15, h: t.scale * 1.15, d: t.scale * 1.15, rotationY: i * 1.7 }));
-    return [at.map((a, i) => ({ ...a, color: new THREE.Color(layout.trees[i]!.autumn ? AUTUMN : surfaces.canopy).offsetHSL(...CANOPY_SHIFTS[(i * 5) % CANOPY_SHIFTS.length]!) })), at.map((a) => ({ ...a, rotationY: 0 }))];
-  }, [layout, surfaces.canopy]);
-  return (
-    <>
-      <Kit geometry={trunk} items={trunks} castShadow receiveShadow />
-      <Kit geometry={canopy} items={tops} castShadow receiveShadow sway cutaway />
-    </>
-  );
 }
 
 /** Every landmark's name, on its roof (W10) and over its front door, in one draw. Canvas texture, no font download. */
