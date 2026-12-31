@@ -141,11 +141,14 @@
 .curtain.shut .curtain-head { scale: 1; }
 .curtain.opening .curtain-head { scale: 0; transition: scale .46s cubic-bezier(.6,0,.6,1); }
 .curtain p { grid-area: 1 / 1; margin: 0; color: #1d1d22; font: 400 var(--t-name)/1.2 var(--display); }
-.curtain.shut p { animation: hud-in .3s .5s backwards; }
+.curtain.shut p { animation: hud-in .3s .2s backwards, curtain-wait 1.4s .5s ease-in-out infinite alternate; will-change: opacity; }
+/* Opacity only, so it keeps moving on the compositor while the next place is being built. */
+@keyframes curtain-wait { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
   .wordmark-letter, .creator-panel { animation: none; }
   .curtain-head, .curtain.closing .curtain-head, .curtain.opening .curtain-head { scale: 1; transition: opacity .3s; }
   .curtain.open .curtain-head, .curtain.opening .curtain-head { opacity: 0; }
+  .curtain.shut p { animation: none; }
 }
 /* A phone on its side: keep the button to press in sight. */
 @media (max-height: 480px) { .people { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); } .people canvas { max-width: 54px; } .people .tile.new b { font-size: var(--t-title); } .sheet { gap: 8px; padding: 10px 12px; } }

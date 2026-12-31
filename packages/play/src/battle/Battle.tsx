@@ -449,7 +449,7 @@ export function Battle({ encounter, onWin, onFinish, onGear, onLeave, onNext, ne
                     </button>
                   )}
                   <button onClick={() => void start(result.won ? null : weakest)}>{result.won ? 'Play again' : 'Practise slowly'}</button>
-                  {(!result.won || onNext) && <button onClick={onLeave}>Back to the street</button>}
+                  {!result.won && <button onClick={onLeave}>Back to the street</button>}
                 </div>
               </>
             ))
