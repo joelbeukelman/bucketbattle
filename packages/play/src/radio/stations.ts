@@ -1,5 +1,6 @@
 import { StationDef } from '@bb/schema';
 import file from '../../../../assets/data/radio.json';
+import { readKept, writeKept } from '../device-storage';
 
 const urls = import.meta.glob<string>('../../../../assets/radio/*.mp3', { eager: true, query: '?url', import: 'default' });
 const songs = (s: StationDef) => s.tracks.flatMap((t) => urls[`../../../../assets/radio/${t.file}.mp3`] ?? []);
@@ -26,20 +27,13 @@ const OFF = 'off';
 
 /** The station from last time, or the first one. */
 export function loadStation(): string | null {
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem(SAVE);
-  } catch {
-    // Blocked storage: the first station it is.
-  }
+  // Blocked storage reads as null: the first station it is.
+  const saved = readKept(SAVE);
   if (saved === OFF) return null;
   return (stations.find((s) => s.id === saved) ?? stations[0])?.id ?? null;
 }
 
 export function saveStation(id: string | null) {
-  try {
-    localStorage.setItem(SAVE, id ?? OFF);
-  } catch {
-    // The radio still works, it just won't remember.
-  }
+  // When nothing keeps it, the radio still works; it just won't remember.
+  writeKept(SAVE, id ?? OFF);
 }

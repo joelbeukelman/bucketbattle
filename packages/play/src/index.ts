@@ -22,3 +22,4 @@ export { People, STREET_DETAIL, BATTLE_DETAIL, PERFORM_DETAIL, NO_DETAIL, type D
 export { Pets, lookOfPet, type PetLook, type PetStance } from './scene/pets';
 export { BODIES } from './scene/bodies';
 export { EXTRAS, lookOfExtra, armsFor, gait, PACE, type Arms, type Gait } from './scene/extras';
+export { KEPT_KEYS, mirrorKept } from './device-storage';

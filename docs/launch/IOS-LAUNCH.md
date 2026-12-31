@@ -21,19 +21,25 @@ The plan was always Capacitor (ARCHITECTURE.md §1 and §8): the same web build,
 - [ ] App Store Connect: confirm the Free Apps agreement is active (Business section). Paid apps: sign the Paid Apps Agreement and add tax and banking.
 
 ## 2. Code (Claude, on a branch, merged only on Joel's yes)
-- [ ] Add Capacitor to `apps/game` (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`), `capacitor.config.ts` with the bundle ID, app name "Bucket Battle", `webDir: dist`.
-- [ ] `npx cap add ios`: an Xcode project at `apps/game/ios`, committed. Build loop: `pnpm build && npx cap sync ios`, then open in Xcode.
-- [ ] **Saves that survive.** iOS can clear a WebView's local storage when the phone runs low on space. Move saves (`packages/play/src/saves.ts`, `wireless.ts`, `radio/stations.ts`) behind a small storage adapter: `@capacitor/preferences` in the app, `localStorage` on the web.
-- [ ] **Audio session.** Set the category Joel picks (§0) in the app delegate; resume the Web Audio context when the app returns from the background, and pause music when it leaves. Re-check `pnpm timing-check` and wireless-headphone delay on a real phone.
-- [ ] Full screen: status bar hidden in play, no rubber-band scroll, no long-press callouts or link previews, orientation set to what the game supports.
+- [x] Add Capacitor to `apps/game` (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`), `capacitor.config.ts` with the bundle ID, app name "Bucket Battle", `webDir: dist`.
+- [x] `npx cap add ios`: an Xcode project at `apps/game/ios`, committed. Build loop: `pnpm build && npx cap sync ios`, then open in Xcode.
+- [x] **Saves that survive.** iOS can clear a WebView's local storage when the phone runs low on space. Move saves (`packages/play/src/saves.ts`, `wireless.ts`, `radio/stations.ts`) behind a small storage adapter: `@capacitor/preferences` in the app, `localStorage` on the web.
+- [x] **Audio session.** (`.playback` set; the phone checks are still to do) Set the category Joel picks (§0) in the app delegate; resume the Web Audio context when the app returns from the background, and pause music when it leaves. Re-check `pnpm timing-check` and wireless-headphone delay on a real phone.
+- [x] Full screen: status bar hidden in play, no rubber-band scroll, no long-press callouts or link previews, orientation set to what the game supports.
 - [ ] Optional, cheap wins: haptics on drum hits (`@capacitor/haptics`), a native splash screen in the game's colours.
 - [ ] Keep the studio, dev hooks and the sign-in lock out of the app build (the studio is a separate app already; dev hooks are behind `import.meta.env.DEV`; the middleware only runs on Vercel).
-- [ ] **App icon**: one 1024 × 1024 PNG, no transparency, no rounded corners (Apple rounds it). Draft: `apps/site/squarespace/app-icon-draft-1024.png`. For iOS 26's layered "Liquid Glass" icons, Apple's Icon Composer can make light, dark and tinted versions.
-- [ ] Launch screen (storyboard) in the game's dark warm colour, so there's no white flash.
-- [ ] `Info.plist`: `ITSAppUsesNonExemptEncryption = NO` (the game uses no encryption beyond Apple's own), display name, supported orientations.
-- [ ] **Privacy manifest** (`PrivacyInfo.xcprivacy`): no data collected, no tracking. Capacitor and its plugins ship their own manifests; Preferences uses `UserDefaults`, which needs its listed reason (since 1 May 2024 uploads are rejected without them).
+- [x] **App icon** (draft in place): one 1024 × 1024 PNG, no transparency, no rounded corners (Apple rounds it). Draft: `apps/site/squarespace/app-icon-draft-1024.png`. For iOS 26's layered "Liquid Glass" icons, Apple's Icon Composer can make light, dark and tinted versions.
+- [x] Launch screen (storyboard) in the game's dark warm colour, so there's no white flash.
+- [x] `Info.plist`: `ITSAppUsesNonExemptEncryption = NO` (the game uses no encryption beyond Apple's own), display name, supported orientations.
+- [x] **Privacy manifest** (`PrivacyInfo.xcprivacy`): no data collected, no tracking. Capacitor and its plugins ship their own manifests; Preferences uses `UserDefaults`, which needs its listed reason (since 1 May 2024 uploads are rejected without them).
 - [ ] Measure on the phone: frame rate in the city and in battle, memory, load time, battery after 20 minutes. The app bundle is roughly the web build plus the radio songs (about 18 MB) and drum samples (about 2 MB), well under Apple's limits.
-- [ ] Versioning: marketing version 1.0.0, build number raised on every upload.
+- [x] Versioning: marketing version 1.0.0, build number raised on every upload.
+
+### Building the app (done on a branch, Dec 25 2026)
+- Capacitor 8 with Swift Package Manager, so no CocoaPods. Bundle ID `com.underscorefinal.bucketbattle` (in `apps/game/capacitor.config.ts` and the Xcode project; change both before the app is created in App Store Connect if you want another).
+- On a Mac: `pnpm install`, then `pnpm ios` (builds the game and copies it into the app), then `pnpm ios:open` to open Xcode. Pick your team under Signing & Capabilities, choose a phone and press Run.
+- Defaults picked, each easy to change: iPhone only (`TARGETED_DEVICE_FAMILY`), portrait and landscape, sound on silent (`AppDelegate.swift`, `.ambient` to follow the switch), status bar hidden, version 1.0.0 (1).
+- Not done yet: haptics, a real phone check of frame rate, memory and audio delay, the final icon.
 
 ## 3. App Store Connect (Joel clicks; Claude drafts the words)
 - [ ] Create the app: name "Bucket Battle" (names are unique on the store; have a fallback like "Bucket Battle: Street Drums"), bundle ID, SKU, primary language.

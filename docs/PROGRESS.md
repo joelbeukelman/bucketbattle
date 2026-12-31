@@ -27,6 +27,16 @@ See `docs/ARCHITECTURE.md` §9.
 
 ---
 
+## 2026-12-30 — Session 82: The iPhone app (built Dec 25–26, brought up to date with main)
+- User: start wrapping the game for iOS, after the site and domain were set up and PR 50 merged.
+- **Capacitor 8** in `apps/game` (`capacitor.config.ts`, Xcode project in `apps/game/ios`, Swift Package Manager, no CocoaPods). Loop: `pnpm ios` (build and copy into the app), then `pnpm ios:open` on a Mac with Xcode 26.
+- **Saves that survive** (`packages/play/src/device-storage.ts`): saves, headphone delay and radio station still read localStorage, but in the app every write is copied to the phone's own settings store (`@capacitor/preferences`) and put back before the game loads (`apps/game/src/device.ts`). The web game is unchanged.
+- Defaults Claude picked, each a one-line change: bundle ID `com.underscorefinal.bucketbattle` (can't change once the app exists in App Store Connect), iPhone only, portrait and landscape, sound plays on silent (`.playback` in `AppDelegate.swift`), status bar hidden, version 1.0.0 build 1, draft bucket icon, launch screen in the game's paper colour, privacy manifest saying nothing is collected or tracked.
+- Joel built it on his Mac and ran it on an iPhone 16 (and the simulator): it opened, but loading and the curtain between places were slow and jerky. Changes: the curtain now lifts only once every shader is compiled (`compileAsync`) and frames run smoothly (at most 4 s), panels are solid in the app (no blur over the 3D), and the app's saves are restored before any game code reads them (`device.ts` no longer loads the whole `@bb/play`). Not yet seen on the phone again.
+- Open: Joel's Apple Developer enrolment and a Mac (or a hosted Mac build service); the rest of `IOS-LAUNCH.md` §0.
+- Dec 30, after Joel's second phone test (play fine; the first curtain still froze for a couple of seconds): the curtain now waits until the closed drum is on screen before building the next place, and its words pulse meanwhile (opacity only, so they keep moving). On phones the pause, level ring and view button stack down the left (the level name was meant to hide there but a later rule kept it showing, squeezing the ring); the map keeps the top right. After a win the card offers the next step and Play again only, without Back to the street.
+- Dec 30: merged main (sessions 70–81: seasons, bosses, street performing, pause menu, the new street people) into the app branch, so one phone test covers everything.
+
 ## 2026-12-28 — Session 81: A wardrobe for the street people, and runners who run
 - User: runner polish and a detail update across all the extras; the fans look low-fidelity next to the clothes and accessories of the
   cast, bosses and playables (ADR-0026).

@@ -24,7 +24,9 @@ export function useCurtain() {
     setPhase('closing');
     later(CLOSE, () => {
       setPhase('shut');
-      change();
+      // Let the closed drumhead reach the screen first: building the next place can hold a phone up for a second
+      // or two the first time, and it should hold on a closed drum, not one caught half way.
+      requestAnimationFrame(() => requestAnimationFrame(() => change()));
     });
   }, []);
   useEffect(() => {
